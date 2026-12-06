@@ -1,4 +1,4 @@
-# Validación de VIMP 0.0.2
+# Validación de VIMP 0.0.3
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -12,10 +12,10 @@ vimp-cli-smoke   Passed
 100% tests passed, 0 tests failed out of 2
 ```
 
-`vimp-tests` contiene **43 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **52 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 10,64 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
--Wconversion`; la compilación final no emitió advertencias del proyecto.
+local duró 11,46 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+-Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
 
@@ -46,6 +46,11 @@ local duró 10,64 segundos según CTest. El código se compiló con `-Wall -Wext
 | Red con demora | Demora GNS de 80 ms por envío; RTT medido y conexión activa al cruzar varios intervalos de heartbeat |
 | Pérdida de paquetes | GNS descarta el 100 % de envíos tras el handshake; timeout de aplicación y liberación de sesión |
 | Compatibilidad | Rechazo explícito del protocolo 1 por el protocolo 2 |
+| Snapshots | Serialización de coordenadas con signo, límites del formato, IDs duplicados y truncamiento |
+| Captura de mundo | Cuantización, orden estable y rechazo del estado fuera de límites |
+| Aplicación de estado | Reemplazo completo, recuperación tras pérdida y descarte de secuencias antiguas |
+| Autoridad | Dos clientes reciben la misma posición actualizada. El servidor rechaza posiciones enviadas por un cliente |
+| Protocolo 2 entre versiones | Un ejecutable 0.0.2 y uno 0.0.3 completaron conexión, RTT y cierre en ambos sentidos |
 
 ## Evidencia guardada
 
@@ -54,6 +59,7 @@ En `docs/validation/windows-x64/` se conservan copias de los resultados de la ej
 - `test-results.xml`: resultados de GoogleTest, con rutas de fuente relativas al proyecto.
 - `cli-smoke.json`: stdout real del servidor y los dos clientes, puerto y sesiones.
 - `ctest-output.txt`: registro de CTest de la compilación final.
+- `compatibility-0.0.2.json`: registros de los dos cruces con los ejecutables de la prerelease anterior.
 
 Los timestamps son los generados por el entorno de prueba; las rutas locales se normalizaron
 al directorio del proyecto para conservar evidencia portable.
@@ -66,19 +72,19 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47650505359](https://github.com/ROCLIC/VIMP/actions/runs/47650505359) terminó
-correctamente para el commit de código `a697ca71ea6ff585c6f9874b9deebd679248f404`.
+La [ejecución 47651878767](https://github.com/ROCLIC/VIMP/actions/runs/47651878767) terminó
+correctamente para el commit de código `9aa742b3d7fd09b26972c69251ed0a2e5c543f17`.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
-| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 43/43 | Correcto |
-| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 43/43 | Correcto |
-| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 43/43 | Correcto |
+| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 52/52 | Correcto, con movimiento |
+| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 52/52 | Correcto, con movimiento |
+| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 52/52 | Correcto, con movimiento |
 
 El servidor se ejecutó con conexiones reales en Windows y Linux. El cliente principal es
 Windows; también se compila un cliente de pruebas en Linux para comprobar allí el servidor.
 
-## Incidencias resueltas durante la validación
+## Incidencias resueltas en 0.0.2
 
 La primera ejecución remota del commit `2140f3b` compiló Linux/GCC y pasó 31/32 casos y la
 prueba de procesos. El caso restante suponía reapertura inmediata del puerto, pero GNS

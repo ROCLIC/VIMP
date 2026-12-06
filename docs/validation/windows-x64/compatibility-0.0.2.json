@@ -1,0 +1,14 @@
+[
+  {
+    "server": "0.0.3",
+    "client": "0.0.2",
+    "client_log": "[07:54:51.775] [info] [CORE] Engine initialized\n[07:54:51.780] [info] [NET] Network initialized\n[07:54:51.782] [info] [CLIENT] Connecting to 127.0.0.1:62351\n[07:54:51.833] [info] [CLIENT] Handshake complete; session 1\n[07:54:51.868] [info] [CLIENT] RTT 35.01 ms\n[07:54:52.864] [info] [CLIENT] RTT 30.02 ms\n[07:54:53.099] [info] [CLIENT] Disconnected cleanly\n[07:54:53.124] [info] [CORE] Engine stopped after 264 ticks\n",
+    "server_log": "========================================\n        VIMP Dedicated Server\n              v0.0.3 Alpha\n========================================\n[07:54:51.622] [info] [CORE] Engine initialized\n[07:54:51.627] [info] [NET] Network initialized\n[07:54:51.628] [info] [SERVER] VIMP Development Server\n[07:54:51.628] [info] [SERVER] Listening on 127.0.0.1:62351\n[07:54:51.628] [info] [SERVER] Waiting for connections...\n[07:54:51.829] [info] [PLAYER] Client 1 connected\n[07:54:53.096] [info] [PLAYER] Client 1 disconnected: Client requested disconnect\n[07:54:54.629] [info] [SERVER] Stopped cleanly\n[07:54:54.629] [info] [CORE] Engine stopped after 90 ticks\n"
+  },
+  {
+    "server": "0.0.2",
+    "client": "0.0.3",
+    "client_log": "[07:54:54.976] [info] [CORE] Engine initialized\n[07:54:54.981] [info] [NET] Network initialized\n[07:54:54.982] [info] [CLIENT] Connecting to 127.0.0.1:51850\n[07:54:55.049] [info] [CLIENT] Handshake complete; session 1\n[07:54:55.084] [info] [CLIENT] RTT 35.02 ms\n[07:54:56.084] [info] [CLIENT] RTT 35.04 ms\n[07:54:56.314] [info] [CLIENT] Disconnected cleanly\n[07:54:56.339] [info] [CORE] Engine stopped after 267 ticks\n",
+    "server_log": "========================================\n        VIMP Dedicated Server\n              v0.0.2 Alpha\n========================================\n[07:54:54.705] [info] [CORE] Engine initialized\n[07:54:54.710] [info] [NET] Network initialized\n[07:54:54.711] [info] [SERVER] VIMP Development Server\n[07:54:54.711] [info] [SERVER] Listening on 127.0.0.1:51850\n[07:54:54.711] [info] [SERVER] Waiting for connections...\n[07:54:55.045] [info] [PLAYER] Client 1 connected\n[07:54:56.312] [info] [PLAYER] Client 1 disconnected: Client requested disconnect\n[07:54:57.712] [info] [SERVER] Stopped cleanly\n[07:54:57.712] [info] [CORE] Engine stopped after 90 ticks\n"
+  }
+]

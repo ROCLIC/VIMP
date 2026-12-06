@@ -1,8 +1,8 @@
 # Hoja de ruta
 
-Cada versión requiere pruebas y documentación antes de considerarse terminada. Las fechas y
-la capacidad de jugadores se determinarán mediante medición; este documento no promete una
-integración futura con un juego concreto.
+VIMP tiene como destino servidores personalizados y comunidades de roleplay para GTA VI.
+La Alpha independiente comprueba el núcleo con un mundo simulado. Cada versión requiere
+pruebas y documentación. La capacidad de jugadores se determinará mediante medición.
 
 | Versión | Alcance | Criterio de salida |
 |---|---|---|
@@ -17,7 +17,7 @@ integración futura con un juego concreto.
 | 0.0.9 | SDK de desarrolladores | Contratos públicos versionados, ejemplos reales y compatibilidad |
 | 0.1.0 | Alpha funcional independiente | Escenario completo con mock, pruebas de carga y distribución reproducible |
 | Posteriores | Launcher, autenticación, master server y panel | Diseños de identidad, autorización, actualización y despliegue antes de implementación |
-| Posteriores | Adaptadores de videojuegos | Viabilidad técnica y legal verificada, interfaces permitidas y pruebas independientes |
+| Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.0.3 y siguiente incremento
 
@@ -32,5 +32,6 @@ El hito 0.0.4 incorpora el ciclo de vida de entidades con referencias generacion
 Antes de publicar una capacidad probada de jugadores se medirán CPU, memoria y colas.
 
 La autenticación, el acceso público y los servicios de descubrimiento se diseñarán antes de
-un despliegue abierto. La futura sincronización utilizará exclusivamente entidades simuladas
-hasta que exista un adaptador autorizado y viable.
+un despliegue abierto. La capa de adaptación mantiene separadas las posiciones, eventos y
+entidades del motor respecto a cualquier interfaz de GTA VI. La viabilidad del adaptador se
+evaluará cuando exista una vía de integración autorizada.

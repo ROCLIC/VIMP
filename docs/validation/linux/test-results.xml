@@ -1,60 +1,75 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites tests="43" failures="0" disabled="0" errors="0" time="4.448" timestamp="2026-12-06T12:40:55.196" name="AllTests">
-  <testsuite name="Core" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0.012" timestamp="2026-12-06T12:40:55.196">
-    <testcase name="InitializationLoopAndShutdown" file="./tests/core_tests.cpp" line="9" status="run" result="completed" time="0.012" timestamp="2026-12-06T12:40:55.196" classname="Core" />
-    <testcase name="InvalidTickRate" file="./tests/core_tests.cpp" line="24" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.209" classname="Core" />
+<testsuites tests="52" failures="0" disabled="0" errors="0" time="5.211" timestamp="2026-12-06T12:55:53.308" name="AllTests">
+  <testsuite name="Core" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0.012" timestamp="2026-12-06T12:55:53.308">
+    <testcase name="InitializationLoopAndShutdown" file="./tests/core_tests.cpp" line="9" status="run" result="completed" time="0.012" timestamp="2026-12-06T12:55:53.308" classname="Core" />
+    <testcase name="InvalidTickRate" file="./tests/core_tests.cpp" line="24" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.321" classname="Core" />
   </testsuite>
-  <testsuite name="Config" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="0.001" timestamp="2026-12-06T12:40:55.209">
-    <testcase name="LoadsExampleAndDefaults" file="./tests/core_tests.cpp" line="29" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.209" classname="Config" />
-    <testcase name="RejectsBadValuesAndTypes" file="./tests/core_tests.cpp" line="38" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Config" />
-    <testcase name="RejectsOversizedAndMissingFiles" file="./tests/core_tests.cpp" line="67" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Config" />
-    <testcase name="ValidatesCanonicalIpv4" file="./tests/core_tests.cpp" line="71" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Config" />
+  <testsuite name="Config" tests="4" failures="0" disabled="0" skipped="0" errors="0" time="0.001" timestamp="2026-12-06T12:55:53.321">
+    <testcase name="LoadsExampleAndDefaults" file="./tests/core_tests.cpp" line="29" status="run" result="completed" time="0.001" timestamp="2026-12-06T12:55:53.321" classname="Config" />
+    <testcase name="RejectsBadValuesAndTypes" file="./tests/core_tests.cpp" line="39" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.322" classname="Config" />
+    <testcase name="RejectsOversizedAndMissingFiles" file="./tests/core_tests.cpp" line="72" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Config" />
+    <testcase name="ValidatesCanonicalIpv4" file="./tests/core_tests.cpp" line="76" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Config" />
   </testsuite>
-  <testsuite name="Adapter" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:40:55.210">
-    <testcase name="EntityUpdatesAndEventsAreReal" file="./tests/core_tests.cpp" line="78" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Adapter" />
+  <testsuite name="Adapter" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:55:53.323">
+    <testcase name="EntityUpdatesAndEventsAreReal" file="./tests/core_tests.cpp" line="83" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Adapter" />
   </testsuite>
-  <testsuite name="Traffic" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:40:55.210">
-    <testcase name="EnforcesMessageAndByteBudgets" file="./tests/core_tests.cpp" line="95" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Traffic" />
+  <testsuite name="Traffic" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:55:53.323">
+    <testcase name="EnforcesMessageAndByteBudgets" file="./tests/core_tests.cpp" line="100" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Traffic" />
   </testsuite>
-  <testsuite name="PingTracker" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:40:55.210">
-    <testcase name="AcceptsDelayedAndReorderedRepliesExactlyOnce" file="./tests/core_tests.cpp" line="104" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="PingTracker" />
-    <testcase name="ExpiresRepliesAndBoundsMemoryAfterLoss" file="./tests/core_tests.cpp" line="121" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="PingTracker" />
+  <testsuite name="PingTracker" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:55:53.323">
+    <testcase name="AcceptsDelayedAndReorderedRepliesExactlyOnce" file="./tests/core_tests.cpp" line="109" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="PingTracker" />
+    <testcase name="ExpiresRepliesAndBoundsMemoryAfterLoss" file="./tests/core_tests.cpp" line="126" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="PingTracker" />
   </testsuite>
-  <testsuite name="Protocol" tests="8" failures="0" disabled="0" skipped="0" errors="0" time="0.019" timestamp="2026-12-06T12:40:55.210">
-    <testcase name="RoundTripsAllSixMessages" file="./tests/protocol_tests.cpp" line="6" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Protocol" />
-    <testcase name="GoldenPingUsesNetworkByteOrder" file="./tests/protocol_tests.cpp" line="19" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Protocol" />
-    <testcase name="RejectsEveryTruncatedPrefix" file="./tests/protocol_tests.cpp" line="24" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Protocol" />
-    <testcase name="RejectsCorruptHeaderAndPayload" file="./tests/protocol_tests.cpp" line="29" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Protocol" />
-    <testcase name="RejectsInvalidStringsAndSemanticValues" file="./tests/protocol_tests.cpp" line="45" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.210" classname="Protocol" />
-    <testcase name="RandomInputsStayBounded" file="./tests/protocol_tests.cpp" line="59" status="run" result="completed" time="0.018" timestamp="2026-12-06T12:40:55.210" classname="Protocol" />
-    <testcase name="ValidatesCapabilityRequirements" file="./tests/protocol_tests.cpp" line="70" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.229" classname="Protocol" />
-    <testcase name="RejectsLegacyWireVersion" file="./tests/protocol_tests.cpp" line="81" status="run" result="completed" time="0." timestamp="2026-12-06T12:40:55.229" classname="Protocol" />
+  <testsuite name="Protocol" tests="8" failures="0" disabled="0" skipped="0" errors="0" time="0.018" timestamp="2026-12-06T12:55:53.323">
+    <testcase name="RoundTripsAllSixMessages" file="./tests/protocol_tests.cpp" line="6" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Protocol" />
+    <testcase name="GoldenPingUsesNetworkByteOrder" file="./tests/protocol_tests.cpp" line="19" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Protocol" />
+    <testcase name="RejectsEveryTruncatedPrefix" file="./tests/protocol_tests.cpp" line="24" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Protocol" />
+    <testcase name="RejectsCorruptHeaderAndPayload" file="./tests/protocol_tests.cpp" line="29" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Protocol" />
+    <testcase name="RejectsInvalidStringsAndSemanticValues" file="./tests/protocol_tests.cpp" line="45" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.323" classname="Protocol" />
+    <testcase name="RandomInputsStayBounded" file="./tests/protocol_tests.cpp" line="59" status="run" result="completed" time="0.018" timestamp="2026-12-06T12:55:53.323" classname="Protocol" />
+    <testcase name="ValidatesCapabilityRequirements" file="./tests/protocol_tests.cpp" line="70" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.341" classname="Protocol" />
+    <testcase name="RejectsLegacyWireVersion" file="./tests/protocol_tests.cpp" line="81" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:53.341" classname="Protocol" />
   </testsuite>
-  <testsuite name="NetworkTest" tests="25" failures="0" disabled="0" skipped="0" errors="0" time="4.415" timestamp="2026-12-06T12:40:55.229">
-    <testcase name="ClientConnectsAndCompletesHandshake" file="./tests/network_tests.cpp" line="75" status="run" result="completed" time="0.013" timestamp="2026-12-06T12:40:55.229" classname="NetworkTest" />
-    <testcase name="TwoSimultaneousClientsReceiveDistinctSessions" file="./tests/network_tests.cpp" line="84" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:40:55.243" classname="NetworkTest" />
-    <testcase name="PingPongMeasuresBothDirections" file="./tests/network_tests.cpp" line="95" status="run" result="completed" time="0.115" timestamp="2026-12-06T12:40:55.253" classname="NetworkTest" />
-    <testcase name="ExplicitDisconnectIsAcknowledgedAndFreesSlot" file="./tests/network_tests.cpp" line="106" status="run" result="completed" time="0.012" timestamp="2026-12-06T12:40:55.368" classname="NetworkTest" />
-    <testcase name="ShutdownClosesClientsAndReleasesListener" file="./tests/network_tests.cpp" line="116" status="run" result="completed" time="0.061" timestamp="2026-12-06T12:40:55.381" classname="NetworkTest" />
-    <testcase name="PendingConnectionsAlsoConsumeCapacity" file="./tests/network_tests.cpp" line="139" status="run" result="completed" time="0.015" timestamp="2026-12-06T12:40:55.442" classname="NetworkTest" />
-    <testcase name="HandshakeTimeoutReleasesPendingConnection" file="./tests/network_tests.cpp" line="148" status="run" result="completed" time="0.254" timestamp="2026-12-06T12:40:55.457" classname="NetworkTest" />
-    <testcase name="HeartbeatTimeoutReleasesSilentSession" file="./tests/network_tests.cpp" line="155" status="run" result="completed" time="0.609" timestamp="2026-12-06T12:40:55.712" classname="NetworkTest" />
-    <testcase name="RejectsMalformedNetworkPacket" file="./tests/network_tests.cpp" line="164" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:40:56.321" classname="NetworkTest" />
-    <testcase name="RejectsWrongSessionAndDirection" file="./tests/network_tests.cpp" line="175" status="run" result="completed" time="0.007" timestamp="2026-12-06T12:40:56.331" classname="NetworkTest" />
-    <testcase name="RejectsMessageBeforeHandshake" file="./tests/network_tests.cpp" line="184" status="run" result="completed" time="0.007" timestamp="2026-12-06T12:40:56.339" classname="NetworkTest" />
-    <testcase name="RejectsUnreliableHello" file="./tests/network_tests.cpp" line="191" status="run" result="completed" time="0.011" timestamp="2026-12-06T12:40:56.347" classname="NetworkTest" />
-    <testcase name="EnforcesTrafficLimit" file="./tests/network_tests.cpp" line="202" status="run" result="completed" time="0.005" timestamp="2026-12-06T12:40:56.358" classname="NetworkTest" />
-    <testcase name="DoesNotReuseSessionIdentifiersAfterDisconnect" file="./tests/network_tests.cpp" line="214" status="run" result="completed" time="0.028" timestamp="2026-12-06T12:40:56.364" classname="NetworkTest" />
-    <testcase name="RejectsAdditionalClientAtActiveCapacity" file="./tests/network_tests.cpp" line="227" status="run" result="completed" time="0.012" timestamp="2026-12-06T12:40:56.392" classname="NetworkTest" />
-    <testcase name="RejectsDuplicateHandshake" file="./tests/network_tests.cpp" line="237" status="run" result="completed" time="0.007" timestamp="2026-12-06T12:40:56.405" classname="NetworkTest" />
-    <testcase name="EnforcesByteLimitIndependentlyOfMessageLimit" file="./tests/network_tests.cpp" line="247" status="run" result="completed" time="0.005" timestamp="2026-12-06T12:40:56.413" classname="NetworkTest" />
-    <testcase name="MissingDisconnectAcknowledgementIsFailure" file="./tests/network_tests.cpp" line="259" status="run" result="completed" time="2.013" timestamp="2026-12-06T12:40:56.419" classname="NetworkTest" />
-    <testcase name="NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits" file="./tests/network_tests.cpp" line="274" status="run" result="completed" time="0.013" timestamp="2026-12-06T12:40:58.432" classname="NetworkTest" />
-    <testcase name="RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry" file="./tests/network_tests.cpp" line="281" status="run" result="completed" time="0.024" timestamp="2026-12-06T12:40:58.445" classname="NetworkTest" />
-    <testcase name="ReconnectsSameClientWithFreshSessionAndMetrics" file="./tests/network_tests.cpp" line="295" status="run" result="completed" time="0.032" timestamp="2026-12-06T12:40:58.469" classname="NetworkTest" />
-    <testcase name="TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated" file="./tests/network_tests.cpp" line="313" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:40:58.502" classname="NetworkTest" />
-    <testcase name="RetainsOlderPingSamplesAcrossSubsequentHeartbeats" file="./tests/network_tests.cpp" line="324" status="run" result="completed" time="0.25" timestamp="2026-12-06T12:40:58.512" classname="NetworkTest" />
-    <testcase name="MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals" file="./tests/network_tests.cpp" line="372" status="run" result="completed" time="0.271" timestamp="2026-12-06T12:40:58.762" classname="NetworkTest" />
-    <testcase name="CompleteTransportPacketLossTriggersApplicationTimeout" file="./tests/network_tests.cpp" line="384" status="run" result="completed" time="0.61" timestamp="2026-12-06T12:40:59.034" classname="NetworkTest" />
+  <testsuite name="NetworkTest" tests="29" failures="0" disabled="0" skipped="0" errors="0" time="5.178" timestamp="2026-12-06T12:55:53.341">
+    <testcase name="ClientConnectsAndCompletesHandshake" file="./tests/network_tests.cpp" line="76" status="run" result="completed" time="0.013" timestamp="2026-12-06T12:55:53.341" classname="NetworkTest" />
+    <testcase name="TwoSimultaneousClientsReceiveDistinctSessions" file="./tests/network_tests.cpp" line="85" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:55:53.355" classname="NetworkTest" />
+    <testcase name="PingPongMeasuresBothDirections" file="./tests/network_tests.cpp" line="96" status="run" result="completed" time="0.117" timestamp="2026-12-06T12:55:53.364" classname="NetworkTest" />
+    <testcase name="ExplicitDisconnectIsAcknowledgedAndFreesSlot" file="./tests/network_tests.cpp" line="107" status="run" result="completed" time="0.013" timestamp="2026-12-06T12:55:53.482" classname="NetworkTest" />
+    <testcase name="ShutdownClosesClientsAndReleasesListener" file="./tests/network_tests.cpp" line="117" status="run" result="completed" time="0.062" timestamp="2026-12-06T12:55:53.495" classname="NetworkTest" />
+    <testcase name="PendingConnectionsAlsoConsumeCapacity" file="./tests/network_tests.cpp" line="140" status="run" result="completed" time="0.015" timestamp="2026-12-06T12:55:53.558" classname="NetworkTest" />
+    <testcase name="HandshakeTimeoutReleasesPendingConnection" file="./tests/network_tests.cpp" line="149" status="run" result="completed" time="0.254" timestamp="2026-12-06T12:55:53.573" classname="NetworkTest" />
+    <testcase name="HeartbeatTimeoutReleasesSilentSession" file="./tests/network_tests.cpp" line="156" status="run" result="completed" time="0.608" timestamp="2026-12-06T12:55:53.827" classname="NetworkTest" />
+    <testcase name="RejectsMalformedNetworkPacket" file="./tests/network_tests.cpp" line="165" status="run" result="completed" time="0.011" timestamp="2026-12-06T12:55:54.436" classname="NetworkTest" />
+    <testcase name="RejectsWrongSessionAndDirection" file="./tests/network_tests.cpp" line="176" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:55:54.448" classname="NetworkTest" />
+    <testcase name="RejectsMessageBeforeHandshake" file="./tests/network_tests.cpp" line="185" status="run" result="completed" time="0.005" timestamp="2026-12-06T12:55:54.457" classname="NetworkTest" />
+    <testcase name="RejectsUnreliableHello" file="./tests/network_tests.cpp" line="192" status="run" result="completed" time="0.011" timestamp="2026-12-06T12:55:54.463" classname="NetworkTest" />
+    <testcase name="EnforcesTrafficLimit" file="./tests/network_tests.cpp" line="203" status="run" result="completed" time="0.005" timestamp="2026-12-06T12:55:54.475" classname="NetworkTest" />
+    <testcase name="DoesNotReuseSessionIdentifiersAfterDisconnect" file="./tests/network_tests.cpp" line="215" status="run" result="completed" time="0.026" timestamp="2026-12-06T12:55:54.481" classname="NetworkTest" />
+    <testcase name="RejectsAdditionalClientAtActiveCapacity" file="./tests/network_tests.cpp" line="228" status="run" result="completed" time="0.012" timestamp="2026-12-06T12:55:54.507" classname="NetworkTest" />
+    <testcase name="RejectsDuplicateHandshake" file="./tests/network_tests.cpp" line="238" status="run" result="completed" time="0.007" timestamp="2026-12-06T12:55:54.519" classname="NetworkTest" />
+    <testcase name="EnforcesByteLimitIndependentlyOfMessageLimit" file="./tests/network_tests.cpp" line="248" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:55:54.527" classname="NetworkTest" />
+    <testcase name="MissingDisconnectAcknowledgementIsFailure" file="./tests/network_tests.cpp" line="260" status="run" result="completed" time="2.013" timestamp="2026-12-06T12:55:54.537" classname="NetworkTest" />
+    <testcase name="NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits" file="./tests/network_tests.cpp" line="275" status="run" result="completed" time="0.015" timestamp="2026-12-06T12:55:56.550" classname="NetworkTest" />
+    <testcase name="RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry" file="./tests/network_tests.cpp" line="282" status="run" result="completed" time="0.022" timestamp="2026-12-06T12:55:56.565" classname="NetworkTest" />
+    <testcase name="ReconnectsSameClientWithFreshSessionAndMetrics" file="./tests/network_tests.cpp" line="296" status="run" result="completed" time="0.032" timestamp="2026-12-06T12:55:56.588" classname="NetworkTest" />
+    <testcase name="TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated" file="./tests/network_tests.cpp" line="314" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:55:56.621" classname="NetworkTest" />
+    <testcase name="RetainsOlderPingSamplesAcrossSubsequentHeartbeats" file="./tests/network_tests.cpp" line="325" status="run" result="completed" time="0.249" timestamp="2026-12-06T12:55:56.630" classname="NetworkTest" />
+    <testcase name="MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals" file="./tests/network_tests.cpp" line="373" status="run" result="completed" time="0.276" timestamp="2026-12-06T12:55:56.880" classname="NetworkTest" />
+    <testcase name="CompleteTransportPacketLossTriggersApplicationTimeout" file="./tests/network_tests.cpp" line="385" status="run" result="completed" time="0.61" timestamp="2026-12-06T12:55:57.156" classname="NetworkTest" />
+    <testcase name="TwoClientsReceiveTheSameAuthoritativeUpdates" file="./tests/network_tests.cpp" line="397" status="run" result="completed" time="0.217" timestamp="2026-12-06T12:55:57.767" classname="NetworkTest" />
+    <testcase name="LegacyCapabilitiesConnectWithoutReceivingSnapshots" file="./tests/network_tests.cpp" line="424" status="run" result="completed" time="0.21" timestamp="2026-12-06T12:55:57.984" classname="NetworkTest" />
+    <testcase name="ClientCannotPublishWorldPositions" file="./tests/network_tests.cpp" line="439" status="run" result="completed" time="0.009" timestamp="2026-12-06T12:55:58.195" classname="NetworkTest" />
+    <testcase name="ResolvesSnapshotLossWithTheNextFullUpdate" file="./tests/network_tests.cpp" line="454" status="run" result="completed" time="0.314" timestamp="2026-12-06T12:55:58.205" classname="NetworkTest" />
+  </testsuite>
+  <testsuite name="PositionProtocol" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:55:58.520">
+    <testcase name="EncodesSignedCoordinatesInNetworkByteOrder" file="./tests/position_tests.cpp" line="7" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:58.520" classname="PositionProtocol" />
+    <testcase name="ChecksBoundsAndRejectsMalformedSnapshots" file="./tests/position_tests.cpp" line="20" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:58.520" classname="PositionProtocol" />
+  </testsuite>
+  <testsuite name="PositionCapture" tests="2" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:55:58.520">
+    <testcase name="SortsAndQuantizesWorldPositions" file="./tests/position_tests.cpp" line="49" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:58.520" classname="PositionCapture" />
+    <testcase name="RejectsInvalidWorldInsteadOfSendingPartialState" file="./tests/position_tests.cpp" line="58" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:58.520" classname="PositionCapture" />
+  </testsuite>
+  <testsuite name="PositionReplica" tests="1" failures="0" disabled="0" skipped="0" errors="0" time="0." timestamp="2026-12-06T12:55:58.520">
+    <testcase name="ReplacesFullStateAcrossLossAndIgnoresOldSequences" file="./tests/position_tests.cpp" line="70" status="run" result="completed" time="0." timestamp="2026-12-06T12:55:58.520" classname="PositionReplica" />
   </testsuite>
 </testsuites>

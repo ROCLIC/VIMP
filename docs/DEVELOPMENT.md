@@ -98,9 +98,8 @@ bash scripts/build.sh
 ```
 
 Linux y MSVC tienen CI declarada en `.github/workflows/build.yml`. La validación local de esta
-entrega utiliza LLVM-MinGW en Windows; MSVC y GCC/Linux se compilaron y ejecutaron correctamente
-en la [CI del commit a697ca7](https://github.com/ROCLIC/VIMP/actions/runs/47650505359).
-Los informes descargados y su alcance están en `docs/VALIDATION.md`.
+entrega utiliza LLVM-MinGW en Windows. Los resultados de MSVC y Linux/GCC y sus informes
+están en [VALIDATION](VALIDATION.md).
 
 ## Comandos CMake equivalentes
 
@@ -156,6 +155,11 @@ Las pruebas de 0.0.2 incluyen capacidades opcionales/requeridas, reconexión del
 PONG retrasados y duplicados, ventana llena y caducidad. Dos casos usan los controles de
 simulación de GNS: 80 ms de demora por envío y pérdida del 100 % tras el handshake. Un objeto
 RAII restaura esos ajustes al terminar cada caso. No son resultados calculados sin transporte.
+
+En 0.0.3 la prueba de procesos comprueba dos posiciones distintas de la misma entidad por
+cliente. Las pruebas de integración comprueban que ambos reciben las posiciones del servidor,
+que el siguiente snapshot recupera el estado tras una pérdida y que el servidor rechaza
+publicaciones de posiciones desde un cliente.
 
 - `build/<preset>/test-results.xml`: casos individuales de GoogleTest.
 - `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.

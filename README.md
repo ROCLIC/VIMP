@@ -4,9 +4,12 @@ Prototipo **0.0.3 Alpha** de una plataforma multijugador independiente, escrito 
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
-El servidor actualiza un mundo simulado y envía sus posiciones a los clientes. El ECS, scripting,
-recursos, SDK, launcher y panel administrativo están planificados en la [hoja de ruta](docs/ROADMAP.md).
-El proyecto no incluye integración con GTA V/GTA 6 ni archivos de Rockstar.
+VIMP se desarrolla con GTA VI como único destino de integración comercial. El producto aspira
+a ofrecer servidores dedicados personalizados, recursos y herramientas para comunidades de
+roleplay, siguiendo el modelo de uso de FiveM. El mundo simulado permite construir y verificar
+la infraestructura mientras se define una vía técnica y legal autorizada de integración con GTA VI.
+El ECS, scripting, recursos, SDK, launcher y panel administrativo están planificados en la
+[hoja de ruta](docs/ROADMAP.md).
 
 ## Probar los ejecutables ya compilados
 
@@ -96,8 +99,8 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 - [Hoja de ruta](docs/ROADMAP.md)
 - [Evidencia de validación de esta entrega](docs/VALIDATION.md)
 
-La configuración de CI está preparada para Windows/MSVC y Linux/GCC. Consulta el informe
-de validación para distinguir las plataformas ejecutadas de las pendientes.
+52 pruebas y una ejecución con dos clientes pasaron en Windows con LLVM-MinGW y MSVC, y
+en Linux con GCC. Los informes se guardan en `docs/validation/`. [CI de 0.0.3](https://github.com/ROCLIC/VIMP/actions/runs/47651878767)
 
 Las versiones 0.0.2 y 0.0.3 comparten el protocolo 2. Los snapshots se habilitan al combinar
 un cliente y un servidor capaces de negociarlos.
