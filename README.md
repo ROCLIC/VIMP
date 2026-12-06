@@ -10,6 +10,10 @@ El proyecto no incluye integración con GTA V/GTA 6 ni archivos de Rockstar.
 
 ## Probar los ejecutables ya compilados
 
+Descarga el paquete Windows x64 desde [VIMP 0.0.2 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.2-alpha),
+extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
+fuente y los hashes SHA-256 de los ZIP.
+
 En este espacio de trabajo se entrega un paquete Windows x64 en `dist/windows-x64/`.
 Desde esa carpeta, abre dos terminales PowerShell:
 
