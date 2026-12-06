@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.0.5 Alpha — 6 de diciembre de 2026
+
+- Un búfer de 32 muestras interpola las posiciones remotas con un retardo de 150 ms.
+- `--move` dirige a un personaje simulado. El servidor asigna la entidad, procesa las
+  entradas con su reloj y confirma la posición. El cliente reconcilia su predicción.
+- La capacidad de movimiento amplía el protocolo 2 y se negocia al conectar.
+
 ## 0.0.4 Alpha — 6 de diciembre de 2026
 
 - El mundo simulado usa EnTT 4.0.0 para almacenar componentes y gestionar altas y bajas.

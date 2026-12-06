@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..7 |
+| 6 | 1 | Message type | 1..10 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -34,6 +34,9 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 | 5 | PONG | `u64 session`, `u64 sequence` | 28 | No fiable |
 | 6 | ERROR | `u16 code`, `string message` (1..128) | 16..143 | Fiable |
 | 7 | POSITION_SNAPSHOT | `u64 session`, `u64 sequence`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm)` | 29..249 | No fiable |
+| 8 | MOVE_INPUT | `u64 session`, `u64 sequence`, `u8 direction` | 29 | Fiable |
+| 9 | PLAYER_ASSIGNED | `u64 session`, `u64 entity`, `i32 xMm, i32 yMm, i32 zMm` | 40 | Fiable |
+| 10 | PLAYER_STATE | `u64 session`, `u64 acknowledged`, `i32 xMm, i32 yMm, i32 zMm` | 40 | No fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -51,6 +54,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 0 | `0x00000001` | Heartbeat y medición RTT; obligatorio |
 | 1 | `0x00000002` | CLIENT_DISCONNECT reconocido por cierre remoto |
 | 2 | `0x00000004` | Snapshots de posiciones del servidor |
+| 3 | `0x00000008` | Control y predicción de una entidad de jugador |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -66,7 +70,7 @@ ese mensaje sin haber negociado el bit 1, el servidor lo rechaza.
 El protocolo 2 no acepta paquetes del protocolo 1. La migración desde 0.0.1 requiere actualizar
 cliente y servidor juntos; no hay una conversión silenciosa entre formatos.
 
-Las versiones 0.0.2 a 0.0.4 usan el protocolo 2. La negociación permite conectar esas
+Las versiones 0.0.2 a 0.0.5 usan el protocolo 2. La negociación permite conectar esas
 versiones y habilita los snapshots cuando ambos extremos admiten la capacidad.
 
 ## Snapshots de posiciones
@@ -89,6 +93,22 @@ Cada snapshot sustituye por completo al anterior. Los IDs ausentes se eliminan d
 local y los nuevos se incorporan. Un ID es opaco para el cliente. La simulación puede reutilizar
 la ranura de una entidad destruida con una generación nueva y, por tanto, con otro ID.
 
+## Movimiento de jugador
+
+El cliente solicita el bit 3 mediante `--move`. El servidor reserva una entidad y envía
+PLAYER_ASSIGNED fiablemente después de WELCOME. Si se agota el espacio del mundo, omite un bit
+opcional o rechaza un requisito con ERROR 3.
+
+MOVE_INPUT usa secuencias contiguas desde 1 y una dirección de 1 a 4 para norte (+Y), este (+X),
+sur (−Y) y oeste (−X). El servidor vincula el movimiento a la entidad de la sesión. La cola
+admite hasta 32 entradas. El servidor aplica pasos de 250 mm a intervalos de 50 ms según su
+reloj y el ritmo de ticks.
+
+PLAYER_STATE confirma periódicamente la última entrada aplicada. El valor 0 indica que aún
+no se aplicó ninguna. El cliente conserva la posición confirmada y reaplica las entradas
+pendientes para predecir su posición. Ignora confirmaciones antiguas y descarta actualizaciones
+que lleguen antes de la asignación. Una desconexión elimina la entidad asignada.
+
 ## Estados y direcciones
 
 ```mermaid
@@ -104,7 +124,8 @@ stateDiagram-v2
 
 El servidor reserva una plaza desde la aceptación del transporte, antes del handshake. Solo
 acepta CLIENT_HELLO en ese estado. Al aceptarlo, asigna una sesión monotónica y no nula.
-Después solo admite PING, PONG y CLIENT_DISCONNECT con la sesión de esa conexión.
+Después admite PING, PONG y los mensajes negociados CLIENT_DISCONNECT y MOVE_INPUT,
+siempre con la sesión de esa conexión.
 No admite otro saludo, SERVER_WELCOME ni ERROR enviados por un cliente.
 
 El cliente pasa de Connecting a Handshaking al establecerse el transporte y enviar su saludo.

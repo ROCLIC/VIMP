@@ -16,6 +16,8 @@ class IGameAdapter {
     virtual std::vector<Entity> entities() const = 0;
     virtual std::optional<Position> position(EntityId id) const = 0;
     virtual bool update_entity(EntityId id, Position position) = 0;
+    virtual std::optional<EntityId> spawn_entity(Position position) = 0;
+    virtual bool despawn_entity(EntityId id) = 0;
     virtual void process_events(std::span<const GameEvent> events) = 0;
     virtual void shutdown() noexcept = 0;
 };

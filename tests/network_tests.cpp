@@ -16,7 +16,7 @@ class NetworkTest : public ::testing::Test {
     vimp::ServerConfig config;
     std::unique_ptr<vimp::Server> server;
     std::vector<vimp::Client *> clients;
-    void start(std::uint32_t maxPlayers = 32, const vimp::IGameAdapter *world = nullptr) {
+    void start(std::uint32_t maxPlayers = 32, vimp::IGameAdapter *world = nullptr) {
         config.maxPlayers = maxPlayers;
         config.heartbeatIntervalMs = 100;
         config.clientTimeoutMs = 600;
@@ -493,5 +493,44 @@ TEST_F(NetworkTest, ClientsFollowEntityCreationDestructionAndSlotReuse) {
     EXPECT_NE(*initial, *replacement);
     ASSERT_TRUE(until([&] { return sees(*replacement); }));
     EXPECT_FALSE(sees(*initial));
+}
+
+TEST_F(NetworkTest, PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    start(32, &world);
+    vimp::Client player(network, logger), observer(network, logger);
+    connect(player, "Player", {p::supported_capabilities, p::supported_capabilities});
+    connect(observer, "Observer");
+    ASSERT_TRUE(until([&] { return player.player_entity() && observer.latest_snapshot(); }));
+    const auto id = *player.player_entity();
+    ASSERT_TRUE(player.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(player.move(vimp::MoveDirection::North));
+    EXPECT_EQ(player.prediction()->predicted(), (vimp::MotionPoint{250, 250, 0}));
+    EXPECT_EQ(world.position(id), vimp::Position{});
+    ASSERT_TRUE(until([&] { return player.prediction()->acknowledged() == 2; }));
+    EXPECT_EQ(player.prediction()->predicted(), player.prediction()->authoritative());
+    EXPECT_EQ(world.position(id), (vimp::Position{0.25, 0.25, 0}));
+    ASSERT_TRUE(until([&] {
+        return std::ranges::find(observer.latest_snapshot()->entities,
+                                 p::EntityPosition{id, 250, 250, 0}) !=
+               observer.latest_snapshot()->entities.end();
+    }));
+    player.disconnect();
+    ASSERT_TRUE(until([&] { return player.state() == vimp::ClientState::Closed; }));
+    EXPECT_FALSE(world.position(id));
+}
+
+TEST_F(NetworkTest, ObserverCannotSendMovementWithoutAPlayerAssignment) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    start(32, &world);
+    auto connection = raw();
+    raw_ready(*connection);
+    ASSERT_TRUE(network.send(connection->handle, p::ClientHello{1, "Observer"}));
+    ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+    ASSERT_TRUE(network.send(connection->handle, p::MoveInput{1, 1, vimp::MoveDirection::East}));
+    ASSERT_TRUE(until([&] { return server->stats().invalidPackets == 1; }));
+    EXPECT_EQ(world.position(1), vimp::Position{});
 }
 } // namespace

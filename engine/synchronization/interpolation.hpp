@@ -1,0 +1,30 @@
+#pragma once
+#include "engine/entities/types.hpp"
+#include "engine/protocol/protocol.hpp"
+#include <chrono>
+#include <deque>
+#include <optional>
+
+namespace vimp {
+struct InterpolatedWorld {
+    std::uint64_t sequence;
+    std::vector<Entity> entities;
+};
+
+class WorldInterpolation {
+  public:
+    using TimePoint = std::chrono::steady_clock::time_point;
+    static constexpr std::size_t capacity = 32;
+
+    void receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival);
+    std::optional<InterpolatedWorld> sample(TimePoint time) const;
+    void reset() { frames_.clear(); }
+
+  private:
+    struct Frame {
+        TimePoint arrival;
+        protocol::PositionSnapshot snapshot;
+    };
+    std::deque<Frame> frames_;
+};
+} // namespace vimp

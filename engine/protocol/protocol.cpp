@@ -15,6 +15,11 @@ struct Writer {
         integer(text.size(), 1);
         bytes.insert(bytes.end(), text.begin(), text.end());
     }
+    void point(MotionPoint value) {
+        integer(static_cast<std::uint32_t>(value.xMm), 4);
+        integer(static_cast<std::uint32_t>(value.yMm), 4);
+        integer(static_cast<std::uint32_t>(value.zMm), 4);
+    }
 };
 struct Reader {
     std::span<const std::uint8_t> bytes;
@@ -39,11 +44,21 @@ struct Reader {
             throw std::invalid_argument("Expected printable ASCII");
         return text;
     }
+    MotionPoint point() {
+        const auto coordinate = [this] {
+            const auto value = static_cast<std::int32_t>(integer(4));
+            if (value < -max_position_mm || value > max_position_mm)
+                throw std::invalid_argument("Position coordinate out of range");
+            return value;
+        };
+        return {coordinate(), coordinate(), coordinate()};
+    }
 };
 } // namespace
 Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
 bool reliable(Type value) {
-    return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot;
+    return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot &&
+           value != Type::PlayerState;
 }
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
@@ -121,21 +136,40 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
                 return std::unexpected("Invalid position snapshot header");
             PositionSnapshot snapshot{session, sequence, {}};
             snapshot.entities.reserve(static_cast<std::size_t>(count));
-            const auto coordinate = [&reader] {
-                const auto value = static_cast<std::int32_t>(reader.integer(4));
-                if (value < -max_position_mm || value > max_position_mm)
-                    throw std::invalid_argument("Snapshot coordinate out of range");
-                return value;
-            };
             std::uint64_t previousId = 0;
             for (std::uint64_t i = 0; i < count; ++i) {
                 const auto id = reader.integer(8);
                 if (id <= previousId)
                     return std::unexpected("Snapshot IDs must be nonzero and increasing");
-                snapshot.entities.push_back({id, coordinate(), coordinate(), coordinate()});
+                const auto point = reader.point();
+                snapshot.entities.push_back({id, point.xMm, point.yMm, point.zMm});
                 previousId = id;
             }
             packet = std::move(snapshot);
+            break;
+        }
+        case Type::MoveInput: {
+            const auto session = reader.integer(8);
+            const auto sequence = reader.integer(8);
+            const auto direction = reader.integer(1);
+            if (!session || !sequence ||
+                direction < static_cast<std::uint8_t>(MoveDirection::North) ||
+                direction > static_cast<std::uint8_t>(MoveDirection::West))
+                return std::unexpected("Invalid movement command");
+            packet = MoveInput{session, sequence, static_cast<MoveDirection>(direction)};
+            break;
+        }
+        case Type::PlayerAssigned:
+        case Type::PlayerState: {
+            const auto session = reader.integer(8);
+            const auto idOrAcknowledged = reader.integer(8);
+            if (!session || (kind == Type::PlayerAssigned && !idOrAcknowledged))
+                return std::unexpected("Invalid player update");
+            const auto position = reader.point();
+            if (kind == Type::PlayerAssigned)
+                packet = PlayerAssigned{session, idOrAcknowledged, position};
+            else
+                packet = PlayerState{session, idOrAcknowledged, position};
             break;
         }
         default:
@@ -185,10 +219,20 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.entities.size(), 1);
                 for (const auto &entity : value.entities) {
                     payload.integer(entity.id, 8);
-                    payload.integer(static_cast<std::uint32_t>(entity.xMm), 4);
-                    payload.integer(static_cast<std::uint32_t>(entity.yMm), 4);
-                    payload.integer(static_cast<std::uint32_t>(entity.zMm), 4);
+                    payload.point({entity.xMm, entity.yMm, entity.zMm});
                 }
+            } else if constexpr (std::is_same_v<T, MoveInput>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.sequence, 8);
+                payload.integer(static_cast<std::uint8_t>(value.direction), 1);
+            } else if constexpr (std::is_same_v<T, PlayerAssigned>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.entity, 8);
+                payload.point(value.position);
+            } else if constexpr (std::is_same_v<T, PlayerState>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.acknowledged, 8);
+                payload.point(value.position);
             }
         },
         packet);

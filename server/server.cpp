@@ -9,7 +9,7 @@
 namespace vimp {
 namespace p = protocol;
 Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
-               const IGameAdapter *world)
+               IGameAdapter *world)
     : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world) {
     config_.validate();
     if (!logger_)
@@ -97,6 +97,8 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
                    int reasonCode) {
     const auto it = peers_.find(connection);
     if (it != peers_.end()) {
+        if (it->second.player)
+            world_->despawn_entity(it->second.player->entity);
         if (it->second.session) {
             ++stats_.disconnections;
             logger_->info("[PLAYER] Client {} disconnected: {}", it->second.session, reason);
@@ -145,16 +147,33 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                  "Required capabilities unavailable");
             return;
         }
-        const auto capabilities = hello->requestedCapabilities & supported;
+        auto capabilities = hello->requestedCapabilities & supported;
         if (nextSession_ == std::numeric_limits<std::uint64_t>::max()) {
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
+        }
+        if (capabilities & p::player_movement_capability) {
+            const auto entity = world_->spawn_entity({});
+            if (entity) {
+                peer.player.emplace(Player{*entity, {}, 0, 0, now, {}});
+            } else if (hello->requiredCapabilities & p::player_movement_capability) {
+                ++stats_.handshakeRejected;
+                drop(connection, p::ErrorCode::ServerFull, "No free player entity slots");
+                return;
+            } else {
+                capabilities &= ~p::player_movement_capability;
+            }
         }
         const auto session = nextSession_++;
         if (!network_.send(connection,
                            p::ServerWelcome{session, hello->nonce, config_.heartbeatIntervalMs,
                                             config_.clientTimeoutMs, capabilities})) {
             close(connection, "Welcome send failed", false);
+            return;
+        }
+        if (peer.player &&
+            !network_.send(connection, p::PlayerAssigned{session, peer.player->entity, {}})) {
+            close(connection, "Player assignment send failed", false);
             return;
         }
         peer.session = session;
@@ -184,22 +203,65 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                (peer.capabilities & p::graceful_disconnect_capability)) {
         ++stats_.disconnectRequests;
         close(connection, "Client requested disconnect", false);
+    } else if (const auto *input = std::get_if<p::MoveInput>(&*decoded);
+               input && input->session == peer.session && peer.player) {
+        auto &player = *peer.player;
+        if (input->sequence != player.lastReceived + 1) {
+            ++stats_.invalidPackets;
+            drop(connection, p::ErrorCode::UnexpectedMessage, "Movement sequence out of order");
+            return;
+        }
+        if (player.pending.size() >= max_pending_moves) {
+            ++stats_.rateLimited;
+            drop(connection, p::ErrorCode::RateLimit, "Movement queue is full");
+            return;
+        }
+        player.pending.push_back({input->sequence, input->direction});
+        player.lastReceived = input->sequence;
     } else {
         ++stats_.invalidPackets;
         drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
     }
 }
+bool Server::process_movement(Player &player, Clock::time_point now) {
+    if (now < player.nextMove)
+        return true;
+    if (player.pending.empty()) {
+        player.nextMove = now;
+        return true;
+    }
+    // The server clock determines the amount of movement, even if inputs arrive in a burst.
+    player.nextMove = std::max(now, player.nextMove + movement_interval);
+    const auto command = player.pending.front();
+    const auto position = advance_position(player.position, command.direction);
+    if (!world_->update_entity(player.entity, world_units(position)))
+        return false;
+    player.pending.pop_front();
+    player.position = position;
+    player.acknowledged = command.sequence;
+    return true;
+}
 void Server::broadcast_positions(Clock::time_point now) {
     if (!world_ || now < nextSnapshot_)
         return;
-    const auto subscribed = [](const auto &entry) {
+    const auto observes = [](const auto &entry) {
         return (entry.second.capabilities & p::position_snapshot_capability) != 0;
+    };
+    const auto subscribed = [&observes](const auto &entry) {
+        return observes(entry) || entry.second.player.has_value();
     };
     if (std::ranges::none_of(peers_, subscribed))
         return;
     // Round up and send at most once per poll, including after a delayed tick.
     nextSnapshot_ = now + std::chrono::milliseconds((1000U + config_.snapshotRateHz - 1) /
                                                     config_.snapshotRateHz);
+    for (const auto &[connection, peer] : peers_) {
+        if (peer.player)
+            network_.send(connection, p::PlayerState{peer.session, peer.player->acknowledged,
+                                                     peer.player->position});
+    }
+    if (std::ranges::none_of(peers_, observes))
+        return;
     const auto entities = world_->entities();
     auto positions = capture_positions(entities);
     if (!positions) {
@@ -212,7 +274,7 @@ void Server::broadcast_positions(Clock::time_point now) {
     p::Packet packet = p::PositionSnapshot{0, ++snapshotSequence_, std::move(*positions)};
     auto &snapshot = std::get<p::PositionSnapshot>(packet);
     for (const auto &entry : peers_) {
-        if (!subscribed(entry))
+        if (!observes(entry))
             continue;
         snapshot.session = entry.second.session;
         // A later full snapshot supersedes a lost or throttled datagram.
@@ -242,6 +304,8 @@ void Server::poll() {
                 expired.emplace_back(connection, p::ErrorCode::HandshakeTimeout);
         } else if (now - peer.lastActivity >= std::chrono::milliseconds(config_.clientTimeoutMs)) {
             expired.emplace_back(connection, p::ErrorCode::Timeout);
+        } else if (peer.player && !process_movement(*peer.player, now)) {
+            expired.emplace_back(connection, p::ErrorCode::InternalError);
         } else if (now - peer.lastPing >= std::chrono::milliseconds(config_.heartbeatIntervalMs)) {
             // Keep a bounded history so delayed replies survive subsequent heartbeat sends.
             const auto sequence = peer.pings.issue(now);
@@ -256,7 +320,7 @@ void Server::poll() {
         drop(connection, code,
              code == p::ErrorCode::HandshakeTimeout ? "Handshake timeout"
              : code == p::ErrorCode::Timeout        ? "Heartbeat timeout"
-                                                    : "Heartbeat send failed");
+                                                    : "Session update failed");
     }
     broadcast_positions(Clock::now());
 }

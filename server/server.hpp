@@ -2,6 +2,7 @@
 #include "engine/core/config.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
+#include "engine/synchronization/motion.hpp"
 #include <unordered_map>
 
 namespace vimp {
@@ -14,7 +15,7 @@ struct ServerStats {
 class Server {
   public:
     Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
-           const IGameAdapter *world = nullptr);
+           IGameAdapter *world = nullptr);
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
@@ -28,12 +29,20 @@ class Server {
     double last_rtt_ms() const { return lastRttMs_; }
 
   private:
+    struct Player {
+        EntityId entity;
+        MotionPoint position{};
+        std::uint64_t lastReceived = 0, acknowledged = 0;
+        Clock::time_point nextMove;
+        std::deque<MoveCommand> pending;
+    };
     struct Peer {
         std::uint64_t session = 0;
         std::uint32_t capabilities = 0;
         PingTracker pings;
         Clock::time_point connected, lastActivity, lastPing;
         TrafficLimiter traffic;
+        std::optional<Player> player;
         Peer(const ServerConfig &config, Clock::time_point now)
             : connected(now), lastActivity(now), lastPing(now),
               traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
@@ -42,13 +51,14 @@ class Server {
     void connection_changed(const SteamNetConnectionStatusChangedCallback_t &info);
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
     void broadcast_positions(Clock::time_point now);
+    bool process_movement(Player &player, Clock::time_point now);
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
     void close(HSteamNetConnection connection, const char *reason, bool linger,
                int reasonCode = 1000);
     NetworkRuntime &network_;
     ServerConfig config_;
     std::shared_ptr<spdlog::logger> logger_;
-    const IGameAdapter *world_;
+    IGameAdapter *world_;
     HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
     std::unordered_map<HSteamNetConnection, Peer> peers_;

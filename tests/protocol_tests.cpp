@@ -71,7 +71,7 @@ TEST(Protocol, ValidatesCapabilityRequirements) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 1, 3}), std::invalid_argument);
     EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 3, 0}), std::invalid_argument);
     EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 0}), std::invalid_argument);
-    EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 9}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 17}), std::invalid_argument);
     const p::Packet request = p::ClientHello{1, "Name", 0x80000003U, 3};
     ASSERT_TRUE(p::decode(p::encode(request)));
     EXPECT_EQ(*p::decode(p::encode(request)), request);
@@ -84,4 +84,20 @@ TEST(Protocol, RejectsLegacyWireVersion) {
     const auto result = p::decode(bytes);
     ASSERT_FALSE(result);
     EXPECT_EQ(result.error(), "Unsupported protocol version");
+}
+TEST(Protocol, ValidatesMovementAndAuthoritativeState) {
+    const std::vector<p::Packet> packets{p::MoveInput{1, 3, vimp::MoveDirection::West},
+                                         p::PlayerAssigned{1, 2, {-250, 0, 120}},
+                                         p::PlayerState{1, 0, {250, -125, 0}}};
+    for (const auto &packet : packets) {
+        const auto decoded = p::decode(p::encode(packet));
+        ASSERT_TRUE(decoded);
+        EXPECT_EQ(*decoded, packet);
+    }
+    EXPECT_THROW(p::encode(p::MoveInput{1, 0, vimp::MoveDirection::East}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::MoveInput{1, 3, static_cast<vimp::MoveDirection>(9)}),
+                 std::invalid_argument);
+    EXPECT_THROW(p::encode(p::PlayerAssigned{1, 0, {}}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::PlayerState{1, 3, {p::max_position_mm + 1, 0, 0}}),
+                 std::invalid_argument);
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "engine/protocol/movement.hpp"
 #include <cstdint>
 #include <expected>
 #include <span>
@@ -11,10 +12,13 @@ inline constexpr std::uint16_t version = 2;
 inline constexpr std::uint32_t heartbeat_capability = 1U << 0;
 inline constexpr std::uint32_t graceful_disconnect_capability = 1U << 1;
 inline constexpr std::uint32_t position_snapshot_capability = 1U << 2;
+inline constexpr std::uint32_t player_movement_capability = 1U << 3;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
-inline constexpr std::uint32_t supported_capabilities =
+inline constexpr std::uint32_t observation_capabilities =
     base_capabilities | position_snapshot_capability;
+inline constexpr std::uint32_t supported_capabilities =
+    observation_capabilities | player_movement_capability;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
 enum class Type : std::uint8_t {
@@ -24,7 +28,10 @@ enum class Type : std::uint8_t {
     Ping,
     Pong,
     Error,
-    PositionSnapshot
+    PositionSnapshot,
+    MoveInput,
+    PlayerAssigned,
+    PlayerState
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -88,8 +95,26 @@ struct PositionSnapshot {
     std::vector<EntityPosition> entities;
     bool operator==(const PositionSnapshot &) const = default;
 };
-using Packet =
-    std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error, PositionSnapshot>;
+struct MoveInput {
+    std::uint64_t session;
+    std::uint64_t sequence;
+    MoveDirection direction;
+    bool operator==(const MoveInput &) const = default;
+};
+struct PlayerAssigned {
+    std::uint64_t session;
+    std::uint64_t entity;
+    MotionPoint position;
+    bool operator==(const PlayerAssigned &) const = default;
+};
+struct PlayerState {
+    std::uint64_t session;
+    std::uint64_t acknowledged;
+    MotionPoint position;
+    bool operator==(const PlayerState &) const = default;
+};
+using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
+                            PositionSnapshot, MoveInput, PlayerAssigned, PlayerState>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 std::vector<std::uint8_t> encode(const Packet &packet);

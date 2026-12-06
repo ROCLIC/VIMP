@@ -6,14 +6,26 @@
 namespace {
 volatile std::sig_atomic_t stopRequested = 0;
 extern "C" void handle_signal(int) { stopRequested = 1; }
+vimp::MoveDirection parse_direction(const std::string &direction) {
+    if (direction == "north")
+        return vimp::MoveDirection::North;
+    if (direction == "east")
+        return vimp::MoveDirection::East;
+    if (direction == "south")
+        return vimp::MoveDirection::South;
+    if (direction == "west")
+        return vimp::MoveDirection::West;
+    throw std::invalid_argument("--move expects north, east, south or west");
+}
 } // namespace
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments args(argc, argv,
-                             {"--host", "--port", "--name", "--run-for-ms", "--log-level"});
+        vimp::Arguments args(
+            argc, argv, {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move"});
         if (args.has("--help")) {
             std::cout << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
-                         "            [--run-for-ms 0..86400000] [--log-level info]\nCtrl+C "
+                         "            [--run-for-ms 0..86400000] [--log-level info]\n"
+                         "            [--move north|east|south|west]\nCtrl+C "
                          "disconnects; duration starts after handshake.\n";
             return 0;
         }
@@ -23,17 +35,25 @@ int main(int argc, char **argv) {
         }
         const auto port = args.number("--port", 30120, 65535);
         const auto duration = args.number("--run-for-ms", 0, 86400000);
+        std::optional<vimp::MoveDirection> direction;
+        vimp::ConnectOptions connection;
+        if (args.has("--move")) {
+            direction = parse_direction(args.get("--move", ""));
+            connection.requestedCapabilities |= vimp::protocol::player_movement_capability;
+            connection.requiredCapabilities |= vimp::protocol::player_movement_capability;
+        }
         auto logger = vimp::make_logger("client", args.get("--log-level", "info"));
         vimp::Engine engine(logger);
         engine.initialize();
         vimp::NetworkRuntime network(logger);
         vimp::Client client(network, logger);
         client.connect(args.get("--host", "127.0.0.1"), static_cast<std::uint16_t>(port),
-                       args.get("--name", "Player"));
+                       args.get("--name", "Player"), connection);
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         std::optional<vimp::Clock::time_point> activeSince;
         vimp::Clock::time_point nextPositionLog{};
+        vimp::Clock::time_point nextMove{};
         std::uint64_t loggedSnapshot = 0;
         engine.run(
             200,
@@ -44,16 +64,20 @@ int main(int argc, char **argv) {
                     activeSince = now;
                     client.ping();
                 }
-                const auto &snapshot = client.latest_snapshot();
-                if (client.state() == vimp::ClientState::Active && snapshot &&
-                    snapshot->sequence != loggedSnapshot && now >= nextPositionLog) {
-                    logger->info("[WORLD] Snapshot {} ({} entities)", snapshot->sequence,
-                                 snapshot->entities.size());
-                    for (const auto &entity : snapshot->entities)
-                        logger->info("[WORLD] Entity {} position {:.3f}, {:.3f}, {:.3f}", entity.id,
-                                     entity.xMm / 1000.0, entity.yMm / 1000.0, entity.zMm / 1000.0);
-                    loggedSnapshot = snapshot->sequence;
-                    nextPositionLog = now + std::chrono::seconds(1);
+                if (direction && now >= nextMove && client.move(*direction))
+                    nextMove = now + vimp::movement_interval;
+                if (client.state() == vimp::ClientState::Active && now >= nextPositionLog) {
+                    const auto world = client.render_world(now - std::chrono::milliseconds(150));
+                    if (world && world->sequence != loggedSnapshot) {
+                        logger->info("[WORLD] Snapshot {} ({} entities)", world->sequence,
+                                     world->entities.size());
+                        for (const auto &entity : world->entities)
+                            logger->info("[WORLD] Entity {} position {:.3f}, {:.3f}, {:.3f}",
+                                         entity.id, entity.position.x, entity.position.y,
+                                         entity.position.z);
+                        loggedSnapshot = world->sequence;
+                        nextPositionLog = now + std::chrono::seconds(1);
+                    }
                 }
                 if (stopRequested || (activeSince && duration &&
                                       now - *activeSince >= std::chrono::milliseconds(duration)))

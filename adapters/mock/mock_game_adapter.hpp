@@ -13,8 +13,8 @@ class MockGameAdapter final : public IGameAdapter {
     bool update_entity(EntityId id, Position position) override;
     void process_events(std::span<const GameEvent> events) override;
     void shutdown() noexcept override;
-    std::optional<EntityId> spawn_entity(Position position);
-    bool despawn_entity(EntityId id);
+    std::optional<EntityId> spawn_entity(Position position) override;
+    bool despawn_entity(EntityId id) override;
 
   private:
     void require_initialized() const;

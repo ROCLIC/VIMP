@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.4
+# Arquitectura de VIMP 0.0.5
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -84,9 +84,17 @@ generación. Los IDs son opacos para el protocolo y tienen alcance de mundo.
 El ejecutable del servidor inicializa y libera el adaptador. Su bucle mueve la entidad inicial
 en una trayectoria circular y alterna la presencia de un marcador cada dos segundos. El
 servidor lee el estado y los snapshots completos reflejan las altas y bajas en los clientes.
-El servidor recibe el adaptador como referencia de solo lectura durante su vida útil.
+El servidor puede crear, eliminar y mover las entidades de jugador a través del adaptador.
 Si el estado excede el formato o contiene posiciones inválidas, se omite el snapshot completo.
-El cliente conserva el snapshot válido más reciente y su consola muestra una muestra por segundo.
+El cliente conserva hasta 32 snapshots aceptados con el instante monotónico local de llegada.
+La consola consulta ese búfer con un retardo de 150 ms. Las entidades presentes en dos
+snapshots adyacentes interpolan sus coordenadas. Las altas y bajas siguen los límites de
+cada snapshot. Un retraso superior al búfer mantiene el último estado recibido.
+
+Cuando el cliente solicita movimiento, el servidor le asigna una entidad. Cada paso usa una
+dirección cardinal y una distancia de 250 mm. El servidor procesa hasta una entrada por tick
+con un intervalo objetivo de 50 ms. El cliente aplica sus entradas de inmediato y las
+reconcilia con la posición del servidor y las últimas entradas confirmadas.
 
 ## Dependencias y decisiones
 

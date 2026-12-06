@@ -1,3 +1,5 @@
+#include "engine/synchronization/interpolation.hpp"
+#include "engine/synchronization/motion.hpp"
 #include "engine/synchronization/positions.hpp"
 #include <gtest/gtest.h>
 #include <limits>
@@ -78,4 +80,59 @@ TEST(PositionReplica, ReplacesFullStateAcrossLossAndIgnoresOldSequences) {
     ASSERT_TRUE(vimp::apply_latest_snapshot(state, std::get<p::PositionSnapshot>(*empty)));
     EXPECT_EQ(state->sequence, 9);
     EXPECT_TRUE(state->entities.empty());
+}
+
+TEST(WorldInterpolation, InterpolatesSharedEntitiesAndPreservesLifecycleBoundaries) {
+    using namespace std::chrono_literals;
+    vimp::WorldInterpolation interpolation;
+    const auto now = vimp::WorldInterpolation::TimePoint{};
+    EXPECT_FALSE(interpolation.sample(now));
+    interpolation.receive({1, 2, {{1, 0, 0, 0}, {2, 0, 0, 0}}}, now);
+    interpolation.receive({1, 5, {{1, 2000, -1000, 0}, {3, 0, 0, 0}}}, now + 100ms);
+    interpolation.receive({1, 4, {{1, 4000, 0, 0}}}, now + 110ms);
+    const auto half = interpolation.sample(now + 50ms);
+    ASSERT_TRUE(half);
+    EXPECT_EQ(half->sequence, 2);
+    ASSERT_EQ(half->entities.size(), 2);
+    EXPECT_EQ(half->entities.front().position, (vimp::Position{1.0, -0.5, 0}));
+    EXPECT_EQ(half->entities.back().id, 2);
+    const auto end = interpolation.sample(now + 200ms);
+    ASSERT_TRUE(end);
+    EXPECT_EQ(end->entities.front().position, (vimp::Position{2.0, -1.0, 0}));
+    EXPECT_EQ(end->entities.back().id, 3);
+}
+
+TEST(WorldInterpolation, ClampsToOldestRetainedFrameAndResets) {
+    using namespace std::chrono_literals;
+    vimp::WorldInterpolation interpolation;
+    const auto now = vimp::WorldInterpolation::TimePoint{};
+    for (std::uint64_t sequence = 1; sequence <= vimp::WorldInterpolation::capacity + 2; ++sequence)
+        interpolation.receive({1, sequence, {}}, now + std::chrono::milliseconds(sequence));
+    ASSERT_TRUE(interpolation.sample(now));
+    EXPECT_EQ(interpolation.sample(now)->sequence, 3);
+    interpolation.reset();
+    EXPECT_FALSE(interpolation.sample(now + 100ms));
+}
+
+TEST(MotionPrediction, CorrectsStateAndReplaysOnlyUnacknowledgedCommands) {
+    vimp::LocalPrediction prediction({0, 0, 0});
+    prediction.record(vimp::MoveDirection::East);
+    prediction.record(vimp::MoveDirection::North);
+    EXPECT_EQ(prediction.predicted(), (vimp::MotionPoint{250, 250, 0}));
+    ASSERT_TRUE(prediction.reconcile(1, {100, 0, 0}));
+    EXPECT_EQ(prediction.predicted(), (vimp::MotionPoint{100, 250, 0}));
+    EXPECT_FALSE(prediction.reconcile(0, {0, 0, 0}));
+    EXPECT_FALSE(prediction.reconcile(3, {0, 0, 0}));
+    ASSERT_TRUE(prediction.reconcile(2, {100, 250, 0}));
+    EXPECT_EQ(prediction.predicted(), prediction.authoritative());
+}
+
+TEST(MotionPrediction, LimitsPendingCommandsAndClampsCoordinates) {
+    vimp::LocalPrediction prediction({p::max_position_mm - 100, 0, 0});
+    for (std::size_t i = 0; i < vimp::max_pending_moves; ++i)
+        prediction.record(vimp::MoveDirection::East);
+    EXPECT_EQ(prediction.predicted().xMm, p::max_position_mm);
+    EXPECT_FALSE(prediction.ready_to_issue());
+    ASSERT_TRUE(prediction.reconcile(1, {p::max_position_mm, 0, 0}));
+    EXPECT_TRUE(prediction.ready_to_issue());
 }

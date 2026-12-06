@@ -41,8 +41,11 @@ def main():
                         raise AssertionError("Server did not become ready: " + server_log.read_text(encoding="utf-8"))
                     time.sleep(0.02)
                 for name in ("One", "Two"):
-                    client = subprocess.Popen([client_exe, "--host", "127.0.0.1", "--port", str(port),
-                                               "--name", name, "--run-for-ms", "5500"],
+                    command = [client_exe, "--host", "127.0.0.1", "--port", str(port),
+                               "--name", name, "--run-for-ms", "5500"]
+                    if name == "Two":
+                        command += ["--move", "east"]
+                    client = subprocess.Popen(command,
                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
                     processes.append(client)
                 for index, client in enumerate(processes[1:], start=1):
@@ -56,11 +59,15 @@ def main():
                     positions = set(re.findall(r"\[WORLD\] Entity 1 position (.*)", output))
                     assert len({sequence for sequence, _ in snapshots}) >= 3 and len(positions) >= 2, output
                     counts = [int(count) for _, count in snapshots]
-                    assert 2 in counts and 1 in counts[counts.index(2) + 1:], output
+                    assert 3 in counts and 2 in counts[counts.index(3) + 1:], output
                 assert server.wait(timeout=8) == 0
             outputs["server"] = server_log.read_text(encoding="utf-8")
             sessions = [re.search(r"Handshake complete; session (\d+)", outputs[f"client{i}"]).group(1) for i in (1, 2)]
             assert len(set(sessions)) == 2, sessions
+            entity = re.search(r"\[PLAYER\] Controlling entity (\d+)", outputs["client2"]).group(1)
+            for index in (1, 2):
+                positions = re.findall(rf"\[WORLD\] Entity {entity} position ([-\d.]+),", outputs[f"client{index}"])
+                assert len(positions) >= 2 and float(positions[-1]) > float(positions[0]), outputs[f"client{index}"]
             lines = outputs["server"].splitlines()
             connected = [i for i, line in enumerate(lines) if re.search(r"Client \d+ connected", line)]
             disconnected = [i for i, line in enumerate(lines) if "Client requested disconnect" in line]

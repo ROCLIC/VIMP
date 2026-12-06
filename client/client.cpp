@@ -48,6 +48,9 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     errorCode_.reset();
     rttMs_.reset();
     snapshot_.reset();
+    interpolation_.reset();
+    playerEntity_.reset();
+    prediction_.reset();
     pings_.reset();
     started_ = lastActivity_ = lastPing_ = Clock::now();
     state_ = ClientState::Connecting;
@@ -75,6 +78,27 @@ bool Client::ping() {
     }
     lastPing_ = Clock::now();
     return true;
+}
+bool Client::move(MoveDirection direction) {
+    if (state_ != ClientState::Active || !prediction_ || !prediction_->ready_to_issue())
+        return false;
+    if (!network_.send(connection_,
+                       p::MoveInput{session_, prediction_->next_sequence(), direction})) {
+        finish(ClientState::Failed, "Movement send failed");
+        return false;
+    }
+    prediction_->record(direction);
+    return true;
+}
+std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt) const {
+    auto rendered = interpolation_.sample(renderAt);
+    if (rendered && prediction_) {
+        for (auto &entity : rendered->entities) {
+            if (entity.id == playerEntity_)
+                entity.position = world_units(prediction_->predicted());
+        }
+    }
+    return rendered;
 }
 void Client::disconnect() {
     if (state_ == ClientState::Closed || state_ == ClientState::Failed ||
@@ -118,8 +142,8 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             finish(ClientState::Failed, "Invalid position snapshot for this session");
             return;
         }
-        if (state_ == ClientState::Active)
-            apply_latest_snapshot(snapshot_, std::move(*snapshot));
+        if (state_ == ClientState::Active && apply_latest_snapshot(snapshot_, std::move(*snapshot)))
+            interpolation_.receive(*snapshot_, Clock::now());
         return;
     }
     if (const auto *error = std::get_if<p::Error>(&*packet)) {
@@ -131,7 +155,8 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ == ClientState::Handshaking) {
         // Heartbeats can also overtake the welcome if the reliable packet is retransmitted.
-        if (std::holds_alternative<p::Ping>(*packet))
+        if (std::holds_alternative<p::Ping>(*packet) ||
+            std::holds_alternative<p::PlayerState>(*packet))
             return;
         const auto *welcome = std::get_if<p::ServerWelcome>(&*packet);
         if (!welcome || welcome->nonce != nonce_ ||
@@ -152,6 +177,32 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ != ClientState::Active && state_ != ClientState::Disconnecting) {
         finish(ClientState::Failed, "Unexpected server message");
+        return;
+    }
+    if (const auto *assigned = std::get_if<p::PlayerAssigned>(&*packet)) {
+        if (!(capabilities_ & p::player_movement_capability) || assigned->session != session_ ||
+            playerEntity_) {
+            finish(ClientState::Failed, "Invalid player assignment");
+            return;
+        }
+        playerEntity_ = assigned->entity;
+        prediction_.emplace(assigned->position);
+        logger_->info("[PLAYER] Controlling entity {}", *playerEntity_);
+        return;
+    }
+    if (const auto *update = std::get_if<p::PlayerState>(&*packet)) {
+        if (!(capabilities_ & p::player_movement_capability) || update->session != session_ ||
+            (message.m_nFlags & k_nSteamNetworkingSend_Reliable)) {
+            finish(ClientState::Failed, "Invalid authoritative player state");
+            return;
+        }
+        // Unreliable state can arrive before the reliable assignment.
+        if (prediction_ && update->acknowledged >= prediction_->next_sequence()) {
+            finish(ClientState::Failed, "Player state acknowledges unsent input");
+            return;
+        }
+        if (prediction_ && state_ == ClientState::Active)
+            prediction_->reconcile(update->acknowledged, update->position);
         return;
     }
     if (const auto *ping = std::get_if<p::Ping>(&*packet); ping && ping->session == session_) {

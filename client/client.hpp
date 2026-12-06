@@ -1,12 +1,14 @@
 #pragma once
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
+#include "engine/synchronization/interpolation.hpp"
+#include "engine/synchronization/motion.hpp"
 #include <optional>
 
 namespace vimp {
 enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed };
 struct ConnectOptions {
-    std::uint32_t requestedCapabilities = protocol::supported_capabilities;
+    std::uint32_t requestedCapabilities = protocol::observation_capabilities;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
 };
 class Client {
@@ -19,6 +21,7 @@ class Client {
                  ConnectOptions options = {});
     void poll();
     bool ping();
+    bool move(MoveDirection direction);
     void disconnect();
     ClientState state() const { return state_; }
     std::uint64_t session() const { return session_; }
@@ -28,6 +31,9 @@ class Client {
     std::optional<protocol::ErrorCode> error_code() const { return errorCode_; }
     std::uint32_t capabilities() const { return capabilities_; }
     const std::optional<protocol::PositionSnapshot> &latest_snapshot() const { return snapshot_; }
+    std::optional<InterpolatedWorld> render_world(Clock::time_point renderAt) const;
+    std::optional<EntityId> player_entity() const { return playerEntity_; }
+    const std::optional<LocalPrediction> &prediction() const { return prediction_; }
 
   private:
     void handle(const SteamNetworkingMessage_t &message);
@@ -46,5 +52,8 @@ class Client {
     Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};
     std::optional<double> rttMs_;
     std::optional<protocol::PositionSnapshot> snapshot_;
+    WorldInterpolation interpolation_;
+    std::optional<EntityId> playerEntity_;
+    std::optional<LocalPrediction> prediction_;
 };
 } // namespace vimp

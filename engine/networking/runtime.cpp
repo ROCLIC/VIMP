@@ -37,7 +37,7 @@ bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet
     const auto kind = protocol::type(packet);
     auto flags = protocol::reliable(kind) ? k_nSteamNetworkingSend_ReliableNoNagle
                                           : k_nSteamNetworkingSend_UnreliableNoNagle;
-    if (kind == protocol::Type::PositionSnapshot)
+    if (kind == protocol::Type::PositionSnapshot || kind == protocol::Type::PlayerState)
         flags = k_nSteamNetworkingSend_UnreliableNoDelay;
     return sockets_->SendMessageToConnection(connection, bytes.data(),
                                              static_cast<std::uint32_t>(bytes.size()), flags,
