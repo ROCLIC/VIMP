@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.1.2 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.3 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -8,12 +8,12 @@ VIMP se desarrolla con GTA VI como único destino de integración comercial. El 
 a ofrecer servidores dedicados personalizados, recursos y herramientas para comunidades de
 roleplay, siguiendo el modelo de uso de FiveM. El mundo simulado permite construir y verificar
 la infraestructura mientras se define una vía técnica y legal autorizada de integración con GTA VI.
-La autenticación y el panel administrativo están planificados en la
+La autenticación de jugadores está planificada en la
 [hoja de ruta](docs/ROADMAP.md).
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.1.2 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.2-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.1.3 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.3-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -23,6 +23,8 @@ de juego y pulsa **Conectar**. [Launcher de Windows](docs/LAUNCHER.md).
 
 El launcher puede consultar un [directorio de servidores](docs/DIRECTORY.md) y copiar
 la dirección de una entrada activa a los campos de conexión.
+Los operadores del directorio pueden gestionar el registro en el
+[panel web](docs/PANEL.md).
 
 En este espacio de trabajo se entrega un paquete Windows x64 en `dist/windows-x64/`.
 Desde esa carpeta, abre dos terminales PowerShell:

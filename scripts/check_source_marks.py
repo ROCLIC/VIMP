@@ -18,6 +18,10 @@ def marker_for(path):
         return None
     if Path(path).name == "CMakeLists.txt":
         return "# ROCLIC"
+    if path.endswith(".html"):
+        return "<!-- ROCLIC -->"
+    if path.endswith(".css"):
+        return "/* ROCLIC */"
     for prefix, extensions in MARKERS.items():
         if path.endswith(extensions):
             return f"{prefix} ROCLIC"

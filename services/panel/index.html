@@ -1,0 +1,66 @@
+<!-- ROCLIC -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración de VIMP</title>
+  <link rel="stylesheet" href="/panel/styles.css">
+  <script src="/panel/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <h1>Administración de VIMP</h1>
+      <div id="account" hidden>
+        <span id="operator"></span>
+        <button id="logout" type="button" class="secondary">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <section id="login" class="card login-card" aria-labelledby="login-heading">
+      <h2 id="login-heading">Iniciar sesión</h2>
+      <form id="login-form">
+        <label>Operador<input name="name" autocomplete="username" maxlength="32" required></label>
+        <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <button type="submit">Entrar</button>
+      </form>
+    </section>
+    <!-- ROCLIC -->
+    <div id="dashboard" hidden>
+      <section class="card" aria-labelledby="directory-heading">
+        <div class="section-title">
+          <h2 id="directory-heading">Servidores registrados</h2>
+          <button id="refresh" type="button" class="secondary">Actualizar</button>
+        </div>
+        <p id="empty" hidden>Todavía no hay servidores registrados.</p>
+        <div class="table-scroll" id="table" hidden>
+          <table>
+            <thead>
+              <tr><th scope="col">Servidor</th><th scope="col">Dirección</th><th scope="col">Estado</th>
+                  <th scope="col">Jugadores</th><th scope="col"><span class="sr-only">Acciones</span></th></tr>
+            </thead>
+            <tbody id="servers"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="enroll-heading">
+        <h2 id="enroll-heading">Registrar servidor</h2>
+        <form id="enroll-form" class="enroll">
+          <label>Identificador<input name="id" required maxlength="32" pattern="[a-z][a-z0-9_\-]{0,31}"></label>
+          <label>Nombre visible<input name="name" required maxlength="64"></label>
+          <label>IPv4<input name="host" inputmode="decimal" required maxlength="15"></label>
+          <label>Puerto<input name="port" type="number" value="30120" min="1" max="65535" required></label>
+          <button type="submit">Registrar</button>
+        </form>
+        <label id="new-token" hidden>Token del agente. Cópialo ahora.
+          <input id="token" readonly spellcheck="false" autocomplete="off">
+        </label>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
+<!-- ROCLIC -->

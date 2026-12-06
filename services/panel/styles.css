@@ -1,0 +1,75 @@
+/* ROCLIC */
+:root {
+  font-family: system-ui, sans-serif;
+  color: #16203a;
+  background: #f2f5fa;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+header { background: #192741; color: #fff; }
+.top, main { width: min(70rem, calc(100% - 2rem)); margin: auto; }
+.top, .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.top { min-height: 4.75rem; padding: 0.75rem 0; }
+h1 { font-size: 1.35rem; margin: 0; font-weight: 650; }
+h2 { font-size: 1.15rem; margin: 0 0 1rem; }
+.section-title h2 { margin: 0; }
+main { margin-block: 2rem; }
+.card {
+  background: #fff;
+  border: 1px solid #dce3ef;
+  border-radius: 0.65rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-bottom: 1.2rem;
+}
+.login-card { max-width: 25rem; margin-inline: auto; }
+#account { display: flex; align-items: center; gap: 1rem; }
+#notice { padding: 0.8rem 1rem; background: #e6eefc; border-radius: 0.4rem; }
+
+/* ROCLIC */
+form { display: grid; gap: 1rem; }
+.enroll { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); align-items: end; }
+label { display: grid; gap: 0.4rem; font-weight: 550; }
+input, button { font: inherit; min-height: 2.45rem; border-radius: 0.4rem; }
+input {
+  border: 1px solid #a7b4c8;
+  padding: 0.45rem 0.6rem;
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: #fff;
+}
+button {
+  border: 1px solid #285bb8;
+  background: #285bb8;
+  color: #fff;
+  padding: 0.45rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.secondary { background: #fff; color: #204b92; border-color: #a7b4c8; }
+button:disabled { opacity: 0.55; cursor: wait; }
+:focus-visible { outline: 3px solid #ec9c25; outline-offset: 2px; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { padding: 0.7rem; text-align: left; border-bottom: 1px solid #dce3ef; }
+th { color: #42526e; font-size: 0.9rem; }
+.online { color: #166447; }
+.offline { color: #52627d; }
+#new-token { margin-top: 1rem; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* ROCLIC */

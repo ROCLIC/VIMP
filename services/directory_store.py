@@ -37,6 +37,7 @@ class DirectoryStore:
 
     def connect(self):
         database = sqlite3.connect(self.database, timeout=5)
+        database.execute("PRAGMA foreign_keys = ON")
         database.row_factory = sqlite3.Row
         return database
 

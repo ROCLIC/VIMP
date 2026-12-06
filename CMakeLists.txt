@@ -73,7 +73,8 @@ install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES sdk/resource.schema.json DESTINATION sdk)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources DESTINATION examples)
-install(DIRECTORY services DESTINATION . FILES_MATCHING PATTERN "*.py" PATTERN "__pycache__" EXCLUDE)
+install(DIRECTORY services DESTINATION . FILES_MATCHING
+  PATTERN "*.py" PATTERN "*.html" PATTERN "*.css" PATTERN "*.js" PATTERN "__pycache__" EXCLUDE)
 if(WIN32)
   add_executable(vimp-launcher WIN32 launcher/windows_main.cpp launcher/windows_directory.cpp)
   target_compile_definitions(vimp-launcher PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
@@ -106,6 +107,9 @@ if(VIMP_BUILD_TESTS)
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-directory-smoke PROPERTIES TIMEOUT 30)
+  add_test(NAME vimp-panel-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/panel_smoke.py"
+    --services "${PROJECT_SOURCE_DIR}/services")
+  set_tests_properties(vimp-panel-smoke PROPERTIES TIMEOUT 20)
   if(WIN32)
     add_test(NAME vimp-launcher-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_smoke.py"
       --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"

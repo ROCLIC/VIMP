@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.1.3 Alpha — 6 de diciembre de 2026
+
+- Panel web para registrar, consultar y retirar servidores del directorio.
+- Autenticación de operadores con sesiones revocables y separación entre el acceso al panel
+  y los tokens de presencia.
+
 ## 0.1.2 Alpha — 6 de diciembre de 2026
 
 - El directorio registra y muestra servidores con anuncios de presencia vigentes.

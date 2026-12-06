@@ -1,6 +1,7 @@
 # ROCLIC
 """VIMP server directory and enrollment utility."""
 import argparse
+from getpass import getpass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
@@ -11,12 +12,15 @@ import ssl
 from threading import BoundedSemaphore
 
 from directory_store import DirectoryStore
+from operator_auth import OperatorAuth
+from panel_api import PanelRoutes
 
 
 class DirectoryHTTPServer(ThreadingHTTPServer):
-    def __init__(self, address, store, tls=None):
+    def __init__(self, address, store, tls=None, panel=None):
         self.store = store
         self.tls = tls
+        self.panel = panel
         self.slots = BoundedSemaphore(24)
         super().__init__(address, Handler)
 
@@ -60,13 +64,18 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def reply(self, status, data=None):
+    def reply(self, status, data=None, headers=()):
         body = json.dumps(data, ensure_ascii=True).encode("ascii") if data is not None else b""
+        self.send_body(status, body, "application/json", headers)
+
+    def send_body(self, status, body, content_type, headers):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
+        for name, value in headers:
+            self.send_header(name, value)
         self.end_headers()
         if body:
             self.wfile.write(body)
@@ -87,6 +96,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # ROCLIC
     def do_GET(self):
+        if self.server.panel and self.server.panel.serves(self.path):
+            try:
+                self.server.panel.get(self)
+            except (OSError, sqlite3.Error):
+                self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "panel_unavailable"})
+            return
         if self.path != "/v1/servers":
             self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             return
@@ -98,6 +113,16 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(HTTPStatus.OK, {"servers": servers})
 
     def do_POST(self):
+        if self.server.panel and self.server.panel.serves(self.path):
+            try:
+                self.server.panel.post(self)
+            except PermissionError:
+                self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"})
+            except (ValueError, RecursionError, socket.timeout):
+                self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_data"})
+            except sqlite3.Error:
+                self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "panel_unavailable"})
+            return
         if self.path != "/v1/heartbeat":
             self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             return
@@ -131,6 +156,7 @@ def main():
     serve.add_argument("--port", type=int, default=30201)
     serve.add_argument("--tls-cert")
     serve.add_argument("--tls-key")
+    serve.add_argument("--admin-origin")
     enroll = operations.add_parser("enroll")
     enroll.add_argument("id")
     enroll.add_argument("name")
@@ -139,6 +165,8 @@ def main():
     remove = operations.add_parser("remove")
     remove.add_argument("id")
     operations.add_parser("list")
+    operator = operations.add_parser("operator")
+    operator.add_argument("name")
     args = parser.parse_args()
     try:
         store = DirectoryStore(args.database)
@@ -149,6 +177,11 @@ def main():
                 raise ValueError("Server not enrolled")
         elif args.operation == "list":
             print(json.dumps(store.list_servers(include_offline=True), indent=2))
+        elif args.operation == "operator":
+            password = getpass("Operator password: ")
+            if password != getpass("Repeat password: "):
+                raise ValueError("Passwords do not match")
+            OperatorAuth(store).set_password(args.name, password)
         else:
             if not 0 <= args.port <= 65535 or bool(args.tls_cert) != bool(args.tls_key):
                 raise ValueError("Invalid port or TLS certificate/key pair")
@@ -159,12 +192,15 @@ def main():
                 tls.load_cert_chain(args.tls_cert, args.tls_key)
             if not args.host.is_loopback and tls is None:
                 raise ValueError("A non-loopback directory listener requires TLS")
-            with DirectoryHTTPServer((str(args.host), args.port), store, tls) as server:
+            panel = PanelRoutes(args.admin_origin, store) if args.admin_origin else None
+            if panel and tls is not None and not panel.secure:
+                raise ValueError("Use an HTTPS panel origin with a TLS listener")
+            with DirectoryHTTPServer((str(args.host), args.port), store, tls, panel) as server:
                 print(f"VIMP directory listening on {server.server_address[0]}:{server.server_port}", flush=True)
                 server.serve_forever()
     except KeyboardInterrupt:
         return 0
-    except (ValueError, sqlite3.Error, OSError) as error:
+    except (ValueError, sqlite3.Error, OSError, EOFError) as error:
         parser.exit(1, f"{error}\n")
     return 0
 
