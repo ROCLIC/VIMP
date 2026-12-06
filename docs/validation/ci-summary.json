@@ -1,39 +1,39 @@
 {
-  "run_id": 47653232680,
-  "commit": "c56de5c09a24bf180e8a42cb3781d0b4caf7d6c1",
-  "url": "https://github.com/ROCLIC/VIMP/actions/runs/47653232680",
+  "run_id": 47654497392,
+  "commit": "fc7563b89fb135d4146928b82d552f6507debc8e",
+  "url": "https://github.com/ROCLIC/VIMP/actions/runs/47654497392",
   "event": "push",
   "conclusion": "success",
   "jobs": [
     {
-      "id": 146093754733,
-      "name": "build (windows-2022, windows-msvc)",
-      "conclusion": "success",
-      "started_at": "2026-12-06T13:08:44Z",
-      "completed_at": "2026-12-06T13:11:35Z"
-    },
-    {
-      "id": 146093754978,
+      "id": 146097696032,
       "name": "build (ubuntu-24.04, linux)",
       "conclusion": "success",
-      "started_at": "2026-12-06T13:08:43Z",
-      "completed_at": "2026-12-06T13:10:16Z"
+      "started_at": "2026-12-06T13:21:28Z",
+      "completed_at": "2026-12-06T13:22:51Z"
+    },
+    {
+      "id": 146097696161,
+      "name": "build (windows-2022, windows-msvc)",
+      "conclusion": "success",
+      "started_at": "2026-12-06T13:21:28Z",
+      "completed_at": "2026-12-06T13:23:50Z"
     }
   ],
   "reports": [
     {
       "preset": "linux",
-      "tests": 63,
+      "tests": 66,
       "failures": 0,
       "cli_smoke_passed": true,
-      "artifact_id": 15989780405
+      "artifact_id": 15989129000
     },
     {
       "preset": "windows-msvc",
-      "tests": 63,
+      "tests": 66,
       "failures": 0,
       "cli_smoke_passed": true,
-      "artifact_id": 15989675895
+      "artifact_id": 15989547902
     }
   ]
 }
