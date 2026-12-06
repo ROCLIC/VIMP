@@ -1,4 +1,4 @@
-# Validación de VIMP 0.1.1
+# Validación de VIMP 0.1.2
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -11,13 +11,14 @@ vimp-tests       Passed
 vimp-cli-smoke   Passed
 vimp-sdk-smoke   Passed
 vimp-load-smoke  Passed
+vimp-directory-smoke Passed
 vimp-launcher-smoke Passed
-100% tests passed, 0 tests failed out of 5
+100% tests passed, 0 tests failed out of 6
 ```
 
 `vimp-tests` contiene **74 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 26,17 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 34,50 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -65,6 +66,8 @@ local duró 26,17 segundos según CTest. El código se compiló con `-Wall -Wext
 | SDK | Crea y carga un recurso, conserva uno existente y devuelve un error si falla un tick |
 | Carga en loopback | 16 sesiones simultáneas, ocho entidades de jugador en movimiento y cierre ordenado |
 | Launcher de Windows | Rechaza un puerto inválido, abre el cliente del paquete y recupera el botón al cerrar la sesión |
+| Directorio | Autentica anuncios, muestra un servidor con un jugador activo y borra su presencia al cerrar |
+| Selección desde el launcher | Consulta el directorio, selecciona una entrada y conecta al servidor anunciado |
 | Autoría de código | La CI verifica las marcas ROCLIC. En una copia de prueba, el verificador rechazó la ausencia de la marca intermedia |
 
 ## Evidencia guardada
@@ -87,9 +90,9 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47657128520](https://github.com/ROCLIC/VIMP/actions/runs/47657128520) corresponde
-al commit de código `ed57f6f`. CTest incluye el SDK y la prueba corta de carga en los dos
-entornos. La prueba del launcher se ejecuta en Windows.
+La [ejecución 47657912421](https://github.com/ROCLIC/VIMP/actions/runs/47657912421) corresponde
+al commit de código `4f113cf`. Ambos entornos incluyen el SDK, la prueba corta de carga y
+la prueba del directorio. La prueba adicional del launcher se ejecuta en Windows.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
