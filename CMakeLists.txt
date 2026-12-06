@@ -73,6 +73,12 @@ install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES sdk/resource.schema.json DESTINATION sdk)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources DESTINATION examples)
+if(WIN32)
+  add_executable(vimp-launcher WIN32 launcher/windows_main.cpp)
+  target_compile_definitions(vimp-launcher PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
+  target_link_libraries(vimp-launcher PRIVATE vimp_core vimp_protocol user32 gdi32)
+  install(TARGETS vimp-launcher RUNTIME DESTINATION bin)
+endif()
 
 if(VIMP_BUILD_TESTS)
   enable_testing()
@@ -94,5 +100,10 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)
+  if(WIN32)
+    add_test(NAME vimp-launcher-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_smoke.py"
+      --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
+    set_tests_properties(vimp-launcher-smoke PROPERTIES TIMEOUT 25)
+  endif()
 endif()
 # ROCLIC

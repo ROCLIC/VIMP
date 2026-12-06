@@ -1,0 +1,17 @@
+# Launcher de Windows
+
+El paquete Windows x64 incluye `bin/vimp-launcher.exe`. Inicia un servidor
+o consigue la dirección IPv4 y el puerto de uno activo. Abre el launcher,
+introduce los datos y tu nombre, elige el modo y pulsa **Conectar**.
+
+**Observar** sigue el estado del mundo. **Caminar** controla un personaje y
+**Conducir** solicita el vehículo de prueba. El cliente se abre en una consola
+con los controles descritos en la [partida de prueba](ALPHA.md).
+
+El launcher busca `vimp-client.exe` junto a su propio ejecutable. Conserva ambos
+archivos en la carpeta `bin`. Puedes cerrar el launcher mientras el cliente
+está abierto. Si el cliente se cierra, el botón permite abrir una nueva sesión.
+
+La prueba de Windows abre la ventana, comprueba que el puerto cero se rechaza,
+conecta mediante el cliente incluido y verifica que el botón vuelve a habilitarse
+al terminar el servidor de prueba.

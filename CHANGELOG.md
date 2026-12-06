@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 0.1.1 Alpha — 6 de diciembre de 2026
+
+- El launcher nativo de Windows abre el cliente incluido con una dirección y un puerto.
+- La ventana valida los campos, permite elegir modo y vuelve a habilitar la conexión al cerrar el cliente.
+
 ## 0.1.0 Alpha — 6 de diciembre de 2026
 
 - `--interactive walk` y `--interactive drive` habilitan control de consola con
