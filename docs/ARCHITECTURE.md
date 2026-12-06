@@ -1,0 +1,97 @@
+# Arquitectura de VIMP 0.0.1
+
+La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
+una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
+
+## Módulos actuales
+
+| Módulo | Responsabilidad | Dependencias directas |
+|---|---|---|
+| `engine/core` | Configuración, versión, logging, ciclo y tiempo | spdlog, nlohmann-json |
+| `engine/protocol` | Tipos de mensajes y codificación binaria | Biblioteca estándar |
+| `engine/networking` | Runtime RAII de GNS, envío y limitador de tráfico | core, protocol, GameNetworkingSockets |
+| `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
+| `client` | Conexión, handshake, RTT y desconexión | networking |
+| `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
+| `adapters/mock` | Estado simulado en memoria y eventos | interface |
+| `tests` | Verificación unitaria, red y procesos | Módulos anteriores, GoogleTest, Python |
+
+```mermaid
+flowchart TD
+  ServerExecutable[vimp-server] --> Server
+  ServerExecutable --> MockGameAdapter
+  MockGameAdapter --> IGameAdapter
+  ClientExecutable[vimp-client] --> Client
+  Server --> Networking
+  Client --> Networking
+  Networking --> Core
+  Networking --> Protocol
+  Networking --> GameNetworkingSockets
+```
+
+Los ejecutables componen los módulos y sus tiempos de vida. El núcleo no conoce ni el servidor
+ni los adaptadores. El protocolo no depende del transporte. No hay referencias circulares.
+
+## Concurrencia y propiedad
+
+Cada proceso tiene un `NetworkRuntime`, que vive más que todos sus servidores y clientes.
+GameNetworkingSockets tiene un runtime global propio; una guardia impide poseerlo dos veces
+simultáneamente. Las aplicaciones lo inicializan una vez y lo destruyen al terminar el proceso.
+Las pruebas comparten una única inicialización para todo el ejecutable.
+
+La lógica de aplicación es monohilo. `Server::poll`, `Client::poll` y las operaciones de los
+adaptadores se ejecutan desde el hilo principal. GNS mantiene sus hilos internos de transporte.
+Los módulos de aplicación no son una API concurrente: acceder desde varios hilos requiere una
+capa explícita de despacho, aún no implementada.
+
+El servidor recibe cambios de conexión por callback. El callback obtiene el userdata actual
+de la conexión, no su copia histórica. Antes de cerrar una conexión, el servidor invalida esa
+referencia; durante el cierre procesa los callbacks pendientes antes de destruirse.
+Los mensajes recibidos se liberan mediante `unique_ptr` con deleter de GNS.
+
+## Ciclo de ejecución
+
+1. Leer y validar configuración antes de abrir la red.
+2. Crear logger y núcleo; inicializar GNS y adaptador simulado.
+3. Crear poll group y escucha IP; registrar la escucha solo si se creó correctamente.
+4. En cada tick, despachar callbacks, recibir hasta 256 mensajes y evaluar temporizadores.
+5. Al solicitar el cierre, notificar a las conexiones, drenar tráfico fiable hasta 250 ms,
+   cerrar conexiones y escucha, destruir poll group y liberar los módulos.
+
+El reloj de intervalos es `steady_clock`. El bucle evita acumular ticks de recuperación
+ilimitados cuando una iteración se retrasa. El servidor usa `tickRate`; el cliente consulta
+la red a 200 Hz. El RTT incluye estas frecuencias y no representa exclusivamente la red física.
+
+## Adaptador simulado
+
+`MockGameAdapter` crea la entidad 1 en el origen. Permite consultar su posición, actualizarla
+y aplicar lotes de eventos de movimiento. Rechaza valores no finitos, coordenadas cuyo valor
+absoluto excede 1 000 000 y lotes de más de 1024 eventos. Los eventos se aplican en orden;
+si uno falla, los anteriores ya aplicados se conservan. No promete transacciones.
+
+El ejecutable del servidor inicializa y libera el adaptador. En 0.0.1 no intercambia posiciones
+por red: la interfaz y su comportamiento se comprueban en pruebas. El almacenamiento del mock
+no sustituye al ECS futuro.
+
+## Dependencias y decisiones
+
+Se fija el baseline de vcpkg `0e54c56a29db185d784a3afeb864b8ca822c1866`. Sus puertos actuales
+son GameNetworkingSockets 1.6.1, spdlog 1.17.0#1, nlohmann-json 3.12.0#2 y GoogleTest 1.18.0.
+OpenSSL, Protobuf, Abseil, fmt y utf8-range son dependencias transitivas de esos puertos.
+No se usa Protobuf para el protocolo VIMP: lo requiere GNS internamente.
+
+La biblioteca JSON evita crear un parser ad hoc para la configuración. El protocolo de seis
+mensajes tiene un formato pequeño y explícito; FlatBuffers se evaluará con los esquemas de
+sincronización. No se han añadido EnTT, Lua ni sol2 antes de necesitarlos. Se desactiva ICE/P2P
+porque este prototipo utiliza conexiones directas cliente-servidor.
+
+Referencias: [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets),
+[puerto vcpkg](https://github.com/microsoft/vcpkg/tree/0e54c56a29db185d784a3afeb864b8ca822c1866/ports/gamenetworkingsockets),
+[modo manifest](https://learn.microsoft.com/en-us/vcpkg/concepts/manifest-mode).
+
+## Módulos futuros
+
+`engine/entities`, `engine/synchronization`, `engine/scripting`, `engine/resources`, `sdk`,
+`launcher` y `tools` tendrán código cuando su versión lo requiera. No se crean librerías vacías
+ni directorios con implementaciones aparentes. El panel administrativo será un componente
+posterior, con un límite de confianza separado del transporte de juego.

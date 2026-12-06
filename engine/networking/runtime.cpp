@@ -1,0 +1,68 @@
+#include "engine/networking/runtime.hpp"
+#include <atomic>
+#include <stdexcept>
+
+namespace vimp {
+namespace {
+// GNS exposes a process-wide runtime. Enforce exclusive ownership, including in tests.
+std::atomic_flag runtimeOwned = ATOMIC_FLAG_INIT;
+} // namespace
+NetworkRuntime::NetworkRuntime(std::shared_ptr<spdlog::logger> logger)
+    : logger_(std::move(logger)) {
+    if (!logger_)
+        throw std::invalid_argument("Network runtime requires a logger");
+    if (runtimeOwned.test_and_set())
+        throw std::logic_error("Network runtime already exists");
+    SteamDatagramErrMsg error{};
+    if (!GameNetworkingSockets_Init(nullptr, error)) {
+        runtimeOwned.clear();
+        throw std::runtime_error(std::string("GameNetworkingSockets initialization failed: ") +
+                                 error);
+    }
+    sockets_ = SteamNetworkingSockets();
+    try {
+        logger_->info("[NET] Network initialized");
+    } catch (...) {
+        GameNetworkingSockets_Kill();
+        runtimeOwned.clear();
+        throw;
+    }
+}
+NetworkRuntime::~NetworkRuntime() {
+    GameNetworkingSockets_Kill();
+    runtimeOwned.clear();
+}
+bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet &packet) const {
+    const auto bytes = protocol::encode(packet);
+    const auto flags = protocol::reliable(protocol::type(packet))
+                           ? k_nSteamNetworkingSend_ReliableNoNagle
+                           : k_nSteamNetworkingSend_UnreliableNoNagle;
+    return sockets_->SendMessageToConnection(connection, bytes.data(),
+                                             static_cast<std::uint32_t>(bytes.size()), flags,
+                                             nullptr) == k_EResultOK;
+}
+std::vector<SteamNetworkingConfigValue_t> NetworkRuntime::connection_options() {
+    std::vector<SteamNetworkingConfigValue_t> options(7);
+    options[0].SetInt32(k_ESteamNetworkingConfig_RecvMaxMessageSize,
+                        static_cast<std::int32_t>(protocol::max_packet_size));
+    options[1].SetInt32(k_ESteamNetworkingConfig_RecvBufferSize, 32768);
+    options[2].SetInt32(k_ESteamNetworkingConfig_RecvBufferMessages, 128);
+    options[3].SetInt32(k_ESteamNetworkingConfig_SendBufferSize, 32768);
+    options[4].SetInt32(k_ESteamNetworkingConfig_TimeoutInitial, 5000);
+    options[5].SetInt32(k_ESteamNetworkingConfig_TimeoutConnected, 10000);
+    options[6].SetInt32(k_ESteamNetworkingConfig_IP_AllowWithoutAuth, 1);
+    return options;
+}
+bool TrafficLimiter::allow(std::size_t bytes, Clock::time_point now) {
+    if (now - window_ >= std::chrono::seconds(1)) {
+        window_ = now;
+        messages_ = 0;
+        bytes_ = 0;
+    }
+    if (messages_ >= maxMessages_ || bytes > maxBytes_ - bytes_)
+        return false;
+    ++messages_;
+    bytes_ += bytes;
+    return true;
+}
+} // namespace vimp

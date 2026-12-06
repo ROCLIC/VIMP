@@ -1,0 +1,121 @@
+Start testing: Dec 06 06:35 Hora est. Pacífico, Sudamérica
+----------------------------------------------------------
+1/2 Testing: vimp-tests
+1/2 Test: vimp-tests
+Command: "./build/windows-mingw/bin/vimp-tests.exe" "--gtest_output=xml:./build/windows-mingw/test-results.xml"
+Directory: ./build/windows-mingw
+"vimp-tests" start time: Dec 06 06:35 Hora est. Pacífico, Sudamérica
+Output:
+----------------------------------------------------------
+[==========] Running 32 tests from 6 test suites.
+[----------] Global test environment set-up.
+[----------] 18 tests from NetworkTest
+[ RUN      ] NetworkTest.ClientConnectsAndCompletesHandshake
+[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (11 ms)
+[ RUN      ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions
+[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (8 ms)
+[ RUN      ] NetworkTest.PingPongMeasuresBothDirections
+[       OK ] NetworkTest.PingPongMeasuresBothDirections (121 ms)
+[ RUN      ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot
+[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (15 ms)
+[ RUN      ] NetworkTest.ShutdownClosesClientsAndReleasesListener
+[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (63 ms)
+[ RUN      ] NetworkTest.PendingConnectionsAlsoConsumeCapacity
+[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (16 ms)
+[ RUN      ] NetworkTest.HandshakeTimeoutReleasesPendingConnection
+[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (253 ms)
+[ RUN      ] NetworkTest.HeartbeatTimeoutReleasesSilentSession
+[       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (608 ms)
+[ RUN      ] NetworkTest.RejectsMalformedNetworkPacket
+[       OK ] NetworkTest.RejectsMalformedNetworkPacket (13 ms)
+[ RUN      ] NetworkTest.RejectsWrongSessionAndDirection
+[       OK ] NetworkTest.RejectsWrongSessionAndDirection (11 ms)
+[ RUN      ] NetworkTest.RejectsMessageBeforeHandshake
+[       OK ] NetworkTest.RejectsMessageBeforeHandshake (9 ms)
+[ RUN      ] NetworkTest.RejectsUnreliableHello
+[       OK ] NetworkTest.RejectsUnreliableHello (11 ms)
+[ RUN      ] NetworkTest.EnforcesTrafficLimit
+[       OK ] NetworkTest.EnforcesTrafficLimit (9 ms)
+[ RUN      ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect
+[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (32 ms)
+[ RUN      ] NetworkTest.RejectsAdditionalClientAtActiveCapacity
+[       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (24 ms)
+[ RUN      ] NetworkTest.RejectsDuplicateHandshake
+[       OK ] NetworkTest.RejectsDuplicateHandshake (11 ms)
+[ RUN      ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit
+[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (10 ms)
+[ RUN      ] NetworkTest.MissingDisconnectAcknowledgementIsFailure
+[       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2015 ms)
+[----------] 18 tests from NetworkTest (3249 ms total)
+
+[----------] 6 tests from Protocol
+[ RUN      ] Protocol.RoundTripsAllSixMessages
+[       OK ] Protocol.RoundTripsAllSixMessages (0 ms)
+[ RUN      ] Protocol.GoldenPingUsesNetworkByteOrder
+[       OK ] Protocol.GoldenPingUsesNetworkByteOrder (0 ms)
+[ RUN      ] Protocol.RejectsEveryTruncatedPrefix
+[       OK ] Protocol.RejectsEveryTruncatedPrefix (0 ms)
+[ RUN      ] Protocol.RejectsCorruptHeaderAndPayload
+[       OK ] Protocol.RejectsCorruptHeaderAndPayload (0 ms)
+[ RUN      ] Protocol.RejectsInvalidStringsAndSemanticValues
+[       OK ] Protocol.RejectsInvalidStringsAndSemanticValues (0 ms)
+[ RUN      ] Protocol.RandomInputsStayBounded
+[       OK ] Protocol.RandomInputsStayBounded (12 ms)
+[----------] 6 tests from Protocol (13 ms total)
+
+[----------] 2 tests from Core
+[ RUN      ] Core.InitializationLoopAndShutdown
+[       OK ] Core.InitializationLoopAndShutdown (13 ms)
+[ RUN      ] Core.InvalidTickRate
+[       OK ] Core.InvalidTickRate (0 ms)
+[----------] 2 tests from Core (13 ms total)
+
+[----------] 4 tests from Config
+[ RUN      ] Config.LoadsExampleAndDefaults
+[       OK ] Config.LoadsExampleAndDefaults (0 ms)
+[ RUN      ] Config.RejectsBadValuesAndTypes
+[       OK ] Config.RejectsBadValuesAndTypes (0 ms)
+[ RUN      ] Config.RejectsOversizedAndMissingFiles
+[       OK ] Config.RejectsOversizedAndMissingFiles (0 ms)
+[ RUN      ] Config.ValidatesCanonicalIpv4
+[       OK ] Config.ValidatesCanonicalIpv4 (0 ms)
+[----------] 4 tests from Config (0 ms total)
+
+[----------] 1 test from Adapter
+[ RUN      ] Adapter.EntityUpdatesAndEventsAreReal
+[       OK ] Adapter.EntityUpdatesAndEventsAreReal (0 ms)
+[----------] 1 test from Adapter (0 ms total)
+
+[----------] 1 test from Traffic
+[ RUN      ] Traffic.EnforcesMessageAndByteBudgets
+[       OK ] Traffic.EnforcesMessageAndByteBudgets (0 ms)
+[----------] 1 test from Traffic (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 32 tests from 6 test suites ran. (3276 ms total)
+[  PASSED  ] 32 tests.
+<end of output>
+Test time =   3.31 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-tests" end time: Dec 06 06:35 Hora est. Pacífico, Sudamérica
+"vimp-tests" time elapsed: 00:00:03
+----------------------------------------------------------
+
+2/2 Testing: vimp-cli-smoke
+2/2 Test: vimp-cli-smoke
+Command: "C:/Users/ROCLIC/AppData/Local/Programs/Python/Python313/python.exe" "./tests/cli_smoke.py" "--bin-dir" "./build/windows-mingw/bin" "--config" "./configs/server.json"
+Directory: ./build/windows-mingw
+"vimp-cli-smoke" start time: Dec 06 06:35 Hora est. Pacífico, Sudamérica
+Output:
+----------------------------------------------------------
+PASS: independent server + two simultaneous clients; sessions=['1', '2']; ping/pong; disconnect; shutdown
+<end of output>
+Test time =   4.66 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-cli-smoke" end time: Dec 06 06:35 Hora est. Pacífico, Sudamérica
+"vimp-cli-smoke" time elapsed: 00:00:04
+----------------------------------------------------------
+
+End testing: Dec 06 06:35 Hora est. Pacífico, Sudamérica

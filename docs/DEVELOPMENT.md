@@ -1,0 +1,154 @@
+# Desarrollo y configuración
+
+## Entorno de esta entrega
+
+Se inspeccionó una carpeta sin archivos de proyecto en Windows 10 Pro x64. Estaban instalados
+Git 2.56.1 y Python 3.13.17; no había compilador C++, CMake, Ninja ni vcpkg disponibles.
+Se prepararon herramientas portables bajo `work/tooling/`, fuera del repositorio:
+
+| Herramienta | Versión utilizada |
+|---|---|
+| LLVM-MinGW UCRT x64 | release 20261202, Clang 23.1.7 |
+| CMake | 4.5.1 |
+| Ninja | 1.13.2 |
+| vcpkg registry | `0e54c56a29db185d784a3afeb864b8ca822c1866` |
+| vcpkg tool | 2026-11-30 |
+| Python | 3.13.17 |
+
+El compilador y las dependencias se enlazaron estáticamente para los binarios MinGW entregados;
+los componentes de sistema de Windows y UCRT siguen siendo requisitos del sistema operativo.
+No se modificó el PATH global. `Build-VIMP.ps1`, junto al repositorio en este espacio de trabajo,
+activa esas rutas solo durante su ejecución y restaura las variables del proceso al salir.
+
+## Obtener vcpkg
+
+Clonar fuera del proyecto y utilizar el commit fijado:
+
+```powershell
+git clone https://github.com/microsoft/vcpkg.git C:\dev\vcpkg
+git -C C:\dev\vcpkg checkout 0e54c56a29db185d784a3afeb864b8ca822c1866
+& C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+$env:VCPKG_ROOT = 'C:\dev\vcpkg'
+```
+
+Linux:
+
+```bash
+git clone https://github.com/microsoft/vcpkg.git "$PWD/../vcpkg"
+git -C ../vcpkg checkout 0e54c56a29db185d784a3afeb864b8ca822c1866
+../vcpkg/bootstrap-vcpkg.sh -disableMetrics
+export VCPKG_ROOT="$(cd ../vcpkg && pwd)"
+```
+
+CMake instala las dependencias del manifest automáticamente en `vcpkg_installed/`.
+El baseline fija las recetas y versiones; las descargas de código fuente son comprobadas
+por los hashes de los puertos. La primera compilación requiere Internet y puede tardar varios
+minutos por OpenSSL y Protobuf. Las herramientas portables no se versionan con Git.
+
+## Windows / MSVC
+
+Instalar Visual Studio 2022 actualizado con Desktop development with C++, SDK de Windows,
+Git, Python y CMake 3.28+. Abrir una terminal en la raíz del repositorio:
+
+```powershell
+$env:VCPKG_ROOT = 'C:\dev\vcpkg'
+.\scripts\build.ps1 -Preset windows-msvc
+.\build\windows-msvc\bin\vimp-server.exe --config configs/server.json
+```
+
+Preset: Visual Studio 17 2022, arquitectura x64, triplet `x64-windows-static`, runtime estático.
+
+## Windows / LLVM-MinGW
+
+Usar una distribución LLVM-MinGW UCRT x64 con C++23, CMake y Ninja en PATH. El nombre del
+compilador esperado es `x86_64-w64-mingw32-g++` (wrapper de Clang en esa distribución).
+
+```powershell
+$env:PATH = 'C:\dev\llvm-mingw\bin;C:\dev\cmake\bin;C:\dev\ninja;' + $env:PATH
+$env:VCPKG_ROOT = 'C:\dev\vcpkg'
+.\scripts\build.ps1 -Preset windows-mingw
+```
+
+El triplet de proyecto `x64-mingw-release` compila únicamente Release para evitar instalar
+dos variantes durante la preparación local. Todas las dependencias, incluido el compilador
+host de Protobuf, usan ese mismo triplet.
+
+## Linux x64
+
+En Ubuntu 24.04, instalar herramientas de compilación y un compilador con biblioteca estándar
+que admita `std::expected`:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential g++-14 ninja-build python3 python3-pip \
+  curl zip unzip tar pkg-config autoconf automake libtool perl
+# Instalar CMake >= 3.28 si no está disponible en la distribución.
+export CC=gcc-14 CXX=g++-14
+export VCPKG_ROOT=/ruta/a/vcpkg
+bash scripts/build.sh
+./build/linux/bin/vimp-server --config configs/server.json
+```
+
+Linux y MSVC tienen CI declarada en `.github/workflows/build.yml`. La validación local de esta
+entrega utiliza LLVM-MinGW en Windows; no se afirma que se hayan ejecutado los otros entornos.
+
+## Comandos CMake equivalentes
+
+```powershell
+cmake --preset windows-mingw
+cmake --build --preset windows-mingw --parallel 4
+ctest --preset windows-mingw
+cmake --install build/windows-mingw --prefix dist/windows-x64
+```
+
+Presets disponibles: `windows-msvc`, `windows-mingw`, `linux`. El cliente de prueba también
+se compila en Linux para ejecutar las pruebas de integración del servidor.
+Para compilar sin pruebas: `-DVIMP_BUILD_TESTS=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON`.
+En Linux se puede activar `-DVIMP_SANITIZERS=ON` para AddressSanitizer y UndefinedBehaviorSanitizer.
+No se ha ejecutado esa variante en esta entrega.
+
+## Configuración del servidor
+
+Todos los campos son opcionales; su ausencia aplica los valores de `configs/server.json`.
+Las claves desconocidas o repetidas fallan y el proceso termina con código 1. El archivo
+se lee antes de inicializar la red y no admite recarga dinámica.
+
+| Parámetro | Predeterminado | Rango y significado |
+|---|---|---|
+| `serverName` | VIMP Development Server | 1..64 bytes ASCII imprimibles; nombre para logs |
+| `host` | 127.0.0.1 | IPv4 canónica para bind; 0.0.0.0 escucha en todas las interfaces IPv4 |
+| `port` | 30120 | Entero 1..65535; puerto UDP |
+| `maxPlayers` | 32 | Entero 1..1024; conexiones aceptadas, incluidas pendientes |
+| `tickRate` | 30 | Entero 10..240; ticks por segundo |
+| `logLevel` | debug | trace, debug, info, warn, error, critical u off |
+| `heartbeatIntervalMs` | 1000 | Entero 100..10000; frecuencia de PING |
+| `clientTimeoutMs` | 10000 | Entero >= 3 × heartbeat y <= 60000; inactividad válida |
+| `handshakeTimeoutMs` | 5000 | Entero 100..30000; plazo para CLIENT_HELLO tras aceptar transporte |
+| `maxMessagesPerSecond` | 60 | Entero 4..1000; cuota por conexión y ventana fija de 1 s |
+| `maxBytesPerSecond` | 16384 | Entero 256..1048576; bytes VIMP por conexión y ventana fija de 1 s |
+
+Se rechazan booleanos, flotantes y cadenas en campos numéricos, números negativos, cadenas con
+caracteres de control, archivos mayores de 16 KiB y puertos fuera de rango antes de convertir
+al tipo de 16 bits. No se aceptan nombres DNS, IPv6 ni direcciones IPv4 con ceros iniciales.
+
+Las rutas de `--config` se resuelven desde el directorio de ejecución. Para usar otra carpeta,
+pasar una ruta absoluta. Al ejecutar el paquete, situarse en `dist/windows-x64/`.
+
+## Pruebas y diagnóstico
+
+GoogleTest comprueba núcleo, configuración, protocolo, adaptador y conexiones reales por
+loopback. `cli_smoke.py` ejecuta un servidor y dos clientes como procesos independientes,
+comprueba solapamiento, sesiones distintas, RTT, desconexión y cierre. Usa un puerto UDP libre
+de prueba en vez de ocupar el puerto de desarrollo.
+
+- `build/<preset>/test-results.xml`: casos individuales de GoogleTest.
+- `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.
+- `build/<preset>/Testing/Temporary/LastTest.log`: salida de CTest.
+
+Si falla `CreateListenSocketIP`, comprobar dirección, puerto ocupado y políticas locales.
+Si CMake no encuentra Ninja o un compilador, revisar PATH en la terminal actual. Si cambia
+el compilador, utilizar un árbol de build distinto para no mezclar ABI. Si vcpkg falla,
+consultar sus logs bajo `buildtrees/` antes de modificar versiones o reemplazar el transporte.
+
+Ctrl+C solicita cierre; finalizar un proceso a la fuerza desde el sistema no ofrece la misma
+garantía. Los timestamps de logs usan la hora local del sistema que ejecuta el proceso.

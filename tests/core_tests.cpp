@@ -1,0 +1,102 @@
+#include "adapters/mock/mock_game_adapter.hpp"
+#include "engine/core/config.hpp"
+#include "engine/core/core.hpp"
+#include "engine/networking/runtime.hpp"
+#include <gtest/gtest.h>
+#include <limits>
+
+TEST(Core, InitializationLoopAndShutdown) {
+    vimp::Engine engine(vimp::make_logger("core-test", "off"));
+    EXPECT_FALSE(engine.initialized());
+    EXPECT_THROW(engine.run(30, [] {}, [] { return true; }), std::logic_error);
+    engine.initialize();
+    EXPECT_TRUE(engine.initialized());
+    EXPECT_THROW(engine.initialize(), std::logic_error);
+    unsigned count = 0;
+    engine.run(240, [&] { ++count; }, [&] { return count == 3; });
+    EXPECT_EQ(engine.ticks(), 3);
+    EXPECT_GE(engine.uptime().count(), 0);
+    engine.shutdown();
+    engine.shutdown();
+    EXPECT_FALSE(engine.initialized());
+}
+TEST(Core, InvalidTickRate) {
+    vimp::Engine engine(vimp::make_logger("core-test", "off"));
+    engine.initialize();
+    EXPECT_THROW(engine.run(0, [] {}, [] { return true; }), std::invalid_argument);
+}
+TEST(Config, LoadsExampleAndDefaults) {
+    const auto config =
+        vimp::ServerConfig::load(std::filesystem::path(VIMP_SOURCE_DIR) / "configs/server.json");
+    EXPECT_EQ(config.port, 30120);
+    EXPECT_EQ(config.host, "127.0.0.1");
+    EXPECT_EQ(config.maxPlayers, 32);
+    EXPECT_EQ(config.tickRate, 30);
+    EXPECT_EQ(vimp::ServerConfig::parse("{}").port, 30120);
+}
+TEST(Config, RejectsBadValuesAndTypes) {
+    for (const auto *text : {R"({"port":0})",
+                             R"({"port":65536})",
+                             R"({"port":-1})",
+                             R"({"port":1.5})",
+                             R"({"port":true})",
+                             R"({"maxPlayers":0})",
+                             R"({"maxPlayers":1025})",
+                             R"({"tickRate":0})",
+                             R"({"tickRate":241})",
+                             R"({"logLevel":"verbose"})",
+                             R"({"serverName":""})",
+                             R"({"serverName":12})",
+                             R"({"host":"localhost"})",
+                             R"({"host":"999.1.1.1"})",
+                             R"({"heartbeatIntervalMs":99})",
+                             R"({"clientTimeoutMs":2000})",
+                             R"({"handshakeTimeoutMs":0})",
+                             R"({"maxMessagesPerSecond":3})",
+                             R"({"maxBytesPerSecond":255})",
+                             R"({"unknown":1})",
+                             R"({"port":1,"port":2})",
+                             "[]",
+                             "null",
+                             "{"}) {
+        SCOPED_TRACE(text);
+        EXPECT_THROW(vimp::ServerConfig::parse(text), std::exception);
+    }
+}
+TEST(Config, RejectsOversizedAndMissingFiles) {
+    EXPECT_THROW(vimp::ServerConfig::parse(std::string(16385, ' ')), std::invalid_argument);
+    EXPECT_THROW(vimp::ServerConfig::load("does-not-exist-vimp.json"), std::runtime_error);
+}
+TEST(Config, ValidatesCanonicalIpv4) {
+    EXPECT_TRUE(vimp::is_ipv4("127.0.0.1"));
+    EXPECT_TRUE(vimp::is_ipv4("0.0.0.0"));
+    for (const auto *ip :
+         {"", "1.2.3", "1.2.3.4.5", "01.2.3.4", "1.2.3.256", "-1.2.3.4", "1.2.3.4:10"})
+        EXPECT_FALSE(vimp::is_ipv4(ip));
+}
+TEST(Adapter, EntityUpdatesAndEventsAreReal) {
+    vimp::MockGameAdapter adapter;
+    EXPECT_THROW(adapter.entities(), std::logic_error);
+    adapter.initialize();
+    EXPECT_EQ(adapter.entities().size(), 1);
+    EXPECT_TRUE(adapter.update_entity(1, {1, 2, 3}));
+    EXPECT_EQ(adapter.position(1), (vimp::Position{1, 2, 3}));
+    const vimp::GameEvent event{1, {4, 5, 6}};
+    adapter.process_events({&event, 1});
+    EXPECT_EQ(adapter.position(1), (vimp::Position{4, 5, 6}));
+    EXPECT_FALSE(adapter.position(2));
+    EXPECT_FALSE(adapter.update_entity(2, {}));
+    EXPECT_THROW(adapter.update_entity(1, {std::numeric_limits<double>::infinity(), 0, 0}),
+                 std::invalid_argument);
+    adapter.shutdown();
+    EXPECT_THROW(adapter.position(1), std::logic_error);
+}
+TEST(Traffic, EnforcesMessageAndByteBudgets) {
+    const auto now = vimp::Clock::now();
+    vimp::TrafficLimiter limiter(2, 100, now);
+    EXPECT_TRUE(limiter.allow(60, now));
+    EXPECT_FALSE(limiter.allow(41, now));
+    EXPECT_TRUE(limiter.allow(40, now));
+    EXPECT_FALSE(limiter.allow(0, now));
+    EXPECT_TRUE(limiter.allow(100, now + std::chrono::seconds(1)));
+}

@@ -1,0 +1,36 @@
+#pragma once
+#include "engine/networking/runtime.hpp"
+#include <optional>
+
+namespace vimp {
+enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed };
+class Client {
+  public:
+    Client(NetworkRuntime &network, std::shared_ptr<spdlog::logger> logger);
+    ~Client();
+    Client(const Client &) = delete;
+    Client &operator=(const Client &) = delete;
+    void connect(const std::string &host, std::uint16_t port, std::string name);
+    void poll();
+    bool ping();
+    void disconnect();
+    ClientState state() const { return state_; }
+    std::uint64_t session() const { return session_; }
+    std::uint64_t pong_count() const { return pongs_; }
+    std::optional<double> rtt_ms() const { return rttMs_; }
+    const std::string &error() const { return error_; }
+
+  private:
+    void handle(const SteamNetworkingMessage_t &message);
+    void finish(ClientState state, std::string reason);
+    NetworkRuntime &network_;
+    std::shared_ptr<spdlog::logger> logger_;
+    HSteamNetConnection connection_ = k_HSteamNetConnection_Invalid;
+    ClientState state_ = ClientState::Idle;
+    std::string name_, error_;
+    std::uint64_t nonce_ = 0, session_ = 0, nextPing_ = 1, pendingPing_ = 0, pongs_ = 0;
+    std::uint32_t heartbeatMs_ = 1000, timeoutMs_ = 10000;
+    Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};
+    std::optional<double> rttMs_;
+};
+} // namespace vimp

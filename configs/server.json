@@ -1,0 +1,13 @@
+{
+  "serverName": "VIMP Development Server",
+  "host": "127.0.0.1",
+  "port": 30120,
+  "maxPlayers": 32,
+  "tickRate": 30,
+  "logLevel": "debug",
+  "heartbeatIntervalMs": 1000,
+  "clientTimeoutMs": 10000,
+  "handshakeTimeoutMs": 5000,
+  "maxMessagesPerSecond": 60,
+  "maxBytesPerSecond": 16384
+}

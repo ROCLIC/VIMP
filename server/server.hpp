@@ -1,0 +1,51 @@
+#pragma once
+#include "engine/core/config.hpp"
+#include "engine/networking/runtime.hpp"
+#include <unordered_map>
+
+namespace vimp {
+struct ServerStats {
+    std::uint64_t sessions = 0, disconnections = 0, invalidPackets = 0;
+    std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
+};
+class Server {
+  public:
+    Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger);
+    ~Server();
+    Server(const Server &) = delete;
+    Server &operator=(const Server &) = delete;
+    void start();
+    void poll();
+    void stop();
+    bool running() const { return listener_ != k_HSteamListenSocket_Invalid; }
+    std::size_t connection_count() const { return peers_.size(); }
+    std::size_t player_count() const;
+    const ServerStats &stats() const { return stats_; }
+    double last_rtt_ms() const { return lastRttMs_; }
+
+  private:
+    struct Peer {
+        std::uint64_t session = 0, nextPing = 1, pendingPing = 0;
+        Clock::time_point connected, lastActivity, lastPing;
+        TrafficLimiter traffic;
+        Peer(const ServerConfig &config, Clock::time_point now)
+            : connected(now), lastActivity(now), lastPing(now),
+              traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
+    };
+    static void connection_callback(SteamNetConnectionStatusChangedCallback_t *info);
+    void connection_changed(const SteamNetConnectionStatusChangedCallback_t &info);
+    void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
+    void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
+    void close(HSteamNetConnection connection, const char *reason, bool linger);
+    NetworkRuntime &network_;
+    ServerConfig config_;
+    std::shared_ptr<spdlog::logger> logger_;
+    HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
+    HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
+    std::unordered_map<HSteamNetConnection, Peer> peers_;
+    std::uint64_t nextSession_ = 1;
+    ServerStats stats_;
+    double lastRttMs_ = 0;
+    bool stopping_ = false;
+};
+} // namespace vimp

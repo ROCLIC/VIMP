@@ -1,0 +1,89 @@
+"""Exercise the actual server and two clients in independent OS processes."""
+import argparse
+import json
+import pathlib
+import re
+import socket
+import subprocess
+import tempfile
+import time
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
+    parser.add_argument("--config", type=pathlib.Path, required=True)
+    args = parser.parse_args()
+    extension = ".exe" if __import__("os").name == "nt" else ""
+    server_exe = str(args.bin_dir.resolve() / ("vimp-server" + extension))
+    client_exe = str(args.bin_dir.resolve() / ("vimp-client" + extension))
+    processes = []
+    outputs = {}
+    try:
+        with tempfile.TemporaryDirectory(prefix="vimp-smoke-") as temporary:
+            folder = pathlib.Path(temporary)
+            config = json.loads(args.config.read_text(encoding="utf-8"))
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+            config.update(port=port, logLevel="info")
+            config_path = folder / "server.json"
+            config_path.write_text(json.dumps(config), encoding="utf-8")
+            server_log = folder / "server.log"
+            with server_log.open("w", encoding="utf-8") as log:
+                server = subprocess.Popen([server_exe, "--config", str(config_path), "--run-for-ms", "4500"],
+                                          stdout=log, stderr=subprocess.STDOUT)
+                processes.append(server)
+                deadline = time.monotonic() + 3
+                while "Waiting for connections" not in server_log.read_text(encoding="utf-8"):
+                    if server.poll() is not None or time.monotonic() >= deadline:
+                        raise AssertionError("Server did not become ready: " + server_log.read_text(encoding="utf-8"))
+                    time.sleep(0.02)
+                for name in ("One", "Two"):
+                    client = subprocess.Popen([client_exe, "--host", "127.0.0.1", "--port", str(port),
+                                               "--name", name, "--run-for-ms", "1500"],
+                                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+                    processes.append(client)
+                for index, client in enumerate(processes[1:], start=1):
+                    output, _ = client.communicate(timeout=8)
+                    outputs[f"client{index}"] = output
+                    assert client.returncode == 0, output
+                    assert "Handshake complete; session" in output, output
+                    assert "RTT " in output, output
+                    assert "Disconnected cleanly" in output, output
+                assert server.wait(timeout=8) == 0
+            outputs["server"] = server_log.read_text(encoding="utf-8")
+            sessions = [re.search(r"Handshake complete; session (\d+)", outputs[f"client{i}"]).group(1) for i in (1, 2)]
+            assert len(set(sessions)) == 2, sessions
+            lines = outputs["server"].splitlines()
+            connected = [i for i, line in enumerate(lines) if re.search(r"Client \d+ connected", line)]
+            disconnected = [i for i, line in enumerate(lines) if "Client requested disconnect" in line]
+            assert len(connected) == 2 and len(disconnected) == 2, outputs["server"]
+            assert max(connected) < min(disconnected), "Clients did not overlap"
+            assert "Stopped cleanly" in outputs["server"]
+            assert "Engine stopped" in outputs["server"]
+            for executable in (server_exe, client_exe):
+                result = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=3)
+                assert result.returncode == 0 and "0.0.1 Alpha" in result.stdout
+            result = subprocess.run([client_exe, "--port", "65536"], capture_output=True, text=True, timeout=3)
+            assert result.returncode != 0
+            report = {"passed": True, "port": port, "sessions": sessions, "logs": outputs}
+            (args.bin_dir.parent / "cli-smoke.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+            print(f"PASS: independent server + two simultaneous clients; sessions={sessions}; ping/pong; disconnect; shutdown")
+    except Exception:
+        for name, output in outputs.items():
+            print(f"{name}:\n{output}")
+        raise
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=3)
+
+
+if __name__ == "__main__":
+    main()

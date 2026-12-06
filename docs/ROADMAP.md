@@ -1,0 +1,31 @@
+# Hoja de ruta
+
+Cada versión requiere pruebas y documentación antes de considerarse terminada. Las fechas y
+la capacidad de jugadores se determinarán mediante medición; este documento no promete una
+integración futura con un juego concreto.
+
+| Versión | Alcance | Criterio de salida |
+|---|---|---|
+| 0.0.1 | Núcleo y servidor dedicado | Compilar, handshake real con dos clientes, RTT, límites y cierre probado |
+| 0.0.2 | Protocolo y sesiones avanzadas | Negociación de capacidades, reconexión definida, errores y pruebas de pérdida/latencia |
+| 0.0.3 | Sincronización de posiciones | Snapshots autoritativos del mock y límites de frecuencia/tamaño |
+| 0.0.4 | Sistema de entidades | EnTT, ciclo de vida, creación/destrucción y referencias generacionales |
+| 0.0.5 | Predicción e interpolación | Historial acotado y pruebas deterministas de reconciliación |
+| 0.0.6 | Vehículos y objetos simulados | Autoridad, propiedad y actualizaciones de objetos del mock |
+| 0.0.7 | Motor Lua | Lua y sol2, límites de ejecución y API documentada |
+| 0.0.8 | Sistema de recursos | Manifiestos, dependencias, carga/descarga y aislamiento de fallos |
+| 0.0.9 | SDK de desarrolladores | Contratos públicos versionados, ejemplos reales y compatibilidad |
+| 0.1.0 | Alpha funcional independiente | Escenario completo con mock, pruebas de carga y distribución reproducible |
+| Posteriores | Launcher, autenticación, master server y panel | Diseños de identidad, autorización, actualización y despliegue antes de implementación |
+| Posteriores | Adaptadores de videojuegos | Viabilidad técnica y legal verificada, interfaces permitidas y pruebas independientes |
+
+## Siguiente incremento recomendado: 0.0.2
+
+Formalizar negociación de capacidades, clasificación de motivos de cierre y reglas de
+reconexión. Añadir pruebas con pérdida, reordenamiento y latencia de red, además de una
+medición de capacidad que registre CPU, memoria y colas. La configuración permite hasta 1024
+sesiones, pero ese límite no representa una capacidad validada.
+
+La autenticación, el acceso público y los servicios de descubrimiento se diseñarán antes de
+un despliegue abierto. La futura sincronización utilizará exclusivamente entidades simuladas
+hasta que exista un adaptador autorizado y viable.

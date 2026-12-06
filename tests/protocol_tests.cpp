@@ -1,0 +1,69 @@
+#include "engine/protocol/protocol.hpp"
+#include <gtest/gtest.h>
+#include <random>
+
+namespace p = vimp::protocol;
+TEST(Protocol, RoundTripsAllSixMessages) {
+    const std::vector<p::Packet> packets{p::ClientHello{123, "Player"},
+                                         p::ServerWelcome{7, 123, 1000, 10000},
+                                         p::ClientDisconnect{7},
+                                         p::Ping{7, 42},
+                                         p::Pong{7, 42},
+                                         p::Error{p::ErrorCode::InvalidPacket, "Invalid packet"}};
+    for (const auto &packet : packets) {
+        const auto decoded = p::decode(p::encode(packet));
+        ASSERT_TRUE(decoded) << decoded.error();
+        EXPECT_EQ(*decoded, packet);
+    }
+}
+TEST(Protocol, GoldenPingUsesNetworkByteOrder) {
+    const std::vector<std::uint8_t> expected{0x56, 0x49, 0x4d, 0x50, 0, 1, 4, 0, 0, 0, 0, 16, 1, 2,
+                                             3,    4,    5,    6,    7, 8, 0, 0, 0, 0, 0, 0,  0, 9};
+    EXPECT_EQ(p::encode(p::Ping{0x0102030405060708ULL, 9}), expected);
+}
+TEST(Protocol, RejectsEveryTruncatedPrefix) {
+    const auto bytes = p::encode(p::ServerWelcome{1, 2, 1000, 10000});
+    for (std::size_t size = 0; size < bytes.size(); ++size)
+        EXPECT_FALSE(p::decode(std::span(bytes).first(size)));
+}
+TEST(Protocol, RejectsCorruptHeaderAndPayload) {
+    const auto original = p::encode(p::Ping{1, 2});
+    for (const auto index : {0, 5, 6, 7, 11}) {
+        auto bytes = original;
+        bytes[static_cast<std::size_t>(index)] = 255;
+        EXPECT_FALSE(p::decode(bytes));
+    }
+    auto zeroSession = original;
+    std::fill(zeroSession.begin() + 12, zeroSession.begin() + 20, 0);
+    EXPECT_FALSE(p::decode(zeroSession));
+    auto extra = original;
+    extra.push_back(0);
+    extra[11] = 17;
+    EXPECT_FALSE(p::decode(extra));
+    EXPECT_FALSE(p::decode(std::vector<std::uint8_t>(257, 0)));
+}
+TEST(Protocol, RejectsInvalidStringsAndSemanticValues) {
+    EXPECT_THROW(p::encode(p::ClientHello{0, "Player"}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, ""}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, "bad\nname"}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, std::string(33, 'a')}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ServerWelcome{0, 1, 1000, 10000}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientDisconnect{1, 2}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::Pong{1, 0}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::Error{static_cast<p::ErrorCode>(99), "Error"}),
+                 std::invalid_argument);
+    auto bytes = p::encode(p::ClientHello{1, "Name"});
+    bytes[20] = 255;
+    EXPECT_FALSE(p::decode(bytes));
+}
+TEST(Protocol, RandomInputsStayBounded) {
+    std::mt19937 random(0x56494d50);
+    for (int trial = 0; trial < 10000; ++trial) {
+        std::vector<std::uint8_t> bytes(random() % 300);
+        for (auto &byte : bytes)
+            byte = static_cast<std::uint8_t>(random());
+        const auto result = p::decode(bytes);
+        if (result)
+            EXPECT_LE(p::encode(*result).size(), p::max_packet_size);
+    }
+}

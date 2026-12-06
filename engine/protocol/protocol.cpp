@@ -1,0 +1,158 @@
+#include "engine/protocol/protocol.hpp"
+#include <algorithm>
+#include <stdexcept>
+#include <type_traits>
+
+namespace vimp::protocol {
+namespace {
+struct Writer {
+    std::vector<std::uint8_t> bytes;
+    void integer(std::uint64_t value, unsigned count) {
+        for (unsigned i = count; i > 0; --i)
+            bytes.push_back(static_cast<std::uint8_t>(value >> ((i - 1) * 8)));
+    }
+    void text(const std::string &text) {
+        integer(text.size(), 1);
+        bytes.insert(bytes.end(), text.begin(), text.end());
+    }
+};
+struct Reader {
+    std::span<const std::uint8_t> bytes;
+    std::size_t offset = 0;
+    std::uint64_t integer(unsigned count) {
+        if (bytes.size() - offset < count)
+            throw std::invalid_argument("Truncated integer");
+        std::uint64_t value = 0;
+        for (unsigned i = 0; i < count; ++i)
+            value = (value << 8) | bytes[offset++];
+        return value;
+    }
+    std::string text(std::size_t max) {
+        const auto length = static_cast<std::size_t>(integer(1));
+        if (length == 0 || length > max || bytes.size() - offset < length)
+            throw std::invalid_argument("Invalid string length");
+        std::string text(bytes.begin() + static_cast<std::ptrdiff_t>(offset),
+                         bytes.begin() + static_cast<std::ptrdiff_t>(offset + length));
+        offset += length;
+        if (!std::all_of(text.begin(), text.end(),
+                         [](unsigned char c) { return c >= 32 && c <= 126; }))
+            throw std::invalid_argument("Expected printable ASCII");
+        return text;
+    }
+};
+} // namespace
+Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
+bool reliable(Type value) { return value != Type::Ping && value != Type::Pong; }
+std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
+    if (bytes.size() < header_size || bytes.size() > max_packet_size)
+        return std::unexpected("Packet length outside bounds");
+    try {
+        Reader reader{bytes};
+        if (reader.integer(4) != 0x56494d50)
+            return std::unexpected("Invalid VIMP magic");
+        if (reader.integer(2) != version)
+            return std::unexpected("Unsupported protocol version");
+        const auto kind = static_cast<Type>(reader.integer(1));
+        if (reader.integer(1) != 0)
+            return std::unexpected("Reserved flags must be zero");
+        if (reader.integer(4) != bytes.size() - header_size)
+            return std::unexpected("Payload length mismatch");
+        Packet packet;
+        switch (kind) {
+        case Type::ClientHello: {
+            const auto nonce = reader.integer(8);
+            if (!nonce)
+                return std::unexpected("Zero nonce");
+            packet = ClientHello{nonce, reader.text(32)};
+            break;
+        }
+        case Type::ServerWelcome: {
+            const auto session = reader.integer(8);
+            const auto nonce = reader.integer(8);
+            const auto heartbeat = static_cast<std::uint32_t>(reader.integer(4));
+            const auto timeout = static_cast<std::uint32_t>(reader.integer(4));
+            if (!session || !nonce || heartbeat < 100 || heartbeat > 10000 ||
+                timeout < heartbeat * 3 || timeout > 60000)
+                return std::unexpected("Invalid welcome parameters");
+            packet = ServerWelcome{session, nonce, heartbeat, timeout};
+            break;
+        }
+        case Type::ClientDisconnect: {
+            const auto session = reader.integer(8);
+            const auto reason = static_cast<std::uint16_t>(reader.integer(2));
+            if (!session || reason != 0)
+                return std::unexpected("Invalid disconnect");
+            packet = ClientDisconnect{session, reason};
+            break;
+        }
+        case Type::Ping:
+        case Type::Pong: {
+            const auto session = reader.integer(8);
+            const auto sequence = reader.integer(8);
+            if (!session || !sequence)
+                return std::unexpected("Zero session or sequence");
+            if (kind == Type::Ping)
+                packet = Ping{session, sequence};
+            else
+                packet = Pong{session, sequence};
+            break;
+        }
+        case Type::Error: {
+            const auto code = reader.integer(2);
+            if (code < 1 || code > 8)
+                return std::unexpected("Unknown error code");
+            packet = Error{static_cast<ErrorCode>(code), reader.text(128)};
+            break;
+        }
+        default:
+            return std::unexpected("Unknown message type");
+        }
+        if (reader.offset != bytes.size())
+            return std::unexpected("Trailing payload bytes");
+        return packet;
+    } catch (const std::invalid_argument &error) {
+        return std::unexpected(error.what());
+    }
+}
+std::vector<std::uint8_t> encode(const Packet &packet) {
+    Writer payload;
+    std::visit(
+        [&payload](const auto &value) {
+            using T = std::decay_t<decltype(value)>;
+            if constexpr (std::is_same_v<T, ClientHello>) {
+                if (value.name.size() > 32)
+                    throw std::invalid_argument("Name too long");
+                payload.integer(value.nonce, 8);
+                payload.text(value.name);
+            } else if constexpr (std::is_same_v<T, ServerWelcome>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.nonce, 8);
+                payload.integer(value.heartbeatMs, 4);
+                payload.integer(value.timeoutMs, 4);
+            } else if constexpr (std::is_same_v<T, ClientDisconnect>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.reason, 2);
+            } else if constexpr (std::is_same_v<T, Ping> || std::is_same_v<T, Pong>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.sequence, 8);
+            } else {
+                if (value.message.size() > 128)
+                    throw std::invalid_argument("Error text too long");
+                payload.integer(static_cast<std::uint16_t>(value.code), 2);
+                payload.text(value.message);
+            }
+        },
+        packet);
+    Writer output;
+    output.integer(0x56494d50, 4);
+    output.integer(version, 2);
+    output.integer(static_cast<std::uint8_t>(type(packet)), 1);
+    output.integer(0, 1);
+    output.integer(payload.bytes.size(), 4);
+    output.bytes.insert(output.bytes.end(), payload.bytes.begin(), payload.bytes.end());
+    const auto validation = decode(output.bytes);
+    if (!validation)
+        throw std::invalid_argument(validation.error());
+    return output.bytes;
+}
+} // namespace vimp::protocol

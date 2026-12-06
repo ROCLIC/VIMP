@@ -1,0 +1,250 @@
+#include "server/server.hpp"
+#include <limits>
+#include <stdexcept>
+#include <thread>
+
+namespace vimp {
+namespace p = protocol;
+Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger)
+    : network_(network), config_(std::move(config)), logger_(std::move(logger)) {
+    config_.validate();
+    if (!logger_)
+        throw std::invalid_argument("Server requires a logger");
+}
+Server::~Server() {
+    try {
+        stop();
+    } catch (...) {
+    }
+}
+void Server::start() {
+    if (running())
+        throw std::logic_error("Server already running");
+    stopping_ = false;
+    SteamNetworkingIPAddr address{};
+    if (!address.ParseString(config_.host.c_str()))
+        throw std::invalid_argument("Invalid bind address");
+    address.m_port = config_.port;
+    auto options = NetworkRuntime::connection_options();
+    SteamNetworkingConfigValue_t callback{}, userData{};
+    callback.SetPtr(k_ESteamNetworkingConfig_Callback_ConnectionStatusChanged,
+                    reinterpret_cast<void *>(connection_callback));
+    userData.SetInt64(k_ESteamNetworkingConfig_ConnectionUserData,
+                      static_cast<std::int64_t>(reinterpret_cast<std::intptr_t>(this)));
+    options.push_back(callback);
+    options.push_back(userData);
+    pollGroup_ = network_.sockets().CreatePollGroup();
+    if (pollGroup_ == k_HSteamNetPollGroup_Invalid)
+        throw std::runtime_error("Cannot create poll group");
+    listener_ = network_.sockets().CreateListenSocketIP(address, static_cast<int>(options.size()),
+                                                        options.data());
+    if (!running()) {
+        network_.sockets().DestroyPollGroup(pollGroup_);
+        pollGroup_ = k_HSteamNetPollGroup_Invalid;
+        throw std::runtime_error("Cannot listen on " + config_.host + ":" +
+                                 std::to_string(config_.port));
+    }
+    logger_->info("[SERVER] {}", config_.serverName);
+    logger_->info("[SERVER] Listening on {}:{}", config_.host, config_.port);
+    logger_->info("[SERVER] Waiting for connections...");
+}
+void Server::connection_callback(SteamNetConnectionStatusChangedCallback_t *info) {
+    // Query current userdata: callback snapshots can contain obsolete values.
+    const auto data = SteamNetworkingSockets()->GetConnectionUserData(info->m_hConn);
+    if (data == -1 || data == 0)
+        return;
+    auto *server = reinterpret_cast<Server *>(static_cast<std::intptr_t>(data));
+    server->connection_changed(*info);
+}
+void Server::connection_changed(const SteamNetConnectionStatusChangedCallback_t &info) {
+    const auto connection = info.m_hConn;
+    if (info.m_info.m_eState == k_ESteamNetworkingConnectionState_Connecting) {
+        if (!running() || stopping_ || peers_.size() >= config_.maxPlayers) {
+            network_.sockets().CloseConnection(connection,
+                                               1000 + static_cast<int>(p::ErrorCode::ServerFull),
+                                               "Server full or stopping", false);
+            return;
+        }
+        if (peers_.contains(connection))
+            return;
+        if (network_.sockets().AcceptConnection(connection) != k_EResultOK ||
+            !network_.sockets().SetConnectionPollGroup(connection, pollGroup_)) {
+            network_.sockets().CloseConnection(connection, 1008, "Accept failed", false);
+            return;
+        }
+        peers_.try_emplace(connection, config_, Clock::now());
+    } else if (info.m_info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer ||
+               info.m_info.m_eState == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
+        close(connection, "Transport closed", false);
+    }
+}
+std::size_t Server::player_count() const {
+    std::size_t count = 0;
+    for (const auto &[connection, peer] : peers_) {
+        (void)connection;
+        if (peer.session)
+            ++count;
+    }
+    return count;
+}
+void Server::close(HSteamNetConnection connection, const char *reason, bool linger) {
+    const auto it = peers_.find(connection);
+    if (it != peers_.end()) {
+        if (it->second.session) {
+            ++stats_.disconnections;
+            logger_->info("[PLAYER] Client {} disconnected: {}", it->second.session, reason);
+        }
+        peers_.erase(it);
+    }
+    network_.sockets().SetConnectionUserData(connection, -1);
+    network_.sockets().CloseConnection(connection, 1000, reason, linger);
+}
+void Server::drop(HSteamNetConnection connection, p::ErrorCode code, const char *reason) {
+    network_.send(connection, p::Error{code, reason});
+    network_.sockets().FlushMessagesOnConnection(connection);
+    close(connection, reason, true);
+}
+void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message) {
+    auto it = peers_.find(connection);
+    if (it == peers_.end())
+        return;
+    auto &peer = it->second;
+    const auto now = Clock::now();
+    if (message.m_cbSize < 0 ||
+        !peer.traffic.allow(static_cast<std::size_t>(message.m_cbSize), now)) {
+        ++stats_.rateLimited;
+        drop(connection, p::ErrorCode::RateLimit, "Traffic limit exceeded");
+        return;
+    }
+    const auto decoded = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
+                                    static_cast<std::size_t>(message.m_cbSize)});
+    if (!decoded ||
+        (p::reliable(p::type(*decoded)) && !(message.m_nFlags & k_nSteamNetworkingSend_Reliable))) {
+        ++stats_.invalidPackets;
+        drop(connection, p::ErrorCode::InvalidPacket, "Invalid packet");
+        return;
+    }
+    if (!peer.session) {
+        const auto *hello = std::get_if<p::ClientHello>(&*decoded);
+        if (!hello) {
+            ++stats_.invalidPackets;
+            drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
+            return;
+        }
+        if (nextSession_ == std::numeric_limits<std::uint64_t>::max()) {
+            drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
+            return;
+        }
+        const auto session = nextSession_++;
+        if (!network_.send(connection,
+                           p::ServerWelcome{session, hello->nonce, config_.heartbeatIntervalMs,
+                                            config_.clientTimeoutMs})) {
+            close(connection, "Welcome send failed", false);
+            return;
+        }
+        peer.session = session;
+        peer.lastActivity = now;
+        peer.lastPing = now;
+        ++stats_.sessions;
+        logger_->info("[PLAYER] Client {} connected", session);
+        return;
+    }
+    if (const auto *ping = std::get_if<p::Ping>(&*decoded); ping && ping->session == peer.session) {
+        if (!network_.send(connection, p::Pong{peer.session, ping->sequence})) {
+            close(connection, "Pong send failed", false);
+            return;
+        }
+        peer.lastActivity = now;
+    } else if (const auto *pong = std::get_if<p::Pong>(&*decoded);
+               pong && pong->session == peer.session) {
+        // Unreliable packets may be delayed or duplicated. Only a matching outstanding pong is
+        // activity.
+        if (pong->sequence == peer.pendingPing) {
+            peer.pendingPing = 0;
+            peer.lastActivity = now;
+            lastRttMs_ = std::chrono::duration<double, std::milli>(now - peer.lastPing).count();
+            ++stats_.pongs;
+        }
+    } else if (const auto *disconnect = std::get_if<p::ClientDisconnect>(&*decoded);
+               disconnect && disconnect->session == peer.session) {
+        ++stats_.disconnectRequests;
+        close(connection, "Client requested disconnect", false);
+    } else {
+        ++stats_.invalidPackets;
+        drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
+    }
+}
+void Server::poll() {
+    if (!running())
+        return;
+    network_.pump();
+    // A finite budget prevents incoming traffic from monopolizing a simulation tick.
+    for (int i = 0; i < 256; ++i) {
+        SteamNetworkingMessage_t *raw = nullptr;
+        const auto count = network_.sockets().ReceiveMessagesOnPollGroup(pollGroup_, &raw, 1);
+        if (count < 0)
+            throw std::runtime_error("Receive on poll group failed");
+        if (!count)
+            break;
+        MessagePtr message(raw);
+        handle(message->m_conn, *message);
+    }
+    const auto now = Clock::now();
+    std::vector<std::pair<HSteamNetConnection, p::ErrorCode>> expired;
+    for (auto &[connection, peer] : peers_) {
+        if (!peer.session) {
+            if (now - peer.connected >= std::chrono::milliseconds(config_.handshakeTimeoutMs))
+                expired.emplace_back(connection, p::ErrorCode::HandshakeTimeout);
+        } else if (now - peer.lastActivity >= std::chrono::milliseconds(config_.clientTimeoutMs)) {
+            expired.emplace_back(connection, p::ErrorCode::Timeout);
+        } else if (now - peer.lastPing >= std::chrono::milliseconds(config_.heartbeatIntervalMs)) {
+            // Retry with a new sequence after loss; stale replies never refresh the timeout.
+            peer.pendingPing = peer.nextPing++;
+            peer.lastPing = now;
+            if (!network_.send(connection, p::Ping{peer.session, peer.pendingPing}))
+                expired.emplace_back(connection, p::ErrorCode::InternalError);
+        }
+    }
+    for (const auto &[connection, code] : expired) {
+        if (code != p::ErrorCode::InternalError)
+            ++stats_.timeouts;
+        drop(connection, code,
+             code == p::ErrorCode::HandshakeTimeout ? "Handshake timeout"
+             : code == p::ErrorCode::Timeout        ? "Heartbeat timeout"
+                                                    : "Heartbeat send failed");
+    }
+}
+void Server::stop() {
+    if (!running())
+        return;
+    stopping_ = true;
+    for (const auto &[connection, peer] : peers_) {
+        (void)peer;
+        network_.send(connection, p::Error{p::ErrorCode::ServerShutdown, "Server shutting down"});
+        network_.sockets().FlushMessagesOnConnection(connection);
+    }
+    // Bound the reliable drain. Transport acknowledgements are handled by GNS worker threads.
+    const auto deadline = Clock::now() + std::chrono::milliseconds(250);
+    while (Clock::now() < deadline) {
+        bool pending = false;
+        for (const auto &[connection, peer] : peers_) {
+            (void)peer;
+            SteamNetConnectionRealTimeStatus_t status{};
+            if (network_.sockets().GetConnectionRealTimeStatus(connection, &status, 0, nullptr) ==
+                k_EResultOK)
+                pending |= status.m_cbPendingReliable > 0 || status.m_cbSentUnackedReliable > 0;
+        }
+        if (!pending)
+            break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    while (!peers_.empty())
+        close(peers_.begin()->first, "Server shutdown", false);
+    network_.sockets().CloseListenSocket(listener_);
+    listener_ = k_HSteamListenSocket_Invalid;
+    network_.sockets().DestroyPollGroup(pollGroup_);
+    pollGroup_ = k_HSteamNetPollGroup_Invalid;
+    network_.pump();
+    logger_->info("[SERVER] Stopped cleanly");
+}
+} // namespace vimp
