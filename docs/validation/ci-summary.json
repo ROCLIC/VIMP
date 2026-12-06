@@ -1,0 +1,39 @@
+{
+  "run_id": 47650505359,
+  "commit": "a697ca71ea6ff585c6f9874b9deebd679248f404",
+  "url": "https://github.com/ROCLIC/VIMP/actions/runs/47650505359",
+  "event": "workflow_dispatch",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 146085227483,
+      "name": "build (ubuntu-24.04, linux)",
+      "conclusion": "success",
+      "started_at": "2026-12-06T12:39:36Z",
+      "completed_at": "2026-12-06T12:41:06Z"
+    },
+    {
+      "id": 146085227716,
+      "name": "build (windows-2022, windows-msvc)",
+      "conclusion": "success",
+      "started_at": "2026-12-06T12:39:34Z",
+      "completed_at": "2026-12-06T12:42:26Z"
+    }
+  ],
+  "reports": [
+    {
+      "preset": "linux",
+      "tests": 43,
+      "failures": 0,
+      "cli_smoke_passed": true,
+      "artifact_id": 15988705133
+    },
+    {
+      "preset": "windows-msvc",
+      "tests": 43,
+      "failures": 0,
+      "cli_smoke_passed": true,
+      "artifact_id": 15988176903
+    }
+  ]
+}

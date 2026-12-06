@@ -1,0 +1,146 @@
+Start testing: Dec 06 12:41 Coordinated Universal Time
+----------------------------------------------------------
+1/2 Testing: vimp-tests
+1/2 Test: vimp-tests
+Command: "./build/windows-msvc/bin/vimp-tests.exe" "--gtest_output=xml:./build/windows-msvc/test-results.xml"
+Directory: ./build/windows-msvc
+"vimp-tests" start time: Dec 06 12:41 Coordinated Universal Time
+Output:
+----------------------------------------------------------
+[==========] Running 43 tests from 7 test suites.
+[----------] Global test environment set-up.
+[----------] 2 tests from Core
+[ RUN      ] Core.InitializationLoopAndShutdown
+[       OK ] Core.InitializationLoopAndShutdown (13 ms)
+[ RUN      ] Core.InvalidTickRate
+[       OK ] Core.InvalidTickRate (0 ms)
+[----------] 2 tests from Core (13 ms total)
+
+[----------] 4 tests from Config
+[ RUN      ] Config.LoadsExampleAndDefaults
+[       OK ] Config.LoadsExampleAndDefaults (0 ms)
+[ RUN      ] Config.RejectsBadValuesAndTypes
+[       OK ] Config.RejectsBadValuesAndTypes (0 ms)
+[ RUN      ] Config.RejectsOversizedAndMissingFiles
+[       OK ] Config.RejectsOversizedAndMissingFiles (0 ms)
+[ RUN      ] Config.ValidatesCanonicalIpv4
+[       OK ] Config.ValidatesCanonicalIpv4 (0 ms)
+[----------] 4 tests from Config (0 ms total)
+
+[----------] 1 test from Adapter
+[ RUN      ] Adapter.EntityUpdatesAndEventsAreReal
+[       OK ] Adapter.EntityUpdatesAndEventsAreReal (0 ms)
+[----------] 1 test from Adapter (0 ms total)
+
+[----------] 1 test from Traffic
+[ RUN      ] Traffic.EnforcesMessageAndByteBudgets
+[       OK ] Traffic.EnforcesMessageAndByteBudgets (0 ms)
+[----------] 1 test from Traffic (0 ms total)
+
+[----------] 2 tests from PingTracker
+[ RUN      ] PingTracker.AcceptsDelayedAndReorderedRepliesExactlyOnce
+[       OK ] PingTracker.AcceptsDelayedAndReorderedRepliesExactlyOnce (0 ms)
+[ RUN      ] PingTracker.ExpiresRepliesAndBoundsMemoryAfterLoss
+[       OK ] PingTracker.ExpiresRepliesAndBoundsMemoryAfterLoss (0 ms)
+[----------] 2 tests from PingTracker (0 ms total)
+
+[----------] 8 tests from Protocol
+[ RUN      ] Protocol.RoundTripsAllSixMessages
+[       OK ] Protocol.RoundTripsAllSixMessages (0 ms)
+[ RUN      ] Protocol.GoldenPingUsesNetworkByteOrder
+[       OK ] Protocol.GoldenPingUsesNetworkByteOrder (0 ms)
+[ RUN      ] Protocol.RejectsEveryTruncatedPrefix
+[       OK ] Protocol.RejectsEveryTruncatedPrefix (0 ms)
+[ RUN      ] Protocol.RejectsCorruptHeaderAndPayload
+[       OK ] Protocol.RejectsCorruptHeaderAndPayload (0 ms)
+[ RUN      ] Protocol.RejectsInvalidStringsAndSemanticValues
+[       OK ] Protocol.RejectsInvalidStringsAndSemanticValues (0 ms)
+[ RUN      ] Protocol.RandomInputsStayBounded
+[       OK ] Protocol.RandomInputsStayBounded (4 ms)
+[ RUN      ] Protocol.ValidatesCapabilityRequirements
+[       OK ] Protocol.ValidatesCapabilityRequirements (0 ms)
+[ RUN      ] Protocol.RejectsLegacyWireVersion
+[       OK ] Protocol.RejectsLegacyWireVersion (0 ms)
+[----------] 8 tests from Protocol (4 ms total)
+
+[----------] 25 tests from NetworkTest
+[ RUN      ] NetworkTest.ClientConnectsAndCompletesHandshake
+[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (10 ms)
+[ RUN      ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions
+[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (8 ms)
+[ RUN      ] NetworkTest.PingPongMeasuresBothDirections
+[       OK ] NetworkTest.PingPongMeasuresBothDirections (116 ms)
+[ RUN      ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot
+[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (17 ms)
+[ RUN      ] NetworkTest.ShutdownClosesClientsAndReleasesListener
+[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (63 ms)
+[ RUN      ] NetworkTest.PendingConnectionsAlsoConsumeCapacity
+[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (17 ms)
+[ RUN      ] NetworkTest.HandshakeTimeoutReleasesPendingConnection
+[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (255 ms)
+[ RUN      ] NetworkTest.HeartbeatTimeoutReleasesSilentSession
+[       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (610 ms)
+[ RUN      ] NetworkTest.RejectsMalformedNetworkPacket
+[       OK ] NetworkTest.RejectsMalformedNetworkPacket (11 ms)
+[ RUN      ] NetworkTest.RejectsWrongSessionAndDirection
+[       OK ] NetworkTest.RejectsWrongSessionAndDirection (11 ms)
+[ RUN      ] NetworkTest.RejectsMessageBeforeHandshake
+[       OK ] NetworkTest.RejectsMessageBeforeHandshake (9 ms)
+[ RUN      ] NetworkTest.RejectsUnreliableHello
+[       OK ] NetworkTest.RejectsUnreliableHello (11 ms)
+[ RUN      ] NetworkTest.EnforcesTrafficLimit
+[       OK ] NetworkTest.EnforcesTrafficLimit (12 ms)
+[ RUN      ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect
+[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (35 ms)
+[ RUN      ] NetworkTest.RejectsAdditionalClientAtActiveCapacity
+[       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (23 ms)
+[ RUN      ] NetworkTest.RejectsDuplicateHandshake
+[       OK ] NetworkTest.RejectsDuplicateHandshake (12 ms)
+[ RUN      ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit
+[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (12 ms)
+[ RUN      ] NetworkTest.MissingDisconnectAcknowledgementIsFailure
+[       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2016 ms)
+[ RUN      ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits
+[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (17 ms)
+[ RUN      ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry
+[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (29 ms)
+[ RUN      ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics
+[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (41 ms)
+[ RUN      ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated
+[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (15 ms)
+[ RUN      ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats
+[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (255 ms)
+[ RUN      ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals
+[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (285 ms)
+[ RUN      ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout
+[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (614 ms)
+[----------] 25 tests from NetworkTest (4516 ms total)
+
+[----------] Global test environment tear-down
+[==========] 43 tests from 7 test suites ran. (4535 ms total)
+[  PASSED  ] 43 tests.
+<end of output>
+Test time =   4.57 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-tests" end time: Dec 06 12:41 Coordinated Universal Time
+"vimp-tests" time elapsed: 00:00:04
+----------------------------------------------------------
+
+2/2 Testing: vimp-cli-smoke
+2/2 Test: vimp-cli-smoke
+Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/cli_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json"
+Directory: ./build/windows-msvc
+"vimp-cli-smoke" start time: Dec 06 12:41 Coordinated Universal Time
+Output:
+----------------------------------------------------------
+PASS: independent server + two simultaneous clients; sessions=['1', '2']; ping/pong; disconnect; shutdown
+<end of output>
+Test time =   4.59 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-cli-smoke" end time: Dec 06 12:41 Coordinated Universal Time
+"vimp-cli-smoke" time elapsed: 00:00:04
+----------------------------------------------------------
+
+End testing: Dec 06 12:41 Coordinated Universal Time

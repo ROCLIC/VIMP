@@ -98,7 +98,9 @@ bash scripts/build.sh
 ```
 
 Linux y MSVC tienen CI declarada en `.github/workflows/build.yml`. La validación local de esta
-entrega utiliza LLVM-MinGW en Windows; no se afirma que se hayan ejecutado los otros entornos.
+entrega utiliza LLVM-MinGW en Windows; MSVC y GCC/Linux se compilaron y ejecutaron correctamente
+en la [CI del commit a697ca7](https://github.com/ROCLIC/VIMP/actions/runs/47650505359).
+Los informes descargados y su alcance están en `docs/VALIDATION.md`.
 
 ## Comandos CMake equivalentes
 

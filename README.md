@@ -92,5 +92,10 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 La configuración de CI está preparada para Windows/MSVC y Linux/GCC. Consulta el informe
 de validación para distinguir las plataformas ejecutadas de las pendientes.
 
+La versión 0.0.2 tiene **43 casos y una prueba de dos clientes verificados** en Windows con
+LLVM-MinGW, Windows/MSVC y Linux/GCC. Los informes por plataforma se conservan en
+`docs/validation/` y la [ejecución de referencia](https://github.com/ROCLIC/VIMP/actions/runs/47650505359)
+corresponde al commit de código `a697ca7`.
+
 La versión 0.0.2 utiliza el protocolo binario 2. Cliente y servidor 0.0.1 deben actualizarse
 juntos: los paquetes del protocolo 1 se rechazan explícitamente.

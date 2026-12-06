@@ -60,11 +60,25 @@ al directorio del proyecto para conservar evidencia portable.
 Los IDs y puertos son los observados durante esa ejecución; no son valores fijos esperados
 para un servidor posterior.
 
-## Estado de otras plataformas
+Los directorios `docs/validation/windows-msvc/` y `docs/validation/linux/` contienen los
+mismos tipos de informe descargados de los artifacts de CI. `docs/validation/ci-summary.json`
+conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
-Hay presets y un workflow para Windows/MSVC y Linux/GCC. No se ejecutaron localmente esos
-compiladores. La presencia de CI no demuestra que haya pasado: el resultado del workflow
-debe consultarse en GitHub para el commit correspondiente.
+## Validación de Windows/MSVC y Linux/GCC
+
+La [ejecución 47650505359](https://github.com/ROCLIC/VIMP/actions/runs/47650505359) terminó
+correctamente para el commit de código `a697ca71ea6ff585c6f9874b9deebd679248f404`.
+
+| Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
+|---|---|---|---|
+| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 43/43 | Correcto |
+| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 43/43 | Correcto |
+| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 43/43 | Correcto |
+
+El servidor se ejecutó con conexiones reales en Windows y Linux. El cliente principal es
+Windows; también se compila un cliente de pruebas en Linux para comprobar allí el servidor.
+
+## Incidencias resueltas durante la validación
 
 La primera ejecución remota del commit `2140f3b` compiló Linux/GCC y pasó 31/32 casos y la
 prueba de procesos. El caso restante suponía reapertura inmediata del puerto, pero GNS
@@ -72,13 +86,14 @@ destruye el socket UDP de forma diferida en su hilo de transporte. La prueba aho
 reapertura dentro de 2,5 segundos y sigue fallando si el puerto no se libera. Esta corrección
 pasó nuevamente los 32 casos y la prueba de procesos en Windows. Después se añadieron las
 capacidades y sesiones de 0.0.2, elevando el total local a 43 casos y una prueba de procesos.
-La validación remota del código actual debe comprobarse en su propio commit.
+Las pruebas del protocolo 2 pasaron posteriormente en ambos entornos de CI.
 
 La ejecución original de Windows/MSVC compiló el código de VIMP, pero falló al enlazar GNS:
 su receta no pasaba `Protobuf_USE_STATIC_LIBS=ON` y buscaba importaciones DLL de Protobuf
 frente a bibliotecas estáticas. Se añadió una revisión local de esa receta, sin cambiar
 fuentes ni versión de GNS. La reconstrucción local de la dependencia y las 43 pruebas más
-la prueba de procesos pasaron; la corrección de MSVC se valida en CI para el commit actual.
+la prueba de procesos pasaron. La ejecución indicada arriba comprobó después el enlace
+estático con MSVC y pasó sus 43 casos y su prueba de procesos.
 
 No se realizaron pruebas de carga, de larga duración, de red pública, de pérdida aleatoria
 prolongada, sanitizers ni una auditoría de seguridad independiente. No se ha medido una
