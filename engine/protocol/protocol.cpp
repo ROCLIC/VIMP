@@ -8,7 +8,7 @@
 namespace vimp::protocol {
 namespace {
 bool valid_capability_dependencies(std::uint32_t capabilities) {
-    return (!(capabilities & world_catalog_capability) ||
+    return (!(capabilities & (world_catalog_capability | fragmented_world_capability)) ||
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & vehicle_control_capability) ||
             (capabilities & player_movement_capability));
@@ -66,7 +66,14 @@ struct Reader {
 Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
 bool reliable(Type value) {
     return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot &&
-           value != Type::PlayerState;
+           value != Type::PlayerState && value != Type::WorldFragment;
+}
+
+bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count) {
+    if (total == 0)
+        return start == 0 && count == 0;
+    return total <= max_world_entities && start < total && start % world_fragment_capacity == 0 &&
+           count == std::min(total - start, world_fragment_capacity);
 }
 bool valid_join_ticket(std::string_view ticket) {
     return ticket.size() == join_ticket_size && std::ranges::all_of(ticket, [](char c) {
@@ -215,6 +222,31 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             packet = std::move(catalog);
             break;
         }
+        case Type::WorldFragment: {
+            const auto session = reader.integer(8);
+            const auto sequence = reader.integer(8);
+            const auto total = static_cast<std::uint8_t>(reader.integer(1));
+            const auto start = static_cast<std::uint8_t>(reader.integer(1));
+            const auto count = static_cast<std::uint8_t>(reader.integer(1));
+            if (!session || !sequence || !valid_world_fragment_shape(total, start, count) ||
+                bytes.size() - reader.offset != count * world_entity_size)
+                return std::unexpected("Invalid world fragment header");
+            WorldFragment fragment{session, sequence, total, start, {}};
+            fragment.entities.reserve(count);
+            std::uint64_t previous = 0;
+            for (std::size_t index = 0; index < count; ++index) {
+                const auto id = reader.integer(8);
+                const auto point = reader.point();
+                const auto kind = reader.integer(1);
+                if (id <= previous || kind > static_cast<std::uint8_t>(EntityKind::Vehicle))
+                    return std::unexpected("Invalid world fragment entity");
+                fragment.entities.push_back(
+                    {{id, point.xMm, point.yMm, point.zMm}, static_cast<EntityKind>(kind)});
+                previous = id;
+            }
+            packet = std::move(fragment);
+            break;
+        }
         default:
             return std::unexpected("Unknown message type");
         }
@@ -288,6 +320,20 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.entries.size(), 1);
                 for (const auto &entry : value.entries) {
                     payload.integer(entry.id, 8);
+                    payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
+                }
+            } else if constexpr (std::is_same_v<T, WorldFragment>) {
+                if (!valid_world_fragment_shape(value.total, value.start, value.entities.size()))
+                    throw std::invalid_argument("Invalid world fragment sizes");
+                payload.integer(value.session, 8);
+                payload.integer(value.sequence, 8);
+                payload.integer(value.total, 1);
+                payload.integer(value.start, 1);
+                payload.integer(value.entities.size(), 1);
+                for (const auto &entry : value.entities) {
+                    const auto &entity = entry.position;
+                    payload.integer(entity.id, 8);
+                    payload.point({entity.xMm, entity.yMm, entity.zMm});
                     payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
                 }
             }

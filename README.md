@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.1.5 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.6 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -12,7 +12,7 @@ Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](d
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.1.5 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.5-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.1.6 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.6-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -42,6 +42,7 @@ Desde esa carpeta, abre dos terminales PowerShell:
 
 Puedes ejecutar el cliente en una tercera terminal con `--name PlayerTwo`.
 Usa `--world empty` en el servidor para iniciar un mundo sin los objetos de demostración.
+Añade `--world-capacity 64` para probar la replicación ampliada con clientes 0.1.6.
 Cada conexión que completa el handshake recibe un identificador diferente.
 El cliente registra el RTT medido mediante PING/PONG. Es un tiempo de ida y vuelta observado
 por la aplicación e incluye la espera del ciclo de ejecución.
@@ -102,7 +103,8 @@ en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico 
 - Servidor con conexiones pendientes limitadas, handshake, sesiones, heartbeat y timeouts.
 - Límites por conexión de tamaño de paquete, colas de transporte y tráfico de aplicación.
 - Mensajes CLIENT_HELLO, SERVER_WELCOME, CLIENT_DISCONNECT, PING, PONG, ERROR y POSITION_SNAPSHOT.
-- Snapshots autoritativos de hasta 11 entidades, con envío máximo de 10 Hz por defecto.
+- Snapshots autoritativos de hasta 64 entidades con capacidad ampliada y hasta 11 en el
+  formato anterior. La frecuencia predeterminada es 10 Hz.
 - Protocolo 2 con negociación de heartbeat y desconexión reconocida; requisitos incompatibles se rechazan.
 - Reconexión del mismo objeto cliente con una sesión nueva y métricas reiniciadas.
 - Ventana fija de 64 PING pendientes para respuestas retrasadas, reordenadas o perdidas.

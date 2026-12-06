@@ -1,4 +1,4 @@
-# Seguridad de la versión 0.1.4
+# Seguridad de la versión 0.1.6
 
 El servidor escucha en `127.0.0.1` por defecto. El objetivo de esta entrega es desarrollo y
 validación de la infraestructura. La prueba de carga de esta entrega cubre sesiones breves
@@ -12,7 +12,9 @@ en loopback. La operación pública requiere validar el despliegue y la capacida
 - Cadenas acotadas y sin caracteres de control, para evitar inyección de líneas en logs.
 - Rechazo de mensajes en dirección o estado incorrectos y sesiones ligadas a su conexión.
 - Capacidades requeridas verificadas antes de asignar sesión; capacidades opcionales desconocidas ignoradas.
-- Snapshots en dirección servidor a cliente, asociados a una sesión y limitados a 249 bytes.
+- Estados de mundo en dirección servidor a cliente, asociados a sesión y secuencia.
+  Los fragmentos no superan 241 bytes. El cliente guarda un estado incompleto de hasta
+  64 entidades y valida su orden antes de publicarlo.
 - Cadencia máxima de 20 snapshots por segundo por cliente y búfer de hasta 32 snapshots.
 - Cola de movimiento de 32 entradas y control limitado a la entidad asignada por el servidor.
 - El servidor autoriza una sola sesión conductora por vehículo y valida el catálogo por sesión.

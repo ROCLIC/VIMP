@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.1.6 Alpha — 6 de diciembre de 2026
+
+- La replicación negociada admite hasta 64 entidades por estado del mundo en fragmentos acotados.
+- El cliente publica el estado solo cuando lo ha recibido completo. El formato anterior sigue
+  disponible para clientes existentes.
+- El dedicado, el supervisor del panel y el SDK aceptan configurar la capacidad del mundo.
+- Linux ejecuta las pruebas nativas también con AddressSanitizer y UndefinedBehaviorSanitizer.
+
 ## 0.1.5 Alpha — 6 de diciembre de 2026
 
 - El panel incorpora búsqueda, visibilidad de las entradas, edición, renovación de tokens y actividad de operadores.

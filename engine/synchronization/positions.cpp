@@ -6,8 +6,8 @@
 
 namespace vimp {
 std::expected<std::vector<protocol::EntityPosition>, std::string_view>
-capture_positions(std::span<const Entity> entities) {
-    if (entities.size() > protocol::max_snapshot_entities)
+capture_positions(std::span<const Entity> entities, std::size_t limit) {
+    if (entities.size() > std::min(limit, protocol::max_world_entities))
         return std::unexpected("World exceeds snapshot entity limit");
     std::vector<protocol::EntityPosition> positions;
     positions.reserve(entities.size());

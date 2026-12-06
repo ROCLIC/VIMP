@@ -42,7 +42,8 @@ def main():
         store = DirectoryStore(root / "directory.sqlite")
         OperatorAuth(store).set_password("operator", password)
         presence_token = store.enroll("local", "Managed", "127.0.0.1", port)
-        with ManagedServer(args.bin_dir, config, join_key=key, world="empty", store=store, entry="local") as managed:
+        with ManagedServer(args.bin_dir, config, join_key=key, world="empty", store=store,
+                           entry="local", world_capacity=64) as managed:
             with DirectoryHTTPServer(("127.0.0.1", 0), store) as service:
                 origin = f"http://127.0.0.1:{service.server_port}"
                 service.panel = PanelRoutes(origin, store, managed)
@@ -78,7 +79,8 @@ def main():
                     headers["X-VIMP-CSRF"] = login["csrf"]
                     action("start")
                     initial = until(lambda: (value := state())["state"] == "running" and value)
-                    assert initial["world"] == "empty" and initial["players"] == 0 and initial["pid"]
+                    assert initial["world"] == "empty" and initial["world_capacity"] == 64
+                    assert initial["players"] == 0 and initial["pid"]
                     assert store.list_servers()[0]["id"] == "local"
                     forged_presence = Request(origin + "/v1/heartbeat",
                                               headers={"Content-Type": "application/json",

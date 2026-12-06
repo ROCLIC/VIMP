@@ -311,8 +311,8 @@ void Server::broadcast_positions(Clock::time_point now) {
     }
     if (std::ranges::none_of(peers_, observes))
         return;
-    const auto entities = world_->entities();
-    auto positions = capture_positions(entities);
+    auto entities = world_->entities();
+    auto positions = capture_positions(entities, p::max_world_entities);
     if (!positions) {
         if (!invalidWorldReported_)
             logger_->warn("[WORLD] {}", positions.error());
@@ -320,22 +320,57 @@ void Server::broadcast_positions(Clock::time_point now) {
         return;
     }
     invalidWorldReported_ = false;
+    std::ranges::sort(entities, {}, &Entity::id);
+    const auto sequence = ++snapshotSequence_;
+    const auto extended = [](const auto &entry) {
+        return (entry.second.capabilities & p::fragmented_world_capability) != 0;
+    };
+    std::vector<p::Packet> fragments;
+    if (std::ranges::any_of(peers_, extended)) {
+        for (std::size_t start = 0;; start += p::world_fragment_capacity) {
+            const auto count = std::min(entities.size() - start, p::world_fragment_capacity);
+            p::WorldFragment fragment{0,
+                                      sequence,
+                                      static_cast<std::uint8_t>(entities.size()),
+                                      static_cast<std::uint8_t>(start),
+                                      {}};
+            fragment.entities.reserve(count);
+            for (auto index = start; index < start + count; ++index) {
+                const auto kind = entities[index].kind;
+                fragment.entities.push_back({(*positions)[index], kind <= EntityKind::Vehicle
+                                                                      ? kind
+                                                                      : EntityKind::Unknown});
+            }
+            fragments.emplace_back(std::move(fragment));
+            if (start + count == entities.size())
+                break;
+        }
+    }
     std::vector<p::CatalogEntity> catalog;
-    catalog.reserve(entities.size());
-    for (const auto &entity : entities) {
+    const auto legacySize = std::min(entities.size(), p::max_snapshot_entities);
+    catalog.reserve(legacySize);
+    for (const auto &entity : std::span(entities).first(legacySize)) {
         if (entity.kind >= EntityKind::Object && entity.kind <= EntityKind::Vehicle)
             catalog.push_back({entity.id, entity.kind});
     }
-    std::ranges::sort(catalog, {}, &p::CatalogEntity::id);
     if (catalog_ != catalog) {
         catalog_ = std::move(catalog);
         ++catalogRevision_;
     }
-    p::Packet packet = p::PositionSnapshot{0, ++snapshotSequence_, std::move(*positions)};
+    positions->resize(legacySize);
+    p::Packet packet = p::PositionSnapshot{0, sequence, std::move(*positions)};
     auto &snapshot = std::get<p::PositionSnapshot>(packet);
     for (auto &entry : peers_) {
         if (!observes(entry))
             continue;
+        if (extended(entry)) {
+            for (auto &fragment : fragments) {
+                std::get<p::WorldFragment>(fragment).session = entry.second.session;
+                if (!network_.send(entry.first, fragment))
+                    break;
+            }
+            continue;
+        }
         snapshot.session = entry.second.session;
         if ((entry.second.capabilities & p::world_catalog_capability) &&
             entry.second.catalogSent != catalogRevision_ &&

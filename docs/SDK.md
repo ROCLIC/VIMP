@@ -1,4 +1,4 @@
-# SDK de recursos de VIMP 0.0.9
+# SDK de recursos de VIMP
 
 `vimp-resource` crea y comprueba recursos Lua de servidor. Usa el mismo cargador Lua
 y el mismo adaptador simulado que el servidor dedicado. El paquete de distribución
@@ -20,6 +20,10 @@ posición durante `on_tick`. `check` valida todos los manifiestos, resuelve depe
 inicia los scripts. Ejecuta diez ticks simulados y devuelve un código distinto de cero
 si detecta un error. Para probar comportamientos que aparecen más tarde, ejecuta el
 servidor y conecta clientes.
+
+Usa `check <carpeta> --world-capacity 64` para probar recursos contra un mundo de
+capacidad ampliada. El espacio disponible sigue dependiendo de las entidades que
+ya existan en el escenario del servidor donde vayas a ejecutar el recurso.
 
 El contrato público de esta Alpha comprende el [manifiesto y el ciclo de vida](RESOURCES.md)
 y la [API Lua](SCRIPTING.md). La versión del SDK se consulta con `vimp-resource --version`.

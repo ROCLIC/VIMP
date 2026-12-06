@@ -22,7 +22,7 @@ cp -- README.md CHANGELOG.md THIRD_PARTY_NOTICES.md "$stage/"
 for dependency in gamenetworkingsockets spdlog nlohmann-json entt lua sol2 openssl protobuf abseil fmt utf8-range; do
   cp -- "vcpkg_installed/x64-linux/share/$dependency/copyright" "$stage/licenses/$dependency.txt"
 done
-find docs -maxdepth 1 -type f -name '*.md' -exec cp -- '{}' "$stage/docs/" \;
+find docs -maxdepth 1 -type f -name '*.md' ! -name 'VALIDATION.md' -exec cp -- '{}' "$stage/docs/" \;
 
 # ROCLIC
 python tests/cli_smoke.py --bin-dir "$stage/bin" --config "$stage/configs/server.json" \
@@ -36,7 +36,8 @@ rm -f -- "$stage/cli-smoke.json"
 printf '%s\n' "VIMP $version Alpha" \
   './bin/vimp-server --config ./configs/server.json' \
   './bin/vimp-client --name Player --interactive walk' \
-  'Consulta docs/PANEL.md para iniciar el panel de administración.' > "$stage/START-HERE.txt"
+  'Consulta docs/PANEL.md para iniciar el panel de administración.' \
+  "Resultados de CI: https://github.com/ROCLIC/VIMP/actions/runs/${GITHUB_RUN_ID:-}" > "$stage/START-HERE.txt"
 timestamp="$(git show -s --format=%ct HEAD)"
 tar -C "$output" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$timestamp" \
   -czf "$output/$package.tar.gz" "$package"

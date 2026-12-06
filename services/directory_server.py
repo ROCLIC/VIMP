@@ -172,6 +172,7 @@ def main():
     serve.add_argument("--manage-resources")
     serve.add_argument("--manage-join-key")
     serve.add_argument("--manage-world", choices=("demo", "empty"), default="demo")
+    serve.add_argument("--manage-world-capacity", type=int)
     serve.add_argument("--manage-entry")
     enroll = operations.add_parser("enroll")
     enroll.add_argument("id")
@@ -212,6 +213,7 @@ def main():
                 raise ValueError("Management requires an authenticated panel")
             if not args.manage_config and (
                 args.manage_resources or args.manage_join_key or args.manage_entry or args.manage_world != "demo"
+                or args.manage_world_capacity is not None
             ):
                 raise ValueError("Management resources and invitations require a managed configuration")
             with ExitStack() as stack:
@@ -220,6 +222,7 @@ def main():
                     managed = stack.enter_context(ManagedServer(
                         args.manage_bin, args.manage_config, args.manage_resources, args.manage_join_key,
                         args.manage_world, store=store, entry=args.manage_entry,
+                        world_capacity=args.manage_world_capacity,
                     ))
                 panel = PanelRoutes(args.admin_origin, store, managed) if args.admin_origin else None
                 if panel and tls is not None and not panel.secure:

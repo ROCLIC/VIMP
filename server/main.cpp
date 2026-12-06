@@ -28,12 +28,13 @@ int main(int argc, char **argv) {
     try {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
-                              "--status-file", "--join-key", "--supervisor-lease", "--world"});
+                              "--status-file", "--join-key", "--supervisor-lease", "--world",
+                              "--world-capacity"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
-                         "[--world demo|empty]\n"
+                         "[--world demo|empty] [--world-capacity 1..64]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -46,6 +47,11 @@ int main(int argc, char **argv) {
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
             throw std::invalid_argument("--world must be demo or empty");
+        const auto worldCapacity =
+            args.number("--world-capacity", vimp::protocol::max_snapshot_entities,
+                        vimp::protocol::max_world_entities);
+        if (!worldCapacity || (worldMode == "demo" && worldCapacity < 2))
+            throw std::invalid_argument("World capacity must fit the selected scenario");
         const std::filesystem::path supervisorLease = args.get("--supervisor-lease", "");
         if (args.has("--supervisor-lease") && !lease_active(supervisorLease))
             throw std::invalid_argument("The supervisor lease is missing or expired");
@@ -57,7 +63,7 @@ int main(int argc, char **argv) {
         vimp::Engine engine(logger);
         engine.initialize();
         vimp::NetworkRuntime network(logger);
-        vimp::MockGameAdapter adapter(false);
+        vimp::MockGameAdapter adapter(false, worldCapacity);
         adapter.initialize();
         std::optional<vimp::MockScenario> scenario;
         if (worldMode == "demo")

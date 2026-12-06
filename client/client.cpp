@@ -55,6 +55,7 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     errorCode_.reset();
     rttMs_.reset();
     snapshot_.reset();
+    worldAssembly_ = {};
     interpolation_.reset();
     catalog_.clear();
     playerEntity_.reset();
@@ -145,11 +146,34 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         finish(ClientState::Failed, "Invalid server packet");
         return;
     }
+    if (const auto *fragment = std::get_if<p::WorldFragment>(&*packet)) {
+        if (state_ == ClientState::Handshaking || state_ == ClientState::Connecting)
+            return;
+        if (!(capabilities_ & p::fragmented_world_capability) || fragment->session != session_ ||
+            (message.m_nFlags & k_nSteamNetworkingSend_Reliable)) {
+            finish(ClientState::Failed, "Invalid world fragment for this session");
+            return;
+        }
+        if (state_ == ClientState::Active) {
+            auto result = worldAssembly_.accept(*fragment);
+            if (!result) {
+                finish(ClientState::Failed, std::string(result.error()));
+            } else if (*result) {
+                auto &world = **result;
+                if (apply_latest_snapshot(snapshot_, std::move(world.positions))) {
+                    catalog_ = std::move(world.catalog);
+                    interpolation_.receive(*snapshot_, Clock::now());
+                }
+            }
+        }
+        return;
+    }
     if (auto *snapshot = std::get_if<p::PositionSnapshot>(&*packet)) {
         // Unreliable snapshots can arrive ahead of reliable SERVER_WELCOME.
         if (state_ == ClientState::Handshaking || state_ == ClientState::Connecting)
             return;
-        if (!(capabilities_ & p::position_snapshot_capability) || snapshot->session != session_ ||
+        if (!(capabilities_ & p::position_snapshot_capability) ||
+            (capabilities_ & p::fragmented_world_capability) || snapshot->session != session_ ||
             (message.m_nFlags & k_nSteamNetworkingSend_Reliable)) {
             finish(ClientState::Failed, "Invalid position snapshot for this session");
             return;
@@ -205,7 +229,8 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         return;
     }
     if (auto *catalog = std::get_if<p::WorldCatalog>(&*packet)) {
-        if (!(capabilities_ & p::world_catalog_capability) || catalog->session != session_) {
+        if (!(capabilities_ & p::world_catalog_capability) ||
+            (capabilities_ & p::fragmented_world_capability) || catalog->session != session_) {
             finish(ClientState::Failed, "Invalid world catalog");
             return;
         }

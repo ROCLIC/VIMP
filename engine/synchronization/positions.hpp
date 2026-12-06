@@ -8,7 +8,8 @@
 
 namespace vimp {
 std::expected<std::vector<protocol::EntityPosition>, std::string_view>
-capture_positions(std::span<const Entity> entities);
+capture_positions(std::span<const Entity> entities,
+                  std::size_t limit = protocol::max_snapshot_entities);
 // ROCLIC
 
 inline bool apply_latest_snapshot(std::optional<protocol::PositionSnapshot> &current,

@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.1.4
+# Arquitectura de VIMP 0.1.6
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -13,7 +13,7 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/entities` | Identificadores generacionales, ciclo de vida y componentes de posición | EnTT |
 | `engine/scripting` | Ciclo de vida de scripts de servidor y acceso a objetos propios | Lua, sol2, interfaz del adaptador |
 | `engine/resources` | Manifiestos, orden de arranque y ciclo de vida de recursos | scripting, nlohmann-json |
-| `engine/synchronization` | Captura de mundo, cuantización y aplicación de snapshots | protocol, tipos de entidades |
+| `engine/synchronization` | Captura, cuantización, ensamblado de estados e interpolación | protocol, tipos de entidades |
 | `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
 | `client` | Conexión, handshake, RTT y desconexión | networking |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |

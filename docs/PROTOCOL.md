@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..11 |
+| 6 | 1 | Message type | 1..12 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -38,6 +38,7 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 | 9 | PLAYER_ASSIGNED | `u64 session`, `u64 entity`, `i32 xMm, i32 yMm, i32 zMm` | 40 | Fiable |
 | 10 | PLAYER_STATE | `u64 session`, `u64 acknowledged`, `i32 xMm, i32 yMm, i32 zMm` | 40 | No fiable |
 | 11 | WORLD_CATALOG | `u64 session`, `u8 count`, `count` registros `(u64 id, u8 kind)` | 21..120 | Fiable |
+| 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm, u8 kind)` | 31..241 | No fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -59,6 +60,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 4 | `0x00000010` | Catálogo de entidades. Requiere el bit 2 |
 | 5 | `0x00000020` | Control exclusivo del vehículo simulado. Requiere el bit 3 |
 | 6 | `0x00000040` | Invitación de acceso para un servidor privado |
+| 7 | `0x00000080` | Estado de mundo fragmentado. Requiere el bit 2 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -104,6 +106,24 @@ el heartbeat y reconectar limpia el estado previo.
 Cada snapshot sustituye por completo al anterior. Los IDs ausentes se eliminan del estado
 local y los nuevos se incorporan. Un ID es opaco para el cliente. La simulación puede reutilizar
 la ranura de una entidad destruida con una generación nueva y, por tanto, con otro ID.
+
+## Estado del mundo fragmentado
+
+Cuando ambos extremos negocian el bit 7, el servidor envía WORLD_FRAGMENT con posiciones
+y tipos. Todos los fragmentos de un estado tienen la misma sesión, secuencia y número total
+de entidades. El total admite 0..64. Cada fragmento empieza en un múltiplo de diez y
+contiene diez entidades salvo el último, que contiene las restantes. El estado vacío usa
+un solo fragmento con total, inicio y cantidad iguales a cero. El tipo 0 indica entidad
+sin categoría.
+
+El cliente acumula un estado incompleto a la vez. Puede recibir fragmentos fuera de orden
+y descarta duplicados idénticos. Rechaza fragmentos contradictorios e IDs repetidos a
+través de sus límites. Solo publica el estado tras completarlo. Al recibir una secuencia
+nueva abandona la incompleta anterior y mantiene visible el último estado completo.
+
+Con clientes que no negocian el bit 7, el servidor envía POSITION_SNAPSHOT y WORLD_CATALOG
+según sus capacidades. Si el mundo supera once entidades, la vista anterior contiene
+las once con menor ID. La confirmación autoritativa de movimiento conserva su propio mensaje.
 
 ## Movimiento de jugador
 

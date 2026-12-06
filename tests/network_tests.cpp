@@ -582,5 +582,36 @@ TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
                rendered->entities[1].id == *vehicle;
     }));
 }
+
+TEST_F(NetworkTest, ReplicatesLargeWorldAndKeepsLegacyObserverConnected) {
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    world.initialize();
+    std::optional<vimp::EntityId> last;
+    for (std::size_t index = 0; index < p::max_world_entities; ++index) {
+        last =
+            world.spawn_entity({static_cast<double>(index), 0, 0},
+                               index == 63 ? vimp::EntityKind::Vehicle : vimp::EntityKind::Object);
+        ASSERT_TRUE(last);
+    }
+    ASSERT_FALSE(world.spawn_entity({}));
+    start(2, &world);
+    vimp::Client modern(network, logger), legacy(network, logger);
+    connect(modern, "Modern");
+    connect(legacy, "Legacy",
+            {p::observation_capabilities & ~p::fragmented_world_capability, p::base_capabilities});
+    ASSERT_TRUE(until([&] {
+        return modern.latest_snapshot() && legacy.latest_snapshot() &&
+               modern.latest_snapshot()->entities.size() == p::max_world_entities;
+    }));
+    EXPECT_EQ(legacy.latest_snapshot()->entities.size(), p::max_snapshot_entities);
+    const auto rendered = modern.render_world(vimp::Clock::now());
+    ASSERT_TRUE(rendered);
+    EXPECT_EQ(rendered->entities.back().id, *last);
+    EXPECT_EQ(rendered->entities.back().kind, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(world.despawn_entity(*last));
+    ASSERT_TRUE(until([&] { return modern.latest_snapshot()->entities.size() == 63; }));
+    EXPECT_EQ(modern.state(), vimp::ClientState::Active);
+    EXPECT_EQ(legacy.state(), vimp::ClientState::Active);
+}
 } // namespace
 // ROCLIC

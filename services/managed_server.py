@@ -15,13 +15,19 @@ from game_invite import issue, read_key
 
 
 class ManagedServer:
-    def __init__(self, bin_dir, config, resources=None, join_key=None, world="demo", *, store=None, entry=None):
+    def __init__(self, bin_dir, config, resources=None, join_key=None, world="demo", *,
+                 store=None, entry=None, world_capacity=None):
         suffix = ".exe" if os.name == "nt" else ""
         self.executable = pathlib.Path(bin_dir).resolve() / ("vimp-server" + suffix)
         self.config = pathlib.Path(config).resolve()
         self.resources = pathlib.Path(resources).resolve() if resources else None
         self.join_key = pathlib.Path(join_key).resolve() if join_key else None
         self.world = world
+        self.world_capacity = world_capacity
+        if world_capacity is not None and (
+            type(world_capacity) is not int or not (2 if world == "demo" else 1) <= world_capacity <= 64
+        ):
+            raise ValueError("World capacity must fit the selected scenario")
         self.store = store
         self.entry = entry
         if entry is not None:
@@ -76,6 +82,7 @@ class ManagedServer:
             return {
                 "state": self.state, "run": self.run, "started_at": self.started_at,
                 "pid": self.process.pid if self.process else None, "config": self.config.name, "world": self.world,
+                "world_capacity": self.world_capacity,
                 "players": status["players"] if status else None,
                 "capacity": status["capacity"] if status else None,
                 "sampled_at": status["sampled_at"] if status else None,
@@ -111,6 +118,8 @@ class ManagedServer:
             lease.touch(exist_ok=False)
             command = [self.executable, "--config", self.config, "--world", self.world, "--status-file", status,
                        "--supervisor-lease", lease]
+            if self.world_capacity is not None:
+                command += ["--world-capacity", str(self.world_capacity)]
             if self.resources is not None:
                 command += ["--resources", self.resources]
             if self.join_key is not None:

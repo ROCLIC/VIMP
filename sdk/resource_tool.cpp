@@ -1,6 +1,8 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
+#include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
+#include <charconv>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -58,8 +60,8 @@ void scaffold(const std::filesystem::path &root, const std::string &name) {
 }
 
 // ROCLIC
-int check(const std::filesystem::path &root) {
-    vimp::MockGameAdapter world;
+int check(const std::filesystem::path &root, std::size_t capacity) {
+    vimp::MockGameAdapter world(true, capacity);
     world.initialize();
     vimp::ResourceManager resources(world);
     resources.start(root);
@@ -81,7 +83,8 @@ int main(int argc, char **argv) {
     try {
         const std::string_view operation = argc > 1 ? argv[1] : "--help";
         if (argc <= 2 && operation == "--help") {
-            std::cout << "vimp-resource init <root> <name>\nvimp-resource check <root>\n"
+            std::cout << "vimp-resource init <root> <name>\n"
+                         "vimp-resource check <root> [--world-capacity 1..64]\n"
                          "vimp-resource --version\n";
             return 0;
         }
@@ -93,8 +96,17 @@ int main(int argc, char **argv) {
             scaffold(argv[2], argv[3]);
             return 0;
         }
-        if (argc == 3 && operation == "check")
-            return check(argv[2]);
+        if (operation == "check" && argc == 3)
+            return check(argv[2], vimp::protocol::max_snapshot_entities);
+        if (operation == "check" && argc == 5 && std::string_view(argv[3]) == "--world-capacity") {
+            const std::string_view text = argv[4];
+            std::size_t capacity{};
+            const auto [end, error] =
+                std::from_chars(text.data(), text.data() + text.size(), capacity);
+            if (error != std::errc{} || end != text.data() + text.size())
+                throw std::invalid_argument("Expected a world capacity from 1 to 64");
+            return check(argv[2], capacity);
+        }
         throw std::invalid_argument("Run vimp-resource --help");
     } catch (const std::exception &error) {
         std::cerr << "[FATAL] " << error.what() << '\n';

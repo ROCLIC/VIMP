@@ -21,6 +21,7 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 | 0.1.3 | Panel y autenticación de operadores | Sesiones revocables, registro, presencia y retirada de servidores |
 | 0.1.4 | Autenticación por invitación | Identidad de juego y validación al entrar en un servidor protegido |
 | 0.1.5 | Operación y preparación del adaptador | Administración local verificable, directorio editable, escenario opcional y paquetes Windows/Linux |
+| 0.1.6 | Replicación ampliada | Hasta 64 entidades por estado, recuperación de fragmentos incompletos y compatibilidad con el formato anterior |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos

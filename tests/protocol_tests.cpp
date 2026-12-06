@@ -136,4 +136,23 @@ TEST(Protocol, JoinInvitationIsARequiredCapabilityAndHasFixedEncoding) {
                                           std::string(p::join_ticket_size, 'x')}),
                  std::invalid_argument);
 }
+TEST(Protocol, WorldFragmentUsesBoundedCanonicalLayout) {
+    const p::WorldFragment fragment{1, 2, 11, 10, {{{11, -400, 50, 0}, vimp::EntityKind::Vehicle}}};
+    const auto bytes = p::encode(fragment);
+    EXPECT_FALSE(p::reliable(p::Type::WorldFragment));
+    EXPECT_EQ(bytes.size(), p::header_size + p::world_fragment_header_size + p::world_entity_size);
+    const auto decoded = p::decode(bytes);
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(*decoded, p::Packet(fragment));
+    auto invalid = fragment;
+    invalid.start = 9;
+    EXPECT_THROW(p::encode(invalid), std::invalid_argument);
+    invalid = fragment;
+    invalid.total = 65;
+    EXPECT_THROW(p::encode(invalid), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, "NoPositions",
+                                          p::base_capabilities | p::fragmented_world_capability,
+                                          p::base_capabilities}),
+                 std::invalid_argument);
+}
 // ROCLIC

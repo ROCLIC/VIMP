@@ -4,6 +4,7 @@
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interpolation.hpp"
 #include "engine/synchronization/motion.hpp"
+#include "engine/synchronization/world_assembly.hpp"
 #include <optional>
 
 namespace vimp {
@@ -55,6 +56,7 @@ class Client {
     Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};
     std::optional<double> rttMs_;
     std::optional<protocol::PositionSnapshot> snapshot_;
+    WorldAssembly worldAssembly_;
     WorldInterpolation interpolation_;
     std::vector<protocol::CatalogEntity> catalog_;
     std::optional<EntityId> playerEntity_;

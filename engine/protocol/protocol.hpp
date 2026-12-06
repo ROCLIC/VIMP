@@ -20,10 +20,12 @@ inline constexpr std::uint32_t player_movement_capability = 1U << 3;
 inline constexpr std::uint32_t world_catalog_capability = 1U << 4;
 inline constexpr std::uint32_t vehicle_control_capability = 1U << 5;
 inline constexpr std::uint32_t join_ticket_capability = 1U << 6;
+inline constexpr std::uint32_t fragmented_world_capability = 1U << 7;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
-    base_capabilities | position_snapshot_capability | world_catalog_capability;
+    base_capabilities | position_snapshot_capability | world_catalog_capability |
+    fragmented_world_capability;
 inline constexpr std::uint32_t supported_capabilities =
     observation_capabilities | player_movement_capability | vehicle_control_capability |
     join_ticket_capability;
@@ -41,7 +43,8 @@ enum class Type : std::uint8_t {
     MoveInput,
     PlayerAssigned,
     PlayerState,
-    WorldCatalog
+    WorldCatalog,
+    WorldFragment
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -135,8 +138,29 @@ struct WorldCatalog {
     std::vector<CatalogEntity> entries;
     bool operator==(const WorldCatalog &) const = default;
 };
-using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
-                            PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog>;
+inline constexpr std::size_t max_world_entities = 64;
+inline constexpr std::size_t world_fragment_header_size = 19;
+inline constexpr std::size_t world_entity_size = 21;
+inline constexpr std::size_t world_fragment_capacity =
+    (max_packet_size - header_size - world_fragment_header_size) / world_entity_size;
+
+struct WorldEntity {
+    EntityPosition position;
+    EntityKind kind = EntityKind::Unknown;
+    bool operator==(const WorldEntity &) const = default;
+};
+struct WorldFragment {
+    std::uint64_t session;
+    std::uint64_t sequence;
+    std::uint8_t total;
+    std::uint8_t start;
+    std::vector<WorldEntity> entities;
+    bool operator==(const WorldFragment &) const = default;
+};
+bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count);
+using Packet =
+    std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error, PositionSnapshot,
+                 MoveInput, PlayerAssigned, PlayerState, WorldCatalog, WorldFragment>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

@@ -68,6 +68,12 @@ jobs:
       - name: Package and test installed Linux build
         if: runner.os == 'Linux'
         run: bash scripts/package_linux.sh "$RUNNER_TEMP/VIMP packages"
+      - name: Test native suite with address and undefined behavior sanitizers
+        if: runner.os == 'Linux'
+        run: |
+          cmake --preset linux -B build/linux-sanitizers -DVIMP_SANITIZERS=ON
+          cmake --build build/linux-sanitizers --parallel 3 --target vimp-tests
+          ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-tests$'
       - name: Upload Linux x64 package
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7.0.2
@@ -90,4 +96,10 @@ jobs:
             build/${{ matrix.preset }}/test-results.xml
             build/${{ matrix.preset }}/cli-smoke.json
             build/${{ matrix.preset }}/Testing/Temporary/LastTest.log
+      - name: Linux sanitizer test report
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports-linux-sanitizers
+          path: build/linux-sanitizers/test-results.xml
 # ROCLIC

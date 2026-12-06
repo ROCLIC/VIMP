@@ -5,7 +5,13 @@
 
 namespace vimp {
 MockGameAdapter::MockGameAdapter(bool seedObject)
-    : seedObject_(seedObject), entities_(protocol::max_snapshot_entities) {}
+    : MockGameAdapter(seedObject, protocol::max_snapshot_entities) {}
+
+MockGameAdapter::MockGameAdapter(bool seedObject, std::size_t capacity)
+    : seedObject_(seedObject), entities_(capacity) {
+    if (!capacity || capacity > protocol::max_world_entities)
+        throw std::invalid_argument("World capacity exceeds the replication limit");
+}
 // ROCLIC
 
 void MockGameAdapter::require_initialized() const {

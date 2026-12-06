@@ -40,6 +40,7 @@ Para publicar automáticamente el estado, registra primero la entrada en el dire
 vacío con `--manage-world empty`, cargar recursos con `--manage-resources <carpeta>` o añadir una
 [clave de invitaciones](INVITATIONS.md) con `--manage-join-key <archivo>`. En servidores privados
 supervisados, el panel permite emitir una invitación para un jugador.
+Para probar la replicación ampliada en una instancia local, añade `--manage-world-capacity 64`.
 
 En Linux, ejecuta el mismo servicio con rutas Unix desde la raíz del paquete. Para desarrollar
 desde el repositorio, añade `--manage-bin <directorio-de-binarios>`. Las rutas de la configuración,

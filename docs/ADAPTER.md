@@ -32,9 +32,9 @@ la composición de la aplicación.
 3. Ejecuta un recurso Lua y comprueba que la parada del recurso retire sus propios objetos.
 4. Prueba la apertura del servidor desde el panel, la parada durante una sesión y la
    recuperación tras una configuración inválida.
-5. Mide capacidad y tráfico en el entorno autorizado. El protocolo de esta Alpha admite
-   11 entidades por snapshot. La ampliación requiere validar replicación parcial o por
-   relevancia y comparar la compatibilidad con los clientes anteriores.
+5. Mide capacidad y tráfico en el entorno autorizado. La Alpha replica hasta 64 entidades
+   completas con `--world-capacity 64` y conserva una vista de 11 para observadores antiguos.
+   Los escenarios mayores requieren validar replicación por relevancia.
 
 La integración con GTA VI requerirá interfaces y materiales autorizados, un modelo de
 autoridad confirmado en el entorno real y pruebas sobre las capacidades que ofrezca.

@@ -53,7 +53,8 @@ target_link_libraries(vimp_entities PUBLIC vimp_options EnTT::EnTT)
 add_library(vimp_mock_adapter adapters/mock/mock_game_adapter.cpp adapters/mock/mock_scenario.cpp)
 target_link_libraries(vimp_mock_adapter PUBLIC vimp_entities PRIVATE vimp_protocol)
 add_library(vimp_synchronization engine/synchronization/positions.cpp
-  engine/synchronization/interpolation.cpp engine/synchronization/motion.cpp)
+  engine/synchronization/interpolation.cpp engine/synchronization/motion.cpp
+  engine/synchronization/world_assembly.cpp)
 target_link_libraries(vimp_synchronization PUBLIC vimp_protocol)
 add_library(vimp_server server/server.cpp server/join_tickets.cpp)
 target_link_libraries(vimp_server PUBLIC vimp_networking PRIVATE vimp_synchronization OpenSSL::Crypto)
@@ -87,7 +88,9 @@ endif()
 if(VIMP_BUILD_TESTS)
   enable_testing()
   find_package(GTest CONFIG REQUIRED)
-  add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/protocol_tests.cpp tests/network_tests.cpp tests/position_tests.cpp tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp)
+  add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/protocol_tests.cpp tests/network_tests.cpp
+    tests/position_tests.cpp tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
+    tests/world_assembly_tests.cpp)
   target_link_libraries(vimp-tests PRIVATE vimp_server vimp_client vimp_mock_adapter vimp_synchronization vimp_resources GTest::gtest nlohmann_json::nlohmann_json)
   target_compile_definitions(vimp-tests PRIVATE VIMP_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
   add_test(NAME vimp-tests COMMAND vimp-tests --gtest_output=xml:${CMAKE_BINARY_DIR}/test-results.xml)
