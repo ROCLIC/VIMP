@@ -67,8 +67,9 @@ usado por los ejecutables es la referencia de composición.
 Antes de abrir un servicio a Internet, definir identidad y confianza del servidor, políticas
 de exposición y despliegue, control de admisión por origen y supervisión de recursos. Añadir
 pruebas probabilísticas de pérdida/reordenamiento, fuzzing con sanitizers y carga sostenida.
-Ya existen pruebas deterministas de pérdida total, retraso y respuestas reordenadas. Los sanitizers
-están disponibles como opción CMake en Linux, pero su ejecución no está validada en esta entrega.
+Las pruebas deterministas cubren pérdida total, retraso y respuestas reordenadas. La CI de
+Linux ejecuta la suite nativa con AddressSanitizer y UndefinedBehaviorSanitizer.
+[Informe de validación](VALIDATION.md).
 
 Cualquier adaptador de videojuegos debe utilizar interfaces y materiales autorizados. Este
 repositorio no contiene código filtrado, archivos de Rockstar ni ports de juegos.

@@ -48,7 +48,7 @@ El cliente registra el RTT medido mediante PING/PONG. Es un tiempo de ida y vuel
 por la aplicación e incluye la espera del ciclo de ejecución.
 Las líneas `[WORLD]` muestran el movimiento calculado por el servidor. Ambos clientes verán
 la misma entidad aunque su consola la muestre en instantes distintos.
-Una segunda entidad aparece y desaparece cada dos segundos para mostrar su ciclo de vida.
+Un marcador aparece y desaparece cada dos segundos para mostrar el ciclo de vida de una entidad.
 Usa `--move east`, `north`, `south` o `west` para mover a un personaje simulado en
 esa dirección durante la sesión. Los observadores interpolan el movimiento confirmado por
 el servidor, mientras el jugador ve una predicción local.
