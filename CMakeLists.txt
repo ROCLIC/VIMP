@@ -67,7 +67,10 @@ add_executable(vimp-server server/main.cpp)
 target_link_libraries(vimp-server PRIVATE vimp_server vimp_mock_adapter vimp_resources)
 add_executable(vimp-client client/main.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client)
-install(TARGETS vimp-server vimp-client RUNTIME DESTINATION bin)
+add_executable(vimp-resource sdk/resource_tool.cpp)
+target_link_libraries(vimp-resource PRIVATE vimp_resources vimp_mock_adapter)
+install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
+install(FILES sdk/resource.schema.json DESTINATION sdk)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources DESTINATION examples)
 
@@ -84,5 +87,9 @@ if(VIMP_BUILD_TESTS)
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"
     --resources "${PROJECT_SOURCE_DIR}/examples/resources")
   set_tests_properties(vimp-cli-smoke PROPERTIES TIMEOUT 25)
+  add_test(NAME vimp-sdk-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/sdk_smoke.py"
+    --tool "$<TARGET_FILE:vimp-resource>" --schema "${PROJECT_SOURCE_DIR}/sdk/resource.schema.json"
+    --version "${VIMP_VERSION}")
+  set_tests_properties(vimp-sdk-smoke PROPERTIES TIMEOUT 20)
 endif()
 # ROCLIC

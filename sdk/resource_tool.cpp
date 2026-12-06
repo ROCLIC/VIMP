@@ -1,0 +1,104 @@
+// ROCLIC
+#include "adapters/mock/mock_game_adapter.hpp"
+#include "engine/resources/resource_manager.hpp"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <vimp/version.hpp>
+
+namespace {
+constexpr std::string_view sample = R"lua(-- ROCLIC
+local object
+local x = 0
+
+function on_start()
+    object = world.spawn_object(0, 0, 1)
+end
+
+-- ROCLIC
+function on_tick(dt)
+    if object then
+        x = (x + dt) % 5
+        world.set_position(object, x, 0, 1)
+    end
+end
+-- ROCLIC
+)lua";
+
+void write_file(const std::filesystem::path &path, std::string_view data) {
+    std::ofstream output(path, std::ios::binary);
+    output.exceptions(std::ios::badbit | std::ios::failbit);
+    output.write(data.data(), static_cast<std::streamsize>(data.size()));
+    output.close();
+}
+
+void scaffold(const std::filesystem::path &root, const std::string &name) {
+    if (!vimp::valid_resource_name(name))
+        throw std::invalid_argument("Resource name must start with a lowercase letter and use "
+                                    "1..32 lowercase letters, digits, hyphens or underscores");
+    std::filesystem::create_directories(root);
+    const auto folder = root / name;
+    if (!std::filesystem::create_directory(folder))
+        throw std::runtime_error("Resource already exists");
+
+    try {
+        write_file(folder / "main.lua", sample);
+        write_file(folder / "resource.json",
+                   "{\n  \"name\": \"" + name +
+                       "\",\n  \"script\": \"main.lua\",\n  \"dependencies\": []\n}\n");
+    } catch (...) {
+        std::error_code error;
+        std::filesystem::remove(folder / "main.lua", error);
+        std::filesystem::remove(folder / "resource.json", error);
+        std::filesystem::remove(folder, error);
+        throw;
+    }
+    std::cout << "Created " << folder.string() << '\n';
+}
+
+// ROCLIC
+int check(const std::filesystem::path &root) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    vimp::ResourceManager resources(world);
+    resources.start(root);
+    for (int tick = 0; tick < 10; ++tick) {
+        const auto failures = resources.tick(1.0 / 30.0);
+        if (!failures.empty()) {
+            for (const auto &failure : failures)
+                std::cerr << "[RESOURCE] " << failure.name << ": " << failure.reason << '\n';
+            return 1;
+        }
+    }
+    for (const auto &name : resources.active_resources())
+        std::cout << "[RESOURCE] Passed " << name << '\n';
+    return 0;
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    try {
+        const std::string_view operation = argc > 1 ? argv[1] : "--help";
+        if (argc <= 2 && operation == "--help") {
+            std::cout << "vimp-resource init <root> <name>\nvimp-resource check <root>\n"
+                         "vimp-resource --version\n";
+            return 0;
+        }
+        if (argc == 2 && operation == "--version") {
+            std::cout << "VIMP " << vimp::version << '\n';
+            return 0;
+        }
+        if (argc == 4 && operation == "init") {
+            scaffold(argv[2], argv[3]);
+            return 0;
+        }
+        if (argc == 3 && operation == "check")
+            return check(argv[2]);
+        throw std::invalid_argument("Run vimp-resource --help");
+    } catch (const std::exception &error) {
+        std::cerr << "[FATAL] " << error.what() << '\n';
+        return 1;
+    }
+}
+// ROCLIC

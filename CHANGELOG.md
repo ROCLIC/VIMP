@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.0.9 Alpha — 6 de diciembre de 2026
+
+- `vimp-resource init` genera un recurso Lua con un manifiesto y un script de ejemplo.
+- `vimp-resource check` prueba la carga y diez ticks con el cargador del servidor.
+- El paquete incluye el esquema JSON del manifiesto y la documentación del SDK.
+
 ## 0.0.8 Alpha — 6 de diciembre de 2026
 
 - `--resources` carga paquetes Lua con manifiestos JSON y dependencias.
