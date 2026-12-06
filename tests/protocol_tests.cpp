@@ -1,6 +1,8 @@
+// ROCLIC
 #include "engine/protocol/protocol.hpp"
 #include <gtest/gtest.h>
 #include <random>
+// ROCLIC
 
 namespace p = vimp::protocol;
 TEST(Protocol, RoundTripsAllSixMessages) {
@@ -101,3 +103,19 @@ TEST(Protocol, ValidatesMovementAndAuthoritativeState) {
     EXPECT_THROW(p::encode(p::PlayerState{1, 3, {p::max_position_mm + 1, 0, 0}}),
                  std::invalid_argument);
 }
+TEST(Protocol, WorldCatalogValidatesKindsAndCanonicalOrder) {
+    const p::Packet catalog =
+        p::WorldCatalog{7, {{1, vimp::EntityKind::Object}, {2, vimp::EntityKind::Vehicle}}};
+    const auto decoded = p::decode(p::encode(catalog));
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(*decoded, catalog);
+    EXPECT_THROW(p::encode(p::WorldCatalog{1, {{1, vimp::EntityKind::Unknown}}}),
+                 std::invalid_argument);
+    EXPECT_THROW(p::encode(p::WorldCatalog{
+                     1, {{2, vimp::EntityKind::Object}, {1, vimp::EntityKind::Vehicle}}}),
+                 std::invalid_argument);
+    const auto requested = p::base_capabilities | p::vehicle_control_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "NoMovement", requested, requested}),
+                 std::invalid_argument);
+}
+// ROCLIC

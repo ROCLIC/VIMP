@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/entities/entity_store.hpp"
@@ -13,8 +14,10 @@ class MockGameAdapter final : public IGameAdapter {
     bool update_entity(EntityId id, Position position) override;
     void process_events(std::span<const GameEvent> events) override;
     void shutdown() noexcept override;
-    std::optional<EntityId> spawn_entity(Position position) override;
+    std::optional<EntityId> spawn_entity(Position position,
+                                         EntityKind kind = EntityKind::Object) override;
     bool despawn_entity(EntityId id) override;
+    // ROCLIC
 
   private:
     void require_initialized() const;
@@ -22,3 +25,4 @@ class MockGameAdapter final : public IGameAdapter {
     EntityStore entities_;
 };
 } // namespace vimp
+// ROCLIC

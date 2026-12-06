@@ -1,3 +1,4 @@
+// ROCLIC
 #include "server/server.hpp"
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/synchronization/positions.hpp"
@@ -5,15 +6,25 @@
 #include <limits>
 #include <stdexcept>
 #include <thread>
+// ROCLIC
 
 namespace vimp {
 namespace p = protocol;
 Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
-               IGameAdapter *world)
-    : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world) {
+               IGameAdapter *world, std::optional<EntityId> vehicle)
+    : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world),
+      vehicle_(vehicle) {
     config_.validate();
     if (!logger_)
         throw std::invalid_argument("Server requires a logger");
+    if (vehicle_) {
+        if (!world_)
+            throw std::invalid_argument("Vehicle control requires a world");
+        const auto entities = world_->entities();
+        const auto vehicleIt = std::ranges::find(entities, *vehicle_, &Entity::id);
+        if (vehicleIt == entities.end() || vehicleIt->kind != EntityKind::Vehicle)
+            throw std::invalid_argument("Vehicle control requires a vehicle entity");
+    }
 }
 Server::~Server() {
     try {
@@ -97,7 +108,9 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
                    int reasonCode) {
     const auto it = peers_.find(connection);
     if (it != peers_.end()) {
-        if (it->second.player)
+        if (driver_ == connection)
+            driver_ = k_HSteamNetConnection_Invalid;
+        else if (it->second.player)
             world_->despawn_entity(it->second.player->entity);
         if (it->second.session) {
             ++stats_.disconnections;
@@ -140,7 +153,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
             return;
         }
-        const auto supported = world_ ? p::supported_capabilities : p::base_capabilities;
+        auto supported = world_ ? p::supported_capabilities : p::base_capabilities;
+        if (!vehicle_)
+            supported &= ~p::vehicle_control_capability;
         if (hello->requiredCapabilities & ~supported) {
             ++stats_.handshakeRejected;
             drop(connection, p::ErrorCode::UnsupportedCapabilities,
@@ -152,8 +167,29 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
         }
-        if (capabilities & p::player_movement_capability) {
-            const auto entity = world_->spawn_entity({});
+        if (capabilities & p::vehicle_control_capability) {
+            const auto position = world_->position(*vehicle_);
+            if (position && driver_ == k_HSteamNetConnection_Invalid) {
+                const Entity controlled{*vehicle_, *position, EntityKind::Vehicle};
+                const auto captured = capture_positions({&controlled, 1});
+                if (!captured) {
+                    drop(connection, p::ErrorCode::InternalError, "Invalid vehicle position");
+                    return;
+                }
+                const auto &start = captured->front();
+                peer.player.emplace(Player{
+                    *vehicle_, {start.xMm, start.yMm, start.zMm}, 0, 0, now, {}, MoveMode::Drive});
+                driver_ = connection;
+            } else if (hello->requiredCapabilities & p::vehicle_control_capability) {
+                ++stats_.handshakeRejected;
+                drop(connection, p::ErrorCode::ServerFull, "Vehicle is unavailable");
+                return;
+            } else {
+                capabilities &= ~p::vehicle_control_capability;
+            }
+        }
+        if ((capabilities & p::player_movement_capability) && !peer.player) {
+            const auto entity = world_->spawn_entity({}, EntityKind::Player);
             if (entity) {
                 peer.player.emplace(Player{*entity, {}, 0, 0, now, {}});
             } else if (hello->requiredCapabilities & p::player_movement_capability) {
@@ -172,7 +208,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         if (peer.player &&
-            !network_.send(connection, p::PlayerAssigned{session, peer.player->entity, {}})) {
+            !network_.send(connection, p::PlayerAssigned{session, peer.player->entity,
+                                                         peer.player->position})) {
             close(connection, "Player assignment send failed", false);
             return;
         }
@@ -233,7 +270,7 @@ bool Server::process_movement(Player &player, Clock::time_point now) {
     // The server clock determines the amount of movement, even if inputs arrive in a burst.
     player.nextMove = std::max(now, player.nextMove + movement_interval);
     const auto command = player.pending.front();
-    const auto position = advance_position(player.position, command.direction);
+    const auto position = advance_position(player.position, command.direction, player.mode);
     if (!world_->update_entity(player.entity, world_units(position)))
         return false;
     player.pending.pop_front();
@@ -271,12 +308,28 @@ void Server::broadcast_positions(Clock::time_point now) {
         return;
     }
     invalidWorldReported_ = false;
+    std::vector<p::CatalogEntity> catalog;
+    catalog.reserve(entities.size());
+    for (const auto &entity : entities) {
+        if (entity.kind >= EntityKind::Object && entity.kind <= EntityKind::Vehicle)
+            catalog.push_back({entity.id, entity.kind});
+    }
+    std::ranges::sort(catalog, {}, &p::CatalogEntity::id);
+    if (catalog_ != catalog) {
+        catalog_ = std::move(catalog);
+        ++catalogRevision_;
+    }
     p::Packet packet = p::PositionSnapshot{0, ++snapshotSequence_, std::move(*positions)};
     auto &snapshot = std::get<p::PositionSnapshot>(packet);
-    for (const auto &entry : peers_) {
+    for (auto &entry : peers_) {
         if (!observes(entry))
             continue;
         snapshot.session = entry.second.session;
+        if ((entry.second.capabilities & p::world_catalog_capability) &&
+            entry.second.catalogSent != catalogRevision_ &&
+            network_.send(entry.first, p::WorldCatalog{snapshot.session, catalog_})) {
+            entry.second.catalogSent = catalogRevision_;
+        }
         // A later full snapshot supersedes a lost or throttled datagram.
         network_.send(entry.first, packet);
     }
@@ -358,3 +411,4 @@ void Server::stop() {
     logger_->info("[SERVER] Stopped cleanly");
 }
 } // namespace vimp
+// ROCLIC

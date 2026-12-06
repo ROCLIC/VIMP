@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
@@ -34,6 +35,7 @@ class Client {
     std::optional<InterpolatedWorld> render_world(Clock::time_point renderAt) const;
     std::optional<EntityId> player_entity() const { return playerEntity_; }
     const std::optional<LocalPrediction> &prediction() const { return prediction_; }
+    // ROCLIC
 
   private:
     void handle(const SteamNetworkingMessage_t &message);
@@ -53,7 +55,9 @@ class Client {
     std::optional<double> rttMs_;
     std::optional<protocol::PositionSnapshot> snapshot_;
     WorldInterpolation interpolation_;
+    std::vector<protocol::CatalogEntity> catalog_;
     std::optional<EntityId> playerEntity_;
     std::optional<LocalPrediction> prediction_;
 };
 } // namespace vimp
+// ROCLIC

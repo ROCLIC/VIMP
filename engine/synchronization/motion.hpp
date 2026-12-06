@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/entities/types.hpp"
 #include "engine/protocol/movement.hpp"
@@ -13,12 +14,16 @@ struct MoveCommand {
     MoveDirection direction;
 };
 
-MotionPoint advance_position(MotionPoint current, MoveDirection direction);
+enum class MoveMode { Walk, Drive };
+MotionPoint advance_position(MotionPoint current, MoveDirection direction,
+                             MoveMode mode = MoveMode::Walk);
 Position world_units(MotionPoint position);
+// ROCLIC
 
 class LocalPrediction {
   public:
-    explicit LocalPrediction(MotionPoint initial) : authoritative_(initial), predicted_(initial) {}
+    explicit LocalPrediction(MotionPoint initial, MoveMode mode = MoveMode::Walk)
+        : authoritative_(initial), predicted_(initial), mode_(mode) {}
 
     bool ready_to_issue() const { return pending_.size() < max_pending_moves; }
     std::uint64_t next_sequence() const { return nextSequence_; }
@@ -30,8 +35,10 @@ class LocalPrediction {
 
   private:
     MotionPoint authoritative_, predicted_;
+    MoveMode mode_;
     std::deque<MoveCommand> pending_;
     std::uint64_t nextSequence_ = 1;
     std::uint64_t acknowledged_ = 0;
 };
 } // namespace vimp
+// ROCLIC

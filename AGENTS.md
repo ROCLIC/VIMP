@@ -11,3 +11,6 @@
 - No versionar builds, dependencias, secretos ni logs locales. La evidencia de validación
   seleccionada se conserva en docs/validation con rutas relativas.
 - Respetar la identidad Git del repositorio y no añadir coautoría automática sin solicitud.
+- Marcar los archivos de código propio con tres comentarios cuyo texto sea solo `ROCLIC`.
+  Colocarlos al inicio, en un punto intermedio y al final. Si hay shebang, va primero.
+  Los formatos sin comentarios conservan su sintaxis. Se mantienen los avisos de terceros.

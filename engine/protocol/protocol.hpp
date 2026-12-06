@@ -1,4 +1,6 @@
+// ROCLIC
 #pragma once
+#include "engine/entities/kind.hpp"
 #include "engine/protocol/movement.hpp"
 #include <cstdint>
 #include <expected>
@@ -6,6 +8,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+// ROCLIC
 
 namespace vimp::protocol {
 inline constexpr std::uint16_t version = 2;
@@ -13,12 +16,14 @@ inline constexpr std::uint32_t heartbeat_capability = 1U << 0;
 inline constexpr std::uint32_t graceful_disconnect_capability = 1U << 1;
 inline constexpr std::uint32_t position_snapshot_capability = 1U << 2;
 inline constexpr std::uint32_t player_movement_capability = 1U << 3;
+inline constexpr std::uint32_t world_catalog_capability = 1U << 4;
+inline constexpr std::uint32_t vehicle_control_capability = 1U << 5;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
-    base_capabilities | position_snapshot_capability;
+    base_capabilities | position_snapshot_capability | world_catalog_capability;
 inline constexpr std::uint32_t supported_capabilities =
-    observation_capabilities | player_movement_capability;
+    observation_capabilities | player_movement_capability | vehicle_control_capability;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
 enum class Type : std::uint8_t {
@@ -31,7 +36,8 @@ enum class Type : std::uint8_t {
     PositionSnapshot,
     MoveInput,
     PlayerAssigned,
-    PlayerState
+    PlayerState,
+    WorldCatalog
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -113,10 +119,21 @@ struct PlayerState {
     MotionPoint position;
     bool operator==(const PlayerState &) const = default;
 };
+struct CatalogEntity {
+    std::uint64_t id;
+    EntityKind kind;
+    bool operator==(const CatalogEntity &) const = default;
+};
+struct WorldCatalog {
+    std::uint64_t session;
+    std::vector<CatalogEntity> entries;
+    bool operator==(const WorldCatalog &) const = default;
+};
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
-                            PositionSnapshot, MoveInput, PlayerAssigned, PlayerState>;
+                            PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 std::vector<std::uint8_t> encode(const Packet &packet);
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes);
 } // namespace vimp::protocol
+// ROCLIC

@@ -1,3 +1,4 @@
+// ROCLIC
 #include "engine/entities/entity_store.hpp"
 #include <cmath>
 #include <limits>
@@ -28,13 +29,16 @@ EntityStore::Handle EntityStore::handle_from_id(EntityId id) {
     return entt::entt_traits<Handle>::construct(slot - 1, generation);
 }
 
-std::optional<EntityId> EntityStore::spawn(Position position) {
+std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     validate_position(position);
+    if (kind < EntityKind::Object || kind > EntityKind::Vehicle)
+        throw std::invalid_argument("Invalid entity kind");
     if (size_ >= capacity_)
         return std::nullopt;
     const auto handle = registry_.create();
     try {
         registry_.emplace<Position>(handle, position);
+        registry_.emplace<EntityKind>(handle, kind);
     } catch (...) {
         recycle(handle);
         throw;
@@ -42,11 +46,13 @@ std::optional<EntityId> EntityStore::spawn(Position position) {
     ++size_;
     return external_id(handle);
 }
+// ROCLIC
 
 void EntityStore::recycle(Handle handle) {
     if (entt::to_version(handle) == std::numeric_limits<std::uint32_t>::max() - 1) {
         // Retire this slot before its generation could wrap back to the first ID.
         registry_.remove<Position>(handle);
+        registry_.remove<EntityKind>(handle);
     } else {
         registry_.destroy(handle);
     }
@@ -83,11 +89,12 @@ std::optional<Position> EntityStore::position(EntityId id) const {
 }
 
 std::vector<Entity> EntityStore::entities() const {
-    const auto view = registry_.view<const Position>();
+    const auto view = registry_.view<const Position, const EntityKind>();
     std::vector<Entity> result;
     result.reserve(size_);
     for (const auto handle : view)
-        result.push_back({external_id(handle), view.get<const Position>(handle)});
+        result.push_back({external_id(handle), view.get<const Position>(handle),
+                          view.get<const EntityKind>(handle)});
     return result;
 }
 
@@ -97,3 +104,4 @@ void EntityStore::clear() noexcept {
         despawn(external_id(*view.begin()));
 }
 } // namespace vimp
+// ROCLIC

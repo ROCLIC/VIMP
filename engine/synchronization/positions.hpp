@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/entities/types.hpp"
 #include "engine/protocol/protocol.hpp"
@@ -8,6 +9,7 @@
 namespace vimp {
 std::expected<std::vector<protocol::EntityPosition>, std::string_view>
 capture_positions(std::span<const Entity> entities);
+// ROCLIC
 
 inline bool apply_latest_snapshot(std::optional<protocol::PositionSnapshot> &current,
                                   protocol::PositionSnapshot snapshot) {
@@ -17,3 +19,4 @@ inline bool apply_latest_snapshot(std::optional<protocol::PositionSnapshot> &cur
     return true;
 }
 } // namespace vimp
+// ROCLIC

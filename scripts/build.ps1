@@ -1,3 +1,4 @@
+# ROCLIC
 param(
     [ValidateSet('windows-msvc', 'windows-mingw')]
     [string]$Preset = 'windows-msvc',
@@ -8,6 +9,7 @@ if (-not $env:VCPKG_ROOT) { throw 'Set VCPKG_ROOT to a bootstrapped vcpkg checko
 foreach ($toolName in @('cmake', 'ctest', 'git', 'python')) {
     if (-not (Get-Command $toolName -ErrorAction SilentlyContinue)) { throw "Missing tool: $toolName" }
 }
+# ROCLIC
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location -LiteralPath $projectRoot
 try {
@@ -18,3 +20,4 @@ try {
     & ctest --preset $Preset
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 } finally { Pop-Location }
+# ROCLIC

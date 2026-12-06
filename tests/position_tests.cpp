@@ -1,3 +1,4 @@
+// ROCLIC
 #include "engine/synchronization/interpolation.hpp"
 #include "engine/synchronization/motion.hpp"
 #include "engine/synchronization/positions.hpp"
@@ -68,6 +69,7 @@ TEST(PositionCapture, RejectsInvalidWorldInsteadOfSendingPartialState) {
     EXPECT_FALSE(vimp::capture_positions(outOfBounds));
     EXPECT_FALSE(vimp::capture_positions(std::vector<vimp::Entity>(12, {1, {}})));
 }
+// ROCLIC
 
 TEST(PositionReplica, ReplacesFullStateAcrossLossAndIgnoresOldSequences) {
     std::optional<p::PositionSnapshot> state;
@@ -136,3 +138,4 @@ TEST(MotionPrediction, LimitsPendingCommandsAndClampsCoordinates) {
     ASSERT_TRUE(prediction.reconcile(1, {p::max_position_mm, 0, 0}));
     EXPECT_TRUE(prediction.ready_to_issue());
 }
+// ROCLIC

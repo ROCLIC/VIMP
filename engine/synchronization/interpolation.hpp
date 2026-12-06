@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/entities/types.hpp"
 #include "engine/protocol/protocol.hpp"
@@ -15,6 +16,7 @@ class WorldInterpolation {
   public:
     using TimePoint = std::chrono::steady_clock::time_point;
     static constexpr std::size_t capacity = 32;
+    // ROCLIC
 
     void receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival);
     std::optional<InterpolatedWorld> sample(TimePoint time) const;
@@ -28,3 +30,4 @@ class WorldInterpolation {
     std::deque<Frame> frames_;
 };
 } // namespace vimp
+// ROCLIC

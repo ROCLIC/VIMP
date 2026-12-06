@@ -1,10 +1,18 @@
+// ROCLIC
 #include "engine/protocol/protocol.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <type_traits>
+// ROCLIC
 
 namespace vimp::protocol {
 namespace {
+bool valid_capability_dependencies(std::uint32_t capabilities) {
+    return (!(capabilities & world_catalog_capability) ||
+            (capabilities & position_snapshot_capability)) &&
+           (!(capabilities & vehicle_control_capability) ||
+            (capabilities & player_movement_capability));
+}
 struct Writer {
     std::vector<std::uint8_t> bytes;
     void integer(std::uint64_t value, unsigned count) {
@@ -82,7 +90,8 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
                 return std::unexpected("Zero nonce");
             const auto requested = static_cast<std::uint32_t>(reader.integer(4));
             const auto required = static_cast<std::uint32_t>(reader.integer(4));
-            if (!(required & heartbeat_capability) || (required & requested) != required)
+            if (!(required & heartbeat_capability) || (required & requested) != required ||
+                !valid_capability_dependencies(requested))
                 return std::unexpected("Invalid capability requirements");
             packet = ClientHello{nonce, reader.text(32), requested, required};
             break;
@@ -95,7 +104,9 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             const auto capabilities = static_cast<std::uint32_t>(reader.integer(4));
             if (!session || !nonce || heartbeat < 100 || heartbeat > 10000 ||
                 timeout < heartbeat * 3 || timeout > 60000 ||
-                !(capabilities & heartbeat_capability) || (capabilities & ~supported_capabilities))
+                !(capabilities & heartbeat_capability) ||
+                (capabilities & ~supported_capabilities) ||
+                !valid_capability_dependencies(capabilities))
                 return std::unexpected("Invalid welcome parameters");
             packet = ServerWelcome{session, nonce, heartbeat, timeout, capabilities};
             break;
@@ -172,6 +183,27 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
                 packet = PlayerState{session, idOrAcknowledged, position};
             break;
         }
+        case Type::WorldCatalog: {
+            const auto session = reader.integer(8);
+            const auto count = reader.integer(1);
+            if (!session || count > max_snapshot_entities ||
+                bytes.size() - reader.offset != count * 9)
+                return std::unexpected("Invalid world catalog header");
+            WorldCatalog catalog{session, {}};
+            catalog.entries.reserve(static_cast<std::size_t>(count));
+            std::uint64_t previous = 0;
+            for (std::uint64_t i = 0; i < count; ++i) {
+                const auto id = reader.integer(8);
+                const auto kind = reader.integer(1);
+                if (id <= previous || kind < static_cast<std::uint8_t>(EntityKind::Object) ||
+                    kind > static_cast<std::uint8_t>(EntityKind::Vehicle))
+                    return std::unexpected("Invalid world catalog entry");
+                catalog.entries.push_back({id, static_cast<EntityKind>(kind)});
+                previous = id;
+            }
+            packet = std::move(catalog);
+            break;
+        }
         default:
             return std::unexpected("Unknown message type");
         }
@@ -233,6 +265,15 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.session, 8);
                 payload.integer(value.acknowledged, 8);
                 payload.point(value.position);
+            } else if constexpr (std::is_same_v<T, WorldCatalog>) {
+                if (value.entries.size() > max_snapshot_entities)
+                    throw std::invalid_argument("Too many world catalog entries");
+                payload.integer(value.session, 8);
+                payload.integer(value.entries.size(), 1);
+                for (const auto &entry : value.entries) {
+                    payload.integer(entry.id, 8);
+                    payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
+                }
             }
         },
         packet);
@@ -249,3 +290,4 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
     return output.bytes;
 }
 } // namespace vimp::protocol
+// ROCLIC

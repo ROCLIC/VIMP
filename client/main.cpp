@@ -1,7 +1,9 @@
+// ROCLIC
 #include "client/client.hpp"
 #include "engine/core/cli.hpp"
 #include <csignal>
 #include <iostream>
+// ROCLIC
 
 namespace {
 volatile std::sig_atomic_t stopRequested = 0;
@@ -15,17 +17,19 @@ vimp::MoveDirection parse_direction(const std::string &direction) {
         return vimp::MoveDirection::South;
     if (direction == "west")
         return vimp::MoveDirection::West;
-    throw std::invalid_argument("--move expects north, east, south or west");
+    throw std::invalid_argument("Expected north, east, south or west");
 }
 } // namespace
 int main(int argc, char **argv) {
     try {
         vimp::Arguments args(
-            argc, argv, {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move"});
+            argc, argv,
+            {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move", "--drive"});
         if (args.has("--help")) {
             std::cout << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
                          "            [--run-for-ms 0..86400000] [--log-level info]\n"
-                         "            [--move north|east|south|west]\nCtrl+C "
+                         "            [--move north|east|south|west] [--drive "
+                         "north|east|south|west]\nCtrl+C "
                          "disconnects; duration starts after handshake.\n";
             return 0;
         }
@@ -37,10 +41,16 @@ int main(int argc, char **argv) {
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         std::optional<vimp::MoveDirection> direction;
         vimp::ConnectOptions connection;
-        if (args.has("--move")) {
-            direction = parse_direction(args.get("--move", ""));
-            connection.requestedCapabilities |= vimp::protocol::player_movement_capability;
-            connection.requiredCapabilities |= vimp::protocol::player_movement_capability;
+        const auto drives = args.has("--drive");
+        if (drives && args.has("--move"))
+            throw std::invalid_argument("Choose one of --move or --drive");
+        if (drives || args.has("--move")) {
+            direction = parse_direction(args.get(drives ? "--drive" : "--move", ""));
+            auto control = vimp::protocol::player_movement_capability;
+            if (drives)
+                control |= vimp::protocol::vehicle_control_capability;
+            connection.requestedCapabilities |= control;
+            connection.requiredCapabilities |= control;
         }
         auto logger = vimp::make_logger("client", args.get("--log-level", "info"));
         vimp::Engine engine(logger);
@@ -72,9 +82,9 @@ int main(int argc, char **argv) {
                         logger->info("[WORLD] Snapshot {} ({} entities)", world->sequence,
                                      world->entities.size());
                         for (const auto &entity : world->entities)
-                            logger->info("[WORLD] Entity {} position {:.3f}, {:.3f}, {:.3f}",
+                            logger->info("[WORLD] Entity {} position {:.3f}, {:.3f}, {:.3f} ({})",
                                          entity.id, entity.position.x, entity.position.y,
-                                         entity.position.z);
+                                         entity.position.z, vimp::entity_kind_name(entity.kind));
                         loggedSnapshot = world->sequence;
                         nextPositionLog = now + std::chrono::seconds(1);
                     }
@@ -93,3 +103,4 @@ int main(int argc, char **argv) {
         return 1;
     }
 }
+// ROCLIC

@@ -1,8 +1,10 @@
+// ROCLIC
 #pragma once
 #include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
+// ROCLIC
 
 namespace vimp {
 struct ServerConfig {
@@ -24,3 +26,4 @@ struct ServerConfig {
 };
 bool is_ipv4(std::string_view host);
 } // namespace vimp
+// ROCLIC

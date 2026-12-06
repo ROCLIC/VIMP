@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.0.6 Alpha — 6 de diciembre de 2026
+
+- Se replican los tipos de objetos, jugadores y vehículos junto a la posición del mundo.
+- `--drive` toma el control exclusivo del vehículo de prueba. Tras la desconexión permanece
+  en el mapa y su posición pasa al siguiente conductor.
+- Los archivos de código propio llevan tres comentarios `ROCLIC` verificados por CI.
+
 ## 0.0.5 Alpha — 6 de diciembre de 2026
 
 - Un búfer de 32 muestras interpola las posiciones remotas con un retardo de 150 ms.

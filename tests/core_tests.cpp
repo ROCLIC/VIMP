@@ -1,3 +1,4 @@
+// ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/core/config.hpp"
 #include "engine/core/core.hpp"
@@ -5,6 +6,7 @@
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
 #include <limits>
+// ROCLIC
 
 TEST(Core, InitializationLoopAndShutdown) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));
@@ -138,3 +140,4 @@ TEST(PingTracker, ExpiresRepliesAndBoundsMemoryAfterLoss) {
     tracker.reset();
     EXPECT_FALSE(tracker.acknowledge(newest, now, std::chrono::seconds(1)));
 }
+// ROCLIC

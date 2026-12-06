@@ -1,3 +1,4 @@
+// ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/entities/entity_store.hpp"
 #include <gtest/gtest.h>
@@ -17,6 +18,7 @@ TEST(Entities, ReusedSlotGetsNewGenerationAndRejectsOldId) {
     EXPECT_FALSE(world.despawn(*first));
     EXPECT_EQ(world.position(*replacement), (vimp::Position{4, 5, 6}));
 }
+// ROCLIC
 
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
@@ -42,3 +44,4 @@ TEST(Entities, AdapterRestartInvalidatesEarlierReferences) {
     EXPECT_FALSE(world.position(first));
     EXPECT_FALSE(world.update_entity(first, {}));
 }
+// ROCLIC

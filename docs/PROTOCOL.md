@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..10 |
+| 6 | 1 | Message type | 1..11 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -37,6 +37,7 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 | 8 | MOVE_INPUT | `u64 session`, `u64 sequence`, `u8 direction` | 29 | Fiable |
 | 9 | PLAYER_ASSIGNED | `u64 session`, `u64 entity`, `i32 xMm, i32 yMm, i32 zMm` | 40 | Fiable |
 | 10 | PLAYER_STATE | `u64 session`, `u64 acknowledged`, `i32 xMm, i32 yMm, i32 zMm` | 40 | No fiable |
+| 11 | WORLD_CATALOG | `u64 session`, `u8 count`, `count` registros `(u64 id, u8 kind)` | 21..120 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -55,6 +56,8 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 1 | `0x00000002` | CLIENT_DISCONNECT reconocido por cierre remoto |
 | 2 | `0x00000004` | Snapshots de posiciones del servidor |
 | 3 | `0x00000008` | Control y predicción de una entidad de jugador |
+| 4 | `0x00000010` | Catálogo de entidades. Requiere el bit 2 |
+| 5 | `0x00000020` | Control exclusivo del vehículo simulado. Requiere el bit 3 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -70,7 +73,7 @@ ese mensaje sin haber negociado el bit 1, el servidor lo rechaza.
 El protocolo 2 no acepta paquetes del protocolo 1. La migración desde 0.0.1 requiere actualizar
 cliente y servidor juntos; no hay una conversión silenciosa entre formatos.
 
-Las versiones 0.0.2 a 0.0.5 usan el protocolo 2. La negociación permite conectar esas
+Las versiones 0.0.2 a 0.0.6 usan el protocolo 2. La negociación permite conectar esas
 versiones y habilita los snapshots cuando ambos extremos admiten la capacidad.
 
 ## Snapshots de posiciones
@@ -108,6 +111,18 @@ PLAYER_STATE confirma periódicamente la última entrada aplicada. El valor 0 in
 no se aplicó ninguna. El cliente conserva la posición confirmada y reaplica las entradas
 pendientes para predecir su posición. Ignora confirmaciones antiguas y descarta actualizaciones
 que lleguen antes de la asignación. Una desconexión elimina la entidad asignada.
+
+## Catálogo y vehículos
+
+El servidor envía WORLD_CATALOG a los clientes que negocian el bit 4. El mensaje representa
+un catálogo completo de hasta 11 entradas con IDs distintos de cero y orden ascendente.
+Los tipos 1, 2 y 3 corresponden a objeto, jugador y vehículo. Se envía al conectar y cuando
+cambia el catálogo. Las posiciones del mundo siguen usando POSITION_SNAPSHOT.
+
+El cliente puede solicitar el bit 5 mediante `--drive`. Si el vehículo está libre, el
+servidor lo asigna usando PLAYER_ASSIGNED y aplica los mismos comandos con pasos de 500 mm.
+Si ya tiene conductor, responde con ERROR 3 cuando el bit es obligatorio. El servidor
+libera el control al cerrar la sesión y conserva el vehículo con la última posición aplicada.
 
 ## Estados y direcciones
 

@@ -1,3 +1,4 @@
+// ROCLIC
 #include "engine/synchronization/interpolation.hpp"
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,7 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
     if (frames_.size() > capacity)
         frames_.pop_front();
 }
+// ROCLIC
 
 std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time) const {
     if (frames_.empty())
@@ -56,3 +58,4 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time) cons
     return world;
 }
 } // namespace vimp
+// ROCLIC

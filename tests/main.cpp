@@ -1,5 +1,7 @@
+// ROCLIC
 #include "tests/test_support.hpp"
 #include <gtest/gtest.h>
+// ROCLIC
 
 namespace vimp::test {
 NetworkRuntime &network() {
@@ -18,3 +20,4 @@ int main(int argc, char **argv) {
         return 1;
     }
 }
+// ROCLIC

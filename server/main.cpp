@@ -1,9 +1,11 @@
+// ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/core/cli.hpp"
 #include "server/server.hpp"
 #include <cmath>
 #include <csignal>
 #include <iostream>
+// ROCLIC
 
 namespace {
 volatile std::sig_atomic_t stopRequested = 0;
@@ -34,7 +36,8 @@ int main(int argc, char **argv) {
         vimp::MockGameAdapter adapter;
         adapter.initialize();
         const auto primary = adapter.entities().front().id;
-        vimp::Server server(network, config, logger, &adapter);
+        const auto vehicle = adapter.spawn_entity({-4, -4, 0}, vimp::EntityKind::Vehicle);
+        vimp::Server server(network, config, logger, &adapter, vehicle);
         server.start();
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
@@ -72,3 +75,4 @@ int main(int argc, char **argv) {
         return 1;
     }
 }
+// ROCLIC

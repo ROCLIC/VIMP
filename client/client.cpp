@@ -1,8 +1,11 @@
+// ROCLIC
 #include "client/client.hpp"
 #include "engine/core/config.hpp"
 #include "engine/synchronization/positions.hpp"
+#include <algorithm>
 #include <random>
 #include <stdexcept>
+// ROCLIC
 
 namespace vimp {
 namespace p = protocol;
@@ -49,6 +52,7 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     rttMs_.reset();
     snapshot_.reset();
     interpolation_.reset();
+    catalog_.clear();
     playerEntity_.reset();
     prediction_.reset();
     pings_.reset();
@@ -92,9 +96,13 @@ bool Client::move(MoveDirection direction) {
 }
 std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt) const {
     auto rendered = interpolation_.sample(renderAt);
-    if (rendered && prediction_) {
+    if (rendered) {
         for (auto &entity : rendered->entities) {
-            if (entity.id == playerEntity_)
+            const auto entry =
+                std::ranges::lower_bound(catalog_, entity.id, {}, &p::CatalogEntity::id);
+            if (entry != catalog_.end() && entry->id == entity.id)
+                entity.kind = entry->kind;
+            if (prediction_ && entity.id == playerEntity_)
                 entity.position = world_units(prediction_->predicted());
         }
     }
@@ -186,8 +194,19 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             return;
         }
         playerEntity_ = assigned->entity;
-        prediction_.emplace(assigned->position);
-        logger_->info("[PLAYER] Controlling entity {}", *playerEntity_);
+        const auto drives = (capabilities_ & p::vehicle_control_capability) != 0;
+        prediction_.emplace(assigned->position, drives ? MoveMode::Drive : MoveMode::Walk);
+        logger_->info("[PLAYER] Controlling entity {} ({})", *playerEntity_,
+                      drives ? "vehicle" : "player");
+        return;
+    }
+    if (auto *catalog = std::get_if<p::WorldCatalog>(&*packet)) {
+        if (!(capabilities_ & p::world_catalog_capability) || catalog->session != session_) {
+            finish(ClientState::Failed, "Invalid world catalog");
+            return;
+        }
+        if (state_ == ClientState::Active)
+            catalog_ = std::move(catalog->entries);
         return;
     }
     if (const auto *update = std::get_if<p::PlayerState>(&*packet)) {
@@ -285,3 +304,4 @@ void Client::poll() {
     }
 }
 } // namespace vimp
+// ROCLIC

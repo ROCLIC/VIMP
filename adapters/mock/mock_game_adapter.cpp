@@ -1,9 +1,11 @@
+// ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/protocol/protocol.hpp"
 #include <stdexcept>
 
 namespace vimp {
 MockGameAdapter::MockGameAdapter() : entities_(protocol::max_snapshot_entities) {}
+// ROCLIC
 
 void MockGameAdapter::require_initialized() const {
     if (!initialized_)
@@ -28,9 +30,9 @@ bool MockGameAdapter::update_entity(EntityId id, Position position) {
     require_initialized();
     return entities_.update(id, position);
 }
-std::optional<EntityId> MockGameAdapter::spawn_entity(Position position) {
+std::optional<EntityId> MockGameAdapter::spawn_entity(Position position, EntityKind kind) {
     require_initialized();
-    return entities_.spawn(position);
+    return entities_.spawn(position, kind);
 }
 bool MockGameAdapter::despawn_entity(EntityId id) {
     require_initialized();
@@ -49,3 +51,4 @@ void MockGameAdapter::shutdown() noexcept {
     initialized_ = false;
 }
 } // namespace vimp
+// ROCLIC

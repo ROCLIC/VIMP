@@ -1,4 +1,4 @@
-# Seguridad de la versión 0.0.5
+# Seguridad de la versión 0.0.6
 
 El servidor escucha en `127.0.0.1` por defecto. El objetivo de esta entrega es desarrollo y
 validación local de la infraestructura. La autenticación y las pruebas de carga o red adversa
@@ -15,6 +15,7 @@ son trabajo pendiente antes de operar un servicio público.
 - Snapshots en dirección servidor a cliente, asociados a una sesión y limitados a 249 bytes.
 - Cadencia máxima de 20 snapshots por segundo por cliente y búfer de hasta 32 snapshots.
 - Cola de movimiento de 32 entradas y control limitado a la entidad asignada por el servidor.
+- El servidor autoriza una sola sesión conductora por vehículo y valida el catálogo por sesión.
 - Ventana fija de 64 muestras RTT; PONG duplicados, no solicitados, caducados o sobrescritos no renuevan actividad.
 - Límite de plazas que incluye conexiones pendientes de handshake.
 - Timeout para conexiones sin saludo y sesiones sin actividad válida.

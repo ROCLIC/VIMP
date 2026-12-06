@@ -1,3 +1,4 @@
+// ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "client/client.hpp"
 #include "server/server.hpp"
@@ -16,7 +17,8 @@ class NetworkTest : public ::testing::Test {
     vimp::ServerConfig config;
     std::unique_ptr<vimp::Server> server;
     std::vector<vimp::Client *> clients;
-    void start(std::uint32_t maxPlayers = 32, vimp::IGameAdapter *world = nullptr) {
+    void start(std::uint32_t maxPlayers = 32, vimp::IGameAdapter *world = nullptr,
+               std::optional<vimp::EntityId> vehicle = {}) {
         config.maxPlayers = maxPlayers;
         config.heartbeatIntervalMs = 100;
         config.clientTimeoutMs = 600;
@@ -24,7 +26,7 @@ class NetworkTest : public ::testing::Test {
         static std::uint16_t port = 40120;
         for (int attempt = 0; attempt < 32; ++attempt) {
             config.port = port++;
-            server = std::make_unique<vimp::Server>(network, config, logger, world);
+            server = std::make_unique<vimp::Server>(network, config, logger, world, vehicle);
             try {
                 server->start();
                 return;
@@ -421,6 +423,7 @@ TEST_F(NetworkTest, TwoClientsReceiveTheSameAuthoritativeUpdates) {
     ASSERT_TRUE(until([&] { return one.latest_snapshot().has_value(); }));
     EXPECT_EQ(one.latest_snapshot()->entities, expected);
 }
+// ROCLIC
 
 TEST_F(NetworkTest, LegacyCapabilitiesConnectWithoutReceivingSnapshots) {
     vimp::MockGameAdapter world;
@@ -500,7 +503,8 @@ TEST_F(NetworkTest, PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition)
     world.initialize();
     start(32, &world);
     vimp::Client player(network, logger), observer(network, logger);
-    connect(player, "Player", {p::supported_capabilities, p::supported_capabilities});
+    const auto options = p::observation_capabilities | p::player_movement_capability;
+    connect(player, "Player", {options, options});
     connect(observer, "Observer");
     ASSERT_TRUE(until([&] { return player.player_entity() && observer.latest_snapshot(); }));
     const auto id = *player.player_entity();
@@ -533,4 +537,49 @@ TEST_F(NetworkTest, ObserverCannotSendMovementWithoutAPlayerAssignment) {
     ASSERT_TRUE(until([&] { return server->stats().invalidPackets == 1; }));
     EXPECT_EQ(world.position(1), vimp::Position{});
 }
+TEST_F(NetworkTest, VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const auto vehicle = world.spawn_entity({-4, 3, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(32, &world, vehicle);
+    vimp::Client driver(network, logger), other(network, logger);
+    connect(driver, "FirstDriver", {p::supported_capabilities, p::supported_capabilities});
+    ASSERT_TRUE(until([&] { return driver.player_entity().has_value(); }));
+    EXPECT_EQ(driver.player_entity(), vehicle);
+    connect(other, "SecondDriver", {p::supported_capabilities, p::supported_capabilities});
+    ASSERT_TRUE(until([&] { return other.state() == vimp::ClientState::Failed; }));
+    EXPECT_EQ(other.error_code(), p::ErrorCode::ServerFull);
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    EXPECT_EQ(driver.prediction()->predicted(), (vimp::MotionPoint{-3500, 3000, 0}));
+    ASSERT_TRUE(until([&] { return driver.prediction()->acknowledged() == 1; }));
+    EXPECT_EQ(world.position(*vehicle), (vimp::Position{-3.5, 3, 0}));
+    driver.disconnect();
+    ASSERT_TRUE(until([&] { return driver.state() == vimp::ClientState::Closed; }));
+    other.connect("127.0.0.1", config.port, "SecondDriver",
+                  {p::supported_capabilities, p::supported_capabilities});
+    ASSERT_TRUE(until([&] { return other.prediction().has_value(); }));
+    EXPECT_EQ(other.player_entity(), vehicle);
+    EXPECT_EQ(other.prediction()->authoritative(), (vimp::MotionPoint{-3500, 3000, 0}));
+    other.disconnect();
+    ASSERT_TRUE(until([&] { return other.state() == vimp::ClientState::Closed; }));
+}
+
+TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const auto vehicle = world.spawn_entity({1, 2, 3}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(32, &world, vehicle);
+    vimp::Client observer(network, logger);
+    connect(observer);
+    ASSERT_TRUE(until([&] {
+        const auto rendered = observer.render_world(vimp::Clock::now());
+        return rendered && rendered->entities.size() == 2 &&
+               rendered->entities[0].kind == vimp::EntityKind::Object &&
+               rendered->entities[1].kind == vimp::EntityKind::Vehicle &&
+               rendered->entities[1].id == *vehicle;
+    }));
+}
 } // namespace
+// ROCLIC

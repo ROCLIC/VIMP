@@ -1,3 +1,4 @@
+# ROCLIC
 """Exercise the actual server and two clients in independent OS processes."""
 import argparse
 import json
@@ -8,6 +9,7 @@ import subprocess
 import tempfile
 import time
 
+# ROCLIC
 
 def main():
     parser = argparse.ArgumentParser()
@@ -44,7 +46,7 @@ def main():
                     command = [client_exe, "--host", "127.0.0.1", "--port", str(port),
                                "--name", name, "--run-for-ms", "5500"]
                     if name == "Two":
-                        command += ["--move", "east"]
+                        command += ["--drive", "east"]
                     client = subprocess.Popen(command,
                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
                     processes.append(client)
@@ -64,9 +66,9 @@ def main():
             outputs["server"] = server_log.read_text(encoding="utf-8")
             sessions = [re.search(r"Handshake complete; session (\d+)", outputs[f"client{i}"]).group(1) for i in (1, 2)]
             assert len(set(sessions)) == 2, sessions
-            entity = re.search(r"\[PLAYER\] Controlling entity (\d+)", outputs["client2"]).group(1)
+            entity = re.search(r"\[PLAYER\] Controlling entity (\d+) \(vehicle\)", outputs["client2"]).group(1)
             for index in (1, 2):
-                positions = re.findall(rf"\[WORLD\] Entity {entity} position ([-\d.]+),", outputs[f"client{index}"])
+                positions = re.findall(rf"\[WORLD\] Entity {entity} position ([-\d.]+),[^\n]*\(vehicle\)", outputs[f"client{index}"])
                 assert len(positions) >= 2 and float(positions[-1]) > float(positions[0]), outputs[f"client{index}"]
             lines = outputs["server"].splitlines()
             connected = [i for i, line in enumerate(lines) if re.search(r"Client \d+ connected", line)]
@@ -100,3 +102,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+# ROCLIC

@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/core/config.hpp"
 #include "engine/networking/ping_tracker.hpp"
@@ -15,7 +16,7 @@ struct ServerStats {
 class Server {
   public:
     Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
-           IGameAdapter *world = nullptr);
+           IGameAdapter *world = nullptr, std::optional<EntityId> vehicle = {});
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
@@ -27,6 +28,7 @@ class Server {
     std::size_t player_count() const;
     const ServerStats &stats() const { return stats_; }
     double last_rtt_ms() const { return lastRttMs_; }
+    // ROCLIC
 
   private:
     struct Player {
@@ -35,6 +37,7 @@ class Server {
         std::uint64_t lastReceived = 0, acknowledged = 0;
         Clock::time_point nextMove;
         std::deque<MoveCommand> pending;
+        MoveMode mode = MoveMode::Walk;
     };
     struct Peer {
         std::uint64_t session = 0;
@@ -43,6 +46,7 @@ class Server {
         Clock::time_point connected, lastActivity, lastPing;
         TrafficLimiter traffic;
         std::optional<Player> player;
+        std::uint64_t catalogSent = 0;
         Peer(const ServerConfig &config, Clock::time_point now)
             : connected(now), lastActivity(now), lastPing(now),
               traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
@@ -59,6 +63,10 @@ class Server {
     ServerConfig config_;
     std::shared_ptr<spdlog::logger> logger_;
     IGameAdapter *world_;
+    std::optional<EntityId> vehicle_;
+    HSteamNetConnection driver_ = k_HSteamNetConnection_Invalid;
+    std::vector<protocol::CatalogEntity> catalog_;
+    std::uint64_t catalogRevision_ = 1;
     HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
     std::unordered_map<HSteamNetConnection, Peer> peers_;
@@ -71,3 +79,4 @@ class Server {
     bool invalidWorldReported_ = false;
 };
 } // namespace vimp
+// ROCLIC

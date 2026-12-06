@@ -1,6 +1,8 @@
+// ROCLIC
 #include "engine/synchronization/positions.hpp"
 #include <algorithm>
 #include <cmath>
+// ROCLIC
 
 namespace vimp {
 std::expected<std::vector<protocol::EntityPosition>, std::string_view>
@@ -27,3 +29,4 @@ capture_positions(std::span<const Entity> entities) {
     return positions;
 }
 } // namespace vimp
+// ROCLIC

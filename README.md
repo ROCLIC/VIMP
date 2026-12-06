@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.0.5 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.0.6 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -13,7 +13,7 @@ El scripting, los recursos, el SDK, el launcher y el panel administrativo están
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.0.5 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.5-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.0.6 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.6-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -40,6 +40,8 @@ Una segunda entidad aparece y desaparece cada dos segundos para mostrar su ciclo
 Usa `--move east`, `north`, `south` o `west` para mover a un personaje simulado en
 esa dirección durante la sesión. Los observadores interpolan el movimiento confirmado por
 el servidor, mientras el jugador ve una predicción local.
+Usa `--drive east` para conducir el vehículo de la demo. El servidor concede el control a
+una sesión a la vez y conserva su última posición cuando la sesión se desconecta.
 
 Para una sesión automática:
 
@@ -106,5 +108,5 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 
 Las pruebas de cada compilación se pueden consultar en [GitHub Actions](https://github.com/ROCLIC/VIMP/actions).
 
-Las versiones 0.0.2 a 0.0.5 comparten el protocolo 2. Los snapshots y el movimiento se habilitan
-cuando cada capacidad se negocia entre cliente y servidor.
+Las versiones 0.0.2 a 0.0.6 comparten el protocolo 2. El cliente y el servidor acuerdan qué
+capacidades usar al conectarse.

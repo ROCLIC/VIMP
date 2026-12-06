@@ -1,3 +1,4 @@
+# ROCLIC
 cmake_minimum_required(VERSION 3.28)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION.txt" VIMP_VERSION LIMIT_COUNT 1)
 project(VIMP VERSION ${VIMP_VERSION} LANGUAGES CXX)
@@ -21,6 +22,7 @@ find_package(GameNetworkingSockets CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(EnTT CONFIG REQUIRED)
+# ROCLIC
 
 add_library(vimp_options INTERFACE)
 target_include_directories(vimp_options INTERFACE "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/generated")
@@ -74,3 +76,4 @@ if(VIMP_BUILD_TESTS)
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-cli-smoke PROPERTIES TIMEOUT 25)
 endif()
+# ROCLIC

@@ -1,7 +1,9 @@
+// ROCLIC
 #include "engine/core/core.hpp"
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <stdexcept>
 #include <thread>
+// ROCLIC
 
 namespace vimp {
 std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_view level) {
@@ -61,3 +63,4 @@ std::chrono::milliseconds Engine::uptime() const {
     return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - started_);
 }
 } // namespace vimp
+// ROCLIC

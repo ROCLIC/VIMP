@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/entities/types.hpp"
 #include <cstddef>
@@ -9,12 +10,13 @@ namespace vimp {
 class EntityStore {
   public:
     explicit EntityStore(std::size_t capacity) : capacity_(capacity) {}
-    std::optional<EntityId> spawn(Position position);
+    std::optional<EntityId> spawn(Position position, EntityKind kind = EntityKind::Object);
     bool despawn(EntityId id);
     bool update(EntityId id, Position position);
     std::optional<Position> position(EntityId id) const;
     std::vector<Entity> entities() const;
     void clear() noexcept;
+    // ROCLIC
 
   private:
     enum class Handle : std::uint64_t {};
@@ -27,3 +29,4 @@ class EntityStore {
     std::size_t size_ = 0;
 };
 } // namespace vimp
+// ROCLIC

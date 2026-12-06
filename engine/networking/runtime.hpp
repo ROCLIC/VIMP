@@ -1,3 +1,4 @@
+// ROCLIC
 #pragma once
 #include "engine/core/core.hpp"
 #include "engine/protocol/protocol.hpp"
@@ -17,6 +18,7 @@ class NetworkRuntime {
     void pump() const { sockets_->RunCallbacks(); }
     bool send(HSteamNetConnection connection, const protocol::Packet &packet) const;
     static std::vector<SteamNetworkingConfigValue_t> connection_options();
+    // ROCLIC
 
   private:
     ISteamNetworkingSockets *sockets_ = nullptr;
@@ -38,3 +40,4 @@ class TrafficLimiter {
     Clock::time_point window_;
 };
 } // namespace vimp
+// ROCLIC

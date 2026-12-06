@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.5
+# Arquitectura de VIMP 0.0.6
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -95,6 +95,15 @@ Cuando el cliente solicita movimiento, el servidor le asigna una entidad. Cada p
 dirección cardinal y una distancia de 250 mm. El servidor procesa hasta una entrada por tick
 con un intervalo objetivo de 50 ms. El cliente aplica sus entradas de inmediato y las
 reconcilia con la posición del servidor y las últimas entradas confirmadas.
+
+EnTT registra si la entidad es objeto, jugador o vehículo. El servidor distribuye esa
+información en un catálogo fiable separado de las posiciones. Envía un catálogo al nuevo
+observador y otro cuando cambia el conjunto de entidades. Los clientes asocian tipo e ID
+cuando presentan los snapshots.
+
+El servidor asigna el vehículo de demostración a un conductor por sesión. El vehículo
+permanece en el mundo cuando se libera el control y el próximo conductor parte de su
+posición confirmada. Para la simulación de conducción se usa un paso cardinal de 500 mm.
 
 ## Dependencias y decisiones
 
