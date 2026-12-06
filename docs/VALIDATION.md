@@ -1,4 +1,4 @@
-# Validación de VIMP 0.0.6
+# Validación de VIMP 0.0.7
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -12,9 +12,9 @@ vimp-cli-smoke   Passed
 100% tests passed, 0 tests failed out of 2
 ```
 
-`vimp-tests` contiene **66 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **70 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 13,33 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 13,35 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -57,6 +57,7 @@ local duró 13,33 segundos según CTest. El código se compiló con `-Wall -Wext
 | Predicción | Corrección autoritativa, reaplicación de entradas, límite de la cola y convergencia |
 | Control de jugador | El propietario mueve su entidad y el observador recibe su posición confirmada |
 | Vehículos y objetos | Catálogo validado, control exclusivo, liberación de la conducción y posición conservada |
+| Lua | Creación y limpieza de objetos, API acotada, corte de bucles y cuota de memoria |
 | Autoría de código | La CI verifica las marcas ROCLIC. En una copia de prueba, el verificador rechazó la ausencia de la marca intermedia |
 
 ## Evidencia guardada
@@ -79,14 +80,14 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47654497392](https://github.com/ROCLIC/VIMP/actions/runs/47654497392) terminó
-correctamente para el commit de código `fc7563b`.
+La [ejecución 47655172977](https://github.com/ROCLIC/VIMP/actions/runs/47655172977) terminó
+correctamente para el commit de código `8be9dc2`.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
-| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 66/66 | Correcto, con conductor y observador |
-| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 66/66 | Correcto, con conductor y observador |
-| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 66/66 | Correcto, con conductor y observador |
+| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 70/70 | Correcto, con un objeto creado y movido por Lua |
+| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 70/70 | Correcto, con un objeto creado y movido por Lua |
+| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 70/70 | Correcto, con un objeto creado y movido por Lua |
 
 El servidor se ejecutó con conexiones reales en Windows y Linux. El cliente principal es
 Windows; también se compila un cliente de pruebas en Linux para comprobar allí el servidor.
