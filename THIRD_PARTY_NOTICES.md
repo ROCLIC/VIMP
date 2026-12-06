@@ -9,6 +9,7 @@ los textos de licencia correspondientes en `licenses/`.
 | GameNetworkingSockets | 1.6.1, revisión local de receta 1 | BSD-3-Clause |
 | spdlog | 1.17.0#1 | MIT |
 | nlohmann-json | 3.12.0#2 | MIT |
+| EnTT | 4.0.0 | MIT |
 | GoogleTest (pruebas) | 1.18.0 | BSD-3-Clause |
 | OpenSSL | 3.5.10 | Apache-2.0 |
 | Protobuf | 7.36.2#1 | BSD-3-Clause |

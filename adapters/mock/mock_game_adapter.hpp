@@ -1,10 +1,11 @@
 #pragma once
 #include "adapters/interface/game_adapter.hpp"
-#include <unordered_map>
+#include "engine/entities/entity_store.hpp"
 
 namespace vimp {
 class MockGameAdapter final : public IGameAdapter {
   public:
+    MockGameAdapter();
     ~MockGameAdapter() override { shutdown(); }
     void initialize() override;
     std::vector<Entity> entities() const override;
@@ -12,10 +13,12 @@ class MockGameAdapter final : public IGameAdapter {
     bool update_entity(EntityId id, Position position) override;
     void process_events(std::span<const GameEvent> events) override;
     void shutdown() noexcept override;
+    std::optional<EntityId> spawn_entity(Position position);
+    bool despawn_entity(EntityId id);
 
   private:
     void require_initialized() const;
     bool initialized_ = false;
-    std::unordered_map<EntityId, Position> entities_;
+    EntityStore entities_;
 };
 } // namespace vimp

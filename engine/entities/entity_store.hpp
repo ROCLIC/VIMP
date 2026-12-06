@@ -1,0 +1,29 @@
+#pragma once
+#include "engine/entities/types.hpp"
+#include <cstddef>
+#include <entt/entity/registry.hpp>
+#include <optional>
+#include <vector>
+
+namespace vimp {
+class EntityStore {
+  public:
+    explicit EntityStore(std::size_t capacity) : capacity_(capacity) {}
+    std::optional<EntityId> spawn(Position position);
+    bool despawn(EntityId id);
+    bool update(EntityId id, Position position);
+    std::optional<Position> position(EntityId id) const;
+    std::vector<Entity> entities() const;
+    void clear() noexcept;
+
+  private:
+    enum class Handle : std::uint64_t {};
+    static EntityId external_id(Handle handle);
+    static Handle handle_from_id(EntityId id);
+    void recycle(Handle handle);
+
+    entt::basic_registry<Handle> registry_;
+    std::size_t capacity_;
+    std::size_t size_ = 0;
+};
+} // namespace vimp

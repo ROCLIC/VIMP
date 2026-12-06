@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.0.3 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.0.4 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -8,12 +8,12 @@ VIMP se desarrolla con GTA VI como único destino de integración comercial. El 
 a ofrecer servidores dedicados personalizados, recursos y herramientas para comunidades de
 roleplay, siguiendo el modelo de uso de FiveM. El mundo simulado permite construir y verificar
 la infraestructura mientras se define una vía técnica y legal autorizada de integración con GTA VI.
-El ECS, scripting, recursos, SDK, launcher y panel administrativo están planificados en la
+El scripting, los recursos, el SDK, el launcher y el panel administrativo están planificados en la
 [hoja de ruta](docs/ROADMAP.md).
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.0.3 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.3-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.0.4 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.4-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -36,6 +36,7 @@ El cliente registra el RTT medido mediante PING/PONG. Es un tiempo de ida y vuel
 por la aplicación e incluye la espera del ciclo de ejecución.
 Las líneas `[WORLD]` muestran el movimiento calculado por el servidor. Ambos clientes verán
 la misma entidad aunque su consola la muestre en instantes distintos.
+Una segunda entidad aparece y desaparece cada dos segundos para mostrar su ciclo de vida.
 
 Para una sesión automática:
 
@@ -84,6 +85,7 @@ en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico 
 - Ventana fija de 64 PING pendientes para respuestas retrasadas, reordenadas o perdidas.
 - Cliente sin GUI con sesión, RTT y desconexión reconocida por el servidor.
 - IGameAdapter y MockGameAdapter con consulta y actualización real de una entidad simulada.
+- Registro EnTT con creación, eliminación y referencias generacionales de entidades.
 - Pruebas unitarias, de integración y de ejecutables en procesos separados.
 
 Las sesiones de esta versión identifican conexiones dentro de una instancia de servidor;
@@ -99,8 +101,7 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 - [Hoja de ruta](docs/ROADMAP.md)
 - [Evidencia de validación de esta entrega](docs/VALIDATION.md)
 
-52 pruebas y una ejecución con dos clientes pasaron en Windows con LLVM-MinGW y MSVC, y
-en Linux con GCC. Los informes se guardan en `docs/validation/`. [CI de 0.0.3](https://github.com/ROCLIC/VIMP/actions/runs/47651878767)
+Las pruebas de cada compilación se pueden consultar en [GitHub Actions](https://github.com/ROCLIC/VIMP/actions).
 
-Las versiones 0.0.2 y 0.0.3 comparten el protocolo 2. Los snapshots se habilitan al combinar
+Las versiones 0.0.2 a 0.0.4 comparten el protocolo 2. Los snapshots se habilitan al combinar
 un cliente y un servidor capaces de negociarlos.

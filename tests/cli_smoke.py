@@ -32,7 +32,7 @@ def main():
             config_path.write_text(json.dumps(config), encoding="utf-8")
             server_log = folder / "server.log"
             with server_log.open("w", encoding="utf-8") as log:
-                server = subprocess.Popen([server_exe, "--config", str(config_path), "--run-for-ms", "4500"],
+                server = subprocess.Popen([server_exe, "--config", str(config_path), "--run-for-ms", "7000"],
                                           stdout=log, stderr=subprocess.STDOUT)
                 processes.append(server)
                 deadline = time.monotonic() + 3
@@ -42,7 +42,7 @@ def main():
                     time.sleep(0.02)
                 for name in ("One", "Two"):
                     client = subprocess.Popen([client_exe, "--host", "127.0.0.1", "--port", str(port),
-                                               "--name", name, "--run-for-ms", "1500"],
+                                               "--name", name, "--run-for-ms", "5500"],
                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
                     processes.append(client)
                 for index, client in enumerate(processes[1:], start=1):
@@ -52,9 +52,11 @@ def main():
                     assert "Handshake complete; session" in output, output
                     assert "RTT " in output, output
                     assert "Disconnected cleanly" in output, output
-                    snapshots = {int(value) for value in re.findall(r"\[WORLD\] Snapshot (\d+) \(1 entities\)", output)}
+                    snapshots = re.findall(r"\[WORLD\] Snapshot (\d+) \((\d+) entities\)", output)
                     positions = set(re.findall(r"\[WORLD\] Entity 1 position (.*)", output))
-                    assert len(snapshots) >= 2 and len(positions) >= 2, output
+                    assert len({sequence for sequence, _ in snapshots}) >= 3 and len(positions) >= 2, output
+                    counts = [int(count) for _, count in snapshots]
+                    assert 2 in counts and 1 in counts[counts.index(2) + 1:], output
                 assert server.wait(timeout=8) == 0
             outputs["server"] = server_log.read_text(encoding="utf-8")
             sessions = [re.search(r"Handshake complete; session (\d+)", outputs[f"client{i}"]).group(1) for i in (1, 2)]
@@ -73,7 +75,7 @@ def main():
             assert result.returncode != 0
             report = {"passed": True, "port": port, "sessions": sessions, "logs": outputs}
             (args.bin_dir.parent / "cli-smoke.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-            print(f"PASS: independent server + two simultaneous clients; sessions={sessions}; moving world positions; ping/pong; disconnect; shutdown")
+            print(f"PASS: independent server + two simultaneous clients; sessions={sessions}; movement and entity lifecycle; ping/pong; disconnect; shutdown")
     except Exception:
         for name, output in outputs.items():
             print(f"{name}:\n{output}")

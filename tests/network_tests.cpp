@@ -2,6 +2,7 @@
 #include "client/client.hpp"
 #include "server/server.hpp"
 #include "tests/test_support.hpp"
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <thread>
 
@@ -469,5 +470,28 @@ TEST_F(NetworkTest, ResolvesSnapshotLossWithTheNextFullUpdate) {
     ASSERT_TRUE(until([&] { return client.latest_snapshot()->entities.front().xMm == 7500; }));
     EXPECT_GT(client.latest_snapshot()->sequence, initial + 1);
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
+}
+
+TEST_F(NetworkTest, ClientsFollowEntityCreationDestructionAndSlotReuse) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    start(32, &world);
+    vimp::Client client(network, logger);
+    connect(client);
+    const auto sees = [&client](vimp::EntityId id) {
+        const auto &latest = client.latest_snapshot();
+        return latest && std::ranges::any_of(latest->entities,
+                                             [id](const auto &entry) { return entry.id == id; });
+    };
+    const auto initial = world.spawn_entity({3, 0, 0});
+    ASSERT_TRUE(initial);
+    ASSERT_TRUE(until([&] { return sees(*initial); }));
+    ASSERT_TRUE(world.despawn_entity(*initial));
+    ASSERT_TRUE(until([&] { return !sees(*initial); }));
+    const auto replacement = world.spawn_entity({-6, 0, 0});
+    ASSERT_TRUE(replacement);
+    EXPECT_NE(*initial, *replacement);
+    ASSERT_TRUE(until([&] { return sees(*replacement); }));
+    EXPECT_FALSE(sees(*initial));
 }
 } // namespace

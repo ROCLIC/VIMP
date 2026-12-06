@@ -1,8 +1,10 @@
 #include "adapters/mock/mock_game_adapter.hpp"
-#include <cmath>
+#include "engine/protocol/protocol.hpp"
 #include <stdexcept>
 
 namespace vimp {
+MockGameAdapter::MockGameAdapter() : entities_(protocol::max_snapshot_entities) {}
+
 void MockGameAdapter::require_initialized() const {
     if (!initialized_)
         throw std::logic_error("Adapter is not initialized");
@@ -10,34 +12,29 @@ void MockGameAdapter::require_initialized() const {
 void MockGameAdapter::initialize() {
     if (initialized_)
         throw std::logic_error("Adapter already initialized");
-    entities_.emplace(1, Position{});
+    if (!entities_.spawn({}))
+        throw std::logic_error("Cannot spawn the initial mock entity");
     initialized_ = true;
 }
 std::vector<Entity> MockGameAdapter::entities() const {
     require_initialized();
-    std::vector<Entity> result;
-    result.reserve(entities_.size());
-    for (const auto &[id, position] : entities_)
-        result.push_back({id, position});
-    return result;
+    return entities_.entities();
 }
 std::optional<Position> MockGameAdapter::position(EntityId id) const {
     require_initialized();
-    const auto it = entities_.find(id);
-    if (it == entities_.end())
-        return std::nullopt;
-    return it->second;
+    return entities_.position(id);
 }
 bool MockGameAdapter::update_entity(EntityId id, Position position) {
     require_initialized();
-    for (double value : {position.x, position.y, position.z})
-        if (!std::isfinite(value) || std::abs(value) > 1000000)
-            throw std::invalid_argument("Invalid mock position");
-    const auto it = entities_.find(id);
-    if (it == entities_.end())
-        return false;
-    it->second = position;
-    return true;
+    return entities_.update(id, position);
+}
+std::optional<EntityId> MockGameAdapter::spawn_entity(Position position) {
+    require_initialized();
+    return entities_.spawn(position);
+}
+bool MockGameAdapter::despawn_entity(EntityId id) {
+    require_initialized();
+    return entities_.despawn(id);
 }
 void MockGameAdapter::process_events(std::span<const GameEvent> events) {
     require_initialized();

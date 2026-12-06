@@ -1,13 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "vimp",
-  "version-semver": "0.0.3",
+  "version-semver": "0.0.4",
   "description": "Independent multiplayer platform prototype",
   "builtin-baseline": "0e54c56a29db185d784a3afeb864b8ca822c1866",
   "dependencies": [
     { "name": "gamenetworkingsockets", "default-features": false },
     "spdlog",
-    "nlohmann-json"
+    "nlohmann-json",
+    "entt"
   ],
   "features": {
     "tests": { "description": "Build automated tests", "dependencies": ["gtest"] }

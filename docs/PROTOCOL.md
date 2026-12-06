@@ -66,7 +66,7 @@ ese mensaje sin haber negociado el bit 1, el servidor lo rechaza.
 El protocolo 2 no acepta paquetes del protocolo 1. La migración desde 0.0.1 requiere actualizar
 cliente y servidor juntos; no hay una conversión silenciosa entre formatos.
 
-Las versiones 0.0.2 y 0.0.3 usan el protocolo 2. La negociación permite conectar ambas
+Las versiones 0.0.2 a 0.0.4 usan el protocolo 2. La negociación permite conectar esas
 versiones y habilita los snapshots cuando ambos extremos admiten la capacidad.
 
 ## Snapshots de posiciones
@@ -84,6 +84,10 @@ se ignora. Una vez activa la sesión, el cliente acepta snapshots de su sesión,
 solo secuencias mayores que la última recibida. Los saltos de secuencia son válidos y el
 siguiente mensaje completo recupera el estado tras una pérdida. Los snapshots no renuevan
 el heartbeat y reconectar limpia el estado previo.
+
+Cada snapshot sustituye por completo al anterior. Los IDs ausentes se eliminan del estado
+local y los nuevos se incorporan. Un ID es opaco para el cliente. La simulación puede reutilizar
+la ranura de una entidad destruida con una generación nueva y, por tanto, con otro ID.
 
 ## Estados y direcciones
 

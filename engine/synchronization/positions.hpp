@@ -1,6 +1,7 @@
 #pragma once
-#include "adapters/interface/game_adapter.hpp"
+#include "engine/entities/types.hpp"
 #include "engine/protocol/protocol.hpp"
+#include <optional>
 #include <string_view>
 #include <utility>
 

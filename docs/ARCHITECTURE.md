@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.3
+# Arquitectura de VIMP 0.0.4
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -10,11 +10,12 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/core` | Configuración, versión, logging, ciclo y tiempo | spdlog, nlohmann-json |
 | `engine/protocol` | Tipos de mensajes y codificación binaria | Biblioteca estándar |
 | `engine/networking` | Runtime RAII de GNS, envío, cuotas y ventana de PING | core, protocol, GameNetworkingSockets |
-| `engine/synchronization` | Captura de mundo, cuantización y aplicación de snapshots | protocol, contrato del adaptador |
+| `engine/entities` | Identificadores generacionales, ciclo de vida y componentes de posición | EnTT |
+| `engine/synchronization` | Captura de mundo, cuantización y aplicación de snapshots | protocol, tipos de entidades |
 | `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
 | `client` | Conexión, handshake, RTT y desconexión | networking |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
-| `adapters/mock` | Estado simulado en memoria y eventos | interface |
+| `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
 | `tests` | Verificación unitaria, red y procesos | Módulos anteriores, GoogleTest, Python |
 
 ```mermaid
@@ -75,8 +76,14 @@ y aplicar lotes de eventos de movimiento. Rechaza valores no finitos, coordenada
 absoluto excede 1 000 000 y lotes de más de 1024 eventos. Los eventos se aplican en orden;
 si uno falla, los anteriores ya aplicados se conservan. No promete transacciones.
 
-El ejecutable del servidor inicializa y libera el adaptador. Su bucle actualiza la entidad 1
-en una trayectoria circular y el servidor lee el estado para enviarlo a clientes suscritos.
+El adaptador guarda sus componentes de posición en un registro EnTT 4.0.0.
+Al reutilizar una ranura se incrementa su generación. El ID externo usa 32 bits para la
+generación y 32 bits para la ranura más uno. El adaptador retira la ranura si se agota su
+generación. Los IDs son opacos para el protocolo y tienen alcance de mundo.
+
+El ejecutable del servidor inicializa y libera el adaptador. Su bucle mueve la entidad inicial
+en una trayectoria circular y alterna la presencia de un marcador cada dos segundos. El
+servidor lee el estado y los snapshots completos reflejan las altas y bajas en los clientes.
 El servidor recibe el adaptador como referencia de solo lectura durante su vida útil.
 Si el estado excede el formato o contiene posiciones inválidas, se omite el snapshot completo.
 El cliente conserva el snapshot válido más reciente y su consola muestra una muestra por segundo.
@@ -96,7 +103,7 @@ de compilación. El resto de dependencias usa las recetas del baseline sin modif
 
 La biblioteca JSON evita crear un parser ad hoc para la configuración. El protocolo de seis
 mensajes tiene un formato pequeño y explícito; FlatBuffers se evaluará con los esquemas de
-sincronización. No se han añadido EnTT, Lua ni sol2 antes de necesitarlos. Se desactiva ICE/P2P
+sincronización. EnTT almacena el mundo simulado. Lua y sol2 están previstos en 0.0.7. Se desactiva ICE/P2P
 porque este prototipo utiliza conexiones directas cliente-servidor.
 
 Referencias: [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets),

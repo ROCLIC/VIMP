@@ -1,19 +1,10 @@
 #pragma once
-#include <cstdint>
+#include "engine/entities/types.hpp"
 #include <optional>
 #include <span>
 #include <vector>
 
 namespace vimp {
-using EntityId = std::uint64_t;
-struct Position {
-    double x = 0, y = 0, z = 0;
-    bool operator==(const Position &) const = default;
-};
-struct Entity {
-    EntityId id;
-    Position position;
-};
 struct GameEvent {
     EntityId entity;
     Position position;

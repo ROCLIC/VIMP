@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.0.4 Alpha — 6 de diciembre de 2026
+
+- El mundo simulado usa EnTT 4.0.0 para almacenar componentes y gestionar altas y bajas.
+- El identificador de una entidad cambia al reutilizar su ranura y una referencia antigua
+  no puede actualizar ni eliminar la entidad nueva.
+- Una segunda entidad entra y sale del mundo de ejemplo. Los clientes reflejan esos cambios
+  al recibir el siguiente snapshot completo.
+
 ## 0.0.3 Alpha — 6 de diciembre de 2026
 
 - El servidor publica el estado completo del adaptador simulado, con hasta 11 entidades por

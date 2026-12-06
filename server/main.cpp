@@ -33,17 +33,30 @@ int main(int argc, char **argv) {
         vimp::NetworkRuntime network(logger);
         vimp::MockGameAdapter adapter;
         adapter.initialize();
+        const auto primary = adapter.entities().front().id;
         vimp::Server server(network, config, logger, &adapter);
         server.start();
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         const auto started = vimp::Clock::now();
+        auto nextMarkerChange = started + std::chrono::seconds(2);
+        std::optional<vimp::EntityId> marker;
         engine.run(
             config.tickRate,
             [&] {
-                const auto elapsed = std::chrono::duration<double>(vimp::Clock::now() - started);
+                const auto now = vimp::Clock::now();
+                const auto elapsed = std::chrono::duration<double>(now - started);
                 const auto angle = elapsed.count();
-                adapter.update_entity(1, {10.0 * std::cos(angle), 10.0 * std::sin(angle), 0});
+                adapter.update_entity(primary, {10.0 * std::cos(angle), 10.0 * std::sin(angle), 0});
+                if (now >= nextMarkerChange) {
+                    if (marker) {
+                        adapter.despawn_entity(*marker);
+                        marker.reset();
+                    } else {
+                        marker = adapter.spawn_entity({0, 0, 2});
+                    }
+                    nextMarkerChange = now + std::chrono::seconds(2);
+                }
                 server.poll();
             },
             [&] {

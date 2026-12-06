@@ -1,4 +1,5 @@
 #include "server/server.hpp"
+#include "adapters/interface/game_adapter.hpp"
 #include "engine/synchronization/positions.hpp"
 #include <algorithm>
 #include <limits>
