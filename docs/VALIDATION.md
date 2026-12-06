@@ -1,4 +1,4 @@
-# Validación de VIMP 0.0.8
+# Validación de VIMP 0.0.9
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -9,12 +9,13 @@ Dependencias instaladas y comprobadas mediante el manifest y baseline fijado de 
 ```text
 vimp-tests       Passed
 vimp-cli-smoke   Passed
-100% tests passed, 0 tests failed out of 2
+vimp-sdk-smoke   Passed
+100% tests passed, 0 tests failed out of 3
 ```
 
 `vimp-tests` contiene **74 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 13,53 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 13,58 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -59,6 +60,7 @@ local duró 13,53 segundos según CTest. El código se compiló con `-Wall -Wext
 | Vehículos y objetos | Catálogo validado, control exclusivo, liberación de la conducción y posición conservada |
 | Lua | Creación y limpieza de objetos, API acotada, corte de bucles y cuota de memoria |
 | Recursos | Orden de dependencias, ciclos, reversión al fallar la carga y continuidad de recursos independientes |
+| SDK | Crea y carga un recurso, conserva uno existente y devuelve un error si falla un tick |
 | Autoría de código | La CI verifica las marcas ROCLIC. En una copia de prueba, el verificador rechazó la ausencia de la marca intermedia |
 
 ## Evidencia guardada
@@ -81,8 +83,8 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47655731858](https://github.com/ROCLIC/VIMP/actions/runs/47655731858) terminó
-correctamente para el commit de código `b03a3d1`.
+La [ejecución 47656173814](https://github.com/ROCLIC/VIMP/actions/runs/47656173814) corresponde
+al commit de código `7ba8054`. CTest incluye la ejecución del SDK en ambos entornos.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.7
+# Arquitectura de VIMP 0.0.9
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -12,11 +12,13 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/networking` | Runtime RAII de GNS, envío, cuotas y ventana de PING | core, protocol, GameNetworkingSockets |
 | `engine/entities` | Identificadores generacionales, ciclo de vida y componentes de posición | EnTT |
 | `engine/scripting` | Ciclo de vida de scripts de servidor y acceso a objetos propios | Lua, sol2, interfaz del adaptador |
+| `engine/resources` | Manifiestos, orden de arranque y ciclo de vida de recursos | scripting, nlohmann-json |
 | `engine/synchronization` | Captura de mundo, cuantización y aplicación de snapshots | protocol, tipos de entidades |
 | `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
 | `client` | Conexión, handshake, RTT y desconexión | networking |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
 | `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
+| `sdk` | Generación y validación local de recursos | resources, mock |
 | `tests` | Verificación unitaria, red y procesos | Módulos anteriores, GoogleTest, Python |
 
 ```mermaid
@@ -119,11 +121,10 @@ opción y generaba importaciones DLL incompatibles al enlazar con Protobuf está
 Se conservan el código fuente y el hash del release oficial; solo cambia la configuración
 de compilación. El resto de dependencias usa las recetas del baseline sin modificaciones.
 
-La biblioteca JSON evita crear un parser ad hoc para la configuración. El protocolo de seis
-mensajes tiene un formato pequeño y explícito; FlatBuffers se evaluará con los esquemas de
-sincronización. EnTT almacena el mundo simulado. Lua 5.5.1 y sol2 3.5.0#1 ejecutan scripts de
-servidor. Se desactiva ICE/P2P
-porque este prototipo utiliza conexiones directas cliente-servidor.
+La biblioteca JSON analiza la configuración del servidor y los manifiestos de recursos.
+El protocolo usa un formato binario explícito y acotado. EnTT almacena el mundo simulado.
+Lua 5.5.1 y sol2 3.5.0#1 ejecutan scripts de servidor. Se desactiva ICE/P2P porque este
+prototipo utiliza conexiones directas cliente-servidor.
 
 Referencias: [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets),
 [puerto vcpkg](https://github.com/microsoft/vcpkg/tree/0e54c56a29db185d784a3afeb864b8ca822c1866/ports/gamenetworkingsockets),

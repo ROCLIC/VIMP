@@ -1,10 +1,10 @@
-Start testing: Dec 06 13:35 UTC
+Start testing: Dec 06 13:40 UTC
 ----------------------------------------------------------
-1/2 Testing: vimp-tests
-1/2 Test: vimp-tests
+1/3 Testing: vimp-tests
+1/3 Test: vimp-tests
 Command: "./build/linux/bin/vimp-tests" "--gtest_output=xml:./build/linux/test-results.xml"
 Directory: ./build/linux
-"vimp-tests" start time: Dec 06 13:35 UTC
+"vimp-tests" start time: Dec 06 13:40 UTC
 Output:
 ----------------------------------------------------------
 [==========] Running 74 tests from 15 test suites.
@@ -18,7 +18,7 @@ Output:
 
 [----------] 4 tests from Config
 [ RUN      ] Config.LoadsExampleAndDefaults
-[       OK ] Config.LoadsExampleAndDefaults (1 ms)
+[       OK ] Config.LoadsExampleAndDefaults (0 ms)
 [ RUN      ] Config.RejectsBadValuesAndTypes
 [       OK ] Config.RejectsBadValuesAndTypes (0 ms)
 [ RUN      ] Config.RejectsOversizedAndMissingFiles
@@ -56,7 +56,7 @@ Output:
 [ RUN      ] Protocol.RejectsInvalidStringsAndSemanticValues
 [       OK ] Protocol.RejectsInvalidStringsAndSemanticValues (0 ms)
 [ RUN      ] Protocol.RandomInputsStayBounded
-[       OK ] Protocol.RandomInputsStayBounded (18 ms)
+[       OK ] Protocol.RandomInputsStayBounded (27 ms)
 [ RUN      ] Protocol.ValidatesCapabilityRequirements
 [       OK ] Protocol.ValidatesCapabilityRequirements (0 ms)
 [ RUN      ] Protocol.RejectsLegacyWireVersion
@@ -65,78 +65,78 @@ Output:
 [       OK ] Protocol.ValidatesMovementAndAuthoritativeState (0 ms)
 [ RUN      ] Protocol.WorldCatalogValidatesKindsAndCanonicalOrder
 [       OK ] Protocol.WorldCatalogValidatesKindsAndCanonicalOrder (0 ms)
-[----------] 10 tests from Protocol (18 ms total)
+[----------] 10 tests from Protocol (27 ms total)
 
 [----------] 34 tests from NetworkTest
 [ RUN      ] NetworkTest.ClientConnectsAndCompletesHandshake
-[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (15 ms)
+[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (9 ms)
 [ RUN      ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions
-[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (14 ms)
+[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (10 ms)
 [ RUN      ] NetworkTest.PingPongMeasuresBothDirections
-[       OK ] NetworkTest.PingPongMeasuresBothDirections (115 ms)
+[       OK ] NetworkTest.PingPongMeasuresBothDirections (112 ms)
 [ RUN      ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot
-[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (13 ms)
+[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (10 ms)
 [ RUN      ] NetworkTest.ShutdownClosesClientsAndReleasesListener
-[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (62 ms)
+[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (59 ms)
 [ RUN      ] NetworkTest.PendingConnectionsAlsoConsumeCapacity
-[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (6 ms)
+[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (9 ms)
 [ RUN      ] NetworkTest.HandshakeTimeoutReleasesPendingConnection
-[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (253 ms)
+[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (254 ms)
 [ RUN      ] NetworkTest.HeartbeatTimeoutReleasesSilentSession
 [       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (609 ms)
 [ RUN      ] NetworkTest.RejectsMalformedNetworkPacket
-[       OK ] NetworkTest.RejectsMalformedNetworkPacket (9 ms)
+[       OK ] NetworkTest.RejectsMalformedNetworkPacket (10 ms)
 [ RUN      ] NetworkTest.RejectsWrongSessionAndDirection
-[       OK ] NetworkTest.RejectsWrongSessionAndDirection (7 ms)
+[       OK ] NetworkTest.RejectsWrongSessionAndDirection (9 ms)
 [ RUN      ] NetworkTest.RejectsMessageBeforeHandshake
-[       OK ] NetworkTest.RejectsMessageBeforeHandshake (5 ms)
+[       OK ] NetworkTest.RejectsMessageBeforeHandshake (6 ms)
 [ RUN      ] NetworkTest.RejectsUnreliableHello
-[       OK ] NetworkTest.RejectsUnreliableHello (11 ms)
+[       OK ] NetworkTest.RejectsUnreliableHello (10 ms)
 [ RUN      ] NetworkTest.EnforcesTrafficLimit
-[       OK ] NetworkTest.EnforcesTrafficLimit (5 ms)
+[       OK ] NetworkTest.EnforcesTrafficLimit (6 ms)
 [ RUN      ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect
-[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (19 ms)
+[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (20 ms)
 [ RUN      ] NetworkTest.RejectsAdditionalClientAtActiveCapacity
-[       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (10 ms)
+[       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (11 ms)
 [ RUN      ] NetworkTest.RejectsDuplicateHandshake
-[       OK ] NetworkTest.RejectsDuplicateHandshake (7 ms)
+[       OK ] NetworkTest.RejectsDuplicateHandshake (8 ms)
 [ RUN      ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit
-[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (5 ms)
+[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (7 ms)
 [ RUN      ] NetworkTest.MissingDisconnectAcknowledgementIsFailure
 [       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2011 ms)
 [ RUN      ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits
-[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (12 ms)
+[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (8 ms)
 [ RUN      ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry
-[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (13 ms)
+[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (17 ms)
 [ RUN      ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics
-[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (23 ms)
+[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (25 ms)
 [ RUN      ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated
-[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (9 ms)
+[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (10 ms)
 [ RUN      ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats
-[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (241 ms)
+[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (249 ms)
 [ RUN      ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals
 [       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (269 ms)
 [ RUN      ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout
-[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (609 ms)
+[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (608 ms)
 [ RUN      ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates
-[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (210 ms)
+[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (214 ms)
 [ RUN      ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots
-[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (208 ms)
+[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (213 ms)
 [ RUN      ] NetworkTest.ClientCannotPublishWorldPositions
-[       OK ] NetworkTest.ClientCannotPublishWorldPositions (7 ms)
+[       OK ] NetworkTest.ClientCannotPublishWorldPositions (8 ms)
 [ RUN      ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate
-[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (309 ms)
+[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (313 ms)
 [ RUN      ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse
-[       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (215 ms)
+[       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (212 ms)
 [ RUN      ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition
-[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (119 ms)
+[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (116 ms)
 [ RUN      ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment
-[       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (9 ms)
+[       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (8 ms)
 [ RUN      ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
-[       OK ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers (128 ms)
+[       OK ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers (127 ms)
 [ RUN      ] NetworkTest.ObserversReceiveObjectAndVehicleTypes
-[       OK ] NetworkTest.ObserversReceiveObjectAndVehicleTypes (12 ms)
-[----------] 34 tests from NetworkTest (5590 ms total)
+[       OK ] NetworkTest.ObserversReceiveObjectAndVehicleTypes (8 ms)
+[----------] 34 tests from NetworkTest (5593 ms total)
 
 [----------] 2 tests from PositionProtocol
 [ RUN      ] PositionProtocol.EncodesSignedCoordinatesInNetworkByteOrder
@@ -189,44 +189,60 @@ Output:
 [       OK ] ScriptRuntime.StopsAnInfiniteTickAndRemovesItsObjects (0 ms)
 [ RUN      ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion
 [       OK ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion (1 ms)
-[----------] 4 tests from ScriptRuntime (1 ms total)
+[----------] 4 tests from ScriptRuntime (2 ms total)
 
 [----------] 4 tests from ResourceTest
 [ RUN      ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects
-[       OK ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects (0 ms)
+[       OK ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects (1 ms)
 [ RUN      ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart
-[       OK ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart (0 ms)
+[       OK ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart (1 ms)
 [ RUN      ] ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources
-[       OK ] ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources (0 ms)
+[       OK ] ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources (1 ms)
 [ RUN      ] ResourceTest.RejectsScriptsOutsideTheDeclaredFolder
 [       OK ] ResourceTest.RejectsScriptsOutsideTheDeclaredFolder (0 ms)
-[----------] 4 tests from ResourceTest (2 ms total)
+[----------] 4 tests from ResourceTest (4 ms total)
 
 [----------] Global test environment tear-down
-[==========] 74 tests from 15 test suites ran. (5627 ms total)
+[==========] 74 tests from 15 test suites ran. (5644 ms total)
 [  PASSED  ] 74 tests.
 <end of output>
-Test time =   5.66 sec
+Test time =   5.68 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-tests" end time: Dec 06 13:35 UTC
+"vimp-tests" end time: Dec 06 13:40 UTC
 "vimp-tests" time elapsed: 00:00:05
 ----------------------------------------------------------
 
-2/2 Testing: vimp-cli-smoke
-2/2 Test: vimp-cli-smoke
+2/3 Testing: vimp-cli-smoke
+2/3 Test: vimp-cli-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/cli_smoke.py" "--bin-dir" "./build/linux/bin" "--config" "./configs/server.json" "--resources" "./examples/resources"
 Directory: ./build/linux
-"vimp-cli-smoke" start time: Dec 06 13:35 UTC
+"vimp-cli-smoke" start time: Dec 06 13:40 UTC
 Output:
 ----------------------------------------------------------
 PASS: independent server + two simultaneous clients; sessions=['1', '2']; movement and entity lifecycle; ping/pong; disconnect; shutdown
 <end of output>
-Test time =   7.09 sec
+Test time =   7.12 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-cli-smoke" end time: Dec 06 13:35 UTC
+"vimp-cli-smoke" end time: Dec 06 13:40 UTC
 "vimp-cli-smoke" time elapsed: 00:00:07
 ----------------------------------------------------------
 
-End testing: Dec 06 13:35 UTC
+3/3 Testing: vimp-sdk-smoke
+3/3 Test: vimp-sdk-smoke
+Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/sdk_smoke.py" "--tool" "./build/linux/bin/vimp-resource" "--schema" "./sdk/resource.schema.json" "--version" "0.0.9"
+Directory: ./build/linux
+"vimp-sdk-smoke" start time: Dec 06 13:40 UTC
+Output:
+----------------------------------------------------------
+SDK scaffold, existing-resource protection and runtime validation passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-sdk-smoke" end time: Dec 06 13:40 UTC
+"vimp-sdk-smoke" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 13:40 UTC
