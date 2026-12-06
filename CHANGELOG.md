@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.0.8 Alpha — 6 de diciembre de 2026
+
+- `--resources` carga paquetes Lua con manifiestos JSON y dependencias.
+- El cargador inicia las dependencias primero y revierte el arranque si un recurso falla.
+- Un fallo durante la ejecución desactiva ese recurso y sus dependientes. Los demás
+  conservan sus scripts y sus objetos.
+
 ## 0.0.7 Alpha — 6 de diciembre de 2026
 
 - Lua y sol2 ejecutan scripts de servidor con `on_start` y `on_tick`.

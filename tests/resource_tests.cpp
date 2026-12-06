@@ -1,0 +1,92 @@
+// ROCLIC
+#include "adapters/mock/mock_game_adapter.hpp"
+#include "engine/resources/resource_manager.hpp"
+#include <chrono>
+#include <fstream>
+#include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
+
+namespace {
+class ResourceTest : public ::testing::Test {
+  protected:
+    void SetUp() override {
+        const auto sequence = std::chrono::steady_clock::now().time_since_epoch().count();
+        root =
+            std::filesystem::temp_directory_path() / ("vimp-resources-" + std::to_string(sequence));
+        ownsRoot = std::filesystem::create_directory(root);
+        ASSERT_TRUE(ownsRoot);
+        world.initialize();
+    }
+
+    void TearDown() override {
+        if (ownsRoot) {
+            std::error_code error;
+            std::filesystem::remove_all(root, error);
+        }
+    }
+
+    void add(std::string name, std::string source,
+             std::vector<std::string> requiresResources = {}) const {
+        const auto directory = root / name;
+        std::filesystem::create_directory(directory);
+        const nlohmann::json manifest{
+            {"name", name}, {"script", "main.lua"}, {"dependencies", requiresResources}};
+        std::ofstream(directory / "resource.json") << manifest;
+        std::ofstream(directory / "main.lua") << source;
+    }
+
+    std::filesystem::path root;
+    bool ownsRoot = false;
+    vimp::MockGameAdapter world;
+};
+
+TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
+    add("alpha", "world.spawn_object(1,0,0)", {"beta"});
+    add("beta", "world.spawn_object(2,0,0)");
+    vimp::ResourceManager resources(world);
+    resources.start(root);
+    EXPECT_EQ(resources.active_resources(), (std::vector<std::string>{"beta", "alpha"}));
+    EXPECT_EQ(world.position(2), (vimp::Position{2, 0, 0}));
+    EXPECT_EQ(world.position(3), (vimp::Position{1, 0, 0}));
+    resources.stop();
+    EXPECT_EQ(world.entities().size(), 1);
+}
+
+// ROCLIC
+TEST_F(ResourceTest, RejectsCyclesAndRollsBackAFailedStart) {
+    add("alpha", "world.spawn_object(1,0,0)", {"beta"});
+    add("beta", "world.spawn_object(2,0,0)", {"alpha"});
+    vimp::ResourceManager resources(world);
+    EXPECT_THROW(resources.start(root), std::invalid_argument);
+    EXPECT_EQ(world.entities().size(), 1);
+    add("beta", "world.spawn_object(2,0,0)");
+    add("crash", "world.spawn_object(3,0,0); function not_valid(");
+    EXPECT_THROW(resources.start(root), std::runtime_error);
+    EXPECT_TRUE(resources.active_resources().empty());
+    EXPECT_EQ(world.entities().size(), 1);
+}
+
+TEST_F(ResourceTest, StopsDependentsOnTickFailureAndKeepsIndependentResources) {
+    add("root", "world.spawn_object(1,0,0); function on_tick(dt) while true do end end");
+    add("dependent", "world.spawn_object(2,0,0)", {"root"});
+    add("independent", "world.spawn_object(3,0,0)");
+    vimp::ResourceManager resources(world);
+    resources.start(root);
+    const auto errors = resources.tick(0.03);
+    ASSERT_EQ(errors.size(), 2);
+    EXPECT_EQ(errors.front().name, "root");
+    EXPECT_EQ(errors.back().name, "dependent");
+    EXPECT_EQ(resources.active_resources(), (std::vector<std::string>{"independent"}));
+    EXPECT_EQ(world.entities().size(), 2);
+}
+
+TEST_F(ResourceTest, RejectsScriptsOutsideTheDeclaredFolder) {
+    add("alpha", "world.spawn_object(1,0,0)");
+    std::ofstream(root / "alpha/resource.json") << R"({"name":"alpha","script":"../foreign.lua"})";
+    std::ofstream(root / "foreign.lua") << "world.spawn_object(7,0,0)";
+    vimp::ResourceManager resources(world);
+    EXPECT_THROW(resources.start(root), std::invalid_argument);
+    EXPECT_EQ(world.entities().size(), 1);
+}
+} // namespace
+// ROCLIC

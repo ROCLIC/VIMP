@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path, required=True)
     parser.add_argument("--script", type=pathlib.Path)
+    parser.add_argument("--resources", type=pathlib.Path)
     args = parser.parse_args()
     expected_version = pathlib.Path(__file__).resolve().parents[1].joinpath("VERSION.txt").read_text(encoding="ascii").strip()
     extension = ".exe" if __import__("os").name == "nt" else ""
@@ -38,6 +39,8 @@ def main():
                 command = [server_exe, "--config", str(config_path), "--run-for-ms", "7000"]
                 if args.script:
                     command += ["--script", str(args.script.resolve())]
+                if args.resources:
+                    command += ["--resources", str(args.resources.resolve())]
                 server = subprocess.Popen(command,
                                           stdout=log, stderr=subprocess.STDOUT)
                 processes.append(server)
@@ -65,10 +68,11 @@ def main():
                     positions = set(re.findall(r"\[WORLD\] Entity 1 position (.*)", output))
                     assert len({sequence for sequence, _ in snapshots}) >= 3 and len(positions) >= 2, output
                     counts = [int(count) for _, count in snapshots]
-                    baseline = 3 if args.script else 2
+                    baseline = 3 if args.script or args.resources else 2
                     assert baseline + 1 in counts and baseline in counts[counts.index(baseline + 1) + 1:], output
-                    if args.script:
-                        script_positions = set(re.findall(r"\[WORLD\] Entity 3 position (.*1\.000 \(object\))", output))
+                    if args.script or args.resources:
+                        height = "2" if args.resources else "1"
+                        script_positions = set(re.findall(rf"\[WORLD\] Entity 3 position (.*{height}\.000 \(object\))", output))
                         assert len(script_positions) >= 2, output
                 assert server.wait(timeout=8) == 0
             outputs["server"] = server_log.read_text(encoding="utf-8")
@@ -87,6 +91,8 @@ def main():
             assert "Engine stopped" in outputs["server"]
             if args.script:
                 assert "[SCRIPT] Loaded" in outputs["server"]
+            if args.resources:
+                assert "[RESOURCE] Loaded orbit" in outputs["server"]
             for executable in (server_exe, client_exe):
                 result = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=3)
                 assert result.returncode == 0 and f"VIMP {expected_version} Alpha" in result.stdout
