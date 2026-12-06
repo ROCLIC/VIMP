@@ -19,7 +19,7 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 | Posteriores | Launcher, autenticación, master server y panel | Diseños de identidad, autorización, actualización y despliegue antes de implementación |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
-## Avance 0.0.9 y siguiente incremento
+## Avance 0.1.0 y siguientes incrementos
 
 La versión 0.0.2 implementa negociación de capacidades reales, códigos de error conservados
 por el cliente, reconexión con sesión nueva y ventana de 64 muestras de RTT. Incluye pruebas
@@ -34,9 +34,10 @@ predicción para un jugador simulado con corrección del servidor. La 0.0.6 aña
 y objetos tipados, sus posiciones compartidas y control de conducción exclusivo.
 La 0.0.7 habilita scripts Lua de servidor con acceso acotado a objetos propios. La 0.0.8
 carga paquetes con manifiesto y dependencias. La 0.0.9 incluye una herramienta para crear
-y ejecutar recursos localmente, con esquema JSON y documentación. El siguiente hito
-añade control manual del mundo simulado y comprueba varias conexiones simultáneas.
-Antes de publicar una capacidad probada de jugadores se medirán CPU, memoria y colas.
+y ejecutar recursos localmente, con esquema JSON y documentación. La 0.1.0 añade control
+manual del mundo simulado y una prueba corta de 16 sesiones en loopback, ocho de ellas
+con personajes. Para estimar capacidad sostenida queda pendiente medir CPU, memoria
+y colas bajo condiciones de red externas.
 
 La autenticación, el acceso público y los servicios de descubrimiento se diseñarán antes de
 un despliegue abierto. La capa de adaptación mantiene separadas las posiciones, eventos y

@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.0.9 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.0 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -13,7 +13,7 @@ El launcher y el panel administrativo están planificados en la
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.0.9 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.9-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.1.0 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.0-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -45,6 +45,10 @@ una sesión a la vez y conserva su última posición cuando la sesión se descon
 Para cargar los recursos de demostración, añade `--resources examples/resources` al comando
 del servidor. El recurso de ejemplo mueve un objeto alrededor del origen y ambos clientes
 reciben su posición. Para ejecutar un archivo suelto usa `--script examples/scripts/orbit.lua`.
+
+Usa `--interactive walk` para moverte con el teclado o `--interactive drive` para
+conducir. Pulsa `w`, `a`, `s`, `d` para cambiar de rumbo, `x` para parar y `q` para salir.
+Consulta la [partida de prueba](docs/ALPHA.md) para ejecutar ambos modos en paralelo.
 
 Para una sesión automática:
 

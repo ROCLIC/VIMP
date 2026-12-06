@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--config", type=pathlib.Path, required=True)
     parser.add_argument("--script", type=pathlib.Path)
     parser.add_argument("--resources", type=pathlib.Path)
+    parser.add_argument("--interactive", action="store_true")
     args = parser.parse_args()
     expected_version = pathlib.Path(__file__).resolve().parents[1].joinpath("VERSION.txt").read_text(encoding="ascii").strip()
     extension = ".exe" if __import__("os").name == "nt" else ""
@@ -36,7 +37,8 @@ def main():
             config_path.write_text(json.dumps(config), encoding="utf-8")
             server_log = folder / "server.log"
             with server_log.open("w", encoding="utf-8") as log:
-                command = [server_exe, "--config", str(config_path), "--run-for-ms", "7000"]
+                server_duration = "8000" if args.interactive else "7000"
+                command = [server_exe, "--config", str(config_path), "--run-for-ms", server_duration]
                 if args.script:
                     command += ["--script", str(args.script.resolve())]
                 if args.resources:
@@ -50,13 +52,24 @@ def main():
                         raise AssertionError("Server did not become ready: " + server_log.read_text(encoding="utf-8"))
                     time.sleep(0.02)
                 for name in ("One", "Two"):
+                    duration = "6500" if args.interactive else "5500"
                     command = [client_exe, "--host", "127.0.0.1", "--port", str(port),
-                               "--name", name, "--run-for-ms", "5500"]
+                               "--name", name, "--run-for-ms", duration]
+                    manual_driver = args.interactive and name == "Two"
                     if name == "Two":
-                        command += ["--drive", "east"]
+                        command += ["--interactive", "drive"] if manual_driver else ["--drive", "east"]
                     client = subprocess.Popen(command,
+                                              stdin=subprocess.PIPE if manual_driver else None,
                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
                     processes.append(client)
+                if args.interactive:
+                    with processes[2].stdin as driver:
+                        for key, seconds in (("d", 1.55), ("w", 1.45), ("x", 2.50), ("q", 0)):
+                            driver.write(key)
+                            driver.flush()
+                            if seconds:
+                                time.sleep(seconds)
+                    processes[2].stdin = None
                 for index, client in enumerate(processes[1:], start=1):
                     output, _ = client.communicate(timeout=8)
                     outputs[f"client{index}"] = output
@@ -80,8 +93,12 @@ def main():
             assert len(set(sessions)) == 2, sessions
             entity = re.search(r"\[PLAYER\] Controlling entity (\d+) \(vehicle\)", outputs["client2"]).group(1)
             for index in (1, 2):
-                positions = re.findall(rf"\[WORLD\] Entity {entity} position ([-\d.]+),[^\n]*\(vehicle\)", outputs[f"client{index}"])
-                assert len(positions) >= 2 and float(positions[-1]) > float(positions[0]), outputs[f"client{index}"]
+                output = outputs[f"client{index}"]
+                positions = re.findall(rf"\[WORLD\] Entity {entity} position ([-\d.]+), ([-\d.]+), [^\n]*\(vehicle\)", output)
+                assert len(positions) >= 2 and float(positions[-1][0]) > float(positions[0][0]), output
+                if args.interactive:
+                    assert float(positions[-1][1]) > float(positions[0][1]), output
+                    assert positions[-1] == positions[-2], output
             lines = outputs["server"].splitlines()
             connected = [i for i, line in enumerate(lines) if re.search(r"Client \d+ connected", line)]
             disconnected = [i for i, line in enumerate(lines) if "Client requested disconnect" in line]
@@ -98,7 +115,7 @@ def main():
                 assert result.returncode == 0 and f"VIMP {expected_version} Alpha" in result.stdout
             result = subprocess.run([client_exe, "--port", "65536"], capture_output=True, text=True, timeout=3)
             assert result.returncode != 0
-            report = {"passed": True, "port": port, "sessions": sessions, "logs": outputs}
+            report = {"passed": True, "interactive": args.interactive, "port": port, "sessions": sessions, "logs": outputs}
             (args.bin_dir.parent / "cli-smoke.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
             print(f"PASS: independent server + two simultaneous clients; sessions={sessions}; movement and entity lifecycle; ping/pong; disconnect; shutdown")
     except Exception:

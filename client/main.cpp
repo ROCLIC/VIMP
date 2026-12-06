@@ -1,6 +1,8 @@
 // ROCLIC
 #include "client/client.hpp"
+#include "client/console_input.hpp"
 #include "engine/core/cli.hpp"
+#include <array>
 #include <csignal>
 #include <iostream>
 // ROCLIC
@@ -19,18 +21,34 @@ vimp::MoveDirection parse_direction(const std::string &direction) {
         return vimp::MoveDirection::West;
     throw std::invalid_argument("Expected north, east, south or west");
 }
+
+std::optional<vimp::MoveDirection> direction_for_key(char key) {
+    switch (key) {
+    case 'w':
+        return vimp::MoveDirection::North;
+    case 'a':
+        return vimp::MoveDirection::West;
+    case 's':
+        return vimp::MoveDirection::South;
+    case 'd':
+        return vimp::MoveDirection::East;
+    default:
+        return std::nullopt;
+    }
+}
 } // namespace
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments args(
-            argc, argv,
-            {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move", "--drive"});
+        vimp::Arguments args(argc, argv,
+                             {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
+                              "--drive", "--interactive"});
         if (args.has("--help")) {
-            std::cout << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
-                         "            [--run-for-ms 0..86400000] [--log-level info]\n"
-                         "            [--move north|east|south|west] [--drive "
-                         "north|east|south|west]\nCtrl+C "
-                         "disconnects; duration starts after handshake.\n";
+            std::cout
+                << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
+                   "            [--run-for-ms 0..86400000] [--log-level info]\n"
+                   "            [--move direction | --drive direction | --interactive walk|drive]\n"
+                   "Directions: north, east, south, west. Ctrl+C "
+                   "disconnects; duration starts after handshake.\n";
             return 0;
         }
         if (args.has("--version")) {
@@ -41,13 +59,19 @@ int main(int argc, char **argv) {
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         std::optional<vimp::MoveDirection> direction;
         vimp::ConnectOptions connection;
+        const auto moves = args.has("--move");
         const auto drives = args.has("--drive");
-        if (drives && args.has("--move"))
-            throw std::invalid_argument("Choose one of --move or --drive");
-        if (drives || args.has("--move")) {
+        const auto interactive = args.has("--interactive");
+        if (static_cast<int>(moves) + static_cast<int>(drives) + static_cast<int>(interactive) > 1)
+            throw std::invalid_argument("Choose one of --move, --drive or --interactive");
+        const auto mode = args.get("--interactive", "walk");
+        if (interactive && mode != "walk" && mode != "drive")
+            throw std::invalid_argument("Interactive mode must be walk or drive");
+        if (moves || drives)
             direction = parse_direction(args.get(drives ? "--drive" : "--move", ""));
+        if (direction || interactive) {
             auto control = vimp::protocol::player_movement_capability;
-            if (drives)
+            if (drives || mode == "drive")
                 control |= vimp::protocol::vehicle_control_capability;
             connection.requestedCapabilities |= control;
             connection.requiredCapabilities |= control;
@@ -61,6 +85,11 @@ int main(int argc, char **argv) {
                        args.get("--name", "Player"), connection);
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
+        std::optional<vimp::ConsoleInput> input;
+        if (interactive) {
+            input.emplace();
+            logger->info("[CONTROL] w/a/s/d changes direction, x stops, q disconnects");
+        }
         std::optional<vimp::Clock::time_point> activeSince;
         vimp::Clock::time_point nextPositionLog{};
         vimp::Clock::time_point nextMove{};
@@ -74,7 +103,21 @@ int main(int argc, char **argv) {
                     activeSince = now;
                     client.ping();
                 }
-                if (direction && now >= nextMove && client.move(*direction))
+                if (input) {
+                    std::array<char, 32> keys{};
+                    const auto count = input->read(keys);
+                    for (const auto key : std::span(keys).first(count)) {
+                        if (key == 'q')
+                            stopRequested = 1;
+                        else if (key == 'x')
+                            direction.reset();
+                        else if (const auto selected = direction_for_key(key))
+                            direction = *selected;
+                    }
+                    if (input->closed())
+                        stopRequested = 1;
+                }
+                if (!stopRequested && direction && now >= nextMove && client.move(*direction))
                     nextMove = now + vimp::movement_interval;
                 if (client.state() == vimp::ClientState::Active && now >= nextPositionLog) {
                     const auto world = client.render_world(now - std::chrono::milliseconds(150));

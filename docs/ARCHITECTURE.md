@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.9
+# Arquitectura de VIMP 0.1.0
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.

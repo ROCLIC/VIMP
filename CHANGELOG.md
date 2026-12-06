@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 0.1.0 Alpha — 6 de diciembre de 2026
+
+- `--interactive walk` y `--interactive drive` habilitan control de consola con
+  cambio de rumbo, parada y salida sin reiniciar la sesión.
+- La prueba de procesos comprueba cambios de rumbo del vehículo y su posición
+  detenida en el cliente conductor y en el observador.
+- Se añade una prueba de carga de 16 sesiones representadas por procesos independientes,
+  con ocho personajes movidos por clientes.
+
 ## 0.0.9 Alpha — 6 de diciembre de 2026
 
 - `vimp-resource init` genera un recurso Lua con un manifiesto y un script de ejemplo.
