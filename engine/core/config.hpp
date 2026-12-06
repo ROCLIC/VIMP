@@ -11,6 +11,7 @@ struct ServerConfig {
     std::uint16_t port = 30120;
     std::uint32_t maxPlayers = 32;
     std::uint32_t tickRate = 30;
+    std::uint32_t snapshotRateHz = 10;
     std::string logLevel = "debug";
     std::uint32_t heartbeatIntervalMs = 1000;
     std::uint32_t clientTimeoutMs = 10000;

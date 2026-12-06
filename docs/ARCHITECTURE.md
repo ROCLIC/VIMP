@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.2
+# Arquitectura de VIMP 0.0.3
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -10,6 +10,7 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/core` | Configuración, versión, logging, ciclo y tiempo | spdlog, nlohmann-json |
 | `engine/protocol` | Tipos de mensajes y codificación binaria | Biblioteca estándar |
 | `engine/networking` | Runtime RAII de GNS, envío, cuotas y ventana de PING | core, protocol, GameNetworkingSockets |
+| `engine/synchronization` | Captura de mundo, cuantización y aplicación de snapshots | protocol, contrato del adaptador |
 | `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
 | `client` | Conexión, handshake, RTT y desconexión | networking |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
@@ -74,9 +75,11 @@ y aplicar lotes de eventos de movimiento. Rechaza valores no finitos, coordenada
 absoluto excede 1 000 000 y lotes de más de 1024 eventos. Los eventos se aplican en orden;
 si uno falla, los anteriores ya aplicados se conservan. No promete transacciones.
 
-El ejecutable del servidor inicializa y libera el adaptador. En 0.0.2 no intercambia posiciones
-por red: la interfaz y su comportamiento se comprueban en pruebas. El almacenamiento del mock
-no sustituye al ECS futuro.
+El ejecutable del servidor inicializa y libera el adaptador. Su bucle actualiza la entidad 1
+en una trayectoria circular y el servidor lee el estado para enviarlo a clientes suscritos.
+El servidor recibe el adaptador como referencia de solo lectura durante su vida útil.
+Si el estado excede el formato o contiene posiciones inválidas, se omite el snapshot completo.
+El cliente conserva el snapshot válido más reciente y su consola muestra una muestra por segundo.
 
 ## Dependencias y decisiones
 
@@ -102,7 +105,7 @@ Referencias: [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetwor
 
 ## Sesiones y muestras de latencia
 
-El handshake negocia dos capacidades implementadas: heartbeat/RTT y desconexión reconocida.
+El handshake negocia heartbeat/RTT, desconexión reconocida y snapshots de posiciones.
 El servidor conserva la intersección de capacidades solicitadas y admitidas; rechaza requisitos
 que no puede satisfacer antes de asignar una sesión. Cada conexión queda ligada a esa negociación.
 

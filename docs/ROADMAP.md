@@ -19,17 +19,17 @@ integración futura con un juego concreto.
 | Posteriores | Launcher, autenticación, master server y panel | Diseños de identidad, autorización, actualización y despliegue antes de implementación |
 | Posteriores | Adaptadores de videojuegos | Viabilidad técnica y legal verificada, interfaces permitidas y pruebas independientes |
 
-## Avance 0.0.2 y siguiente incremento
+## Avance 0.0.3 y siguiente incremento
 
 La versión 0.0.2 implementa negociación de capacidades reales, códigos de error conservados
 por el cliente, reconexión con sesión nueva y ventana de 64 muestras de RTT. Incluye pruebas
 deterministas de reordenamiento, caducidad, latencia inyectada y pérdida total de paquetes.
 La validación por plataforma se registra en `VALIDATION.md`.
 
-El siguiente incremento 0.0.3 incorporará snapshots de posiciones autoritativas del adaptador
-simulado, con límites de frecuencia y tamaño. Antes de declarar una capacidad de jugadores se
-deberán medir CPU, memoria y colas. La configuración permite hasta 1024 sesiones, pero ese
-límite no representa una capacidad validada.
+La versión 0.0.3 publica snapshots de posiciones autoritativas del adaptador simulado y los
+muestra en los clientes. Conserva la compatibilidad con 0.0.2 mediante una capacidad opcional.
+El hito 0.0.4 incorpora el ciclo de vida de entidades con referencias generacionales.
+Antes de publicar una capacidad probada de jugadores se medirán CPU, memoria y colas.
 
 La autenticación, el acceso público y los servicios de descubrimiento se diseñarán antes de
 un despliegue abierto. La futura sincronización utilizará exclusivamente entidades simuladas

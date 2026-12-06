@@ -2,7 +2,8 @@
 
 GameNetworkingSockets delimita los mensajes sobre UDP. Cada mensaje de aplicación contiene
 exactamente un paquete VIMP; no se concatenan paquetes ni se transmiten estructuras C++.
-Todos los enteros son **sin signo, en big endian**, sin alineación ni padding.
+Los enteros se codifican en **big endian** sin alineación ni padding. Las coordenadas
+del snapshot son enteros con signo en complemento a dos. Los demás campos son sin signo.
 
 ## Cabecera de 12 bytes
 
@@ -10,7 +11,7 @@ Todos los enteros son **sin signo, en big endian**, sin alineación ni padding.
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..6 |
+| 6 | 1 | Message type | 1..7 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -32,6 +33,7 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 | 4 | PING | `u64 session`, `u64 sequence` | 28 | No fiable |
 | 5 | PONG | `u64 session`, `u64 sequence` | 28 | No fiable |
 | 6 | ERROR | `u16 code`, `string message` (1..128) | 16..143 | Fiable |
+| 7 | POSITION_SNAPSHOT | `u64 session`, `u64 sequence`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm)` | 29..249 | No fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -48,19 +50,40 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 |---|---|---|
 | 0 | `0x00000001` | Heartbeat y medición RTT; obligatorio |
 | 1 | `0x00000002` | CLIENT_DISCONNECT reconocido por cierre remoto |
+| 2 | `0x00000004` | Snapshots de posiciones del servidor |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
 envía ERROR 9 y cierra sin asignar sesión. WELCOME anuncia la intersección solicitada/admitida;
 el cliente verifica que solo incluya bits solicitados y satisfaga todos los requeridos.
 
-El cliente estándar solicita y requiere ambas capacidades. La API permite una conexión mínima
+El cliente estándar requiere heartbeat y desconexión reconocida. Solicita posiciones como
+capacidad opcional. Un servidor sin adaptador omite ese bit. La API permite una conexión mínima
 con heartbeat. En ese caso, `disconnect()` cierra localmente el transporte y lo registra como
 cierre local sin reconocimiento de aplicación; no envía CLIENT_DISCONNECT. Si un cliente envía
 ese mensaje sin haber negociado el bit 1, el servidor lo rechaza.
 
 El protocolo 2 no acepta paquetes del protocolo 1. La migración desde 0.0.1 requiere actualizar
 cliente y servidor juntos; no hay una conversión silenciosa entre formatos.
+
+Las versiones 0.0.2 y 0.0.3 usan el protocolo 2. La negociación permite conectar ambas
+versiones y habilita los snapshots cuando ambos extremos admiten la capacidad.
+
+## Snapshots de posiciones
+
+Solo el servidor publica POSITION_SNAPSHOT a sesiones que hayan negociado el bit 2.
+Cada mensaje representa el estado completo del adaptador en ese momento. Se admiten entre
+0 y 11 entidades con IDs estrictamente crecientes y distintos de cero. Cada coordenada usa
+milímetros de mundo, con rango cerrado de −1 000 000 000 a 1 000 000 000. Un mensaje vacío
+representa un mundo sin entidades.
+
+El servidor comparte la secuencia de mundo con todos los destinatarios, incluye la sesión
+de cada uno en su mensaje y envía sin reintentos. La cadencia máxima es configurable de 1 a
+20 Hz y queda acotada por el ritmo de ticks. Una actualización retrasada antes de WELCOME
+se ignora. Una vez activa la sesión, el cliente acepta snapshots de su sesión, aplicando
+solo secuencias mayores que la última recibida. Los saltos de secuencia son válidos y el
+siguiente mensaje completo recupera el estado tras una pérdida. Los snapshots no renuevan
+el heartbeat y reconectar limpia el estado previo.
 
 ## Estados y direcciones
 

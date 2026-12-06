@@ -7,7 +7,7 @@ namespace vimp {
 enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed };
 struct ConnectOptions {
     std::uint32_t requestedCapabilities = protocol::supported_capabilities;
-    std::uint32_t requiredCapabilities = protocol::supported_capabilities;
+    std::uint32_t requiredCapabilities = protocol::base_capabilities;
 };
 class Client {
   public:
@@ -27,6 +27,7 @@ class Client {
     const std::string &error() const { return error_; }
     std::optional<protocol::ErrorCode> error_code() const { return errorCode_; }
     std::uint32_t capabilities() const { return capabilities_; }
+    const std::optional<protocol::PositionSnapshot> &latest_snapshot() const { return snapshot_; }
 
   private:
     void handle(const SteamNetworkingMessage_t &message);
@@ -44,5 +45,6 @@ class Client {
     std::uint32_t heartbeatMs_ = 1000, timeoutMs_ = 10000;
     Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};
     std::optional<double> rttMs_;
+    std::optional<protocol::PositionSnapshot> snapshot_;
 };
 } // namespace vimp

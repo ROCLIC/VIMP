@@ -38,6 +38,8 @@ void ServerConfig::validate() const {
     require(port > 0, "port: expected 1..65535");
     require(maxPlayers >= 1 && maxPlayers <= 1024, "maxPlayers: expected 1..1024");
     require(tickRate >= 10 && tickRate <= 240, "tickRate: expected 10..240");
+    require(snapshotRateHz >= 1 && snapshotRateHz <= 20 && snapshotRateHz <= tickRate,
+            "snapshotRateHz: expected 1..20 and no higher than tickRate");
     require(logLevel == "trace" || logLevel == "debug" || logLevel == "info" ||
                 logLevel == "warn" || logLevel == "error" || logLevel == "critical" ||
                 logLevel == "off",
@@ -72,6 +74,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "port",
                                                   "maxPlayers",
                                                   "tickRate",
+                                                  "snapshotRateHz",
                                                   "logLevel",
                                                   "heartbeatIntervalMs",
                                                   "clientTimeoutMs",
@@ -108,6 +111,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
     config.port = static_cast<std::uint16_t>(number("port", config.port, 65535));
     config.maxPlayers = number("maxPlayers", config.maxPlayers, 1024);
     config.tickRate = number("tickRate", config.tickRate, 240);
+    config.snapshotRateHz = number("snapshotRateHz", config.snapshotRateHz, 20);
     config.heartbeatIntervalMs = number("heartbeatIntervalMs", config.heartbeatIntervalMs, 10000);
     config.clientTimeoutMs = number("clientTimeoutMs", config.clientTimeoutMs, 60000);
     config.handshakeTimeoutMs = number("handshakeTimeoutMs", config.handshakeTimeoutMs, 30000);

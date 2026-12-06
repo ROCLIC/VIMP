@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 0.0.3 Alpha — 6 de diciembre de 2026
+
+- El servidor publica el estado completo del adaptador simulado, con hasta 11 entidades por
+  mensaje. La consola del cliente muestra la posición de la entidad que se mueve en el servidor.
+- La negociación opcional incorpora POSITION_SNAPSHOT al protocolo 2 y mantiene interoperabilidad con 0.0.2.
+- Se valida el tamaño, la sesión, los IDs y el rango de coordenadas. Las secuencias permiten
+  ignorar duplicados y recuperar el estado con el siguiente mensaje tras una pérdida.
+- `snapshotRateHz` limita la cadencia a 10 Hz por defecto y 20 Hz como máximo.
+
 ## 0.0.2 Alpha — 6 de diciembre de 2026
 
 - Protocolo binario 2 con capacidades opcionales y requeridas. Heartbeat/RTT y desconexión

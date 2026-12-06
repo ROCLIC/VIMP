@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 namespace vimp {
+class IGameAdapter;
 struct ServerStats {
     std::uint64_t sessions = 0, disconnections = 0, invalidPackets = 0;
     std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
@@ -12,7 +13,8 @@ struct ServerStats {
 };
 class Server {
   public:
-    Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger);
+    Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
+           const IGameAdapter *world = nullptr);
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
@@ -39,18 +41,23 @@ class Server {
     static void connection_callback(SteamNetConnectionStatusChangedCallback_t *info);
     void connection_changed(const SteamNetConnectionStatusChangedCallback_t &info);
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
+    void broadcast_positions(Clock::time_point now);
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
     void close(HSteamNetConnection connection, const char *reason, bool linger,
                int reasonCode = 1000);
     NetworkRuntime &network_;
     ServerConfig config_;
     std::shared_ptr<spdlog::logger> logger_;
+    const IGameAdapter *world_;
     HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
     std::unordered_map<HSteamNetConnection, Peer> peers_;
     std::uint64_t nextSession_ = 1;
+    std::uint64_t snapshotSequence_ = 0;
+    Clock::time_point nextSnapshot_{};
     ServerStats stats_;
     double lastRttMs_ = 0;
     bool stopping_ = false;
+    bool invalidWorldReported_ = false;
 };
 } // namespace vimp

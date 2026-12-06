@@ -1,3 +1,4 @@
+#include "adapters/mock/mock_game_adapter.hpp"
 #include "client/client.hpp"
 #include "server/server.hpp"
 #include "tests/test_support.hpp"
@@ -14,7 +15,7 @@ class NetworkTest : public ::testing::Test {
     vimp::ServerConfig config;
     std::unique_ptr<vimp::Server> server;
     std::vector<vimp::Client *> clients;
-    void start(std::uint32_t maxPlayers = 32) {
+    void start(std::uint32_t maxPlayers = 32, const vimp::IGameAdapter *world = nullptr) {
         config.maxPlayers = maxPlayers;
         config.heartbeatIntervalMs = 100;
         config.clientTimeoutMs = 600;
@@ -22,7 +23,7 @@ class NetworkTest : public ::testing::Test {
         static std::uint16_t port = 40120;
         for (int attempt = 0; attempt < 32; ++attempt) {
             config.port = port++;
-            server = std::make_unique<vimp::Server>(network, config, logger);
+            server = std::make_unique<vimp::Server>(network, config, logger, world);
             try {
                 server->start();
                 return;
@@ -276,7 +277,7 @@ TEST_F(NetworkTest, NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits)
     vimp::Client client(network, logger);
     connect(client, "Optional", {0x80000003U, p::heartbeat_capability});
     ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
-    EXPECT_EQ(client.capabilities(), p::supported_capabilities);
+    EXPECT_EQ(client.capabilities(), p::base_capabilities);
 }
 TEST_F(NetworkTest, RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry) {
     start();
@@ -392,5 +393,81 @@ TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
     }));
     EXPECT_EQ(server->connection_count(), 0);
     EXPECT_EQ(client.error(), "Server heartbeat timeout");
+}
+TEST_F(NetworkTest, TwoClientsReceiveTheSameAuthoritativeUpdates) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    start(32, &world);
+    vimp::Client one(network, logger), two(network, logger);
+    connect(one, "One");
+    connect(two, "Two");
+    ASSERT_TRUE(until([&] { return one.latest_snapshot() && two.latest_snapshot(); }));
+    EXPECT_NE(one.session(), two.session());
+    EXPECT_EQ(one.latest_snapshot()->session, one.session());
+    EXPECT_EQ(two.latest_snapshot()->session, two.session());
+    const auto initial = one.latest_snapshot()->sequence;
+    ASSERT_TRUE(world.update_entity(1, {-1.5, 2.25, 3.5}));
+    const std::vector<p::EntityPosition> expected{{1, -1500, 2250, 3500}};
+    ASSERT_TRUE(until([&] {
+        return one.latest_snapshot()->entities == expected &&
+               two.latest_snapshot()->entities == expected;
+    }));
+    EXPECT_GT(one.latest_snapshot()->sequence, initial);
+    one.disconnect();
+    ASSERT_TRUE(until([&] { return one.state() == vimp::ClientState::Closed; }));
+    one.connect("127.0.0.1", config.port, "OneAgain");
+    EXPECT_FALSE(one.latest_snapshot());
+    ASSERT_TRUE(until([&] { return one.latest_snapshot().has_value(); }));
+    EXPECT_EQ(one.latest_snapshot()->entities, expected);
+}
+
+TEST_F(NetworkTest, LegacyCapabilitiesConnectWithoutReceivingSnapshots) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    start(32, &world);
+    vimp::Client legacy(network, logger), current(network, logger);
+    connect(legacy, "Legacy", {p::base_capabilities, p::base_capabilities});
+    connect(current, "Current");
+    ASSERT_TRUE(until([&] { return current.latest_snapshot().has_value(); }));
+    const auto initial = current.latest_snapshot()->sequence;
+    ASSERT_TRUE(until([&] { return current.latest_snapshot()->sequence >= initial + 2; }));
+    EXPECT_EQ(legacy.state(), vimp::ClientState::Active);
+    EXPECT_EQ(legacy.capabilities(), p::base_capabilities);
+    EXPECT_FALSE(legacy.latest_snapshot());
+}
+
+TEST_F(NetworkTest, ClientCannotPublishWorldPositions) {
+    start();
+    auto connection = raw();
+    raw_ready(*connection);
+    ASSERT_TRUE(network.send(connection->handle, p::ClientHello{1, "Raw"}));
+    ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+    const auto packet = p::encode(p::PositionSnapshot{1, 1000, {{1, 250, 0, 0}}});
+    ASSERT_EQ(network.sockets().SendMessageToConnection(
+                  connection->handle, packet.data(), static_cast<std::uint32_t>(packet.size()),
+                  k_nSteamNetworkingSend_UnreliableNoNagle, nullptr),
+              k_EResultOK);
+    ASSERT_TRUE(until([&] { return server->stats().invalidPackets == 1; }));
+    EXPECT_EQ(server->player_count(), 0);
+}
+
+TEST_F(NetworkTest, ResolvesSnapshotLossWithTheNextFullUpdate) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    start(32, &world);
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.latest_snapshot().has_value(); }));
+    const auto initial = client.latest_snapshot()->sequence;
+    {
+        NetworkImpairment impairment(100, 0);
+        ASSERT_TRUE(world.update_entity(1, {7.5, 0, 0}));
+        const auto resume = vimp::Clock::now() + 260ms;
+        ASSERT_TRUE(until([&] { return vimp::Clock::now() >= resume; }));
+        EXPECT_EQ(client.latest_snapshot()->entities.front().xMm, 0);
+    }
+    ASSERT_TRUE(until([&] { return client.latest_snapshot()->entities.front().xMm == 7500; }));
+    EXPECT_GT(client.latest_snapshot()->sequence, initial + 1);
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
 }
 } // namespace

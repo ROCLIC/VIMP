@@ -33,17 +33,30 @@ int main(int argc, char **argv) {
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         std::optional<vimp::Clock::time_point> activeSince;
+        vimp::Clock::time_point nextPositionLog{};
+        std::uint64_t loggedSnapshot = 0;
         engine.run(
             200,
             [&] {
                 client.poll();
+                const auto now = vimp::Clock::now();
                 if (client.state() == vimp::ClientState::Active && !activeSince) {
-                    activeSince = vimp::Clock::now();
+                    activeSince = now;
                     client.ping();
                 }
-                if (stopRequested ||
-                    (activeSince && duration &&
-                     vimp::Clock::now() - *activeSince >= std::chrono::milliseconds(duration)))
+                const auto &snapshot = client.latest_snapshot();
+                if (client.state() == vimp::ClientState::Active && snapshot &&
+                    snapshot->sequence != loggedSnapshot && now >= nextPositionLog) {
+                    logger->info("[WORLD] Snapshot {} ({} entities)", snapshot->sequence,
+                                 snapshot->entities.size());
+                    for (const auto &entity : snapshot->entities)
+                        logger->info("[WORLD] Entity {} position {:.3f}, {:.3f}, {:.3f}", entity.id,
+                                     entity.xMm / 1000.0, entity.yMm / 1000.0, entity.zMm / 1000.0);
+                    loggedSnapshot = snapshot->sequence;
+                    nextPositionLog = now + std::chrono::seconds(1);
+                }
+                if (stopRequested || (activeSince && duration &&
+                                      now - *activeSince >= std::chrono::milliseconds(duration)))
                     client.disconnect();
             },
             [&] {

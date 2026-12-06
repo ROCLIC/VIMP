@@ -33,6 +33,7 @@ TEST(Config, LoadsExampleAndDefaults) {
     EXPECT_EQ(config.host, "127.0.0.1");
     EXPECT_EQ(config.maxPlayers, 32);
     EXPECT_EQ(config.tickRate, 30);
+    EXPECT_EQ(config.snapshotRateHz, 10);
     EXPECT_EQ(vimp::ServerConfig::parse("{}").port, 30120);
 }
 TEST(Config, RejectsBadValuesAndTypes) {
@@ -45,6 +46,10 @@ TEST(Config, RejectsBadValuesAndTypes) {
                              R"({"maxPlayers":1025})",
                              R"({"tickRate":0})",
                              R"({"tickRate":241})",
+                             R"({"snapshotRateHz":0})",
+                             R"({"snapshotRateHz":21})",
+                             R"({"snapshotRateHz":4.5})",
+                             R"({"tickRate":10,"snapshotRateHz":11})",
                              R"({"logLevel":"verbose"})",
                              R"({"serverName":""})",
                              R"({"serverName":12})",

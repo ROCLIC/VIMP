@@ -71,7 +71,7 @@ TEST(Protocol, ValidatesCapabilityRequirements) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 1, 3}), std::invalid_argument);
     EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 3, 0}), std::invalid_argument);
     EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 0}), std::invalid_argument);
-    EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 7}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 9}), std::invalid_argument);
     const p::Packet request = p::ClientHello{1, "Name", 0x80000003U, 3};
     ASSERT_TRUE(p::decode(p::encode(request)));
     EXPECT_EQ(*p::decode(p::encode(request)), request);

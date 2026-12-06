@@ -1,5 +1,6 @@
 #include "client/client.hpp"
 #include "engine/core/config.hpp"
+#include "engine/synchronization/positions.hpp"
 #include <random>
 #include <stdexcept>
 
@@ -46,6 +47,7 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     error_.clear();
     errorCode_.reset();
     rttMs_.reset();
+    snapshot_.reset();
     pings_.reset();
     started_ = lastActivity_ = lastPing_ = Clock::now();
     state_ = ClientState::Connecting;
@@ -100,11 +102,24 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         finish(ClientState::Failed, "Negative packet size");
         return;
     }
-    const auto packet = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
-                                   static_cast<std::size_t>(message.m_cbSize)});
+    auto packet = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
+                             static_cast<std::size_t>(message.m_cbSize)});
     if (!packet ||
         (p::reliable(p::type(*packet)) && !(message.m_nFlags & k_nSteamNetworkingSend_Reliable))) {
         finish(ClientState::Failed, "Invalid server packet");
+        return;
+    }
+    if (auto *snapshot = std::get_if<p::PositionSnapshot>(&*packet)) {
+        // Unreliable snapshots can arrive ahead of reliable SERVER_WELCOME.
+        if (state_ == ClientState::Handshaking || state_ == ClientState::Connecting)
+            return;
+        if (!(capabilities_ & p::position_snapshot_capability) || snapshot->session != session_ ||
+            (message.m_nFlags & k_nSteamNetworkingSend_Reliable)) {
+            finish(ClientState::Failed, "Invalid position snapshot for this session");
+            return;
+        }
+        if (state_ == ClientState::Active)
+            apply_latest_snapshot(snapshot_, std::move(*snapshot));
         return;
     }
     if (const auto *error = std::get_if<p::Error>(&*packet)) {
@@ -115,6 +130,9 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         return;
     }
     if (state_ == ClientState::Handshaking) {
+        // Heartbeats can also overtake the welcome if the reliable packet is retransmitted.
+        if (std::holds_alternative<p::Ping>(*packet))
+            return;
         const auto *welcome = std::get_if<p::ServerWelcome>(&*packet);
         if (!welcome || welcome->nonce != nonce_ ||
             (welcome->capabilities & ~options_.requestedCapabilities) ||

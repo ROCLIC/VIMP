@@ -1,12 +1,15 @@
 #include "server/server.hpp"
+#include "engine/synchronization/positions.hpp"
+#include <algorithm>
 #include <limits>
 #include <stdexcept>
 #include <thread>
 
 namespace vimp {
 namespace p = protocol;
-Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger)
-    : network_(network), config_(std::move(config)), logger_(std::move(logger)) {
+Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
+               const IGameAdapter *world)
+    : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world) {
     config_.validate();
     if (!logger_)
         throw std::invalid_argument("Server requires a logger");
@@ -21,6 +24,8 @@ void Server::start() {
     if (running())
         throw std::logic_error("Server already running");
     stopping_ = false;
+    nextSnapshot_ = {};
+    invalidWorldReported_ = false;
     SteamNetworkingIPAddr address{};
     if (!address.ParseString(config_.host.c_str()))
         throw std::invalid_argument("Invalid bind address");
@@ -132,13 +137,14 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
             return;
         }
-        if (hello->requiredCapabilities & ~p::supported_capabilities) {
+        const auto supported = world_ ? p::supported_capabilities : p::base_capabilities;
+        if (hello->requiredCapabilities & ~supported) {
             ++stats_.handshakeRejected;
             drop(connection, p::ErrorCode::UnsupportedCapabilities,
                  "Required capabilities unavailable");
             return;
         }
-        const auto capabilities = hello->requestedCapabilities & p::supported_capabilities;
+        const auto capabilities = hello->requestedCapabilities & supported;
         if (nextSession_ == std::numeric_limits<std::uint64_t>::max()) {
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
@@ -182,6 +188,36 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
     }
 }
+void Server::broadcast_positions(Clock::time_point now) {
+    if (!world_ || now < nextSnapshot_)
+        return;
+    const auto subscribed = [](const auto &entry) {
+        return (entry.second.capabilities & p::position_snapshot_capability) != 0;
+    };
+    if (std::ranges::none_of(peers_, subscribed))
+        return;
+    // Round up and send at most once per poll, including after a delayed tick.
+    nextSnapshot_ = now + std::chrono::milliseconds((1000U + config_.snapshotRateHz - 1) /
+                                                    config_.snapshotRateHz);
+    const auto entities = world_->entities();
+    auto positions = capture_positions(entities);
+    if (!positions) {
+        if (!invalidWorldReported_)
+            logger_->warn("[WORLD] {}", positions.error());
+        invalidWorldReported_ = true;
+        return;
+    }
+    invalidWorldReported_ = false;
+    p::Packet packet = p::PositionSnapshot{0, ++snapshotSequence_, std::move(*positions)};
+    auto &snapshot = std::get<p::PositionSnapshot>(packet);
+    for (const auto &entry : peers_) {
+        if (!subscribed(entry))
+            continue;
+        snapshot.session = entry.second.session;
+        // A later full snapshot supersedes a lost or throttled datagram.
+        network_.send(entry.first, packet);
+    }
+}
 void Server::poll() {
     if (!running())
         return;
@@ -221,6 +257,7 @@ void Server::poll() {
              : code == p::ErrorCode::Timeout        ? "Heartbeat timeout"
                                                     : "Heartbeat send failed");
     }
+    broadcast_positions(Clock::now());
 }
 void Server::stop() {
     if (!running())

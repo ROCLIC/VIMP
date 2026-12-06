@@ -4,6 +4,7 @@
   "port": 30120,
   "maxPlayers": 32,
   "tickRate": 30,
+  "snapshotRateHz": 10,
   "logLevel": "debug",
   "heartbeatIntervalMs": 1000,
   "clientTimeoutMs": 10000,

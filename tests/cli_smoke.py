@@ -52,6 +52,9 @@ def main():
                     assert "Handshake complete; session" in output, output
                     assert "RTT " in output, output
                     assert "Disconnected cleanly" in output, output
+                    snapshots = {int(value) for value in re.findall(r"\[WORLD\] Snapshot (\d+) \(1 entities\)", output)}
+                    positions = set(re.findall(r"\[WORLD\] Entity 1 position (.*)", output))
+                    assert len(snapshots) >= 2 and len(positions) >= 2, output
                 assert server.wait(timeout=8) == 0
             outputs["server"] = server_log.read_text(encoding="utf-8")
             sessions = [re.search(r"Handshake complete; session (\d+)", outputs[f"client{i}"]).group(1) for i in (1, 2)]
@@ -70,7 +73,7 @@ def main():
             assert result.returncode != 0
             report = {"passed": True, "port": port, "sessions": sessions, "logs": outputs}
             (args.bin_dir.parent / "cli-smoke.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-            print(f"PASS: independent server + two simultaneous clients; sessions={sessions}; ping/pong; disconnect; shutdown")
+            print(f"PASS: independent server + two simultaneous clients; sessions={sessions}; moving world positions; ping/pong; disconnect; shutdown")
     except Exception:
         for name, output in outputs.items():
             print(f"{name}:\n{output}")

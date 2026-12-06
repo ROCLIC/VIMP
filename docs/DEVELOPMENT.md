@@ -130,6 +130,7 @@ se lee antes de inicializar la red y no admite recarga dinámica.
 | `port` | 30120 | Entero 1..65535; puerto UDP |
 | `maxPlayers` | 32 | Entero 1..1024; conexiones aceptadas, incluidas pendientes |
 | `tickRate` | 30 | Entero 10..240; ticks por segundo |
+| `snapshotRateHz` | 10 | Entero 1..20 y hasta `tickRate`. Frecuencia máxima de envío de posiciones |
 | `logLevel` | debug | trace, debug, info, warn, error, critical u off |
 | `heartbeatIntervalMs` | 1000 | Entero 100..10000; frecuencia de PING |
 | `clientTimeoutMs` | 10000 | Entero >= 3 × heartbeat y <= 60000; inactividad válida |

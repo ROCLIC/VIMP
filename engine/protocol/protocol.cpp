@@ -42,7 +42,9 @@ struct Reader {
 };
 } // namespace
 Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
-bool reliable(Type value) { return value != Type::Ping && value != Type::Pong; }
+bool reliable(Type value) {
+    return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot;
+}
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
         return std::unexpected("Packet length outside bounds");
@@ -110,6 +112,32 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             packet = Error{static_cast<ErrorCode>(code), reader.text(128)};
             break;
         }
+        case Type::PositionSnapshot: {
+            const auto session = reader.integer(8);
+            const auto sequence = reader.integer(8);
+            const auto count = reader.integer(1);
+            if (!session || !sequence || count > max_snapshot_entities ||
+                bytes.size() - reader.offset != count * snapshot_entity_size)
+                return std::unexpected("Invalid position snapshot header");
+            PositionSnapshot snapshot{session, sequence, {}};
+            snapshot.entities.reserve(static_cast<std::size_t>(count));
+            const auto coordinate = [&reader] {
+                const auto value = static_cast<std::int32_t>(reader.integer(4));
+                if (value < -max_position_mm || value > max_position_mm)
+                    throw std::invalid_argument("Snapshot coordinate out of range");
+                return value;
+            };
+            std::uint64_t previousId = 0;
+            for (std::uint64_t i = 0; i < count; ++i) {
+                const auto id = reader.integer(8);
+                if (id <= previousId)
+                    return std::unexpected("Snapshot IDs must be nonzero and increasing");
+                snapshot.entities.push_back({id, coordinate(), coordinate(), coordinate()});
+                previousId = id;
+            }
+            packet = std::move(snapshot);
+            break;
+        }
         default:
             return std::unexpected("Unknown message type");
         }
@@ -144,11 +172,23 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
             } else if constexpr (std::is_same_v<T, Ping> || std::is_same_v<T, Pong>) {
                 payload.integer(value.session, 8);
                 payload.integer(value.sequence, 8);
-            } else {
+            } else if constexpr (std::is_same_v<T, Error>) {
                 if (value.message.size() > 128)
                     throw std::invalid_argument("Error text too long");
                 payload.integer(static_cast<std::uint16_t>(value.code), 2);
                 payload.text(value.message);
+            } else if constexpr (std::is_same_v<T, PositionSnapshot>) {
+                if (value.entities.size() > max_snapshot_entities)
+                    throw std::invalid_argument("Too many snapshot entities");
+                payload.integer(value.session, 8);
+                payload.integer(value.sequence, 8);
+                payload.integer(value.entities.size(), 1);
+                for (const auto &entity : value.entities) {
+                    payload.integer(entity.id, 8);
+                    payload.integer(static_cast<std::uint32_t>(entity.xMm), 4);
+                    payload.integer(static_cast<std::uint32_t>(entity.yMm), 4);
+                    payload.integer(static_cast<std::uint32_t>(entity.zMm), 4);
+                }
             }
         },
         packet);

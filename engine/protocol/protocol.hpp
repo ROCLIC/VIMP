@@ -10,8 +10,11 @@ namespace vimp::protocol {
 inline constexpr std::uint16_t version = 2;
 inline constexpr std::uint32_t heartbeat_capability = 1U << 0;
 inline constexpr std::uint32_t graceful_disconnect_capability = 1U << 1;
-inline constexpr std::uint32_t supported_capabilities =
+inline constexpr std::uint32_t position_snapshot_capability = 1U << 2;
+inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
+inline constexpr std::uint32_t supported_capabilities =
+    base_capabilities | position_snapshot_capability;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
 enum class Type : std::uint8_t {
@@ -20,7 +23,8 @@ enum class Type : std::uint8_t {
     ClientDisconnect,
     Ping,
     Pong,
-    Error
+    Error,
+    PositionSnapshot
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -36,8 +40,8 @@ enum class ErrorCode : std::uint16_t {
 struct ClientHello {
     std::uint64_t nonce;
     std::string name;
-    std::uint32_t requestedCapabilities = supported_capabilities;
-    std::uint32_t requiredCapabilities = supported_capabilities;
+    std::uint32_t requestedCapabilities = base_capabilities;
+    std::uint32_t requiredCapabilities = base_capabilities;
     bool operator==(const ClientHello &) const = default;
 };
 struct ServerWelcome {
@@ -45,7 +49,7 @@ struct ServerWelcome {
     std::uint64_t nonce;
     std::uint32_t heartbeatMs;
     std::uint32_t timeoutMs;
-    std::uint32_t capabilities = supported_capabilities;
+    std::uint32_t capabilities = base_capabilities;
     bool operator==(const ServerWelcome &) const = default;
 };
 struct ClientDisconnect {
@@ -68,7 +72,24 @@ struct Error {
     std::string message;
     bool operator==(const Error &) const = default;
 };
-using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error>;
+struct EntityPosition {
+    std::uint64_t id;
+    std::int32_t xMm, yMm, zMm;
+    bool operator==(const EntityPosition &) const = default;
+};
+inline constexpr std::size_t snapshot_header_size = 17;
+inline constexpr std::size_t snapshot_entity_size = 20;
+inline constexpr std::size_t max_snapshot_entities =
+    (max_packet_size - header_size - snapshot_header_size) / snapshot_entity_size;
+inline constexpr std::int32_t max_position_mm = 1'000'000'000;
+struct PositionSnapshot {
+    std::uint64_t session;
+    std::uint64_t sequence;
+    std::vector<EntityPosition> entities;
+    bool operator==(const PositionSnapshot &) const = default;
+};
+using Packet =
+    std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error, PositionSnapshot>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 std::vector<std::uint8_t> encode(const Packet &packet);
