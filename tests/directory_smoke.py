@@ -1,0 +1,101 @@
+# ROCLIC
+import argparse
+from contextlib import ExitStack
+import json
+import os
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from load_smoke import stop
+
+
+def until(check):
+    deadline = time.monotonic() + 5
+    while not (result := check()):
+        if time.monotonic() > deadline:
+            raise AssertionError("Timed out waiting for the directory or dedicated server")
+        time.sleep(0.025)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
+    parser.add_argument("--services", type=pathlib.Path, required=True)
+    parser.add_argument("--config", type=pathlib.Path, required=True)
+    args = parser.parse_args()
+    suffix = ".exe" if os.name == "nt" else ""
+    server = args.bin_dir / ("vimp-server" + suffix)
+    client = args.bin_dir / ("vimp-client" + suffix)
+    with tempfile.TemporaryDirectory(prefix="vimp-directory-") as temporary, ExitStack() as cleanup:
+        root = pathlib.Path(temporary)
+
+        def spawn(command, name):
+            path = root / name
+            with path.open("w", encoding="utf-8") as output:
+                process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT)
+            cleanup.callback(stop, process)
+            return process, path
+
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        registry = [sys.executable, args.services / "directory_server.py", "--database", root / "directory.sqlite"]
+        token = subprocess.check_output(
+            registry + ["enroll", "local", "Local VIMP", "127.0.0.1", str(port)],
+            text=True, timeout=5,
+        ).strip()
+        _, registry_log = spawn(registry + ["serve", "--port", "0"], "directory.log")
+        listener = until(lambda: re.search(r"listening on 127\.0\.0\.1:(\d+)", registry_log.read_text()))
+        origin = f"http://127.0.0.1:{listener[1]}"
+
+        def entries():
+            with urlopen(origin + "/v1/servers", timeout=3) as reply:
+                return json.load(reply)["servers"]
+
+        # ROCLIC
+        assert not entries()
+        invalid = Request(origin + "/v1/heartbeat", data=b'{"players":0,"capacity":1,"online":true}',
+                          headers={"Content-Type": "application/json", "Authorization": "Bearer " + "a" * 43})
+        try:
+            with urlopen(invalid, timeout=3):
+                raise AssertionError("Invalid directory token was accepted")
+        except HTTPError as error:
+            assert error.code == 401
+
+        config = json.loads(args.config.read_text(encoding="utf-8"))
+        config.update(port=port, maxPlayers=16)
+        config_path, status = root / "server.json", root / "status.json"
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        dedicated, _ = spawn(
+            [server, "--config", config_path, "--run-for-ms", "5500", "--status-file", status], "server.log",
+        )
+        until(status.is_file)
+        guest, _ = spawn([client, "--name", "Probe", "--port", str(port), "--run-for-ms", "3500"], "client.log")
+        until(lambda: json.loads(status.read_text())["players"] == 1)
+        agent = [sys.executable, args.services / "presence_agent.py", "--directory", origin,
+                 "--status-file", status, "--once"]
+        environment = dict(os.environ, VIMP_DIRECTORY_TOKEN=token)
+        subprocess.run(agent, env=environment, check=True, timeout=6)
+        assert entries() == [{
+            "id": "local", "name": "Local VIMP", "host": "127.0.0.1", "port": port,
+            "players": 1, "capacity": 16, "online": True,
+        }]
+        assert guest.wait(timeout=6) == dedicated.wait(timeout=6) == 0
+        subprocess.run(agent, env=environment, check=True, timeout=6)
+        assert not entries()
+        subprocess.run(registry + ["remove", "local"], check=True, timeout=5)
+        assert subprocess.run(agent, env=environment, timeout=6, capture_output=True).returncode == 1
+    print("Directory enrolled a live dedicated server, listed its player count, and removed its presence on shutdown")
+
+
+if __name__ == "__main__":
+    main()
+# ROCLIC

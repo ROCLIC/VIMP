@@ -17,7 +17,8 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 | 0.0.9 | SDK de desarrolladores | Contratos públicos versionados, ejemplos reales y compatibilidad |
 | 0.1.0 | Alpha funcional independiente | Escenario completo con mock, pruebas de carga y distribución reproducible |
 | 0.1.1 | Launcher nativo para Windows | Conexión a un servidor por dirección y puerto, entrada validada y ciclo de vida del cliente |
-| Posteriores | Autenticación, master server y panel | Diseños de identidad, autorización, actualización y despliegue antes de implementación |
+| 0.1.2 | Directorio de servidores | Enrolamiento, presencia con caducidad y consulta desde el launcher |
+| Posteriores | Autenticación y panel | Identidad, autorización, actualización y despliegue |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos

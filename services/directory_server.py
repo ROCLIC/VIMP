@@ -1,0 +1,174 @@
+# ROCLIC
+"""VIMP server directory and enrollment utility."""
+import argparse
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
+import json
+import socket
+import sqlite3
+import ssl
+from threading import BoundedSemaphore
+
+from directory_store import DirectoryStore
+
+
+class DirectoryHTTPServer(ThreadingHTTPServer):
+    def __init__(self, address, store, tls=None):
+        self.store = store
+        self.tls = tls
+        self.slots = BoundedSemaphore(24)
+        super().__init__(address, Handler)
+
+    def process_request(self, request, address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            request.settimeout(5)
+            if self.tls is not None:
+                try:
+                    request = self.tls.wrap_socket(request, server_side=True)
+                except OSError:
+                    self.shutdown_request(request)
+                    return
+            super().process_request_thread(request, address)
+        finally:
+            self.slots.release()
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate key")
+        result[key] = value
+    return result
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "VIMP"
+    sys_version = ""
+
+    def log_message(self, *_):
+        pass
+
+    def reply(self, status, data=None):
+        body = json.dumps(data, ensure_ascii=True).encode("ascii") if data is not None else b""
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if body:
+            self.wfile.write(body)
+
+    def read_json(self):
+        lengths = self.headers.get_all("Content-Length") or []
+        if self.headers.get("Transfer-Encoding") or len(lengths) != 1:
+            raise ValueError("Expected a Content-Length")
+        size = lengths[0]
+        if not size.isascii() or not size.isdecimal() or len(size) > 4 or not 1 <= int(size) <= 1024:
+            raise ValueError("Invalid body size")
+        if self.headers.get_content_type() != "application/json":
+            raise ValueError("Expected JSON")
+        body = self.rfile.read(int(size))
+        if len(body) != int(size):
+            raise ValueError("Truncated body")
+        return json.loads(body.decode("utf-8"), object_pairs_hook=unique_object)
+
+    # ROCLIC
+    def do_GET(self):
+        if self.path != "/v1/servers":
+            self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+            return
+        try:
+            servers = self.server.store.list_servers()
+        except sqlite3.Error:
+            self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "directory_unavailable"})
+            return
+        self.reply(HTTPStatus.OK, {"servers": servers})
+
+    def do_POST(self):
+        if self.path != "/v1/heartbeat":
+            self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+            return
+        headers = self.headers.get_all("Authorization") or []
+        if len(headers) != 1 or not headers[0].startswith("Bearer "):
+            self.reply(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+            return
+        try:
+            data = self.read_json()
+            if not isinstance(data, dict) or set(data) != {"players", "capacity", "online"}:
+                raise ValueError("Invalid status record")
+            accepted = self.server.store.heartbeat(headers[0][7:], **data)
+        except (ValueError, RecursionError, socket.timeout):
+            self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_status"})
+            return
+        except sqlite3.Error:
+            self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "directory_unavailable"})
+            return
+        if not accepted:
+            self.reply(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+            return
+        self.reply(HTTPStatus.NO_CONTENT)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--database", required=True)
+    operations = parser.add_subparsers(dest="operation", required=True)
+    serve = operations.add_parser("serve")
+    serve.add_argument("--host", default="127.0.0.1", type=ipaddress.IPv4Address)
+    serve.add_argument("--port", type=int, default=30201)
+    serve.add_argument("--tls-cert")
+    serve.add_argument("--tls-key")
+    enroll = operations.add_parser("enroll")
+    enroll.add_argument("id")
+    enroll.add_argument("name")
+    enroll.add_argument("host")
+    enroll.add_argument("port", type=int)
+    remove = operations.add_parser("remove")
+    remove.add_argument("id")
+    operations.add_parser("list")
+    args = parser.parse_args()
+    try:
+        store = DirectoryStore(args.database)
+        if args.operation == "enroll":
+            print(store.enroll(args.id, args.name, args.host, args.port))
+        elif args.operation == "remove":
+            if not store.remove(args.id):
+                raise ValueError("Server not enrolled")
+        elif args.operation == "list":
+            print(json.dumps(store.list_servers(include_offline=True), indent=2))
+        else:
+            if not 0 <= args.port <= 65535 or bool(args.tls_cert) != bool(args.tls_key):
+                raise ValueError("Invalid port or TLS certificate/key pair")
+            tls = None
+            if args.tls_cert:
+                tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                tls.minimum_version = ssl.TLSVersion.TLSv1_2
+                tls.load_cert_chain(args.tls_cert, args.tls_key)
+            if not args.host.is_loopback and tls is None:
+                raise ValueError("A non-loopback directory listener requires TLS")
+            with DirectoryHTTPServer((str(args.host), args.port), store, tls) as server:
+                print(f"VIMP directory listening on {server.server_address[0]}:{server.server_port}", flush=True)
+                server.serve_forever()
+    except KeyboardInterrupt:
+        return 0
+    except (ValueError, sqlite3.Error, OSError) as error:
+        parser.exit(1, f"{error}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+# ROCLIC

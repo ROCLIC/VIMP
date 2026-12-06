@@ -1,0 +1,48 @@
+# Directorio de servidores
+
+El directorio guarda los servidores enrolados en SQLite. Publica la dirección y el puerto
+anunciados, el nombre visible y el último recuento de jugadores. Incluye el servicio y un
+agente de presencia en `services/`. Ambos se ejecutan con Python 3.10 o posterior.
+
+## Prueba local
+
+Abre una terminal PowerShell desde la raíz del paquete y arranca el directorio.
+
+```powershell
+python .\services\directory_server.py --database .\directory.sqlite serve
+```
+
+En una segunda terminal, inicia el servidor con un archivo local de estado.
+
+```powershell
+.\bin\vimp-server.exe --config .\configs\server.json --status-file .\server-status.json
+```
+
+En una tercera terminal, enrola ese servidor y pasa su token privado al agente.
+
+```powershell
+$env:VIMP_DIRECTORY_TOKEN = python .\services\directory_server.py --database .\directory.sqlite enroll local "VIMP Local" 127.0.0.1 30120
+python .\services\presence_agent.py --directory http://127.0.0.1:30201 --status-file .\server-status.json
+```
+
+Abre el launcher, pulsa **Consultar**, selecciona **VIMP Local** y conecta. El mismo
+listado está disponible en `GET /v1/servers`. Para revisar todas las entradas, ejecuta
+`directory_server.py --database <ruta> list`. Para retirar una entrada y revocar
+su token, ejecuta `directory_server.py --database <ruta> remove <id>`.
+
+En Linux usa los mismos scripts de Python con rutas de tu entorno y `./bin/vimp-server`.
+
+## Presencia y acceso remoto
+
+El agente envía el estado cada diez segundos y el directorio retira la entrada pública
+40 segundos después del último anuncio. Si recibe el estado de cierre, la retira de
+inmediato. Un archivo de estado con más de 20 segundos se considera antiguo.
+
+El directorio acepta HTTP local por defecto y HTTPS para conexiones remotas. Para enlazar
+en una IPv4 no local, indica `serve --host <IPv4> --tls-cert <certificado.pem> --tls-key <clave.pem>`.
+El launcher y el agente verifican el certificado remoto. La IPv4 que se enrola debe ser
+alcanzable desde los clientes que usarán el listado.
+
+El token autoriza la presencia de un único servidor. Guárdalo junto a ese agente y protege
+la base de datos y el directorio del archivo de estado con permisos del sistema operativo.
+La conexión directa al servidor conserva el mismo protocolo de juego.

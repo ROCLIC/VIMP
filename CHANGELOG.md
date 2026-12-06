@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.1.2 Alpha — 6 de diciembre de 2026
+
+- El directorio registra y muestra servidores con anuncios de presencia vigentes.
+- El servidor dedicado puede guardar su estado y un agente lo anuncia al directorio.
+- El launcher consulta servidores activos y usa la entrada seleccionada para conectarse.
+
 ## 0.1.1 Alpha — 6 de diciembre de 2026
 
 - El launcher nativo de Windows abre el cliente incluido con una dirección y un puerto.

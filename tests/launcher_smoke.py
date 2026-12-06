@@ -3,9 +3,12 @@ import argparse
 from ctypes import POINTER, WinDLL, WINFUNCTYPE, byref, cast, create_unicode_buffer, c_size_t, c_void_p
 from ctypes import wintypes
 import json
+import os
 import pathlib
+import re
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -73,6 +76,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path, required=True)
+    parser.add_argument("--services", type=pathlib.Path, required=True)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="vimp-launcher-") as temporary:
         folder = pathlib.Path(temporary)
@@ -82,18 +86,38 @@ def main():
         config = json.loads(args.config.read_text(encoding="utf-8"))
         config.update(port=port, logLevel="info")
         config_path = folder / "server.json"
+        status_file = folder / "status.json"
         config_path.write_text(json.dumps(config), encoding="utf-8")
         log = folder / "server.log"
         flags = subprocess.CREATE_NO_WINDOW
         with log.open("w", encoding="utf-8") as output:
             server = subprocess.Popen(
-                [args.bin_dir / "vimp-server.exe", "--config", config_path, "--run-for-ms", "4500"],
+                [args.bin_dir / "vimp-server.exe", "--config", config_path, "--run-for-ms", "6500",
+                 "--status-file", status_file],
                 stdout=output, stderr=subprocess.STDOUT, creationflags=flags,
             )
         launcher = None
+        directory = None
         window = None
         try:
             eventually(lambda: "Waiting for connections" in log.read_text(encoding="utf-8"))
+            registry = [sys.executable, args.services / "directory_server.py", "--database", folder / "directory.sqlite"]
+            token = subprocess.check_output(
+                registry + ["enroll", "local", "VIMP test", "127.0.0.1", str(port)], text=True, timeout=5,
+            ).strip()
+            registry_log = folder / "directory.log"
+            with registry_log.open("w", encoding="utf-8") as output:
+                directory = subprocess.Popen(
+                    registry + ["serve", "--port", "0"], stdout=output, stderr=subprocess.STDOUT,
+                    creationflags=flags,
+                )
+            listener = eventually(lambda: re.search(
+                r"listening on 127\.0\.0\.1:(\d+)", registry_log.read_text(encoding="utf-8")
+            ))
+            origin = f"http://127.0.0.1:{listener[1]}"
+            subprocess.run([sys.executable, args.services / "presence_agent.py", "--directory", origin,
+                            "--status-file", status_file, "--once"],
+                           env=dict(os.environ, VIMP_DIRECTORY_TOKEN=token), check=True, timeout=5)
             start = subprocess.STARTUPINFO()
             start.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             launcher = subprocess.Popen([args.bin_dir / "vimp-launcher.exe"], startupinfo=start, cwd=folder)
@@ -110,7 +134,14 @@ def main():
             send(status, 0x000D, len(status_text), cast(status_text, c_void_p).value)
             assert "65535" in status_text.value and user32.IsWindowEnabled(button)
 
-            set_text(port_field, str(port))
+            directory_field = user32.GetDlgItem(window, 107)
+            server_list = user32.GetDlgItem(window, 108)
+            set_text(directory_field, origin)
+            send(window, 0x0111, 106, user32.GetDlgItem(window, 106))
+            eventually(lambda: user32.IsWindowEnabled(server_list))
+            assert send(server_list, 0x0146) == 1
+            assert send(server_list, 0x014E, 0) == 0
+            send(window, 0x0111, (1 << 16) | 108, server_list)
             set_text(name_field, 'Launch "test"\\')
             send(window, 0x0111, 1, button)
             assert not user32.IsWindowEnabled(button)
@@ -123,7 +154,9 @@ def main():
             stop(server)
             if launcher is not None:
                 stop(launcher)
-    print("Launcher validated a port, opened the bundled client, and recovered after server shutdown")
+            if directory is not None:
+                stop(directory)
+    print("Launcher validated a port, selected a directory entry, and opened the bundled client")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@
 #include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include "server/server.hpp"
+#include "server/status_file.hpp"
 #include <cmath>
 #include <csignal>
 #include <iostream>
@@ -15,10 +16,12 @@ extern "C" void handle_signal(int) { stopRequested = 1; }
 } // namespace
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments args(argc, argv, {"--config", "--run-for-ms", "--script", "--resources"});
+        vimp::Arguments args(
+            argc, argv, {"--config", "--run-for-ms", "--script", "--resources", "--status-file"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
-                         "0..86400000] [--script path.lua | --resources directory]\n"
+                         "0..86400000] [--script path.lua | --resources directory] "
+                         "[--status-file status.json]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -54,11 +57,18 @@ int main(int argc, char **argv) {
                 logger->info("[RESOURCE] Loaded {}", name);
         }
         vimp::Server server(network, config, logger, &adapter, vehicle);
+        std::optional<vimp::StatusFile> status;
+        if (args.has("--status-file"))
+            status.emplace(args.get("--status-file", ""));
         server.start();
+        if (status)
+            status->publish(0, config.maxPlayers, true);
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         const auto started = vimp::Clock::now();
         auto lastTick = started;
+        auto nextStatus = started + std::chrono::seconds(1);
+        bool statusFailed = false;
         auto nextMarkerChange = started + std::chrono::seconds(2);
         std::optional<vimp::EntityId> marker;
         engine.run(
@@ -89,12 +99,32 @@ int main(int argc, char **argv) {
                     logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                 lastTick = now;
                 server.poll();
+                if (status && now >= nextStatus) {
+                    nextStatus = now + std::chrono::seconds(1);
+                    try {
+                        status->publish(server.player_count(), config.maxPlayers, true);
+                        if (statusFailed)
+                            logger->info("[STATUS] Recovered status file");
+                        statusFailed = false;
+                    } catch (const std::exception &error) {
+                        if (!statusFailed)
+                            logger->error("[STATUS] Could not publish: {}", error.what());
+                        statusFailed = true;
+                    }
+                }
             },
             [&] {
                 return stopRequested != 0 || (duration && vimp::Clock::now() - started >=
                                                               std::chrono::milliseconds(duration));
             });
         server.stop();
+        if (status) {
+            try {
+                status->publish(0, config.maxPlayers, false);
+            } catch (const std::exception &error) {
+                logger->error("[STATUS] Could not publish final state: {}", error.what());
+            }
+        }
         resources.stop();
         script.stop();
         adapter.shutdown();
