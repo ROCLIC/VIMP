@@ -1,4 +1,4 @@
-# Validación de VIMP 0.0.4
+# Validación de VIMP 0.0.5
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -12,9 +12,9 @@ vimp-cli-smoke   Passed
 100% tests passed, 0 tests failed out of 2
 ```
 
-`vimp-tests` contiene **56 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **63 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 13 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 13,36 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -53,6 +53,9 @@ local duró 13 segundos según CTest. El código se compiló con `-Wall -Wextra 
 | Protocolo 2 entre versiones | Un ejecutable 0.0.2 y uno 0.0.3 completaron conexión, RTT y cierre en ambos sentidos |
 | Entidades EnTT | Capacidad, altas, bajas, reutilización de ranura e invalidación de referencias tras reinicio |
 | Ciclo de vida por red | Recepción de un alta, eliminación y sustitución posterior con un ID nuevo |
+| Interpolación | Promedio entre dos estados, límites de altas y bajas, caducidad y orden de llegada |
+| Predicción | Corrección autoritativa, reaplicación de entradas, límite de la cola y convergencia |
+| Control de jugador | El propietario mueve su entidad y el observador recibe su posición confirmada |
 
 ## Evidencia guardada
 
@@ -74,14 +77,14 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47652536812](https://github.com/ROCLIC/VIMP/actions/runs/47652536812) terminó
-correctamente para el commit de código `a9a0d3a`.
+La [ejecución 47653232680](https://github.com/ROCLIC/VIMP/actions/runs/47653232680) terminó
+correctamente para el commit de código `c56de5c`.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
-| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 56/56 | Correcto, con movimiento y ciclo de vida |
-| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 56/56 | Correcto, con movimiento y ciclo de vida |
-| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 56/56 | Correcto, con movimiento y ciclo de vida |
+| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 63/63 | Correcto, con un jugador y un observador |
+| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 63/63 | Correcto, con un jugador y un observador |
+| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 63/63 | Correcto, con un jugador y un observador |
 
 El servidor se ejecutó con conexiones reales en Windows y Linux. El cliente principal es
 Windows; también se compila un cliente de pruebas en Linux para comprobar allí el servidor.
