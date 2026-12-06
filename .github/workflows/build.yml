@@ -13,6 +13,8 @@ jobs:
           - os: ubuntu-24.04
             preset: linux
     runs-on: ${{ matrix.os }}
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}/vcpkg-binary-cache
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -27,6 +29,15 @@ jobs:
           echo "CXX=g++-14" >> "$GITHUB_ENV"
       - name: Install CMake
         run: python -m pip install cmake==4.5.1
+      - name: Prepare binary cache
+        run: python -c "import os; os.makedirs(os.environ['VCPKG_DEFAULT_BINARY_CACHE'], exist_ok=True)"
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: ${{ runner.os }}-vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/**') }}
+          restore-keys: ${{ runner.os }}-vcpkg-
       - name: Checkout pinned vcpkg
         shell: bash
         run: |
@@ -46,6 +57,12 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
+      - name: Save vcpkg binary cache
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: ${{ runner.os }}-vcpkg-${{ hashFiles('vcpkg.json', 'cmake/triplets/**') }}
       - name: Test reports
         if: always()
         uses: actions/upload-artifact@v7.0.2

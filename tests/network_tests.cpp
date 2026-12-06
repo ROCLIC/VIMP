@@ -123,7 +123,16 @@ TEST_F(NetworkTest, ShutdownClosesClientsAndReleasesListener) {
     EXPECT_FALSE(server->running());
     EXPECT_EQ(server->connection_count(), 0);
     vimp::Server replacement(network, config, logger);
-    EXPECT_NO_THROW(replacement.start());
+    // GNS queues raw UDP socket destruction on its worker thread. A closed listener's
+    // OS port can remain busy briefly, especially with epoll on Linux.
+    ASSERT_TRUE(until([&] {
+        try {
+            replacement.start();
+            return true;
+        } catch (const std::runtime_error &) {
+            return false;
+        }
+    }));
     replacement.stop();
 }
 TEST_F(NetworkTest, PendingConnectionsAlsoConsumeCapacity) {

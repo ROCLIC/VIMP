@@ -62,6 +62,11 @@ El reloj de intervalos es `steady_clock`. El bucle evita acumular ticks de recup
 ilimitados cuando una iteración se retrasa. El servidor usa `tickRate`; el cliente consulta
 la red a 200 Hz. El RTT incluye estas frecuencias y no representa exclusivamente la red física.
 
+El cierre de los handles de aplicación no garantiza que el puerto del sistema operativo
+quede disponible en el mismo instante. GNS difiere la destrucción del socket UDP a su hilo
+de transporte. La prueba de reinicio comprueba disponibilidad eventual con un límite de
+2,5 segundos, además del cierre del cliente y de las conexiones de aplicación.
+
 ## Adaptador simulado
 
 `MockGameAdapter` crea la entidad 1 en el origen. Permite consultar su posición, actualizarla

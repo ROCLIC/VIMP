@@ -14,7 +14,7 @@ vimp-cli-smoke   Passed
 
 `vimp-tests` contiene **32 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 7,98 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 8,43 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`; la compilación final no emitió advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -59,6 +59,12 @@ para un servidor posterior.
 Hay presets y un workflow para Windows/MSVC y Linux/GCC. No se ejecutaron localmente esos
 compiladores. La presencia de CI no demuestra que haya pasado: el resultado del workflow
 debe consultarse en GitHub para el commit correspondiente.
+
+La primera ejecución remota del commit `2140f3b` compiló Linux/GCC y pasó 31/32 casos y la
+prueba de procesos. El caso restante suponía reapertura inmediata del puerto, pero GNS
+destruye el socket UDP de forma diferida en su hilo de transporte. La prueba ahora exige
+reapertura dentro de 2,5 segundos y sigue fallando si el puerto no se libera. Esta corrección
+pasó nuevamente los 32 casos y la prueba de procesos en Windows; se somete otra vez a CI.
 
 No se realizaron pruebas de carga, de larga duración, de red pública, de pérdida o
 reordenamiento, sanitizers ni una auditoría de seguridad independiente. No se ha medido una
