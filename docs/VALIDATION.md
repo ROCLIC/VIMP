@@ -1,4 +1,4 @@
-# Validación de VIMP 0.1.4
+# Validación de VIMP 0.1.5
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -13,14 +13,15 @@ vimp-sdk-smoke   Passed
 vimp-load-smoke  Passed
 vimp-directory-smoke Passed
 vimp-panel-smoke Passed
+vimp-managed-smoke Passed
 vimp-invite-smoke Passed
 vimp-launcher-smoke Passed
-100% tests passed, 0 tests failed out of 8
+100% tests passed, 0 tests failed out of 9
 ```
 
-`vimp-tests` contiene **75 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **76 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 43,44 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 49,95 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -72,6 +73,8 @@ local duró 43,44 segundos según CTest. El código se compiló con `-Wall -Wext
 | Selección desde el launcher | Consulta el directorio, selecciona una entrada y conecta al servidor anunciado |
 | Panel | Autenticación de operadores, comprobación de origen y CSRF, alta, retirada y revocación de sesiones |
 | Invitaciones | Rechaza una invitación ausente, vencida, reutilizada, de otro arranque o de otro nombre. El launcher conecta al servidor privado |
+| Operación | Arranque, conexión al mundo vacío, reinicio, diagnóstico de configuración inválida, recuperación y cierre |
+| Directorio administrado | Edición, visibilidad, renovación de tokens, actividad y migración de registros existentes |
 | Compatibilidad pública | Los ejecutables 0.1.3 y 0.1.4 completaron conexión, RTT, recepción de snapshots y cierre en ambos sentidos |
 | Autoría de código | La CI verifica las marcas ROCLIC. En una copia de prueba, el verificador rechazó la ausencia de la marca intermedia |
 
@@ -95,18 +98,19 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47659376235](https://github.com/ROCLIC/VIMP/actions/runs/47659376235) corresponde
-al commit de código `26a0e7d`. Ambos entornos incluyen el SDK, carga, directorio, panel
-e invitaciones. La prueba adicional del launcher se ejecuta en Windows.
+La [ejecución 47662108482](https://github.com/ROCLIC/VIMP/actions/runs/47662108482) corresponde
+al commit de código `6b5d188`. Ambos entornos incluyen arranque supervisado y recuperación.
+La prueba del launcher se ejecuta en Windows. El paquete de Linux también ejecuta desde el
+árbol instalado el servidor, dos clientes, la supervisión desde el panel y la prueba del SDK.
 
 La prueba manual del panel usó una cuenta y una base de datos desechables en loopback.
 Se comprobó el acceso en el navegador, el registro desde el formulario y el cierre de sesión.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
-| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 75/75 | Correcto, con un objeto creado por un recurso |
-| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 75/75 | Correcto, con un objeto creado por un recurso |
-| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Debug | 75/75 | Correcto, con un objeto creado por un recurso |
+| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 76/76 | Correcto, con un objeto creado por un recurso |
+| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 76/76 | Correcto, con un objeto creado por un recurso |
+| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Release | 76/76 | Correcto, con un objeto creado por un recurso |
 
 El servidor se ejecutó con conexiones reales en Windows y Linux. El cliente principal es
 Windows; también se compila un cliente de pruebas en Linux para comprobar allí el servidor.

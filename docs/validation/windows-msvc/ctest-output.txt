@@ -1,13 +1,13 @@
-Start testing: Dec 06 14:13 Coordinated Universal Time
+Start testing: Dec 06 14:41 Coordinated Universal Time
 ----------------------------------------------------------
-1/8 Testing: vimp-tests
-1/8 Test: vimp-tests
+1/9 Testing: vimp-tests
+1/9 Test: vimp-tests
 Command: "./build/windows-msvc/bin/vimp-tests.exe" "--gtest_output=xml:./build/windows-msvc/test-results.xml"
 Directory: ./build/windows-msvc
-"vimp-tests" start time: Dec 06 14:13 Coordinated Universal Time
+"vimp-tests" start time: Dec 06 14:41 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
-[==========] Running 75 tests from 15 test suites.
+[==========] Running 76 tests from 15 test suites.
 [----------] Global test environment set-up.
 [----------] 2 tests from Core
 [ RUN      ] Core.InitializationLoopAndShutdown
@@ -71,74 +71,74 @@ Output:
 
 [----------] 34 tests from NetworkTest
 [ RUN      ] NetworkTest.ClientConnectsAndCompletesHandshake
-[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (13 ms)
+[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (10 ms)
 [ RUN      ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions
-[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (10 ms)
+[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (15 ms)
 [ RUN      ] NetworkTest.PingPongMeasuresBothDirections
-[       OK ] NetworkTest.PingPongMeasuresBothDirections (119 ms)
+[       OK ] NetworkTest.PingPongMeasuresBothDirections (120 ms)
 [ RUN      ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot
-[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (15 ms)
+[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (17 ms)
 [ RUN      ] NetworkTest.ShutdownClosesClientsAndReleasesListener
-[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (61 ms)
+[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (65 ms)
 [ RUN      ] NetworkTest.PendingConnectionsAlsoConsumeCapacity
-[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (17 ms)
+[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (14 ms)
 [ RUN      ] NetworkTest.HandshakeTimeoutReleasesPendingConnection
-[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (254 ms)
+[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (255 ms)
 [ RUN      ] NetworkTest.HeartbeatTimeoutReleasesSilentSession
 [       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (608 ms)
 [ RUN      ] NetworkTest.RejectsMalformedNetworkPacket
-[       OK ] NetworkTest.RejectsMalformedNetworkPacket (14 ms)
+[       OK ] NetworkTest.RejectsMalformedNetworkPacket (11 ms)
 [ RUN      ] NetworkTest.RejectsWrongSessionAndDirection
-[       OK ] NetworkTest.RejectsWrongSessionAndDirection (8 ms)
+[       OK ] NetworkTest.RejectsWrongSessionAndDirection (11 ms)
 [ RUN      ] NetworkTest.RejectsMessageBeforeHandshake
 [       OK ] NetworkTest.RejectsMessageBeforeHandshake (5 ms)
 [ RUN      ] NetworkTest.RejectsUnreliableHello
-[       OK ] NetworkTest.RejectsUnreliableHello (11 ms)
+[       OK ] NetworkTest.RejectsUnreliableHello (12 ms)
 [ RUN      ] NetworkTest.EnforcesTrafficLimit
-[       OK ] NetworkTest.EnforcesTrafficLimit (8 ms)
+[       OK ] NetworkTest.EnforcesTrafficLimit (9 ms)
 [ RUN      ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect
-[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (31 ms)
+[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (32 ms)
 [ RUN      ] NetworkTest.RejectsAdditionalClientAtActiveCapacity
 [       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (20 ms)
 [ RUN      ] NetworkTest.RejectsDuplicateHandshake
-[       OK ] NetworkTest.RejectsDuplicateHandshake (12 ms)
+[       OK ] NetworkTest.RejectsDuplicateHandshake (9 ms)
 [ RUN      ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit
-[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (11 ms)
+[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (9 ms)
 [ RUN      ] NetworkTest.MissingDisconnectAcknowledgementIsFailure
-[       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2012 ms)
+[       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2014 ms)
 [ RUN      ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits
-[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (14 ms)
+[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (15 ms)
 [ RUN      ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry
-[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (23 ms)
+[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (21 ms)
 [ RUN      ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics
-[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (38 ms)
+[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (35 ms)
 [ RUN      ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated
-[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (11 ms)
+[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (13 ms)
 [ RUN      ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats
 [       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (251 ms)
 [ RUN      ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals
-[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (280 ms)
+[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (284 ms)
 [ RUN      ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout
-[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (611 ms)
+[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (612 ms)
 [ RUN      ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates
-[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (315 ms)
+[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (214 ms)
 [ RUN      ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots
-[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (218 ms)
+[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (220 ms)
 [ RUN      ] NetworkTest.ClientCannotPublishWorldPositions
-[       OK ] NetworkTest.ClientCannotPublishWorldPositions (8 ms)
+[       OK ] NetworkTest.ClientCannotPublishWorldPositions (12 ms)
 [ RUN      ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate
-[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (318 ms)
+[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (311 ms)
 [ RUN      ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse
-[       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (217 ms)
+[       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (212 ms)
 [ RUN      ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition
-[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (218 ms)
+[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (117 ms)
 [ RUN      ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment
-[       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (12 ms)
+[       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (8 ms)
 [ RUN      ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
-[       OK ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers (134 ms)
+[       OK ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers (131 ms)
 [ RUN      ] NetworkTest.ObserversReceiveObjectAndVehicleTypes
 [       OK ] NetworkTest.ObserversReceiveObjectAndVehicleTypes (9 ms)
-[----------] 34 tests from NetworkTest (5928 ms total)
+[----------] 34 tests from NetworkTest (5719 ms total)
 
 [----------] 2 tests from PositionProtocol
 [ RUN      ] PositionProtocol.EncodesSignedCoordinatesInNetworkByteOrder
@@ -173,14 +173,16 @@ Output:
 [       OK ] MotionPrediction.LimitsPendingCommandsAndClampsCoordinates (0 ms)
 [----------] 2 tests from MotionPrediction (0 ms total)
 
-[----------] 3 tests from Entities
+[----------] 4 tests from Entities
 [ RUN      ] Entities.ReusedSlotGetsNewGenerationAndRejectsOldId
 [       OK ] Entities.ReusedSlotGetsNewGenerationAndRejectsOldId (0 ms)
 [ RUN      ] Entities.BoundsCapacityAndPreservesWorldOnInvalidPosition
 [       OK ] Entities.BoundsCapacityAndPreservesWorldOnInvalidPosition (0 ms)
 [ RUN      ] Entities.AdapterRestartInvalidatesEarlierReferences
 [       OK ] Entities.AdapterRestartInvalidatesEarlierReferences (0 ms)
-[----------] 3 tests from Entities (0 ms total)
+[ RUN      ] Entities.DemoScenarioIsOptionalAndKeepsItsOwnEntities
+[       OK ] Entities.DemoScenarioIsOptionalAndKeepsItsOwnEntities (0 ms)
+[----------] 4 tests from Entities (0 ms total)
 
 [----------] 4 tests from ScriptRuntime
 [ RUN      ] ScriptRuntime.UpdatesItsOwnWorldObjectAndCleansUpOnStop
@@ -205,101 +207,117 @@ Output:
 [----------] 4 tests from ResourceTest (16 ms total)
 
 [----------] Global test environment tear-down
-[==========] 75 tests from 15 test suites ran. (5971 ms total)
-[  PASSED  ] 75 tests.
+[==========] 76 tests from 15 test suites ran. (5762 ms total)
+[  PASSED  ] 76 tests.
 <end of output>
-Test time =   6.01 sec
+Test time =   5.81 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-tests" end time: Dec 06 14:14 Coordinated Universal Time
-"vimp-tests" time elapsed: 00:00:06
+"vimp-tests" end time: Dec 06 14:41 Coordinated Universal Time
+"vimp-tests" time elapsed: 00:00:05
 ----------------------------------------------------------
 
-2/8 Testing: vimp-cli-smoke
-2/8 Test: vimp-cli-smoke
+2/9 Testing: vimp-cli-smoke
+2/9 Test: vimp-cli-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/cli_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json" "--resources" "./examples/resources" "--interactive"
 Directory: ./build/windows-msvc
-"vimp-cli-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-cli-smoke" start time: Dec 06 14:41 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
-PASS: independent server + two simultaneous clients; sessions=['1', '2']; movement and entity lifecycle; ping/pong; disconnect; shutdown
+PASS: independent server + two simultaneous clients; sessions=['2', '1']; movement and entity lifecycle; ping/pong; disconnect; shutdown
 <end of output>
-Test time =   8.18 sec
+Test time =   8.12 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-cli-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-cli-smoke" end time: Dec 06 14:41 Coordinated Universal Time
 "vimp-cli-smoke" time elapsed: 00:00:08
 ----------------------------------------------------------
 
-3/8 Testing: vimp-sdk-smoke
-3/8 Test: vimp-sdk-smoke
-Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/sdk_smoke.py" "--tool" "./build/windows-msvc/bin/vimp-resource.exe" "--schema" "./sdk/resource.schema.json" "--version" "0.1.4"
+3/9 Testing: vimp-sdk-smoke
+3/9 Test: vimp-sdk-smoke
+Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/sdk_smoke.py" "--tool" "./build/windows-msvc/bin/vimp-resource.exe" "--schema" "./sdk/resource.schema.json" "--version" "0.1.5"
 Directory: ./build/windows-msvc
-"vimp-sdk-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-sdk-smoke" start time: Dec 06 14:41 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 SDK scaffold, existing-resource protection and runtime validation passed
 <end of output>
-Test time =   0.10 sec
+Test time =   0.09 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-sdk-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-sdk-smoke" end time: Dec 06 14:41 Coordinated Universal Time
 "vimp-sdk-smoke" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-4/8 Testing: vimp-load-smoke
-4/8 Test: vimp-load-smoke
+4/9 Testing: vimp-load-smoke
+4/9 Test: vimp-load-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/load_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-load-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-load-smoke" start time: Dec 06 14:41 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
-16 concurrent sessions, 8 moving players, clean disconnects. RTT range 4.9..34.64 ms
+16 concurrent sessions, 8 moving players, clean disconnects. RTT range 19.84..34.98 ms
 <end of output>
-Test time =   6.59 sec
+Test time =   6.58 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-load-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-load-smoke" end time: Dec 06 14:41 Coordinated Universal Time
 "vimp-load-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-5/8 Testing: vimp-directory-smoke
-5/8 Test: vimp-directory-smoke
+5/9 Testing: vimp-directory-smoke
+5/9 Test: vimp-directory-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/directory_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--services" "./services" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-directory-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-directory-smoke" start time: Dec 06 14:41 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Directory enrolled a live dedicated server, listed its player count, and removed its presence on shutdown
 <end of output>
-Test time =   6.57 sec
+Test time =   6.58 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-directory-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-directory-smoke" end time: Dec 06 14:41 Coordinated Universal Time
 "vimp-directory-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-6/8 Testing: vimp-panel-smoke
-6/8 Test: vimp-panel-smoke
+6/9 Testing: vimp-panel-smoke
+6/9 Test: vimp-panel-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/panel_smoke.py" "--services" "./services"
 Directory: ./build/windows-msvc
-"vimp-panel-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-panel-smoke" start time: Dec 06 14:41 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
-Panel authenticated an operator, enforced CSRF validation, enrolled and revoked a server, and revoked sessions
+Panel authenticated operators, migrated existing entries, edited visibility, rotated tokens and recorded activity
 <end of output>
-Test time =   2.44 sec
+Test time =   2.96 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-panel-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-panel-smoke" end time: Dec 06 14:41 Coordinated Universal Time
 "vimp-panel-smoke" time elapsed: 00:00:02
 ----------------------------------------------------------
 
-7/8 Testing: vimp-invite-smoke
-7/8 Test: vimp-invite-smoke
+7/9 Testing: vimp-managed-smoke
+7/9 Test: vimp-managed-smoke
+Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/managed_smoke.py" "--services" "./services" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json"
+Directory: ./build/windows-msvc
+"vimp-managed-smoke" start time: Dec 06 14:41 Coordinated Universal Time
+Output:
+----------------------------------------------------------
+Managed server accepted a private player, restarted, recovered from invalid configuration and stopped gracefully
+<end of output>
+Test time =   5.47 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-managed-smoke" end time: Dec 06 14:42 Coordinated Universal Time
+"vimp-managed-smoke" time elapsed: 00:00:05
+----------------------------------------------------------
+
+8/9 Testing: vimp-invite-smoke
+8/9 Test: vimp-invite-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/invite_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--services" "./services" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-invite-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-invite-smoke" start time: Dec 06 14:42 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Join invitations verified name, expiry, runtime identity and single use over actual UDP
@@ -307,15 +325,15 @@ Join invitations verified name, expiry, runtime identity and single use over act
 Test time =   6.76 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-invite-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-invite-smoke" end time: Dec 06 14:42 Coordinated Universal Time
 "vimp-invite-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-8/8 Testing: vimp-launcher-smoke
-8/8 Test: vimp-launcher-smoke
+9/9 Testing: vimp-launcher-smoke
+9/9 Test: vimp-launcher-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/launcher_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json" "--services" "./services"
 Directory: ./build/windows-msvc
-"vimp-launcher-smoke" start time: Dec 06 14:14 Coordinated Universal Time
+"vimp-launcher-smoke" start time: Dec 06 14:42 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Launcher selected a directory entry and connected the bundled client with a join invitation
@@ -323,8 +341,8 @@ Launcher selected a directory entry and connected the bundled client with a join
 Test time =   6.82 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-launcher-smoke" end time: Dec 06 14:14 Coordinated Universal Time
+"vimp-launcher-smoke" end time: Dec 06 14:42 Coordinated Universal Time
 "vimp-launcher-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-End testing: Dec 06 14:14 Coordinated Universal Time
+End testing: Dec 06 14:42 Coordinated Universal Time
