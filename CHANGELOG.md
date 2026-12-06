@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.0.7 Alpha — 6 de diciembre de 2026
+
+- Lua y sol2 ejecutan scripts de servidor con `on_start` y `on_tick`.
+- Los scripts pueden crear, modificar y eliminar sus propios objetos simulados.
+- El motor limita memoria, instrucciones y operaciones. Si un script falla, se libera su estado.
+
 ## 0.0.6 Alpha — 6 de diciembre de 2026
 
 - Se replican los tipos de objetos, jugadores y vehículos junto a la posición del mundo.

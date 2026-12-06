@@ -1,0 +1,77 @@
+// ROCLIC
+#include "adapters/mock/mock_game_adapter.hpp"
+#include "engine/scripting/script_runtime.hpp"
+#include <gtest/gtest.h>
+#include <string>
+
+TEST(ScriptRuntime, UpdatesItsOwnWorldObjectAndCleansUpOnStop) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    vimp::ScriptRuntime script(world);
+    script.start(R"lua(
+        local handle
+        local x = 1
+        function on_start()
+            handle = world.spawn_object(x, 2, 3)
+        end
+        function on_tick(dt)
+            x = x + dt
+            world.set_position(handle, x, 2, 3)
+        end
+    )lua");
+    ASSERT_TRUE(script.active());
+    ASSERT_EQ(world.entities().size(), 2);
+    script.tick(0.25);
+    EXPECT_EQ(world.position(2), (vimp::Position{1.25, 2, 3}));
+    EXPECT_EQ(world.position(1), vimp::Position{});
+    script.stop();
+    EXPECT_FALSE(script.active());
+    EXPECT_EQ(world.entities().size(), 1);
+}
+
+TEST(ScriptRuntime, EnforcesOwnershipAndProvidesNoFileOrProcessAPIs) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    vimp::ScriptRuntime script(world);
+    script.start(R"lua(
+        function on_start()
+            if world.set_position(1, 9, 9, 9) then return end
+            if os or io or package or debug or load or dofile or coroutine or pcall then return end
+            world.spawn_object(4, 0, 0)
+        end
+    )lua");
+    EXPECT_EQ(world.position(1), vimp::Position{});
+    EXPECT_EQ(world.position(2), (vimp::Position{4, 0, 0}));
+}
+
+// ROCLIC
+TEST(ScriptRuntime, StopsAnInfiniteTickAndRemovesItsObjects) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    vimp::ScriptRuntime script(world);
+    script.start("world.spawn_object(0,0,1); function on_tick(dt) while true do end end");
+    ASSERT_EQ(world.entities().size(), 2);
+    EXPECT_THROW(script.tick(0.01), std::runtime_error);
+    EXPECT_FALSE(script.active());
+    EXPECT_EQ(world.entities().size(), 1);
+}
+
+TEST(ScriptRuntime, RejectsBytecodeMalformedScriptsAndMemoryExhaustion) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    vimp::ScriptRuntime script(world);
+    EXPECT_THROW(script.start("function on_start("), std::runtime_error);
+    const std::string bytecode = "\x1bLua";
+    EXPECT_THROW(script.start(bytecode), std::runtime_error);
+    EXPECT_THROW(script.start(std::string(vimp::max_script_bytes + 1, ' ')), std::invalid_argument);
+    EXPECT_THROW(script.start(R"lua(
+        local data = "x"
+        for i = 1, 23 do
+            data = data .. data
+        end
+    )lua"),
+                 std::runtime_error);
+    EXPECT_FALSE(script.active());
+    EXPECT_EQ(world.entities().size(), 1);
+}
+// ROCLIC

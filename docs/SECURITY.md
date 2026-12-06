@@ -1,4 +1,4 @@
-# Seguridad de la versión 0.0.6
+# Seguridad de la versión 0.0.7
 
 El servidor escucha en `127.0.0.1` por defecto. El objetivo de esta entrega es desarrollo y
 validación local de la infraestructura. La autenticación y las pruebas de carga o red adversa
@@ -16,6 +16,8 @@ son trabajo pendiente antes de operar un servicio público.
 - Cadencia máxima de 20 snapshots por segundo por cliente y búfer de hasta 32 snapshots.
 - Cola de movimiento de 32 entradas y control limitado a la entidad asignada por el servidor.
 - El servidor autoriza una sola sesión conductora por vehículo y valida el catálogo por sesión.
+- Lua carga texto indicado por el operador y expone únicamente matemáticas y operaciones sobre objetos propios.
+- Cada script tiene límites de memoria, instrucciones, tamaño y operaciones por llamada.
 - Ventana fija de 64 muestras RTT; PONG duplicados, no solicitados, caducados o sobrescritos no renuevan actividad.
 - Límite de plazas que incluye conexiones pendientes de handshake.
 - Timeout para conexiones sin saludo y sesiones sin actividad válida.
@@ -47,7 +49,7 @@ su estado anterior. Los nombres enviados por clientes no les otorgan permisos.
 ## Límites pendientes
 
 No se han implementado autenticación, autorización administrativa, protección anti-cheat,
-mitigación de DDoS, cuotas por IP, reputación, sandbox de scripts ni distribución firmada.
+mitigación de DDoS, cuotas por IP, reputación, aislamiento de scripts en procesos ni distribución firmada.
 Las conexiones que están negociando dentro de GNS antes del callback siguen sujetas a los
 controles internos de esa biblioteca; las cuotas VIMP comienzan cuando la aplicación acepta.
 La prueba local de dos clientes no mide resistencia frente a un atacante ni escalabilidad.

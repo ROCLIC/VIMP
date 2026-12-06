@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.0.6 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.0.7 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -8,12 +8,12 @@ VIMP se desarrolla con GTA VI como único destino de integración comercial. El 
 a ofrecer servidores dedicados personalizados, recursos y herramientas para comunidades de
 roleplay, siguiendo el modelo de uso de FiveM. El mundo simulado permite construir y verificar
 la infraestructura mientras se define una vía técnica y legal autorizada de integración con GTA VI.
-El scripting, los recursos, el SDK, el launcher y el panel administrativo están planificados en la
+Los recursos, el SDK, el launcher y el panel administrativo están planificados en la
 [hoja de ruta](docs/ROADMAP.md).
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.0.6 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.6-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.0.7 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.0.7-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -42,6 +42,8 @@ esa dirección durante la sesión. Los observadores interpolan el movimiento con
 el servidor, mientras el jugador ve una predicción local.
 Usa `--drive east` para conducir el vehículo de la demo. El servidor concede el control a
 una sesión a la vez y conserva su última posición cuando la sesión se desconecta.
+Para cargar un script Lua de demostración, añade `--script examples/scripts/orbit.lua` al
+comando del servidor. Un objeto adicional orbita por el mundo y aparece en ambos clientes.
 
 Para una sesión automática:
 
@@ -101,6 +103,7 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 
 - [Arquitectura y dependencias](docs/ARCHITECTURE.md)
 - [Protocolo binario y estados](docs/PROTOCOL.md)
+- [Scripting Lua](docs/SCRIPTING.md)
 - [Configuración y desarrollo](docs/DEVELOPMENT.md)
 - [Seguridad](docs/SECURITY.md)
 - [Hoja de ruta](docs/ROADMAP.md)
@@ -108,5 +111,5 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 
 Las pruebas de cada compilación se pueden consultar en [GitHub Actions](https://github.com/ROCLIC/VIMP/actions).
 
-Las versiones 0.0.2 a 0.0.6 comparten el protocolo 2. El cliente y el servidor acuerdan qué
+Las versiones 0.0.2 a 0.0.7 comparten el protocolo 2. El cliente y el servidor acuerdan qué
 capacidades usar al conectarse.

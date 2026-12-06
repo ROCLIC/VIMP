@@ -1,6 +1,7 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/core/cli.hpp"
+#include "engine/scripting/script_runtime.hpp"
 #include "server/server.hpp"
 #include <cmath>
 #include <csignal>
@@ -13,10 +14,10 @@ extern "C" void handle_signal(int) { stopRequested = 1; }
 } // namespace
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments args(argc, argv, {"--config", "--run-for-ms"});
+        vimp::Arguments args(argc, argv, {"--config", "--run-for-ms", "--script"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
-                         "0..86400000]\nCtrl+C stops the server.\n";
+                         "0..86400000] [--script path.lua]\nCtrl+C stops the server.\n";
             return 0;
         }
         if (args.has("--version")) {
@@ -37,11 +38,17 @@ int main(int argc, char **argv) {
         adapter.initialize();
         const auto primary = adapter.entities().front().id;
         const auto vehicle = adapter.spawn_entity({-4, -4, 0}, vimp::EntityKind::Vehicle);
+        vimp::ScriptRuntime script(adapter);
+        if (args.has("--script")) {
+            script.start(vimp::read_script_source(args.get("--script", "")));
+            logger->info("[SCRIPT] Loaded");
+        }
         vimp::Server server(network, config, logger, &adapter, vehicle);
         server.start();
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         const auto started = vimp::Clock::now();
+        auto lastTick = started;
         auto nextMarkerChange = started + std::chrono::seconds(2);
         std::optional<vimp::EntityId> marker;
         engine.run(
@@ -60,6 +67,14 @@ int main(int argc, char **argv) {
                     }
                     nextMarkerChange = now + std::chrono::seconds(2);
                 }
+                if (script.active()) {
+                    try {
+                        script.tick(std::chrono::duration<double>(now - lastTick).count());
+                    } catch (const std::exception &error) {
+                        logger->error("[SCRIPT] Disabled after failure: {}", error.what());
+                    }
+                }
+                lastTick = now;
                 server.poll();
             },
             [&] {
@@ -67,6 +82,7 @@ int main(int argc, char **argv) {
                                                               std::chrono::milliseconds(duration));
             });
         server.stop();
+        script.stop();
         adapter.shutdown();
         engine.shutdown();
         return 0;
