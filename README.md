@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.0.1 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.0.2 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -69,6 +69,9 @@ en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico 
 - Servidor con conexiones pendientes limitadas, handshake, sesiones, heartbeat y timeouts.
 - Límites por conexión de tamaño de paquete, colas de transporte y tráfico de aplicación.
 - Mensajes CLIENT_HELLO, SERVER_WELCOME, CLIENT_DISCONNECT, PING, PONG y ERROR.
+- Protocolo 2 con negociación de heartbeat y desconexión reconocida; requisitos incompatibles se rechazan.
+- Reconexión del mismo objeto cliente con una sesión nueva y métricas reiniciadas.
+- Ventana fija de 64 PING pendientes para respuestas retrasadas, reordenadas o perdidas.
 - Cliente sin GUI con sesión, RTT y desconexión reconocida por el servidor.
 - IGameAdapter y MockGameAdapter con consulta y actualización real de una entidad simulada.
 - Pruebas unitarias, de integración y de ejecutables en procesos separados.
@@ -88,3 +91,6 @@ IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las gara
 
 La configuración de CI está preparada para Windows/MSVC y Linux/GCC. Consulta el informe
 de validación para distinguir las plataformas ejecutadas de las pendientes.
+
+La versión 0.0.2 utiliza el protocolo binario 2. Cliente y servidor 0.0.1 deben actualizarse
+juntos: los paquetes del protocolo 1 se rechazan explícitamente.

@@ -87,7 +87,8 @@ std::size_t Server::player_count() const {
     }
     return count;
 }
-void Server::close(HSteamNetConnection connection, const char *reason, bool linger) {
+void Server::close(HSteamNetConnection connection, const char *reason, bool linger,
+                   int reasonCode) {
     const auto it = peers_.find(connection);
     if (it != peers_.end()) {
         if (it->second.session) {
@@ -97,12 +98,12 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
         peers_.erase(it);
     }
     network_.sockets().SetConnectionUserData(connection, -1);
-    network_.sockets().CloseConnection(connection, 1000, reason, linger);
+    network_.sockets().CloseConnection(connection, reasonCode, reason, linger);
 }
 void Server::drop(HSteamNetConnection connection, p::ErrorCode code, const char *reason) {
     network_.send(connection, p::Error{code, reason});
     network_.sockets().FlushMessagesOnConnection(connection);
-    close(connection, reason, true);
+    close(connection, reason, true, 1000 + static_cast<int>(code));
 }
 void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message) {
     auto it = peers_.find(connection);
@@ -131,6 +132,13 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
             return;
         }
+        if (hello->requiredCapabilities & ~p::supported_capabilities) {
+            ++stats_.handshakeRejected;
+            drop(connection, p::ErrorCode::UnsupportedCapabilities,
+                 "Required capabilities unavailable");
+            return;
+        }
+        const auto capabilities = hello->requestedCapabilities & p::supported_capabilities;
         if (nextSession_ == std::numeric_limits<std::uint64_t>::max()) {
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
@@ -138,11 +146,12 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         const auto session = nextSession_++;
         if (!network_.send(connection,
                            p::ServerWelcome{session, hello->nonce, config_.heartbeatIntervalMs,
-                                            config_.clientTimeoutMs})) {
+                                            config_.clientTimeoutMs, capabilities})) {
             close(connection, "Welcome send failed", false);
             return;
         }
         peer.session = session;
+        peer.capabilities = capabilities;
         peer.lastActivity = now;
         peer.lastPing = now;
         ++stats_.sessions;
@@ -157,16 +166,15 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         peer.lastActivity = now;
     } else if (const auto *pong = std::get_if<p::Pong>(&*decoded);
                pong && pong->session == peer.session) {
-        // Unreliable packets may be delayed or duplicated. Only a matching outstanding pong is
-        // activity.
-        if (pong->sequence == peer.pendingPing) {
-            peer.pendingPing = 0;
+        if (const auto rtt = peer.pings.acknowledge(
+                pong->sequence, now, std::chrono::milliseconds(config_.clientTimeoutMs))) {
             peer.lastActivity = now;
-            lastRttMs_ = std::chrono::duration<double, std::milli>(now - peer.lastPing).count();
+            lastRttMs_ = *rtt;
             ++stats_.pongs;
         }
     } else if (const auto *disconnect = std::get_if<p::ClientDisconnect>(&*decoded);
-               disconnect && disconnect->session == peer.session) {
+               disconnect && disconnect->session == peer.session &&
+               (peer.capabilities & p::graceful_disconnect_capability)) {
         ++stats_.disconnectRequests;
         close(connection, "Client requested disconnect", false);
     } else {
@@ -198,10 +206,10 @@ void Server::poll() {
         } else if (now - peer.lastActivity >= std::chrono::milliseconds(config_.clientTimeoutMs)) {
             expired.emplace_back(connection, p::ErrorCode::Timeout);
         } else if (now - peer.lastPing >= std::chrono::milliseconds(config_.heartbeatIntervalMs)) {
-            // Retry with a new sequence after loss; stale replies never refresh the timeout.
-            peer.pendingPing = peer.nextPing++;
+            // Keep a bounded history so delayed replies survive subsequent heartbeat sends.
+            const auto sequence = peer.pings.issue(now);
             peer.lastPing = now;
-            if (!network_.send(connection, p::Ping{peer.session, peer.pendingPing}))
+            if (!network_.send(connection, p::Ping{peer.session, sequence}))
                 expired.emplace_back(connection, p::ErrorCode::InternalError);
         }
     }

@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
-project(VIMP VERSION 0.0.1 LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION.txt" VIMP_VERSION LIMIT_COUNT 1)
+project(VIMP VERSION ${VIMP_VERSION} LANGUAGES CXX)
+configure_file(engine/core/version.hpp.in generated/vimp/version.hpp @ONLY)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "VIMP requires a 64-bit toolchain")
@@ -19,7 +21,7 @@ find_package(spdlog CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(vimp_options INTERFACE)
-target_include_directories(vimp_options INTERFACE "${PROJECT_SOURCE_DIR}")
+target_include_directories(vimp_options INTERFACE "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}/generated")
 if(MSVC)
   target_compile_options(vimp_options INTERFACE /W4 /permissive- /utf-8)
   target_compile_definitions(vimp_options INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN)

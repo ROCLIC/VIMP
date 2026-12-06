@@ -44,9 +44,10 @@ class NetworkTest : public ::testing::Test {
         }
         return predicate();
     }
-    void connect(vimp::Client &client, const char *name = "Player") {
+    void connect(vimp::Client &client, const char *name = "Player",
+                 vimp::ConnectOptions options = {}) {
         clients.push_back(&client);
-        client.connect("127.0.0.1", config.port, name);
+        client.connect("127.0.0.1", config.port, name, options);
     }
     struct Raw {
         vimp::NetworkRuntime &network;
@@ -269,5 +270,127 @@ TEST_F(NetworkTest, MissingDisconnectAcknowledgementIsFailure) {
     }
     EXPECT_EQ(client.state(), vimp::ClientState::Failed);
     EXPECT_EQ(client.error(), "Disconnect acknowledgement timeout");
+}
+TEST_F(NetworkTest, NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client, "Optional", {0x80000003U, p::heartbeat_capability});
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    EXPECT_EQ(client.capabilities(), p::supported_capabilities);
+}
+TEST_F(NetworkTest, RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client, "Unsupported", {0x80000003U, 0x80000003U});
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Failed; }));
+    EXPECT_EQ(client.error_code(), p::ErrorCode::UnsupportedCapabilities);
+    EXPECT_EQ(server->stats().handshakeRejected, 1);
+    EXPECT_EQ(server->stats().sessions, 0);
+    client.connect("127.0.0.1", config.port, "Retry");
+    EXPECT_FALSE(client.error_code());
+    EXPECT_TRUE(client.error().empty());
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    EXPECT_EQ(client.session(), 1);
+}
+TEST_F(NetworkTest, ReconnectsSameClientWithFreshSessionAndMetrics) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    ASSERT_TRUE(client.ping());
+    ASSERT_TRUE(until([&] { return client.pong_count() > 0; }));
+    const auto previous = client.session();
+    client.disconnect();
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Closed; }));
+    client.connect("127.0.0.1", config.port, "Reconnect");
+    EXPECT_EQ(client.session(), 0);
+    EXPECT_EQ(client.pong_count(), 0);
+    EXPECT_FALSE(client.rtt_ms());
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    EXPECT_GT(client.session(), previous);
+    EXPECT_THROW(client.connect("127.0.0.1", config.port, "Duplicate"), std::logic_error);
+}
+TEST_F(NetworkTest, TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client, "Minimal", {p::heartbeat_capability, p::heartbeat_capability});
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    EXPECT_EQ(client.capabilities(), p::heartbeat_capability);
+    client.disconnect();
+    EXPECT_EQ(client.state(), vimp::ClientState::Closed);
+    ASSERT_TRUE(until([&] { return server->connection_count() == 0; }));
+    EXPECT_EQ(server->stats().disconnectRequests, 0);
+}
+TEST_F(NetworkTest, RetainsOlderPingSamplesAcrossSubsequentHeartbeats) {
+    start();
+    auto connection = raw();
+    raw_ready(*connection);
+    ASSERT_TRUE(network.send(connection->handle, p::ClientHello{1, "Delayed"}));
+    std::vector<p::Ping> pings;
+    ASSERT_TRUE(until([&] {
+        SteamNetworkingMessage_t *rawMessage = nullptr;
+        while (network.sockets().ReceiveMessagesOnConnection(connection->handle, &rawMessage, 1) >
+               0) {
+            vimp::MessagePtr message(rawMessage);
+            const auto packet = p::decode({static_cast<const std::uint8_t *>(message->m_pData),
+                                           static_cast<std::size_t>(message->m_cbSize)});
+            if (packet)
+                if (const auto *ping = std::get_if<p::Ping>(&*packet))
+                    pings.push_back(*ping);
+        }
+        return pings.size() >= 2;
+    }));
+    ASSERT_TRUE(network.send(connection->handle, p::Pong{pings[1].session, pings[1].sequence}));
+    ASSERT_TRUE(network.send(connection->handle, p::Pong{pings[0].session, pings[0].sequence}));
+    ASSERT_TRUE(until([&] { return server->stats().pongs == 2; }));
+    // Duplicate and unsolicited replies do not produce additional latency samples.
+    ASSERT_TRUE(network.send(connection->handle, p::Pong{pings[0].session, pings[0].sequence}));
+    ASSERT_TRUE(network.send(connection->handle, p::Pong{pings[0].session, 999999}));
+    const auto finish = vimp::Clock::now() + 30ms;
+    ASSERT_TRUE(until([&] { return vimp::Clock::now() >= finish; }));
+    EXPECT_EQ(server->stats().pongs, 2);
+}
+struct NetworkImpairment {
+    NetworkImpairment(float lossPercent, int lagMs) {
+        if (!SteamNetworkingUtils()->SetGlobalConfigValueFloat(
+                k_ESteamNetworkingConfig_FakePacketLoss_Send, lossPercent))
+            throw std::runtime_error("Cannot configure transport loss simulation");
+        if (!SteamNetworkingUtils()->SetGlobalConfigValueInt32(
+                k_ESteamNetworkingConfig_FakePacketLag_Send, lagMs)) {
+            SteamNetworkingUtils()->SetGlobalConfigValueFloat(
+                k_ESteamNetworkingConfig_FakePacketLoss_Send, 0);
+            throw std::runtime_error("Cannot configure transport lag simulation");
+        }
+    }
+    ~NetworkImpairment() {
+        SteamNetworkingUtils()->SetGlobalConfigValueFloat(
+            k_ESteamNetworkingConfig_FakePacketLoss_Send, 0);
+        SteamNetworkingUtils()->SetGlobalConfigValueInt32(
+            k_ESteamNetworkingConfig_FakePacketLag_Send, 0);
+    }
+};
+TEST_F(NetworkTest, MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    NetworkImpairment impairment(0, 80);
+    ASSERT_TRUE(client.ping());
+    ASSERT_TRUE(until([&] { return client.pong_count() > 0 && server->stats().pongs > 0; }));
+    ASSERT_TRUE(client.rtt_ms());
+    EXPECT_GE(*client.rtt_ms(), 120.0);
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+}
+TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    NetworkImpairment impairment(100, 0);
+    ASSERT_TRUE(until([&] {
+        return server->stats().timeouts == 1 && client.state() == vimp::ClientState::Failed;
+    }));
+    EXPECT_EQ(server->connection_count(), 0);
+    EXPECT_EQ(client.error(), "Server heartbeat timeout");
 }
 } // namespace

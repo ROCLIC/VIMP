@@ -1,11 +1,13 @@
-# VIMP contributor instructions
+# Instrucciones de contribución a VIMP
 
-- Source code and identifiers are English. Development reports and documentation are Spanish.
-- Keep the server authoritative and dependencies acyclic.
-- Use C++23, RAII, explicit wire serialization, bounded inputs and steady clocks.
-- Keep the application event loop on one thread; only the network library owns background threads.
-- Never add proprietary game files, leaked code or unofficial game ports.
-- Do not implement future modules with stubs that pretend to work.
-- Update protocol documentation when modifying wire rules.
-- Build and run CTest after meaningful code changes. Report actual results and limitations.
-- Never commit build trees, dependencies, secrets or generated logs.
+- Código e identificadores en inglés; documentación e informes de desarrollo en español.
+- Mantener el servidor autoritativo y las dependencias sin ciclos.
+- Usar C++23, RAII, serialización explícita, entradas acotadas y relojes monotónicos.
+- Ejecutar la lógica de aplicación en un hilo; la biblioteca de red gestiona sus hilos internos.
+- No añadir archivos propietarios de videojuegos, filtraciones ni ports no oficiales.
+- No crear implementaciones vacías que aparenten ejecutar módulos futuros.
+- Actualizar la documentación cuando cambien el formato binario o sus reglas.
+- Compilar y ejecutar CTest después de cambios relevantes; informar resultados reales y límites.
+- No versionar builds, dependencias, secretos ni logs locales. La evidencia de validación
+  seleccionada se conserva en docs/validation con rutas relativas.
+- Respetar la identidad Git del repositorio y no añadir coautoría automática sin solicitud.

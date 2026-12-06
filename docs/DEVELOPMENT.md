@@ -1,5 +1,9 @@
 # Desarrollo y configuración
 
+La versión de los ejecutables se obtiene de `VERSION.txt`. CMake genera el header de versión
+utilizado por el núcleo; la prueba de CLI lee el mismo archivo. El manifest de vcpkg mantiene
+la versión del paquete como metadato y debe actualizarse al cambiar de versión del proyecto.
+
 ## Entorno de esta entrega
 
 Se inspeccionó una carpeta sin archivos de proyecto en Windows 10 Pro x64. Estaban instalados
@@ -140,6 +144,11 @@ GoogleTest comprueba núcleo, configuración, protocolo, adaptador y conexiones 
 loopback. `cli_smoke.py` ejecuta un servidor y dos clientes como procesos independientes,
 comprueba solapamiento, sesiones distintas, RTT, desconexión y cierre. Usa un puerto UDP libre
 de prueba en vez de ocupar el puerto de desarrollo.
+
+Las pruebas de 0.0.2 incluyen capacidades opcionales/requeridas, reconexión del mismo cliente,
+PONG retrasados y duplicados, ventana llena y caducidad. Dos casos usan los controles de
+simulación de GNS: 80 ms de demora por envío y pérdida del 100 % tras el handshake. Un objeto
+RAII restaura esos ajustes al terminar cada caso. No son resultados calculados sin transporte.
 
 - `build/<preset>/test-results.xml`: casos individuales de GoogleTest.
 - `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.

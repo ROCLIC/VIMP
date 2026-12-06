@@ -1,4 +1,4 @@
-# Validación de VIMP 0.0.1
+# Validación de VIMP 0.0.2
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -12,9 +12,9 @@ vimp-cli-smoke   Passed
 100% tests passed, 0 tests failed out of 2
 ```
 
-`vimp-tests` contiene **32 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **43 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 8,43 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 9,48 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`; la compilación final no emitió advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -40,6 +40,12 @@ local duró 8,43 segundos según CTest. El código se compiló con `-Wall -Wextr
 | Límites de red | Cierre por cuota de mensajes y, de forma independiente, por cuota de bytes |
 | Cierre del servidor | Cliente recibe cierre ordenado, se liberan conexiones y se puede volver a escuchar en el puerto |
 | Ejecutables | Servidor + dos clientes, sesiones distintas, solapamiento, RTT real, desconexiones, cierre y argumentos inválidos |
+| Capacidades | Negociación, bits opcionales desconocidos, rechazo de requisitos incompatibles antes de asignar sesión y cierre mínimo por transporte |
+| Reconexión | Mismo objeto tras cierre y fallo, sesión nueva y reinicio de errores, capacidades y métricas |
+| Historial RTT | Respuestas retrasadas y reordenadas aceptadas una sola vez; muestras caducadas o sobrescritas rechazadas |
+| Red con demora | Demora GNS de 80 ms por envío; RTT medido y conexión activa al cruzar varios intervalos de heartbeat |
+| Pérdida de paquetes | GNS descarta el 100 % de envíos tras el handshake; timeout de aplicación y liberación de sesión |
+| Compatibilidad | Rechazo explícito del protocolo 1 por el protocolo 2 |
 
 ## Evidencia guardada
 
@@ -64,8 +70,10 @@ La primera ejecución remota del commit `2140f3b` compiló Linux/GCC y pasó 31/
 prueba de procesos. El caso restante suponía reapertura inmediata del puerto, pero GNS
 destruye el socket UDP de forma diferida en su hilo de transporte. La prueba ahora exige
 reapertura dentro de 2,5 segundos y sigue fallando si el puerto no se libera. Esta corrección
-pasó nuevamente los 32 casos y la prueba de procesos en Windows; se somete otra vez a CI.
+pasó nuevamente los 32 casos y la prueba de procesos en Windows. Después se añadieron las
+capacidades y sesiones de 0.0.2, elevando el total local a 43 casos y una prueba de procesos.
+La validación remota del código actual debe comprobarse en su propio commit.
 
-No se realizaron pruebas de carga, de larga duración, de red pública, de pérdida o
-reordenamiento, sanitizers ni una auditoría de seguridad independiente. No se ha medido una
+No se realizaron pruebas de carga, de larga duración, de red pública, de pérdida aleatoria
+prolongada, sanitizers ni una auditoría de seguridad independiente. No se ha medido una
 capacidad de jugadores más allá de los escenarios cubiertos por las pruebas.

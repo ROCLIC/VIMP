@@ -1,0 +1,5 @@
+#pragma once
+#include <string_view>
+namespace vimp {
+inline constexpr std::string_view version = "@PROJECT_VERSION@ Alpha";
+}

@@ -1,16 +1,22 @@
 #pragma once
+#include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
 #include <optional>
 
 namespace vimp {
 enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed };
+struct ConnectOptions {
+    std::uint32_t requestedCapabilities = protocol::supported_capabilities;
+    std::uint32_t requiredCapabilities = protocol::supported_capabilities;
+};
 class Client {
   public:
     Client(NetworkRuntime &network, std::shared_ptr<spdlog::logger> logger);
     ~Client();
     Client(const Client &) = delete;
     Client &operator=(const Client &) = delete;
-    void connect(const std::string &host, std::uint16_t port, std::string name);
+    void connect(const std::string &host, std::uint16_t port, std::string name,
+                 ConnectOptions options = {});
     void poll();
     bool ping();
     void disconnect();
@@ -19,6 +25,8 @@ class Client {
     std::uint64_t pong_count() const { return pongs_; }
     std::optional<double> rtt_ms() const { return rttMs_; }
     const std::string &error() const { return error_; }
+    std::optional<protocol::ErrorCode> error_code() const { return errorCode_; }
+    std::uint32_t capabilities() const { return capabilities_; }
 
   private:
     void handle(const SteamNetworkingMessage_t &message);
@@ -28,7 +36,11 @@ class Client {
     HSteamNetConnection connection_ = k_HSteamNetConnection_Invalid;
     ClientState state_ = ClientState::Idle;
     std::string name_, error_;
-    std::uint64_t nonce_ = 0, session_ = 0, nextPing_ = 1, pendingPing_ = 0, pongs_ = 0;
+    std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
+    ConnectOptions options_;
+    std::uint32_t capabilities_ = 0;
+    PingTracker pings_;
+    std::optional<protocol::ErrorCode> errorCode_;
     std::uint32_t heartbeatMs_ = 1000, timeoutMs_ = 10000;
     Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};
     std::optional<double> rttMs_;

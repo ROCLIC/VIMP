@@ -14,9 +14,11 @@ Client::~Client() {
     if (connection_ != k_HSteamNetConnection_Invalid)
         network_.sockets().CloseConnection(connection_, 1000, "Client destroyed", false);
 }
-void Client::connect(const std::string &host, std::uint16_t port, std::string name) {
-    if (state_ != ClientState::Idle)
-        throw std::logic_error("Create a new client to reconnect");
+void Client::connect(const std::string &host, std::uint16_t port, std::string name,
+                     ConnectOptions options) {
+    if (state_ != ClientState::Idle && state_ != ClientState::Closed &&
+        state_ != ClientState::Failed)
+        throw std::logic_error("Client already has an active connection");
     if (!is_ipv4(host) || !port)
         throw std::invalid_argument("Expected IPv4 and port 1..65535");
     std::random_device random;
@@ -24,17 +26,27 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     nonce_ = generator();
     if (!nonce_)
         nonce_ = 1;
-    (void)p::encode(p::ClientHello{nonce_, name});
+    (void)p::encode(
+        p::ClientHello{nonce_, name, options.requestedCapabilities, options.requiredCapabilities});
     name_ = std::move(name);
     SteamNetworkingIPAddr address{};
     if (!address.ParseString(host.c_str()))
         throw std::invalid_argument("Invalid server address");
     address.m_port = port;
-    auto options = NetworkRuntime::connection_options();
-    connection_ = network_.sockets().ConnectByIPAddress(address, static_cast<int>(options.size()),
-                                                        options.data());
+    auto transportOptions = NetworkRuntime::connection_options();
+    connection_ = network_.sockets().ConnectByIPAddress(
+        address, static_cast<int>(transportOptions.size()), transportOptions.data());
     if (connection_ == k_HSteamNetConnection_Invalid)
         throw std::runtime_error("Cannot create connection");
+    options_ = options;
+    session_ = pongs_ = 0;
+    capabilities_ = 0;
+    heartbeatMs_ = 1000;
+    timeoutMs_ = 10000;
+    error_.clear();
+    errorCode_.reset();
+    rttMs_.reset();
+    pings_.reset();
     started_ = lastActivity_ = lastPing_ = Clock::now();
     state_ = ClientState::Connecting;
     logger_->info("[CLIENT] Connecting to {}:{}", host, port);
@@ -54,12 +66,11 @@ void Client::finish(ClientState state, std::string reason) {
 bool Client::ping() {
     if (state_ != ClientState::Active)
         return false;
-    const auto sequence = nextPing_++;
+    const auto sequence = pings_.issue(Clock::now());
     if (!network_.send(connection_, p::Ping{session_, sequence})) {
         finish(ClientState::Failed, "Ping send failed");
         return false;
     }
-    pendingPing_ = sequence;
     lastPing_ = Clock::now();
     return true;
 }
@@ -69,6 +80,11 @@ void Client::disconnect() {
         return;
     if (state_ != ClientState::Active) {
         finish(ClientState::Closed, "Disconnected before handshake");
+        return;
+    }
+    if (!(capabilities_ & p::graceful_disconnect_capability)) {
+        finish(ClientState::Closed,
+               "Disconnected locally; application acknowledgement not negotiated");
         return;
     }
     if (!network_.send(connection_, p::ClientDisconnect{session_})) {
@@ -92,6 +108,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         return;
     }
     if (const auto *error = std::get_if<p::Error>(&*packet)) {
+        errorCode_ = error->code;
         finish(error->code == p::ErrorCode::ServerShutdown ? ClientState::Closed
                                                            : ClientState::Failed,
                error->message);
@@ -99,13 +116,17 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ == ClientState::Handshaking) {
         const auto *welcome = std::get_if<p::ServerWelcome>(&*packet);
-        if (!welcome || welcome->nonce != nonce_) {
+        if (!welcome || welcome->nonce != nonce_ ||
+            (welcome->capabilities & ~options_.requestedCapabilities) ||
+            (welcome->capabilities & options_.requiredCapabilities) !=
+                options_.requiredCapabilities) {
             finish(ClientState::Failed, "Invalid handshake response");
             return;
         }
         session_ = welcome->session;
         heartbeatMs_ = welcome->heartbeatMs;
         timeoutMs_ = welcome->timeoutMs;
+        capabilities_ = welcome->capabilities;
         lastActivity_ = lastPing_ = Clock::now();
         state_ = ClientState::Active;
         logger_->info("[CLIENT] Handshake complete; session {}", session_);
@@ -123,11 +144,11 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         lastActivity_ = Clock::now();
     } else if (const auto *pong = std::get_if<p::Pong>(&*packet);
                pong && pong->session == session_) {
-        if (pong->sequence == pendingPing_) {
-            pendingPing_ = 0;
+        if (const auto rtt = pings_.acknowledge(pong->sequence, Clock::now(),
+                                                std::chrono::milliseconds(timeoutMs_))) {
             ++pongs_;
             lastActivity_ = Clock::now();
-            rttMs_ = std::chrono::duration<double, std::milli>(lastActivity_ - lastPing_).count();
+            rttMs_ = *rtt;
             logger_->info("[CLIENT] RTT {:.2f} ms", *rttMs_);
         }
     } else
@@ -144,7 +165,9 @@ void Client::poll() {
     }
     if (state_ == ClientState::Connecting &&
         info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
-        if (!network_.send(connection_, p::ClientHello{nonce_, name_})) {
+        if (!network_.send(connection_,
+                           p::ClientHello{nonce_, name_, options_.requestedCapabilities,
+                                          options_.requiredCapabilities})) {
             finish(ClientState::Failed, "Hello send failed");
             return;
         }
@@ -169,6 +192,10 @@ void Client::poll() {
         const bool acknowledged = state_ == ClientState::Disconnecting &&
                                   info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer &&
                                   info.m_eEndReason == 1000;
+        const auto remoteCode = info.m_eEndReason - 1000;
+        if (remoteCode >= 1 &&
+            remoteCode <= static_cast<int>(p::ErrorCode::UnsupportedCapabilities))
+            errorCode_ = static_cast<p::ErrorCode>(remoteCode);
         finish(acknowledged ? ClientState::Closed : ClientState::Failed,
                acknowledged ? "Disconnected cleanly"
                             : "Transport closed without disconnect acknowledgement");

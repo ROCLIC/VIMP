@@ -1,0 +1,25 @@
+# Historial de cambios
+
+## 0.0.2 Alpha — 6 de diciembre de 2026
+
+- Protocolo binario 2 con capacidades opcionales y requeridas. Heartbeat/RTT y desconexión
+  reconocida son las dos capacidades implementadas; requisitos incompatibles se rechazan.
+- Reconexión de un cliente cerrado o fallido con conexión y sesión nuevas; métricas y errores
+  se reinician y no se restaura la identidad anterior.
+- Ventana fija de 64 PING para reconocer respuestas retrasadas o reordenadas una sola vez.
+  Los duplicados, muestras caducadas y respuestas no solicitadas se ignoran.
+- Códigos de error de aplicación conservados por el cliente y propagados en el cierre GNS.
+- Pruebas con retraso de red, pérdida total, reconexión y negociación; 43 casos locales y
+  una prueba con servidor y dos clientes en procesos separados.
+- Versión de ejecutables y prueba CLI obtenida de `VERSION.txt`.
+
+Cliente y servidor 0.0.1 deben actualizarse juntos para usar el protocolo 2.
+
+## 0.0.1 Alpha — 6 de diciembre de 2026
+
+- Núcleo C++23, configuración JSON validada, CMake/vcpkg y logging con spdlog.
+- Servidor dedicado y cliente de consola con GameNetworkingSockets.
+- Protocolo 1, sesiones, heartbeat, timeout, cuotas y cierre ordenado.
+- Interfaz de adaptador de videojuego y adaptador simulado independiente.
+- 32 casos locales y prueba de procesos; documentación y CI de Windows/Linux.
+- Ajuste de la prueba de reinicio para la liberación asíncrona del socket UDP de GNS.

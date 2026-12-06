@@ -1,6 +1,7 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/core/config.hpp"
 #include "engine/core/core.hpp"
+#include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
 #include <limits>
@@ -99,4 +100,36 @@ TEST(Traffic, EnforcesMessageAndByteBudgets) {
     EXPECT_TRUE(limiter.allow(40, now));
     EXPECT_FALSE(limiter.allow(0, now));
     EXPECT_TRUE(limiter.allow(100, now + std::chrono::seconds(1)));
+}
+TEST(PingTracker, AcceptsDelayedAndReorderedRepliesExactlyOnce) {
+    vimp::PingTracker tracker;
+    const auto now = vimp::Clock::now();
+    const auto first = tracker.issue(now);
+    const auto second = tracker.issue(now + std::chrono::milliseconds(100));
+    const auto secondRtt =
+        tracker.acknowledge(second, now + std::chrono::milliseconds(120), std::chrono::seconds(1));
+    const auto firstRtt =
+        tracker.acknowledge(first, now + std::chrono::milliseconds(150), std::chrono::seconds(1));
+    ASSERT_TRUE(secondRtt);
+    ASSERT_TRUE(firstRtt);
+    EXPECT_DOUBLE_EQ(*secondRtt, 20.0);
+    EXPECT_DOUBLE_EQ(*firstRtt, 150.0);
+    EXPECT_FALSE(
+        tracker.acknowledge(first, now + std::chrono::milliseconds(160), std::chrono::seconds(1)));
+    EXPECT_FALSE(tracker.acknowledge(999, now, std::chrono::seconds(1)));
+}
+TEST(PingTracker, ExpiresRepliesAndBoundsMemoryAfterLoss) {
+    vimp::PingTracker tracker;
+    const auto now = vimp::Clock::now();
+    const auto expired = tracker.issue(now);
+    EXPECT_FALSE(
+        tracker.acknowledge(expired, now + std::chrono::seconds(2), std::chrono::seconds(1)));
+    const auto evicted = tracker.issue(now);
+    std::uint64_t newest = 0;
+    for (std::size_t i = 0; i < vimp::PingTracker::capacity; ++i)
+        newest = tracker.issue(now);
+    EXPECT_FALSE(tracker.acknowledge(evicted, now, std::chrono::seconds(1)));
+    EXPECT_TRUE(tracker.acknowledge(newest, now, std::chrono::seconds(1)));
+    tracker.reset();
+    EXPECT_FALSE(tracker.acknowledge(newest, now, std::chrono::seconds(1)));
 }

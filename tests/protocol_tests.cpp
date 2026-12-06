@@ -17,7 +17,7 @@ TEST(Protocol, RoundTripsAllSixMessages) {
     }
 }
 TEST(Protocol, GoldenPingUsesNetworkByteOrder) {
-    const std::vector<std::uint8_t> expected{0x56, 0x49, 0x4d, 0x50, 0, 1, 4, 0, 0, 0, 0, 16, 1, 2,
+    const std::vector<std::uint8_t> expected{0x56, 0x49, 0x4d, 0x50, 0, 2, 4, 0, 0, 0, 0, 16, 1, 2,
                                              3,    4,    5,    6,    7, 8, 0, 0, 0, 0, 0, 0,  0, 9};
     EXPECT_EQ(p::encode(p::Ping{0x0102030405060708ULL, 9}), expected);
 }
@@ -53,7 +53,7 @@ TEST(Protocol, RejectsInvalidStringsAndSemanticValues) {
     EXPECT_THROW(p::encode(p::Error{static_cast<p::ErrorCode>(99), "Error"}),
                  std::invalid_argument);
     auto bytes = p::encode(p::ClientHello{1, "Name"});
-    bytes[20] = 255;
+    bytes[28] = 255;
     EXPECT_FALSE(p::decode(bytes));
 }
 TEST(Protocol, RandomInputsStayBounded) {
@@ -66,4 +66,22 @@ TEST(Protocol, RandomInputsStayBounded) {
         if (result)
             EXPECT_LE(p::encode(*result).size(), p::max_packet_size);
     }
+}
+TEST(Protocol, ValidatesCapabilityRequirements) {
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 1, 3}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 3, 0}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 0}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, 7}), std::invalid_argument);
+    const p::Packet request = p::ClientHello{1, "Name", 0x80000003U, 3};
+    ASSERT_TRUE(p::decode(p::encode(request)));
+    EXPECT_EQ(*p::decode(p::encode(request)), request);
+    const auto error = p::Error{p::ErrorCode::UnsupportedCapabilities, "Unavailable"};
+    EXPECT_EQ(*p::decode(p::encode(error)), p::Packet{error});
+}
+TEST(Protocol, RejectsLegacyWireVersion) {
+    auto bytes = p::encode(p::Ping{1, 2});
+    bytes[5] = 1;
+    const auto result = p::decode(bytes);
+    ASSERT_FALSE(result);
+    EXPECT_EQ(result.error(), "Unsupported protocol version");
 }

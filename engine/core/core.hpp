@@ -5,9 +5,9 @@
 #include <memory>
 #include <spdlog/logger.h>
 #include <string_view>
+#include <vimp/version.hpp>
 
 namespace vimp {
-inline constexpr std::string_view version = "0.0.1 Alpha";
 using Clock = std::chrono::steady_clock;
 std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_view level);
 class Engine {

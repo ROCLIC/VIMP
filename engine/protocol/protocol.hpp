@@ -7,7 +7,11 @@
 #include <vector>
 
 namespace vimp::protocol {
-inline constexpr std::uint16_t version = 1;
+inline constexpr std::uint16_t version = 2;
+inline constexpr std::uint32_t heartbeat_capability = 1U << 0;
+inline constexpr std::uint32_t graceful_disconnect_capability = 1U << 1;
+inline constexpr std::uint32_t supported_capabilities =
+    heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
 enum class Type : std::uint8_t {
@@ -26,11 +30,14 @@ enum class ErrorCode : std::uint16_t {
     Timeout,
     RateLimit,
     ServerShutdown,
-    InternalError
+    InternalError,
+    UnsupportedCapabilities
 };
 struct ClientHello {
     std::uint64_t nonce;
     std::string name;
+    std::uint32_t requestedCapabilities = supported_capabilities;
+    std::uint32_t requiredCapabilities = supported_capabilities;
     bool operator==(const ClientHello &) const = default;
 };
 struct ServerWelcome {
@@ -38,6 +45,7 @@ struct ServerWelcome {
     std::uint64_t nonce;
     std::uint32_t heartbeatMs;
     std::uint32_t timeoutMs;
+    std::uint32_t capabilities = supported_capabilities;
     bool operator==(const ServerWelcome &) const = default;
 };
 struct ClientDisconnect {

@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/core/config.hpp"
+#include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
 #include <unordered_map>
 
@@ -7,6 +8,7 @@ namespace vimp {
 struct ServerStats {
     std::uint64_t sessions = 0, disconnections = 0, invalidPackets = 0;
     std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
+    std::uint64_t handshakeRejected = 0;
 };
 class Server {
   public:
@@ -25,7 +27,9 @@ class Server {
 
   private:
     struct Peer {
-        std::uint64_t session = 0, nextPing = 1, pendingPing = 0;
+        std::uint64_t session = 0;
+        std::uint32_t capabilities = 0;
+        PingTracker pings;
         Clock::time_point connected, lastActivity, lastPing;
         TrafficLimiter traffic;
         Peer(const ServerConfig &config, Clock::time_point now)
@@ -36,7 +40,8 @@ class Server {
     void connection_changed(const SteamNetConnectionStatusChangedCallback_t &info);
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
-    void close(HSteamNetConnection connection, const char *reason, bool linger);
+    void close(HSteamNetConnection connection, const char *reason, bool linger,
+               int reasonCode = 1000);
     NetworkRuntime &network_;
     ServerConfig config_;
     std::shared_ptr<spdlog::logger> logger_;

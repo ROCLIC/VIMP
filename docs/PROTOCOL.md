@@ -1,4 +1,4 @@
-# Protocolo VIMP, versión 1
+# Protocolo VIMP, versión 2
 
 GameNetworkingSockets delimita los mensajes sobre UDP. Cada mensaje de aplicación contiene
 exactamente un paquete VIMP; no se concatenan paquetes ni se transmiten estructuras C++.
@@ -9,7 +9,7 @@ Todos los enteros son **sin signo, en big endian**, sin alineación ni padding.
 | Offset | Bytes | Campo | Validación |
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
-| 4 | 2 | Version | `00 01` |
+| 4 | 2 | Version | `00 02` |
 | 6 | 1 | Message type | 1..6 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
@@ -26,8 +26,8 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 
 | ID | Nombre | Payload en orden | Tamaño total | Transporte |
 |---|---|---|---|---|
-| 1 | CLIENT_HELLO | `u64 nonce`, `string name` (1..32) | 22..53 | Fiable |
-| 2 | SERVER_WELCOME | `u64 session`, `u64 echoedNonce`, `u32 heartbeatMs`, `u32 timeoutMs` | 36 | Fiable |
+| 1 | CLIENT_HELLO | `u64 nonce`, `u32 requestedCapabilities`, `u32 requiredCapabilities`, `string name` (1..32) | 30..61 | Fiable |
+| 2 | SERVER_WELCOME | `u64 session`, `u64 echoedNonce`, `u32 heartbeatMs`, `u32 timeoutMs`, `u32 capabilities` | 40 | Fiable |
 | 3 | CLIENT_DISCONNECT | `u64 session`, `u16 reason` | 22 | Fiable |
 | 4 | PING | `u64 session`, `u64 sequence` | 28 | No fiable |
 | 5 | PONG | `u64 session`, `u64 sequence` | 28 | No fiable |
@@ -41,6 +41,26 @@ máximo 60000. El cliente verifica el nonce antes de adoptar la sesión.
 Los emisores usan `ReliableNoNagle` para control y `UnreliableNoNagle` para PING/PONG. Los
 receptores exigen transporte fiable para los mensajes de control. PING/PONG también pueden
 recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
+
+## Negociación de capacidades
+
+| Bit | Máscara | Capacidad implementada |
+|---|---|---|
+| 0 | `0x00000001` | Heartbeat y medición RTT; obligatorio |
+| 1 | `0x00000002` | CLIENT_DISCONNECT reconocido por cierre remoto |
+
+`requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
+Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
+envía ERROR 9 y cierra sin asignar sesión. WELCOME anuncia la intersección solicitada/admitida;
+el cliente verifica que solo incluya bits solicitados y satisfaga todos los requeridos.
+
+El cliente estándar solicita y requiere ambas capacidades. La API permite una conexión mínima
+con heartbeat. En ese caso, `disconnect()` cierra localmente el transporte y lo registra como
+cierre local sin reconocimiento de aplicación; no envía CLIENT_DISCONNECT. Si un cliente envía
+ese mensaje sin haber negociado el bit 1, el servidor lo rechaza.
+
+El protocolo 2 no acepta paquetes del protocolo 1. La migración desde 0.0.1 requiere actualizar
+cliente y servidor juntos; no hay una conversión silenciosa entre formatos.
 
 ## Estados y direcciones
 
@@ -73,18 +93,22 @@ jugadores se registran después de aceptar el saludo y encolar correctamente la 
 Una bienvenida encolada no demuestra que el cliente la haya procesado; su siguiente mensaje
 válido con la sesión confirma actividad de aplicación.
 
+`Client::connect` puede llamarse desde Idle, Closed o Failed. Una reconexión crea una sesión
+nueva y limpia muestras RTT, contadores, errores y capacidades; no reanuda la sesión anterior.
+Invocarlo mientras existe una conexión activa produce un error de lógica.
+
 ## Heartbeat y RTT
 
 Ambos extremos envían PING periódicamente y responden PONG con la misma sesión y secuencia.
-Cada emisor conserva solo su última secuencia pendiente y el instante monotónico de envío.
-Un PONG coincidente calcula `steady_clock::now() - sentAt`; los PONG antiguos, duplicados o
-no solicitados se ignoran y no renuevan el timeout. En cada intervalo se puede sustituir un
-PING perdido por otro con nueva secuencia.
+Cada emisor conserva sus últimas 64 secuencias en una ventana fija y sus instantes monotónicos
+de envío. Un PONG pendiente calcula `steady_clock::now() - sentAt` y consume su muestra. Las
+respuestas reordenadas dentro de la ventana se aceptan. Los duplicados, secuencias no solicitadas,
+muestras sobrescritas o más antiguas que el timeout se ignoran y no renuevan actividad.
 
 Un PING válido también cuenta como actividad. El timeout mide ausencia de mensajes válidos
 de aplicación, aunque el transporte continúe conectado. Las frecuencias de polling influyen
-en el RTT. Con latencias superiores al intervalo, el mecanismo de una sola muestra pendiente
-puede descartar muestras antiguas; el soporte avanzado de ventanas queda para 0.0.2.
+en el RTT. La ventana conserva como máximo los últimos 64 envíos: con heartbeat de 100 ms,
+una muestra puede ser sustituida tras 6,4 segundos aunque el timeout configurado sea mayor.
 
 ## Errores
 
@@ -98,10 +122,13 @@ puede descartar muestras antiguas; el soporte avanzado de ventanas queda para 0.
 | 6 | RateLimit | Exceso de mensajes o bytes |
 | 7 | ServerShutdown | Cierre ordenado del servidor |
 | 8 | InternalError | Fallo al enviar heartbeat o agotamiento de IDs |
+| 9 | UnsupportedCapabilities | No se satisfacen las capacidades requeridas |
 
 El transporte puede rechazar antes de que exista un canal apto para enviar ERROR. Por
-capacidad, se usa el motivo GNS 1003. Los cierres ordinarios usan 1000; otros fallos tempranos
-pueden cerrar con 1008. La entrega de ERROR no se garantiza frente a pérdida de conexión.
+capacidad, se usa el motivo GNS 1003. Los cierres ordinarios usan 1000; los errores de aplicación
+usan `1000 + código ERROR`, incluido 1009 para capacidades incompatibles. Otros fallos tempranos
+pueden cerrar con 1008. El cliente conserva el código recibido en ERROR o en el motivo del
+transporte mediante `error_code()`. La entrega de ERROR no se garantiza frente a pérdida de conexión.
 Al detener el servidor se drena la cola fiable hasta 250 ms, un plazo acotado y no una promesa
 de recepción en el peer.
 
@@ -110,7 +137,7 @@ de recepción en el peer.
 PING con sesión `0x0102030405060708` y secuencia 9:
 
 ```text
-56 49 4D 50 00 01 04 00 00 00 00 10
+56 49 4D 50 00 02 04 00 00 00 00 10
 01 02 03 04 05 06 07 08 00 00 00 00 00 00 00 09
 ```
 

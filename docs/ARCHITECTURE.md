@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.0.1
+# Arquitectura de VIMP 0.0.2
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -9,7 +9,7 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 |---|---|---|
 | `engine/core` | Configuración, versión, logging, ciclo y tiempo | spdlog, nlohmann-json |
 | `engine/protocol` | Tipos de mensajes y codificación binaria | Biblioteca estándar |
-| `engine/networking` | Runtime RAII de GNS, envío y limitador de tráfico | core, protocol, GameNetworkingSockets |
+| `engine/networking` | Runtime RAII de GNS, envío, cuotas y ventana de PING | core, protocol, GameNetworkingSockets |
 | `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
 | `client` | Conexión, handshake, RTT y desconexión | networking |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
@@ -74,7 +74,7 @@ y aplicar lotes de eventos de movimiento. Rechaza valores no finitos, coordenada
 absoluto excede 1 000 000 y lotes de más de 1024 eventos. Los eventos se aplican en orden;
 si uno falla, los anteriores ya aplicados se conservan. No promete transacciones.
 
-El ejecutable del servidor inicializa y libera el adaptador. En 0.0.1 no intercambia posiciones
+El ejecutable del servidor inicializa y libera el adaptador. En 0.0.2 no intercambia posiciones
 por red: la interfaz y su comportamiento se comprueban en pruebas. El almacenamiento del mock
 no sustituye al ECS futuro.
 
@@ -93,6 +93,21 @@ porque este prototipo utiliza conexiones directas cliente-servidor.
 Referencias: [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets),
 [puerto vcpkg](https://github.com/microsoft/vcpkg/tree/0e54c56a29db185d784a3afeb864b8ca822c1866/ports/gamenetworkingsockets),
 [modo manifest](https://learn.microsoft.com/en-us/vcpkg/concepts/manifest-mode).
+
+## Sesiones y muestras de latencia
+
+El handshake negocia dos capacidades implementadas: heartbeat/RTT y desconexión reconocida.
+El servidor conserva la intersección de capacidades solicitadas y admitidas; rechaza requisitos
+que no puede satisfacer antes de asignar una sesión. Cada conexión queda ligada a esa negociación.
+
+`PingTracker` conserva las últimas 64 secuencias emitidas en un array sin asignación dinámica.
+Los PONG se aceptan una sola vez mientras su muestra siga en la ventana y no haya caducado.
+La llegada de una respuesta anterior al último PING ya no impide medir el RTT. Si se pierden
+muchas respuestas, se sobrescriben las muestras más antiguas y la memoria permanece acotada.
+
+Un cliente cerrado o fallido puede volver a llamar a `connect()`. Se obtiene otra conexión,
+nonce y sesión; se borran capacidades, errores y métricas anteriores. Esto no restaura una
+identidad ni reanuda el estado de una sesión anterior, y no implementa reintento automático.
 
 ## Módulos futuros
 

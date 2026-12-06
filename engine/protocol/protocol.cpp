@@ -63,7 +63,11 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             const auto nonce = reader.integer(8);
             if (!nonce)
                 return std::unexpected("Zero nonce");
-            packet = ClientHello{nonce, reader.text(32)};
+            const auto requested = static_cast<std::uint32_t>(reader.integer(4));
+            const auto required = static_cast<std::uint32_t>(reader.integer(4));
+            if (!(required & heartbeat_capability) || (required & requested) != required)
+                return std::unexpected("Invalid capability requirements");
+            packet = ClientHello{nonce, reader.text(32), requested, required};
             break;
         }
         case Type::ServerWelcome: {
@@ -71,10 +75,12 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             const auto nonce = reader.integer(8);
             const auto heartbeat = static_cast<std::uint32_t>(reader.integer(4));
             const auto timeout = static_cast<std::uint32_t>(reader.integer(4));
+            const auto capabilities = static_cast<std::uint32_t>(reader.integer(4));
             if (!session || !nonce || heartbeat < 100 || heartbeat > 10000 ||
-                timeout < heartbeat * 3 || timeout > 60000)
+                timeout < heartbeat * 3 || timeout > 60000 ||
+                !(capabilities & heartbeat_capability) || (capabilities & ~supported_capabilities))
                 return std::unexpected("Invalid welcome parameters");
-            packet = ServerWelcome{session, nonce, heartbeat, timeout};
+            packet = ServerWelcome{session, nonce, heartbeat, timeout, capabilities};
             break;
         }
         case Type::ClientDisconnect: {
@@ -99,7 +105,7 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
         }
         case Type::Error: {
             const auto code = reader.integer(2);
-            if (code < 1 || code > 8)
+            if (code < 1 || code > static_cast<std::uint16_t>(ErrorCode::UnsupportedCapabilities))
                 return std::unexpected("Unknown error code");
             packet = Error{static_cast<ErrorCode>(code), reader.text(128)};
             break;
@@ -123,12 +129,15 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 if (value.name.size() > 32)
                     throw std::invalid_argument("Name too long");
                 payload.integer(value.nonce, 8);
+                payload.integer(value.requestedCapabilities, 4);
+                payload.integer(value.requiredCapabilities, 4);
                 payload.text(value.name);
             } else if constexpr (std::is_same_v<T, ServerWelcome>) {
                 payload.integer(value.session, 8);
                 payload.integer(value.nonce, 8);
                 payload.integer(value.heartbeatMs, 4);
                 payload.integer(value.timeoutMs, 4);
+                payload.integer(value.capabilities, 4);
             } else if constexpr (std::is_same_v<T, ClientDisconnect>) {
                 payload.integer(value.session, 8);
                 payload.integer(value.reason, 2);

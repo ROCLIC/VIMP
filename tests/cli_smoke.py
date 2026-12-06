@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path, required=True)
     args = parser.parse_args()
+    expected_version = pathlib.Path(__file__).resolve().parents[1].joinpath("VERSION.txt").read_text(encoding="ascii").strip()
     extension = ".exe" if __import__("os").name == "nt" else ""
     server_exe = str(args.bin_dir.resolve() / ("vimp-server" + extension))
     client_exe = str(args.bin_dir.resolve() / ("vimp-client" + extension))
@@ -64,7 +65,7 @@ def main():
             assert "Engine stopped" in outputs["server"]
             for executable in (server_exe, client_exe):
                 result = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=3)
-                assert result.returncode == 0 and "0.0.1 Alpha" in result.stdout
+                assert result.returncode == 0 and f"VIMP {expected_version} Alpha" in result.stdout
             result = subprocess.run([client_exe, "--port", "65536"], capture_output=True, text=True, timeout=3)
             assert result.returncode != 0
             report = {"passed": True, "port": port, "sessions": sessions, "logs": outputs}
