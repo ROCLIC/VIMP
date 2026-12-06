@@ -1,4 +1,4 @@
-# Validación de VIMP 0.1.0
+# Validación de VIMP 0.1.1
 
 Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -11,12 +11,13 @@ vimp-tests       Passed
 vimp-cli-smoke   Passed
 vimp-sdk-smoke   Passed
 vimp-load-smoke  Passed
-100% tests passed, 0 tests failed out of 4
+vimp-launcher-smoke Passed
+100% tests passed, 0 tests failed out of 5
 ```
 
 `vimp-tests` contiene **74 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 21,36 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 26,17 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -63,6 +64,7 @@ local duró 21,36 segundos según CTest. El código se compiló con `-Wall -Wext
 | Recursos | Orden de dependencias, ciclos, reversión al fallar la carga y continuidad de recursos independientes |
 | SDK | Crea y carga un recurso, conserva uno existente y devuelve un error si falla un tick |
 | Carga en loopback | 16 sesiones simultáneas, ocho entidades de jugador en movimiento y cierre ordenado |
+| Launcher de Windows | Rechaza un puerto inválido, abre el cliente del paquete y recupera el botón al cerrar la sesión |
 | Autoría de código | La CI verifica las marcas ROCLIC. En una copia de prueba, el verificador rechazó la ausencia de la marca intermedia |
 
 ## Evidencia guardada
@@ -85,8 +87,9 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47656600097](https://github.com/ROCLIC/VIMP/actions/runs/47656600097) corresponde
-al commit de código `519d30b`. CTest incluye el SDK y la prueba corta de carga en los dos entornos.
+La [ejecución 47657128520](https://github.com/ROCLIC/VIMP/actions/runs/47657128520) corresponde
+al commit de código `ed57f6f`. CTest incluye el SDK y la prueba corta de carga en los dos
+entornos. La prueba del launcher se ejecuta en Windows.
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
