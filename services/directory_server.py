@@ -1,17 +1,20 @@
 # ROCLIC
 """VIMP server directory and enrollment utility."""
 import argparse
+from contextlib import ExitStack
 from getpass import getpass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
+import pathlib
 import socket
 import sqlite3
 import ssl
 from threading import BoundedSemaphore
 
-from directory_store import DirectoryStore
+from directory_store import DirectoryConflict, DirectoryStore
+from managed_server import ManagedServer
 from operator_auth import OperatorAuth
 from panel_api import PanelRoutes
 
@@ -116,11 +119,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.panel and self.server.panel.serves(self.path):
             try:
                 self.server.panel.post(self)
+            except DirectoryConflict:
+                self.reply(HTTPStatus.CONFLICT, {"error": "conflict"})
+            except KeyError:
+                self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             except PermissionError:
                 self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"})
             except (ValueError, RecursionError, socket.timeout):
                 self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_data"})
-            except sqlite3.Error:
+            except (OSError, sqlite3.Error):
                 self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "panel_unavailable"})
             return
         if self.path != "/v1/heartbeat":
@@ -134,7 +141,9 @@ class Handler(BaseHTTPRequestHandler):
             data = self.read_json()
             if not isinstance(data, dict) or set(data) != {"players", "capacity", "online"}:
                 raise ValueError("Invalid status record")
-            accepted = self.server.store.heartbeat(headers[0][7:], **data)
+            managed = self.server.panel.managed if self.server.panel else None
+            accepted = self.server.store.heartbeat(headers[0][7:], **data,
+                                                   managed_id=managed.entry if managed else None)
         except (ValueError, RecursionError, socket.timeout):
             self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_status"})
             return
@@ -157,6 +166,13 @@ def main():
     serve.add_argument("--tls-cert")
     serve.add_argument("--tls-key")
     serve.add_argument("--admin-origin")
+    serve.add_argument("--manage-config")
+    serve.add_argument("--manage-bin", type=pathlib.Path,
+                       default=pathlib.Path(__file__).resolve().parent.parent / "bin")
+    serve.add_argument("--manage-resources")
+    serve.add_argument("--manage-join-key")
+    serve.add_argument("--manage-world", choices=("demo", "empty"), default="demo")
+    serve.add_argument("--manage-entry")
     enroll = operations.add_parser("enroll")
     enroll.add_argument("id")
     enroll.add_argument("name")
@@ -192,10 +208,23 @@ def main():
                 tls.load_cert_chain(args.tls_cert, args.tls_key)
             if not args.host.is_loopback and tls is None:
                 raise ValueError("A non-loopback directory listener requires TLS")
-            panel = PanelRoutes(args.admin_origin, store) if args.admin_origin else None
-            if panel and tls is not None and not panel.secure:
-                raise ValueError("Use an HTTPS panel origin with a TLS listener")
-            with DirectoryHTTPServer((str(args.host), args.port), store, tls, panel) as server:
+            if args.manage_config and not args.admin_origin:
+                raise ValueError("Management requires an authenticated panel")
+            if not args.manage_config and (
+                args.manage_resources or args.manage_join_key or args.manage_entry or args.manage_world != "demo"
+            ):
+                raise ValueError("Management resources and invitations require a managed configuration")
+            with ExitStack() as stack:
+                managed = None
+                if args.manage_config:
+                    managed = stack.enter_context(ManagedServer(
+                        args.manage_bin, args.manage_config, args.manage_resources, args.manage_join_key,
+                        args.manage_world, store=store, entry=args.manage_entry,
+                    ))
+                panel = PanelRoutes(args.admin_origin, store, managed) if args.admin_origin else None
+                if panel and tls is not None and not panel.secure:
+                    raise ValueError("Use an HTTPS panel origin with a TLS listener")
+                server = stack.enter_context(DirectoryHTTPServer((str(args.host), args.port), store, tls, panel))
                 print(f"VIMP directory listening on {server.server_address[0]}:{server.server_port}", flush=True)
                 server.serve_forever()
     except KeyboardInterrupt:

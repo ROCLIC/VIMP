@@ -20,6 +20,7 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 | 0.1.2 | Directorio de servidores | Enrolamiento, presencia con caducidad y consulta desde el launcher |
 | 0.1.3 | Panel y autenticación de operadores | Sesiones revocables, registro, presencia y retirada de servidores |
 | 0.1.4 | Autenticación por invitación | Identidad de juego y validación al entrar en un servidor protegido |
+| 0.1.5 | Operación y preparación del adaptador | Administración local verificable, directorio editable, escenario opcional y paquetes Windows/Linux |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos
@@ -42,7 +43,8 @@ manual del mundo simulado y una prueba corta de 16 sesiones en loopback, ocho de
 con personajes. Para estimar capacidad sostenida queda pendiente medir CPU, memoria
 y colas bajo condiciones de red externas.
 
-La autenticación, el acceso público y los servicios de descubrimiento se diseñarán antes de
-un despliegue abierto. La capa de adaptación mantiene separadas las posiciones, eventos y
-entidades del motor respecto a cualquier interfaz de GTA VI. La viabilidad del adaptador se
-evaluará cuando exista una vía de integración autorizada.
+El directorio, la autenticación por invitación y la administración local ya tienen flujos
+comprobados. La [guía del adaptador](ADAPTER.md) describe el contrato y las pruebas que se
+deben repetir al incorporar una integración autorizada. La capacidad sostenida, la
+identidad del servidor en redes públicas y la firma de distribución conservan sus propios
+criterios de validación.

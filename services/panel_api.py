@@ -22,7 +22,7 @@ POLICY = (
 
 
 class PanelRoutes:
-    def __init__(self, origin, store):
+    def __init__(self, origin, store, managed=None):
         url = urlsplit(origin)
         if (url.scheme not in {"http", "https"} or not url.hostname or url.username is not None
                 or url.password is not None or url.path or url.query or url.fragment
@@ -37,6 +37,7 @@ class PanelRoutes:
         self.cookie_name = "__Host-vimp-admin" if self.secure else "vimp_admin"
         self.auth = OperatorAuth(store)
         self.store = store
+        self.managed = managed
         self.files = pathlib.Path(__file__).with_name("panel")
 
     def serves(self, path):
@@ -78,6 +79,10 @@ class PanelRoutes:
             return handler.reply(HTTPStatus.OK, {"name": session["name"], "csrf": session["csrf"]})
         if handler.path == "/v1/admin/servers":
             return handler.reply(HTTPStatus.OK, {"servers": self.store.list_servers(include_offline=True)})
+        if handler.path == "/v1/admin/overview":
+            return handler.reply(HTTPStatus.OK, self.store.overview())
+        if handler.path == "/v1/admin/managed":
+            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot() if self.managed else None})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
 
     def post(self, handler):
@@ -101,15 +106,43 @@ class PanelRoutes:
         if handler.path == "/v1/admin/enroll":
             if set(body) != {"id", "name", "host", "port"}:
                 raise ValueError("Invalid enrollment data")
-            token = self.store.enroll(body["id"], body["name"], body["host"], body["port"])
+            token = self.store.enroll(body["id"], body["name"], body["host"], body["port"],
+                                      operator=session["name"])
             return handler.reply(HTTPStatus.CREATED, {"token": token})
-        if handler.path == "/v1/admin/remove":
-            if set(body) != {"id"} or not isinstance(body["id"], str):
-                raise ValueError("Invalid server identifier")
-            if not self.store.remove(body["id"]):
-                return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
-            return handler.reply(HTTPStatus.NO_CONTENT)
+        if handler.path in {"/v1/admin/edit", "/v1/admin/rotate", "/v1/admin/remove"}:
+            return self.change_entry(handler, body, session["name"])
+        if self.managed and handler.path == "/v1/admin/managed/action":
+            if set(body) != {"action"} or body["action"] not in ("start", "stop", "restart"):
+                raise ValueError("Invalid managed action")
+            verb = body["action"]
+            self.store.record(session["name"], f"{verb}_requested", "dedicated")
+            self.managed.action(verb)
+            return handler.reply(HTTPStatus.ACCEPTED, {"managed": self.managed.snapshot()})
+        if self.managed and handler.path == "/v1/admin/managed/invite":
+            if set(body) != {"name", "seconds"}:
+                raise ValueError("Invalid invitation request")
+            token = self.managed.invite(**body)
+            self.store.record(session["name"], "invite", "dedicated")
+            return handler.reply(HTTPStatus.CREATED, {"token": token})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+
+    def change_entry(self, handler, body, operator):
+        action = handler.path.rsplit("/", 1)[-1]
+        if action == "remove" and set(body) == {"id"}:
+            self.store.validate_id(body["id"])
+            if not self.store.remove(body["id"], operator=operator):
+                raise KeyError(body["id"])
+            return handler.reply(HTTPStatus.NO_CONTENT)
+        required = {"id", "revision"}
+        if action == "edit":
+            required |= {"name", "host", "port", "listed"}
+        if set(body) != required:
+            raise ValueError("Invalid directory record")
+        server_id = body.pop("id")
+        token = self.store.change(server_id, operator=operator, action=action, **body)
+        if token:
+            return handler.reply(HTTPStatus.OK, {"token": token})
+        return handler.reply(HTTPStatus.NO_CONTENT)
 
     def login(self, handler):
         body = handler.read_json()

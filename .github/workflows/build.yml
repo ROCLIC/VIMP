@@ -56,11 +56,25 @@ jobs:
         if: runner.os == 'Linux'
         run: '"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics'
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        if: runner.os == 'Windows'
+        run: cmake --preset windows-msvc
+      - name: Configure Linux release
+        if: runner.os == 'Linux'
+        run: cmake --preset linux -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
+      - name: Package and test installed Linux build
+        if: runner.os == 'Linux'
+        run: bash scripts/package_linux.sh "$RUNNER_TEMP/VIMP packages"
+      - name: Upload Linux x64 package
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: vimp-linux-x64
+          path: ${{ runner.temp }}/VIMP packages/*.tar.gz
+          if-no-files-found: error
       - name: Save vcpkg binary cache
         if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0

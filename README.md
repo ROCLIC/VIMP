@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.1.4 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.5 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -12,7 +12,7 @@ Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](d
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.1.4 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.4-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.1.5 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.5-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -22,8 +22,9 @@ de juego y pulsa **Conectar**. [Launcher de Windows](docs/LAUNCHER.md).
 
 El launcher puede consultar un [directorio de servidores](docs/DIRECTORY.md) y copiar
 la dirección de una entrada activa a los campos de conexión.
-Los operadores del directorio pueden gestionar el registro en el
-[panel web](docs/PANEL.md).
+El [panel web](docs/PANEL.md) permite gestionar el directorio y supervisar el proceso
+del servidor dedicado local. En Linux x64, extrae el paquete de la misma publicación
+y ejecuta `./bin/vimp-server --config ./configs/server.json` en Ubuntu 24.04.
 Un servidor privado puede exigir [invitaciones de un solo uso](docs/INVITATIONS.md).
 
 En este espacio de trabajo se entrega un paquete Windows x64 en `dist/windows-x64/`.
@@ -40,6 +41,7 @@ Desde esa carpeta, abre dos terminales PowerShell:
 ```
 
 Puedes ejecutar el cliente en una tercera terminal con `--name PlayerTwo`.
+Usa `--world empty` en el servidor para iniciar un mundo sin los objetos de demostración.
 Cada conexión que completa el handshake recibe un identificador diferente.
 El cliente registra el RTT medido mediante PING/PONG. Es un tiempo de ida y vuelta observado
 por la aplicación e incluye la espera del ciclo de ejecución.

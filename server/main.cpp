@@ -1,12 +1,12 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
+#include "adapters/mock/mock_scenario.hpp"
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include "server/join_tickets.hpp"
 #include "server/server.hpp"
 #include "server/status_file.hpp"
-#include <cmath>
 #include <csignal>
 #include <iostream>
 // ROCLIC
@@ -14,16 +14,26 @@
 namespace {
 volatile std::sig_atomic_t stopRequested = 0;
 extern "C" void handle_signal(int) { stopRequested = 1; }
+
+bool lease_active(const std::filesystem::path &file) {
+    std::error_code error;
+    const auto updated = std::filesystem::last_write_time(file, error);
+    if (error)
+        return false;
+    const auto age = std::filesystem::file_time_type::clock::now() - updated;
+    return age >= -std::chrono::seconds(15) && age < std::chrono::seconds(15);
+}
 } // namespace
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments args(
-            argc, argv,
-            {"--config", "--run-for-ms", "--script", "--resources", "--status-file", "--join-key"});
+        vimp::Arguments args(argc, argv,
+                             {"--config", "--run-for-ms", "--script", "--resources",
+                              "--status-file", "--join-key", "--supervisor-lease", "--world"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
-                         "[--status-file status.json [--join-key path]]\n"
+                         "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
+                         "[--world demo|empty]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -33,6 +43,12 @@ int main(int argc, char **argv) {
         }
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
         const auto duration = args.number("--run-for-ms", 0, 86400000);
+        const auto worldMode = args.get("--world", "demo");
+        if (worldMode != "demo" && worldMode != "empty")
+            throw std::invalid_argument("--world must be demo or empty");
+        const std::filesystem::path supervisorLease = args.get("--supervisor-lease", "");
+        if (args.has("--supervisor-lease") && !lease_active(supervisorLease))
+            throw std::invalid_argument("The supervisor lease is missing or expired");
         auto logger = vimp::make_logger("server", config.logLevel);
         std::cout << "========================================\n        VIMP Dedicated Server\n    "
                      "          v"
@@ -41,10 +57,12 @@ int main(int argc, char **argv) {
         vimp::Engine engine(logger);
         engine.initialize();
         vimp::NetworkRuntime network(logger);
-        vimp::MockGameAdapter adapter;
+        vimp::MockGameAdapter adapter(false);
         adapter.initialize();
-        const auto primary = adapter.entities().front().id;
-        const auto vehicle = adapter.spawn_entity({-4, -4, 0}, vimp::EntityKind::Vehicle);
+        std::optional<vimp::MockScenario> scenario;
+        if (worldMode == "demo")
+            scenario.emplace(adapter);
+        const auto vehicle = scenario ? scenario->vehicle() : std::nullopt;
         vimp::ScriptRuntime script(adapter);
         vimp::ResourceManager resources(adapter);
         if (args.has("--script") && args.has("--resources"))
@@ -83,25 +101,14 @@ int main(int argc, char **argv) {
         const auto started = vimp::Clock::now();
         auto lastTick = started;
         auto nextStatus = started + std::chrono::seconds(1);
+        auto nextSupervisorCheck = started;
         bool statusFailed = false;
-        auto nextMarkerChange = started + std::chrono::seconds(2);
-        std::optional<vimp::EntityId> marker;
         engine.run(
             config.tickRate,
             [&] {
                 const auto now = vimp::Clock::now();
-                const auto elapsed = std::chrono::duration<double>(now - started);
-                const auto angle = elapsed.count();
-                adapter.update_entity(primary, {10.0 * std::cos(angle), 10.0 * std::sin(angle), 0});
-                if (now >= nextMarkerChange) {
-                    if (marker) {
-                        adapter.despawn_entity(*marker);
-                        marker.reset();
-                    } else {
-                        marker = adapter.spawn_entity({0, 0, 2});
-                    }
-                    nextMarkerChange = now + std::chrono::seconds(2);
-                }
+                if (scenario)
+                    scenario->tick(now - started);
                 const auto tickSeconds = std::chrono::duration<double>(now - lastTick).count();
                 if (script.active()) {
                     try {
@@ -129,8 +136,16 @@ int main(int argc, char **argv) {
                 }
             },
             [&] {
-                return stopRequested != 0 || (duration && vimp::Clock::now() - started >=
-                                                              std::chrono::milliseconds(duration));
+                const auto now = vimp::Clock::now();
+                if (!supervisorLease.empty() && now >= nextSupervisorCheck) {
+                    nextSupervisorCheck = now + std::chrono::milliseconds(250);
+                    if (!lease_active(supervisorLease)) {
+                        logger->info("[SUPERVISOR] Lease ended, stopping the server");
+                        return true;
+                    }
+                }
+                return stopRequested != 0 ||
+                       (duration && now - started >= std::chrono::milliseconds(duration));
             });
         server.stop();
         if (status) {

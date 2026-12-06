@@ -6,7 +6,7 @@
 namespace vimp {
 class MockGameAdapter final : public IGameAdapter {
   public:
-    MockGameAdapter();
+    explicit MockGameAdapter(bool seedObject = true);
     ~MockGameAdapter() override { shutdown(); }
     void initialize() override;
     std::vector<Entity> entities() const override;
@@ -21,6 +21,7 @@ class MockGameAdapter final : public IGameAdapter {
 
   private:
     void require_initialized() const;
+    bool seedObject_;
     bool initialized_ = false;
     EntityStore entities_;
 };

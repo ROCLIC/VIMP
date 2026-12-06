@@ -4,7 +4,8 @@
 #include <stdexcept>
 
 namespace vimp {
-MockGameAdapter::MockGameAdapter() : entities_(protocol::max_snapshot_entities) {}
+MockGameAdapter::MockGameAdapter(bool seedObject)
+    : seedObject_(seedObject), entities_(protocol::max_snapshot_entities) {}
 // ROCLIC
 
 void MockGameAdapter::require_initialized() const {
@@ -14,7 +15,7 @@ void MockGameAdapter::require_initialized() const {
 void MockGameAdapter::initialize() {
     if (initialized_)
         throw std::logic_error("Adapter already initialized");
-    if (!entities_.spawn({}))
+    if (seedObject_ && !entities_.spawn({}))
         throw std::logic_error("Cannot spawn the initial mock entity");
     initialized_ = true;
 }

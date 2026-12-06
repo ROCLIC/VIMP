@@ -1,5 +1,6 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
+#include "adapters/mock/mock_scenario.hpp"
 #include "engine/entities/entity_store.hpp"
 #include <gtest/gtest.h>
 #include <limits>
@@ -43,5 +44,22 @@ TEST(Entities, AdapterRestartInvalidatesEarlierReferences) {
     EXPECT_NE(entities.front().id, first);
     EXPECT_FALSE(world.position(first));
     EXPECT_FALSE(world.update_entity(first, {}));
+}
+
+TEST(Entities, DemoScenarioIsOptionalAndKeepsItsOwnEntities) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    ASSERT_TRUE(world.entities().empty());
+    vimp::MockScenario demo(world);
+    ASSERT_TRUE(demo.vehicle());
+    ASSERT_EQ(world.entities().size(), 2);
+    const auto walker = world.spawn_entity({}, vimp::EntityKind::Player);
+    ASSERT_TRUE(walker);
+    demo.tick(std::chrono::seconds(2));
+    EXPECT_EQ(world.entities().size(), 4);
+    demo.tick(std::chrono::seconds(4));
+    EXPECT_EQ(world.entities().size(), 3);
+    EXPECT_EQ(world.position(*walker), (vimp::Position{}));
+    EXPECT_EQ(world.position(*demo.vehicle()), (vimp::Position{-4, -4, 0}));
 }
 // ROCLIC

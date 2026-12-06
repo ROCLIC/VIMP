@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.1.5 Alpha — 6 de diciembre de 2026
+
+- El panel incorpora búsqueda, visibilidad de las entradas, edición, renovación de tokens y actividad de operadores.
+- Un proceso dedicado local puede iniciarse, detenerse y reiniciarse desde el panel con estado, logs,
+  invitaciones y publicación opcional en el directorio.
+- El escenario de demostración se separa del arranque del servidor y se puede elegir un mundo vacío.
+- La CI empaqueta y prueba una distribución binaria para Ubuntu 24.04 x64.
+
 ## 0.1.4 Alpha — 6 de diciembre de 2026
 
 - Un servidor puede exigir una invitación asignada a un jugador antes de conceder una sesión.

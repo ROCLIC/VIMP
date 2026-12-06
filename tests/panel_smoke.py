@@ -4,6 +4,7 @@ import json
 import os
 import pathlib
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -24,7 +25,21 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="vimp-panel-") as temporary:
         root = pathlib.Path(temporary)
-        store = DirectoryStore(root / "directory.sqlite")
+        database_path = root / "directory.sqlite"
+        legacy = sqlite3.connect(database_path)
+        legacy.execute("""CREATE TABLE servers (
+            id TEXT PRIMARY KEY, name TEXT NOT NULL, host TEXT NOT NULL, port INTEGER NOT NULL,
+            token_digest BLOB NOT NULL UNIQUE, players INTEGER NOT NULL DEFAULT 0,
+            capacity INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL DEFAULT 0, UNIQUE(host, port)
+        )""")
+        legacy_token = "Z" * 43
+        legacy.execute("INSERT INTO servers (id, name, host, port, token_digest) VALUES (?, ?, ?, ?, ?)",
+                       ("legacy", "Existing", "127.0.0.1", 30121, DirectoryStore.digest(legacy_token)))
+        legacy.commit()
+        legacy.close()
+        store = DirectoryStore(database_path)
+        assert store.heartbeat(legacy_token, 0, 16, False)
+        assert store.overview()["servers"][0]["id"] == "legacy"
         auth = OperatorAuth(store)
         password = "Test fixture only: VIMP alpha"
         auth.set_password("operator", password)
@@ -80,12 +95,29 @@ def main():
             token = json.loads(raw)["token"]
             assert len(token) == 43 and store.heartbeat(token, 3, 16, True)
             raw, _ = get("/v1/admin/servers", request)
-            assert json.loads(raw)["servers"][0]["players"] == 3
+            assert next(row for row in json.loads(raw)["servers"] if row["id"] == "rp")["players"] == 3
             assert token.encode("ascii") not in raw
             raw, _ = get("/v1/servers")
             assert json.loads(raw)["servers"][0]["id"] == "rp"
-            get("/v1/admin/remove", request, method="POST", data={"id": "rp"}, status=204)
+            assert set(json.loads(raw)["servers"][0]) == {"id", "name", "host", "port", "players", "capacity", "online"}
+            edited = dict(record, name="Updated", listed=False, revision=0)
+            get("/v1/admin/edit", request, method="POST", data=edited, status=204)
+            assert store.heartbeat(token, 3, 16, True)
+            assert not json.loads(get("/v1/servers")[0])["servers"]
+            get("/v1/admin/edit", request, method="POST", data=edited, status=409)
+            raw, _ = get("/v1/admin/rotate", request, method="POST", data={"id": "rp", "revision": 1})
+            replacement = json.loads(raw)["token"]
             assert not store.heartbeat(token, 3, 16, True)
+            assert store.heartbeat(replacement, 2, 16, True)
+            raw, _ = get("/v1/admin/overview", request)
+            overview = json.loads(raw)
+            entry = next(row for row in overview["servers"] if row["id"] == "rp")
+            assert entry["name"] == "Updated" and entry["revision"] == 2 and entry["last_seen"]
+            assert not entry["listed"] and entry["online"]
+            assert [event["action"] for event in overview["activity"][:3]] == ["rotate", "edit", "enroll"]
+            assert replacement.encode("ascii") not in raw
+            get("/v1/admin/remove", request, method="POST", data={"id": "rp", "revision": 2}, status=204)
+            assert not store.heartbeat(replacement, 3, 16, True)
             get("/v1/admin/logout", request, method="POST", data={}, status=204)
             get("/v1/admin/session", request, status=401)
             raw, headers = get("/v1/admin/login", request, method="POST",
@@ -95,7 +127,7 @@ def main():
             get("/v1/admin/session", request, status=401)
         finally:
             stop(directory)
-    print("Panel authenticated an operator, enforced CSRF validation, enrolled and revoked a server, and revoked sessions")
+    print("Panel authenticated operators, migrated existing entries, edited visibility, rotated tokens and recorded activity")
 
 
 if __name__ == "__main__":

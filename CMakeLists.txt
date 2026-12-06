@@ -50,7 +50,7 @@ add_library(vimp_networking engine/networking/runtime.cpp)
 target_link_libraries(vimp_networking PUBLIC vimp_core vimp_protocol GameNetworkingSockets::static)
 add_library(vimp_entities engine/entities/entity_store.cpp)
 target_link_libraries(vimp_entities PUBLIC vimp_options EnTT::EnTT)
-add_library(vimp_mock_adapter adapters/mock/mock_game_adapter.cpp)
+add_library(vimp_mock_adapter adapters/mock/mock_game_adapter.cpp adapters/mock/mock_scenario.cpp)
 target_link_libraries(vimp_mock_adapter PUBLIC vimp_entities PRIVATE vimp_protocol)
 add_library(vimp_synchronization engine/synchronization/positions.cpp
   engine/synchronization/interpolation.cpp engine/synchronization/motion.cpp)
@@ -111,6 +111,10 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-panel-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/panel_smoke.py"
     --services "${PROJECT_SOURCE_DIR}/services")
   set_tests_properties(vimp-panel-smoke PROPERTIES TIMEOUT 20)
+  add_test(NAME vimp-managed-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/managed_smoke.py"
+    --services "${PROJECT_SOURCE_DIR}/services" --bin-dir "$<TARGET_FILE_DIR:vimp-server>"
+    --config "${PROJECT_SOURCE_DIR}/configs/server.json")
+  set_tests_properties(vimp-managed-smoke PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-invite-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/invite_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")

@@ -1,128 +1,377 @@
 // ROCLIC
 "use strict";
 
-const element = (id) => document.getElementById(id);
-let csrf = "";
-
-const errorMessages = {
+const get = (id) => document.getElementById(id);
+const errors = {
   invalid_credentials: "Las credenciales no son válidas.",
-  login_required: "Inicia sesión para administrar el directorio.",
-  invalid_data: "Revisa los datos y comprueba que el identificador o la dirección estén libres.",
-  rate_limited: "Demasiados intentos. Vuelve a intentarlo en un minuto.",
-  not_found: "La entrada ya no existe.",
+  login_required: "Tu sesión terminó. Vuelve a iniciar sesión.",
+  invalid_data: "Revisa los valores del formulario.",
+  conflict: "Los datos cambiaron, la dirección está ocupada o la acción ya está en curso. Actualiza y vuelve a intentarlo.",
+  rate_limited: "Se alcanzó el límite de intentos. Espera un minuto.",
+  not_found: "La entrada ya no existe. Actualiza la lista.",
 };
+const activityLabels = {
+  enroll: "Registró", edit: "Editó", rotate: "Renovó el token de", remove: "Retiró",
+  start_requested: "Solicitó iniciar", restart_requested: "Solicitó reiniciar",
+  stop_requested: "Solicitó detener", invite: "Emitió una invitación para",
+};
+const stateLabels = {
+  stopped: "Detenido", starting: "Iniciando", running: "En ejecución",
+  stopping: "Deteniendo", failed: "Requiere atención",
+};
+const runtimeErrors = {
+  spawn_failed: "El ejecutable no pudo abrirse.",
+  unexpected_exit: "El servidor terminó antes de una parada solicitada. Consulta el registro.",
+  startup_timeout: "El servidor no publicó su estado durante el arranque.",
+  status_timeout: "El servidor dejó de publicar su estado.",
+  stop_timeout: "El servidor necesitó una parada forzada.",
+  lease_failed: "No se pudo renovar el permiso temporal del proceso.",
+};
+const dateTime = new Intl.DateTimeFormat("es", { dateStyle: "short", timeStyle: "medium" });
+let csrf = "";
+let servers = [];
+let editing = null;
+let refreshing = null;
+let lastRows = "";
+let lastActivity = "";
+let runtimeBusy = false;
+let lastRuntime = null;
 
-function notice(message = "") {
-  element("notice").textContent = message;
-  element("notice").hidden = !message;
+function formatTime(value) {
+  return value ? dateTime.format(new Date(value * 1000)) : "—";
+}
+
+function message(text = "", failure = false) {
+  get("notice").textContent = text;
+  get("notice").classList.toggle("failure", failure);
+  get("notice").hidden = !text;
 }
 
 async function request(path, data) {
-  const options = data === undefined ? {} : {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-VIMP-CSRF": csrf },
-    body: JSON.stringify(data),
-  };
+  const options = { cache: "no-store", signal: AbortSignal.timeout(8000) };
+  if (data !== undefined) {
+    options.method = "POST";
+    options.headers = { "Content-Type": "application/json", "X-VIMP-CSRF": csrf };
+    options.body = JSON.stringify(data);
+  }
   const response = await fetch("/v1/admin/" + path, options);
   const result = response.status === 204 ? {} : await response.json();
   if (!response.ok) {
-    if (result.error === "login_required") showLogin();
-    throw new Error(errorMessages[result.error] || "La operación no se pudo completar.");
+    if (response.status === 401 && path !== "login") showLogin();
+    throw new Error(errors[result.error] || "La operación no se pudo completar.");
   }
   return result;
 }
 
 function showLogin() {
   csrf = "";
-  element("login").hidden = false;
-  element("dashboard").hidden = true;
-  element("account").hidden = true;
-  element("token").value = "";
-  element("new-token").hidden = true;
-  element("servers").replaceChildren();
+  get("dashboard").hidden = true;
+  get("account").hidden = true;
+  get("login").hidden = false;
+  for (const id of ["server-dialog", "confirm-dialog", "secret-dialog"]) {
+    if (get(id).open) get(id).close();
+  }
+  get("secret-value").value = "";
 }
 
 async function showDashboard(session) {
   csrf = session.csrf;
-  element("operator").textContent = session.name;
-  element("login").hidden = true;
-  element("dashboard").hidden = false;
-  element("account").hidden = false;
+  get("operator").textContent = session.name;
+  get("login").hidden = true;
+  get("account").hidden = false;
+  get("dashboard").hidden = false;
   await refresh();
 }
 
-// ROCLIC
-async function refresh() {
-  const { servers } = await request("servers");
-  const rows = servers.map((server) => {
+function button(text, label, handler) {
+  const control = document.createElement("button");
+  control.type = "button";
+  control.className = "secondary small";
+  control.textContent = text;
+  control.setAttribute("aria-label", label);
+  control.onclick = handler;
+  return control;
+}
+
+function renderServers() {
+  const query = get("search").value.trim().toLocaleLowerCase();
+  const filter = get("filter").value;
+  const results = servers.filter((server) =>
+    (filter === "all" || filter === "online" && server.online ||
+     filter === "offline" && !server.online || filter === "hidden" && !server.listed) &&
+    [server.id, server.name, server.host, String(server.port)].some((text) => text.toLocaleLowerCase().includes(query)));
+  const signature = JSON.stringify([servers.length, results]);
+  if (signature === lastRows) return;
+  lastRows = signature;
+  const focused = document.activeElement?.getAttribute("aria-label");
+  const controls = new Map();
+  const rows = results.map((server) => {
     const row = document.createElement("tr");
-    for (const text of [server.name, `${server.host}:${server.port}`,
-      server.online ? "En línea" : "Sin conexión",
-      server.online ? `${server.players}/${server.capacity}` : "—"]) {
-      row.insertCell().textContent = text;
+    const name = row.insertCell();
+    const id = document.createElement("small");
+    name.append(document.createTextNode(server.name), id);
+    id.textContent = server.id;
+    row.insertCell().textContent = server.host + ":" + server.port;
+    const state = row.insertCell();
+    const status = document.createElement("span");
+    status.className = server.online ? "status online" : "status offline";
+    status.textContent = server.online ? "En línea" : "Sin conexión";
+    state.append(status);
+    if (!server.listed) {
+      const visibility = document.createElement("small");
+      visibility.textContent = "Oculto";
+      state.append(visibility);
     }
-    row.cells[2].className = server.online ? "online" : "offline";
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "secondary";
-    remove.textContent = "Retirar";
-    remove.setAttribute("aria-label", `Retirar ${server.name}`);
-    remove.onclick = () => {
-      if (!window.confirm(`¿Retirar ${server.name} y revocar su token?`)) return;
-      run(remove, async () => {
-        await request("remove", { id: server.id });
-        await refresh();
-        notice("Servidor retirado del directorio.");
-      });
-    };
-    row.insertCell().append(remove);
+    row.insertCell().textContent = server.online ? server.players + "/" + server.capacity : "—";
+    row.insertCell().textContent = formatTime(server.last_seen);
+    const cell = row.insertCell();
+    const container = document.createElement("div");
+    container.className = "actions";
+    const edit = button("Editar", "Editar " + server.id, () => openServer(server));
+    const rotate = button("Renovar token", "Renovar token de " + server.id, () => rotateToken(server, rotate));
+    const remove = button("Retirar", "Retirar " + server.id, () => removeServer(server, remove));
+    for (const control of [edit, rotate, remove]) controls.set(control.getAttribute("aria-label"), control);
+    container.append(edit, rotate, remove);
+    cell.append(container);
     return row;
   });
-  element("servers").replaceChildren(...rows);
-  element("table").hidden = rows.length === 0;
-  element("empty").hidden = rows.length > 0;
+  get("servers").replaceChildren(...rows);
+  get("table").hidden = !rows.length;
+  get("empty").hidden = Boolean(rows.length);
+  get("empty").textContent = servers.length ? "Ningún servidor coincide con los filtros." : "Todavía no hay servidores registrados.";
+  controls.get(focused)?.focus({ preventScroll: true });
+}
+
+function renderActivity(events) {
+  const signature = JSON.stringify(events);
+  if (signature === lastActivity) return;
+  lastActivity = signature;
+  const rows = events.map((event) => {
+    const row = document.createElement("li");
+    const time = document.createElement("time");
+    time.dateTime = new Date(event.recorded_at * 1000).toISOString();
+    time.textContent = formatTime(event.recorded_at);
+    const text = document.createElement("span");
+    text.textContent = event.operator + " · " + (activityLabels[event.action] || event.action) + " " + event.target;
+    row.append(time, text);
+    return row;
+  });
+  get("activity").replaceChildren(...rows);
+  get("activity-empty").hidden = Boolean(rows.length);
+}
+
+// ROCLIC
+function renderManaged(server) {
+  lastRuntime = server;
+  get("runtime-details").hidden = !server;
+  get("runtime-actions").hidden = !server;
+  if (!server) {
+    get("runtime-state").textContent = "El panel gestiona el directorio. Activa una configuración supervisada para controlar el proceso local.";
+    return;
+  }
+  get("runtime-state").textContent = stateLabels[server.state] + (server.restart_pending ? " · reinicio en curso" : "");
+  get("runtime-config").textContent = server.config + (server.world === "empty" ? " · Mundo vacío" : " · Demostración")
+    + (server.entry ? " · Directorio: " + server.entry : "");
+  get("runtime-pid").textContent = server.pid ? "PID " + server.pid + " · " + formatTime(server.started_at) : "—";
+  get("runtime-players").textContent = server.players === null ? "—" : server.players + "/" + server.capacity;
+  get("runtime-failure").hidden = !server.error;
+  get("runtime-failure").textContent = (runtimeErrors[server.error] || "") +
+    (server.error && server.exit_code !== null ? " Código de salida " + server.exit_code + "." : "");
+  get("start-server").disabled = runtimeBusy || !["stopped", "failed"].includes(server.state);
+  get("restart-server").disabled = runtimeBusy || server.state !== "running";
+  get("stop-server").disabled = runtimeBusy || !["starting", "running"].includes(server.state);
+  get("invite-form").hidden = !server.invitations;
+  get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
+  const log = get("runtime-log");
+  const output = server.logs.join("\n") || "Todavía no hay mensajes del proceso.";
+  if (log.textContent !== output) {
+    const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 18;
+    log.textContent = output;
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+}
+
+function refresh() {
+  const session = csrf;
+  if (!session) return Promise.resolve();
+  if (refreshing?.session === session) return refreshing.promise;
+  const promise = Promise.all([request("overview"), request("managed")]).then(([overview, runtime]) => {
+    if (session !== csrf) return;
+    servers = overview.servers;
+    get("registered-count").textContent = servers.length;
+    get("online-count").textContent = servers.filter((server) => server.online).length;
+    get("players-count").textContent = servers.reduce((sum, server) => sum + (server.online ? server.players : 0), 0);
+    get("directory-status").textContent = "Actualizado a las " + new Date().toLocaleTimeString("es");
+    renderServers();
+    renderActivity(overview.activity);
+    renderManaged(runtime.managed);
+  }).finally(() => {
+    if (refreshing?.session === session) refreshing = null;
+  });
+  refreshing = { session, promise };
+  return promise;
+}
+
+function openServer(server = null) {
+  editing = server;
+  const form = get("server-form");
+  form.reset();
+  get("server-form-error").hidden = true;
+  get("server-dialog-title").textContent = server ? "Editar servidor" : "Registrar servidor";
+  get("save-server").textContent = server ? "Guardar cambios" : "Registrar";
+  form.elements.id.readOnly = Boolean(server);
+  get("visibility").hidden = !server;
+  if (server) {
+    for (const key of ["id", "name", "host", "port"]) form.elements[key].value = server[key];
+    form.elements.listed.checked = server.listed;
+  }
+  get("server-dialog").showModal();
+}
+
+function confirmAction(title, description, label) {
+  const dialog = get("confirm-dialog");
+  get("confirm-title").textContent = title;
+  get("confirm-description").textContent = description;
+  get("confirm-action").textContent = label;
+  dialog.returnValue = "cancel";
+  dialog.showModal();
+  return new Promise((resolve) =>
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true }));
+}
+
+function showSecret(title, description, value) {
+  get("secret-title").textContent = title;
+  get("secret-description").textContent = description;
+  get("secret-value").value = value;
+  get("secret-feedback").textContent = "";
+  get("secret-dialog").showModal();
 }
 
 async function run(control, action) {
-  notice();
+  message();
   control.disabled = true;
   try {
     await action();
   } catch (error) {
-    notice(error.message);
+    message(error.message, true);
   } finally {
     control.disabled = false;
   }
 }
 
-element("login-form").onsubmit = (event) => {
+function rotateToken(server, control) {
+  run(control, async () => {
+    if (!await confirmAction("Renovar token", "El agente de " + server.name + " deberá usar el nuevo token para anunciarse.", "Renovar")) return;
+    const { token } = await request("rotate", { id: server.id, revision: server.revision });
+    showSecret("Token del agente", "Copia el token y actualiza la configuración del agente.", token);
+    await refresh();
+  });
+}
+
+function removeServer(server, control) {
+  run(control, async () => {
+    if (!await confirmAction("Retirar servidor", "Se quitará " + server.name + " del directorio y se revocará su token.", "Retirar")) return;
+    await request("remove", { id: server.id, revision: server.revision });
+    await refresh();
+    message("Servidor retirado.");
+  });
+}
+
+async function controlServer(action, control) {
+  if (runtimeBusy) return;
+  if (action !== "start" && !await confirmAction(action === "stop" ? "Detener servidor" : "Reiniciar servidor",
+    "El servidor cerrará las conexiones activas de forma ordenada.", action === "stop" ? "Detener" : "Reiniciar")) return;
+  runtimeBusy = true;
+  control.disabled = true;
+  try {
+    const { managed } = await request("managed/action", { action });
+    renderManaged(managed);
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    runtimeBusy = false;
+    renderManaged(lastRuntime);
+    await refresh().catch((error) => message(error.message, true));
+  }
+}
+
+get("login-form").onsubmit = (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form));
   form.elements.password.value = "";
-  run(event.submitter, async () => showDashboard(await request("login", data)));
+  run(form.querySelector("button"), async () => showDashboard(await request("login", data)));
 };
 
-element("enroll-form").onsubmit = (event) => {
+get("server-form").onsubmit = async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form));
+  const save = get("save-server");
+  save.disabled = true;
+  get("server-form-error").hidden = true;
   data.port = Number(data.port);
-  run(event.submitter, async () => {
-    const { token } = await request("enroll", data);
-    form.reset();
-    element("token").value = token;
-    element("new-token").hidden = false;
+  delete data.listed;
+  if (editing) {
+    data.revision = editing.revision;
+    data.listed = form.elements.listed.checked;
+  }
+  try {
+    const edited = Boolean(editing);
+    const { token } = await request(edited ? "edit" : "enroll", data);
+    get("server-dialog").close();
+    if (token) showSecret("Token del agente", "Cópialo para publicar el estado de este servidor.", token);
+    message(edited ? "Cambios guardados." : "Servidor registrado.");
+    await refresh().catch((error) => message(error.message, true));
+  } catch (error) {
+    get("server-form-error").textContent = error.message;
+    get("server-form-error").hidden = false;
+  } finally {
+    save.disabled = false;
+  }
+};
+
+get("invite-form").onsubmit = (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget));
+  data.seconds = Number(data.seconds);
+  run(event.currentTarget.querySelector("button"), async () => {
+    const { token } = await request("managed/invite", data);
+    showSecret("Invitación para " + data.name, "Válida durante " + data.seconds + " segundos para un solo acceso.", token);
     await refresh();
-    notice("Servidor registrado. Conecta su agente para anunciarlo.");
   });
 };
 
-element("refresh").onclick = (event) => run(event.currentTarget, refresh);
-element("logout").onclick = (event) => run(event.currentTarget, async () => {
+get("copy-secret").onclick = async () => {
+  const code = get("secret-value");
+  try {
+    await navigator.clipboard.writeText(code.value);
+    get("secret-feedback").textContent = "Código copiado.";
+  } catch {
+    code.focus();
+    code.select();
+    get("secret-feedback").textContent = "Usa Ctrl+C para copiar el código seleccionado.";
+  }
+};
+
+get("secret-dialog").addEventListener("close", () => { get("secret-value").value = ""; });
+get("search").oninput = renderServers;
+get("filter").onchange = renderServers;
+get("add-server").onclick = () => openServer();
+get("cancel-edit").onclick = () => get("server-dialog").close();
+get("refresh").onclick = (event) => run(event.currentTarget, refresh);
+for (const action of ["start", "restart", "stop"]) {
+  get(action + "-server").onclick = (event) => controlServer(action, event.currentTarget);
+}
+get("logout").onclick = (event) => run(event.currentTarget, async () => {
   await request("logout", {});
   showLogin();
 });
 
-request("session").then(showDashboard).catch(showLogin);
+setInterval(() => {
+  if (!document.hidden && csrf) refresh().catch(() => {
+    get("directory-status").textContent = "No se pudo actualizar. Se muestran los últimos datos recibidos.";
+  });
+}, 5000);
+request("session").then(showDashboard, showLogin).catch((error) => message(error.message, true));
 // ROCLIC

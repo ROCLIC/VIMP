@@ -1,8 +1,8 @@
 # Panel de administración
 
-El panel muestra las entradas del directorio y sus últimos recuentos de jugadores.
-Un operador puede registrar servidores, ver su presencia y retirarlos para revocar el
-token de su agente.
+El panel muestra las entradas del directorio, su presencia y el último recuento de jugadores.
+Permite registrar, editar, ocultar, retirar y renovar tokens. **Actividad reciente** muestra
+los cambios del directorio y las solicitudes de operación de cada cuenta.
 
 Desde la raíz del paquete, crea la cuenta local del operador. La herramienta pide
 la contraseña sin ponerla en los argumentos del comando.
@@ -16,6 +16,40 @@ Abre `http://127.0.0.1:30201/panel` e inicia sesión. En **Registrar servidor**,
 introduce el identificador, nombre visible, IPv4 y puerto. Al registrar la entrada,
 el panel muestra el token del agente una vez. Pásalo al agente como indica la
 [guía del directorio](DIRECTORY.md).
+
+Ocultar una entrada la retira de la lista pública sin detener el servidor. Al renovar
+el token debes actualizar su agente. El panel rechaza cambios hechos sobre una revisión
+antigua de la entrada para conservar el trabajo de otro operador.
+
+## Supervisar un servidor local
+
+Desde el paquete de Windows, configura el servicio con la ruta del JSON del servidor dedicado.
+El proceso se inicia desde la sección **Servidor dedicado** del panel.
+
+```powershell
+python .\services\directory_server.py --database .\directory.sqlite serve --admin-origin http://127.0.0.1:30201 --manage-config .\configs\server.json
+```
+
+El panel muestra el estado del proceso, su PID, las plazas ocupadas y sus últimos 120 mensajes.
+**Detener** solicita un cierre ordenado. **Reiniciar** espera a que se cierre la instancia
+anterior antes de iniciar la siguiente. Si el proceso falla, el panel conserva el código de
+salida y deja disponible el registro para diagnosticarlo.
+
+Para publicar automáticamente el estado, registra primero la entrada en el directorio y añade
+`--manage-entry <id>`. El supervisor será el encargado de esa entrada. Puedes activar un escenario
+vacío con `--manage-world empty`, cargar recursos con `--manage-resources <carpeta>` o añadir una
+[clave de invitaciones](INVITATIONS.md) con `--manage-join-key <archivo>`. En servidores privados
+supervisados, el panel permite emitir una invitación para un jugador.
+
+En Linux, ejecuta el mismo servicio con rutas Unix desde la raíz del paquete. Para desarrollar
+desde el repositorio, añade `--manage-bin <directorio-de-binarios>`. Las rutas de la configuración,
+recursos y clave se eligen al arrancar el servicio.
+
+El proceso supervisado cierra al perder el archivo temporal que mantiene activo el supervisor
+o al vencer el plazo de 15 segundos desde su última renovación. Una limpieza normal queda
+reflejada inmediatamente en el directorio si vinculaste una entrada.
+
+## Cuenta y acceso remoto
 
 Para cambiar una contraseña, repite el comando `operator` con la misma cuenta. El
 cambio revoca sus sesiones. **Cerrar sesión** revoca la sesión actual. Las contraseñas

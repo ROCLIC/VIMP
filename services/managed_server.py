@@ -1,0 +1,241 @@
+# ROCLIC
+"""Supervise a locally configured VIMP dedicated server."""
+from collections import deque
+import json
+import os
+import pathlib
+import sqlite3
+import subprocess
+import tempfile
+import threading
+import time
+
+from directory_store import DirectoryConflict
+from game_invite import issue, read_key
+
+
+class ManagedServer:
+    def __init__(self, bin_dir, config, resources=None, join_key=None, world="demo", *, store=None, entry=None):
+        suffix = ".exe" if os.name == "nt" else ""
+        self.executable = pathlib.Path(bin_dir).resolve() / ("vimp-server" + suffix)
+        self.config = pathlib.Path(config).resolve()
+        self.resources = pathlib.Path(resources).resolve() if resources else None
+        self.join_key = pathlib.Path(join_key).resolve() if join_key else None
+        self.world = world
+        self.store = store
+        self.entry = entry
+        if entry is not None:
+            store.validate_id(entry)
+            if not any(row["id"] == entry for row in store.list_servers(include_offline=True)):
+                raise ValueError("Expected an enrolled directory entry for the managed server")
+        if not self.executable.is_file() or not self.config.is_file():
+            raise ValueError("Expected the VIMP dedicated executable and an existing configuration")
+        if self.resources is not None and not self.resources.is_dir():
+            raise ValueError("Expected a resource directory")
+        if self.join_key is not None:
+            read_key(self.join_key)
+
+        self.lock = threading.Lock()
+        self.process = None
+        self.worker = None
+        self.directory = None
+        self.state = "stopped"
+        self.logs = deque(maxlen=120)
+        self.status = None
+        self.error = None
+        self.exit_code = None
+        self.run = 0
+        self.started_at = None
+        self.deadline = None
+        self.restart_pending = False
+        self.closing = False
+        self.next_announcement = 0.0
+        self.announcement_failed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def action(self, verb):
+        with self.lock:
+            if self.closing:
+                raise DirectoryConflict("Supervisor is shutting down")
+            if verb == "start" and self.process is None:
+                self._start()
+            elif verb in {"stop", "restart"} and self.state in {"starting", "running"}:
+                self.restart_pending = verb == "restart"
+                self._stop()
+            else:
+                raise DirectoryConflict("Operation unavailable for current server state")
+
+    def snapshot(self):
+        with self.lock:
+            status = self.status
+            return {
+                "state": self.state, "run": self.run, "started_at": self.started_at,
+                "pid": self.process.pid if self.process else None, "config": self.config.name, "world": self.world,
+                "players": status["players"] if status else None,
+                "capacity": status["capacity"] if status else None,
+                "sampled_at": status["sampled_at"] if status else None,
+                "exit_code": self.exit_code, "error": self.error,
+                "invitations": self.join_key is not None,
+                "entry": self.entry,
+                "restart_pending": self.restart_pending, "logs": list(self.logs),
+            }
+
+    def invite(self, name, seconds):
+        if type(seconds) is not int or not 1 <= seconds <= 300:
+            raise ValueError("Invitation lifetime must be 1..300 seconds")
+        with self.lock:
+            if self.state != "running" or self.join_key is None:
+                raise DirectoryConflict("Invitations require a running private server")
+            return issue(read_key(self.join_key), pathlib.Path(self.directory.name) / "status.json", name, seconds)
+
+    # ROCLIC
+    def _start(self):
+        directory = tempfile.TemporaryDirectory(prefix="vimp-managed-")
+        root = pathlib.Path(directory.name)
+        lease = root / "lease"
+        status = root / "status.json"
+        self.run += 1
+        self.started_at = int(time.time())
+        self.status = None
+        self.exit_code = None
+        self.error = None
+        self.state = "starting"
+        self.next_announcement = 0.0
+        self.logs.append(f"[PANEL] Starting server · run {self.run}")
+        try:
+            lease.touch(exist_ok=False)
+            command = [self.executable, "--config", self.config, "--world", self.world, "--status-file", status,
+                       "--supervisor-lease", lease]
+            if self.resources is not None:
+                command += ["--resources", self.resources]
+            if self.join_key is not None:
+                command += ["--join-key", self.join_key]
+            environment = {name: value for name, value in os.environ.items()
+                           if name.upper() not in {"VIMP_JOIN_TICKET", "VIMP_DIRECTORY_TOKEN"}}
+            process = subprocess.Popen(
+                command, cwd=self.executable.parent.parent, env=environment, stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+        except OSError as error:
+            directory.cleanup()
+            self.error = "spawn_failed"
+            self.state = "failed"
+            self.logs.append(f"[PANEL] Could not start: {error.strerror or type(error).__name__}")
+            return
+        self.directory = directory
+        self.process = process
+        self.deadline = time.monotonic() + 12
+        self.worker = threading.Thread(target=self._monitor, args=(process, lease, status), daemon=True)
+        self.worker.start()
+
+    def _stop(self):
+        self.state = "stopping"
+        self.deadline = time.monotonic() + 6
+        lease = pathlib.Path(self.directory.name) / "lease"
+        try:
+            lease.unlink(missing_ok=True)
+        except OSError:
+            self.logs.append("[PANEL] Could not remove lease; no further renewals will be sent")
+
+    def _read_logs(self, stream):
+        with stream:
+            for line in iter(lambda: stream.readline(2048), ""):
+                with self.lock:
+                    self.logs.append(line.rstrip("\r\n"))
+
+    def _monitor(self, process, lease, status_file):
+        reader = threading.Thread(target=self._read_logs, args=(process.stdout,), daemon=True)
+        reader.start()
+        while process.poll() is None:
+            with self.lock:
+                if self.state == "stopping":
+                    if time.monotonic() >= self.deadline:
+                        self.error = self.error or "stop_timeout"
+                        try:
+                            process.kill()
+                        except OSError:
+                            if process.poll() is None:
+                                self.logs.append("[PANEL] Could not terminate the supervised process")
+                                self.deadline = time.monotonic() + 3
+                else:
+                    self._observe(lease, status_file)
+            try:
+                process.wait(timeout=0.3)
+            except subprocess.TimeoutExpired:
+                pass
+        reader.join()
+        with self.lock:
+            self.exit_code = process.returncode
+            expected = self.state == "stopping" and self.exit_code == 0 and self.error is None
+            if not expected:
+                self.error = self.error or "unexpected_exit"
+            self.state = "stopped" if expected else "failed"
+            self._announce(0, self.status["capacity"] if self.status else 0, False)
+            self.status = None
+            self.process = None
+            self.logs.append(f"[PANEL] Server exited with code {self.exit_code}")
+            try:
+                self.directory.cleanup()
+            except OSError:
+                self.logs.append("[PANEL] Could not clean temporary status files")
+            self.directory = None
+            restart = self.restart_pending
+            self.restart_pending = False
+            if restart and expected and not self.closing:
+                self._start()
+
+    def _observe(self, lease, status_file):
+        try:
+            os.utime(lease)
+        except OSError:
+            self.error = "lease_failed"
+            self._stop()
+            return
+        try:
+            with status_file.open("rb") as stream:
+                data = stream.read(1025)
+            record = json.loads(data) if len(data) <= 1024 else {}
+            if (isinstance(record, dict) and record.get("online") is True
+                    and all(type(record.get(key)) is int for key in ("sampled_at", "players", "capacity"))
+                    and 0 <= record["players"] <= record["capacity"]
+                    and 1 <= record["capacity"] <= 1024
+                    and -2 <= time.time() - record["sampled_at"] < 5):
+                self.status = record
+                self.state = "running"
+                self.deadline = time.monotonic() + 6
+                if time.monotonic() >= self.next_announcement:
+                    self.next_announcement = time.monotonic() + 5
+                    self._announce(record["players"], record["capacity"], True)
+        except (OSError, ValueError, RecursionError):
+            pass
+        if time.monotonic() >= self.deadline:
+            self.error = "startup_timeout" if self.state == "starting" else "status_timeout"
+            self._stop()
+
+    def _announce(self, players, capacity, online):
+        if self.entry is None:
+            return
+        try:
+            published = self.store.managed_presence(self.entry, players, capacity, online)
+        except sqlite3.Error:
+            published = False
+        if not published and not self.announcement_failed:
+            self.logs.append("[PANEL] Could not update the linked directory entry")
+        self.announcement_failed = not published
+
+    def close(self):
+        with self.lock:
+            self.closing = True
+            self.restart_pending = False
+            worker = self.worker
+            if self.process is not None and self.state != "stopping":
+                self._stop()
+        if worker:
+            worker.join(timeout=8)
+# ROCLIC
