@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.1.4 Alpha — 6 de diciembre de 2026
+
+- Un servidor puede exigir una invitación asignada a un jugador antes de conceder una sesión.
+- Las invitaciones caducan, se consumen al validar el acceso y están vinculadas al arranque del servidor.
+- El launcher y el cliente de consola permiten conectarse a un servidor protegido.
+
 ## 0.1.3 Alpha — 6 de diciembre de 2026
 
 - Panel web para registrar, consultar y retirar servidores del directorio.

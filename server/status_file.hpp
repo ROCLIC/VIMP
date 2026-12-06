@@ -2,12 +2,13 @@
 #pragma once
 #include <cstddef>
 #include <filesystem>
+#include <string>
 #include <utility>
 
 namespace vimp {
 class StatusFile {
   public:
-    explicit StatusFile(std::filesystem::path destination);
+    explicit StatusFile(std::filesystem::path destination, std::string inviteEpoch = {});
     ~StatusFile();
     // ROCLIC
     StatusFile(const StatusFile &) = delete;
@@ -17,6 +18,7 @@ class StatusFile {
   private:
     std::filesystem::path destination_;
     std::filesystem::path staging_;
+    std::string inviteEpoch_;
 };
 } // namespace vimp
 // ROCLIC

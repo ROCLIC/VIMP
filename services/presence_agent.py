@@ -35,6 +35,8 @@ def publish(url, token, path, opener):
     if len(raw) > 1024:
         raise ValueError("Status file too large")
     status = json.loads(raw)
+    if isinstance(status, dict):
+        status.pop("invite_epoch", None)
     if not isinstance(status, dict) or set(status) != {"sampled_at", "players", "capacity", "online"}:
         raise ValueError("Invalid status file")
     timestamp = status.pop("sampled_at")

@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.1.3 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.4 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -8,12 +8,11 @@ VIMP se desarrolla con GTA VI como único destino de integración comercial. El 
 a ofrecer servidores dedicados personalizados, recursos y herramientas para comunidades de
 roleplay, siguiendo el modelo de uso de FiveM. El mundo simulado permite construir y verificar
 la infraestructura mientras se define una vía técnica y legal autorizada de integración con GTA VI.
-La autenticación de jugadores está planificada en la
-[hoja de ruta](docs/ROADMAP.md).
+Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](docs/ROADMAP.md).
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.1.3 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.3-alpha),
+Descarga el paquete Windows x64 desde [VIMP 0.1.4 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.4-alpha),
 extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
 fuente y los hashes SHA-256 de los ZIP.
 
@@ -25,6 +24,7 @@ El launcher puede consultar un [directorio de servidores](docs/DIRECTORY.md) y c
 la dirección de una entrada activa a los campos de conexión.
 Los operadores del directorio pueden gestionar el registro en el
 [panel web](docs/PANEL.md).
+Un servidor privado puede exigir [invitaciones de un solo uso](docs/INVITATIONS.md).
 
 En este espacio de trabajo se entrega un paquete Windows x64 en `dist/windows-x64/`.
 Desde esa carpeta, abre dos terminales PowerShell:
@@ -109,9 +109,9 @@ en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico 
 - Registro EnTT con creación, eliminación y referencias generacionales de entidades.
 - Pruebas unitarias, de integración y de ejecutables en procesos separados.
 
-Las sesiones de esta versión identifican conexiones dentro de una instancia de servidor;
-todavía no son cuentas de usuario ni credenciales de autenticación. El prototipo usa conexiones
-IP sin una autoridad de identidad. [SECURITY](docs/SECURITY.md) detalla las garantías y límites.
+Las sesiones identifican conexiones dentro de una instancia. El modo privado exige comprobar
+el nombre del jugador y su invitación antes de asignar una sesión. La conexión IP directa
+emplea la configuración de transporte descrita en [Seguridad](docs/SECURITY.md).
 
 ## Documentación
 

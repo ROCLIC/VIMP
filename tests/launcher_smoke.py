@@ -87,13 +87,16 @@ def main():
         config.update(port=port, logLevel="info")
         config_path = folder / "server.json"
         status_file = folder / "status.json"
+        join_key = folder / "launcher.join-key"
+        invite_tool = [sys.executable, args.services / "game_invite.py"]
+        subprocess.run(invite_tool + ["keygen", join_key], check=True, timeout=5)
         config_path.write_text(json.dumps(config), encoding="utf-8")
         log = folder / "server.log"
         flags = subprocess.CREATE_NO_WINDOW
         with log.open("w", encoding="utf-8") as output:
             server = subprocess.Popen(
                 [args.bin_dir / "vimp-server.exe", "--config", config_path, "--run-for-ms", "6500",
-                 "--status-file", status_file],
+                 "--status-file", status_file, "--join-key", join_key],
                 stdout=output, stderr=subprocess.STDOUT, creationflags=flags,
             )
         launcher = None
@@ -142,10 +145,16 @@ def main():
             assert send(server_list, 0x0146) == 1
             assert send(server_list, 0x014E, 0) == 0
             send(window, 0x0111, (1 << 16) | 108, server_list)
-            set_text(name_field, 'Launch "test"\\')
+            name = 'Launch "test"\\'
+            set_text(name_field, name)
+            invitation = subprocess.check_output(
+                invite_tool + ["issue", "--key", join_key, "--status-file", status_file, "--name", name],
+                text=True, timeout=5,
+            ).strip()
+            set_text(user32.GetDlgItem(window, 109), invitation)
             send(window, 0x0111, 1, button)
             assert not user32.IsWindowEnabled(button)
-            eventually(lambda: "Client 1 connected" in log.read_text(encoding="utf-8"))
+            eventually(lambda: f"[AUTH] Session 1 verified for {name}" in log.read_text(encoding="utf-8"))
             assert server.wait(timeout=6) == 0
             eventually(lambda: user32.IsWindowEnabled(button))
             assert user32.PostMessageW(window, 0x0010, 0, 0)
@@ -156,7 +165,7 @@ def main():
                 stop(launcher)
             if directory is not None:
                 stop(directory)
-    print("Launcher validated a port, selected a directory entry, and opened the bundled client")
+    print("Launcher selected a directory entry and connected the bundled client with a join invitation")
 
 
 if __name__ == "__main__":

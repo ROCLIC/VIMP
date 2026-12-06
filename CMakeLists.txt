@@ -24,6 +24,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 find_package(EnTT CONFIG REQUIRED)
 find_package(unofficial-lua CONFIG REQUIRED)
 find_package(sol2 CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
 # ROCLIC
 
 add_library(vimp_options INTERFACE)
@@ -54,8 +55,8 @@ target_link_libraries(vimp_mock_adapter PUBLIC vimp_entities PRIVATE vimp_protoc
 add_library(vimp_synchronization engine/synchronization/positions.cpp
   engine/synchronization/interpolation.cpp engine/synchronization/motion.cpp)
 target_link_libraries(vimp_synchronization PUBLIC vimp_protocol)
-add_library(vimp_server server/server.cpp)
-target_link_libraries(vimp_server PUBLIC vimp_networking PRIVATE vimp_synchronization)
+add_library(vimp_server server/server.cpp server/join_tickets.cpp)
+target_link_libraries(vimp_server PUBLIC vimp_networking PRIVATE vimp_synchronization OpenSSL::Crypto)
 add_library(vimp_scripting engine/scripting/script_runtime.cpp)
 target_link_libraries(vimp_scripting PUBLIC vimp_options PRIVATE unofficial::lua::lua sol2::sol2)
 target_compile_definitions(vimp_scripting PRIVATE SOL_ALL_SAFETIES_ON=1)
@@ -110,6 +111,10 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-panel-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/panel_smoke.py"
     --services "${PROJECT_SOURCE_DIR}/services")
   set_tests_properties(vimp-panel-smoke PROPERTIES TIMEOUT 20)
+  add_test(NAME vimp-invite-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/invite_smoke.py"
+    --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
+    --config "${PROJECT_SOURCE_DIR}/configs/server.json")
+  set_tests_properties(vimp-invite-smoke PROPERTIES TIMEOUT 25)
   if(WIN32)
     add_test(NAME vimp-launcher-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_smoke.py"
       --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"

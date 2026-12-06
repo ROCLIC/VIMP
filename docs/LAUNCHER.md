@@ -18,3 +18,7 @@ La prueba de Windows abre la ventana, comprueba que el puerto cero se rechaza,
 selecciona un servidor publicado en un directorio real y conecta mediante el
 cliente incluido. Comprueba también que el botón vuelve a habilitarse al terminar
 el servidor de prueba.
+
+Si el servidor es privado, pega el código recibido en **Código de invitación** y
+escribe el nombre exacto para el que se emitió. El campo se borra al abrir el cliente.
+Consulta [Invitaciones de acceso](INVITATIONS.md) para emitir un código.

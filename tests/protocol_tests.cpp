@@ -118,4 +118,22 @@ TEST(Protocol, WorldCatalogValidatesKindsAndCanonicalOrder) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "NoMovement", requested, requested}),
                  std::invalid_argument);
 }
+TEST(Protocol, JoinInvitationIsARequiredCapabilityAndHasFixedEncoding) {
+    const auto capabilities = p::base_capabilities | p::join_ticket_capability;
+    const auto invitation = std::string(p::join_ticket_size, 'a');
+    const p::Packet hello =
+        p::ClientHello{1, "PrivatePlayer", capabilities, capabilities, invitation};
+    const auto bytes = p::encode(hello);
+    const auto decoded = p::decode(bytes);
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(*decoded, hello);
+    EXPECT_THROW(p::encode(p::ClientHello{1, "PrivatePlayer", capabilities, capabilities}),
+                 std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, "PrivatePlayer", capabilities, p::base_capabilities,
+                                          invitation}),
+                 std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ClientHello{1, "PrivatePlayer", capabilities, capabilities,
+                                          std::string(p::join_ticket_size, 'x')}),
+                 std::invalid_argument);
+}
 // ROCLIC

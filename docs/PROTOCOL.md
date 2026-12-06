@@ -27,7 +27,7 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 
 | ID | Nombre | Payload en orden | Tamaño total | Transporte |
 |---|---|---|---|---|
-| 1 | CLIENT_HELLO | `u64 nonce`, `u32 requestedCapabilities`, `u32 requiredCapabilities`, `string name` (1..32) | 30..61 | Fiable |
+| 1 | CLIENT_HELLO | `u64 nonce`, `u32 requestedCapabilities`, `u32 requiredCapabilities`, `string name` (1..32), `string invitation` (112) si se exige el bit 6 | 30..61 o 143..174 | Fiable |
 | 2 | SERVER_WELCOME | `u64 session`, `u64 echoedNonce`, `u32 heartbeatMs`, `u32 timeoutMs`, `u32 capabilities` | 40 | Fiable |
 | 3 | CLIENT_DISCONNECT | `u64 session`, `u16 reason` | 22 | Fiable |
 | 4 | PING | `u64 session`, `u64 sequence` | 28 | No fiable |
@@ -58,6 +58,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 3 | `0x00000008` | Control y predicción de una entidad de jugador |
 | 4 | `0x00000010` | Catálogo de entidades. Requiere el bit 2 |
 | 5 | `0x00000020` | Control exclusivo del vehículo simulado. Requiere el bit 3 |
+| 6 | `0x00000040` | Invitación de acceso para un servidor privado |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -75,6 +76,14 @@ cliente y servidor juntos; no hay una conversión silenciosa entre formatos.
 
 Las versiones 0.0.2 a 0.0.6 usan el protocolo 2. La negociación permite conectar esas
 versiones y habilita los snapshots cuando ambos extremos admiten la capacidad.
+
+El modo privado verifica la invitación antes de reservar una entidad o asignar sesión.
+Cuando se solicita el bit 6, debe marcarse también como obligatorio y el saludo incluye
+112 caracteres hexadecimales en minúscula. Los primeros 16 codifican la caducidad Unix
+en segundos, los siguientes 32 contienen el nonce de la invitación y los últimos 64
+contienen HMAC-SHA256. La firma vincula nombre, vigencia, nonce y arranque del servidor.
+Una invitación ausente, vencida o reutilizada produce ERROR 10. El saludo público
+conserva su formato anterior.
 
 ## Snapshots de posiciones
 
@@ -186,6 +195,7 @@ una muestra puede ser sustituida tras 6,4 segundos aunque el timeout configurado
 | 7 | ServerShutdown | Cierre ordenado del servidor |
 | 8 | InternalError | Fallo al enviar heartbeat o agotamiento de IDs |
 | 9 | UnsupportedCapabilities | No se satisfacen las capacidades requeridas |
+| 10 | AuthenticationFailed | Falta una invitación válida para el servidor protegido |
 
 El transporte puede rechazar antes de que exista un canal apto para enviar ERROR. Por
 capacidad, se usa el motivo GNS 1003. Los cierres ordinarios usan 1000; los errores de aplicación

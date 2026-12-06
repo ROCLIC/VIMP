@@ -544,10 +544,11 @@ TEST_F(NetworkTest, VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
     ASSERT_TRUE(vehicle);
     start(32, &world, vehicle);
     vimp::Client driver(network, logger), other(network, logger);
-    connect(driver, "FirstDriver", {p::supported_capabilities, p::supported_capabilities});
+    constexpr auto vehicleCapabilities = p::supported_capabilities & ~p::join_ticket_capability;
+    connect(driver, "FirstDriver", {vehicleCapabilities, vehicleCapabilities});
     ASSERT_TRUE(until([&] { return driver.player_entity().has_value(); }));
     EXPECT_EQ(driver.player_entity(), vehicle);
-    connect(other, "SecondDriver", {p::supported_capabilities, p::supported_capabilities});
+    connect(other, "SecondDriver", {vehicleCapabilities, vehicleCapabilities});
     ASSERT_TRUE(until([&] { return other.state() == vimp::ClientState::Failed; }));
     EXPECT_EQ(other.error_code(), p::ErrorCode::ServerFull);
     ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
@@ -557,7 +558,7 @@ TEST_F(NetworkTest, VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
     driver.disconnect();
     ASSERT_TRUE(until([&] { return driver.state() == vimp::ClientState::Closed; }));
     other.connect("127.0.0.1", config.port, "SecondDriver",
-                  {p::supported_capabilities, p::supported_capabilities});
+                  {vehicleCapabilities, vehicleCapabilities});
     ASSERT_TRUE(until([&] { return other.prediction().has_value(); }));
     EXPECT_EQ(other.player_entity(), vehicle);
     EXPECT_EQ(other.prediction()->authoritative(), (vimp::MotionPoint{-3500, 3000, 0}));

@@ -68,6 +68,11 @@ bool reliable(Type value) {
     return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot &&
            value != Type::PlayerState;
 }
+bool valid_join_ticket(std::string_view ticket) {
+    return ticket.size() == join_ticket_size && std::ranges::all_of(ticket, [](char c) {
+               return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+           });
+}
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
         return std::unexpected("Packet length outside bounds");
@@ -93,7 +98,13 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             if (!(required & heartbeat_capability) || (required & requested) != required ||
                 !valid_capability_dependencies(requested))
                 return std::unexpected("Invalid capability requirements");
-            packet = ClientHello{nonce, reader.text(32), requested, required};
+            ClientHello hello{nonce, reader.text(32), requested, required};
+            if (requested & join_ticket_capability) {
+                hello.joinTicket = reader.text(join_ticket_size);
+                if (!(required & join_ticket_capability) || !valid_join_ticket(hello.joinTicket))
+                    return std::unexpected("Invalid join invitation");
+            }
+            packet = std::move(hello);
             break;
         }
         case Type::ServerWelcome: {
@@ -133,7 +144,7 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
         }
         case Type::Error: {
             const auto code = reader.integer(2);
-            if (code < 1 || code > static_cast<std::uint16_t>(ErrorCode::UnsupportedCapabilities))
+            if (code < 1 || code > static_cast<std::uint16_t>(ErrorCode::AuthenticationFailed))
                 return std::unexpected("Unknown error code");
             packet = Error{static_cast<ErrorCode>(code), reader.text(128)};
             break;
@@ -226,6 +237,11 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.requestedCapabilities, 4);
                 payload.integer(value.requiredCapabilities, 4);
                 payload.text(value.name);
+                if (!value.joinTicket.empty()) {
+                    if (!valid_join_ticket(value.joinTicket))
+                        throw std::invalid_argument("Invalid join invitation");
+                    payload.text(value.joinTicket);
+                }
             } else if constexpr (std::is_same_v<T, ServerWelcome>) {
                 payload.integer(value.session, 8);
                 payload.integer(value.nonce, 8);

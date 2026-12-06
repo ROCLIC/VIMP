@@ -8,6 +8,7 @@
 
 namespace vimp {
 class IGameAdapter;
+class JoinTickets;
 struct ServerStats {
     std::uint64_t sessions = 0, disconnections = 0, invalidPackets = 0;
     std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
@@ -16,7 +17,8 @@ struct ServerStats {
 class Server {
   public:
     Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
-           IGameAdapter *world = nullptr, std::optional<EntityId> vehicle = {});
+           IGameAdapter *world = nullptr, std::optional<EntityId> vehicle = {},
+           JoinTickets *tickets = nullptr);
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
@@ -64,6 +66,7 @@ class Server {
     std::shared_ptr<spdlog::logger> logger_;
     IGameAdapter *world_;
     std::optional<EntityId> vehicle_;
+    JoinTickets *tickets_;
     HSteamNetConnection driver_ = k_HSteamNetConnection_Invalid;
     std::vector<protocol::CatalogEntity> catalog_;
     std::uint64_t catalogRevision_ = 1;

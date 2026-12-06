@@ -1,8 +1,8 @@
-# Seguridad de la versión 0.0.7
+# Seguridad de la versión 0.1.4
 
 El servidor escucha en `127.0.0.1` por defecto. El objetivo de esta entrega es desarrollo y
-validación local de la infraestructura. La autenticación y las pruebas de carga o red adversa
-son trabajo pendiente antes de operar un servicio público.
+validación de la infraestructura. La prueba de carga de esta entrega cubre sesiones breves
+en loopback. La operación pública requiere validar el despliegue y la capacidad sostenida.
 
 ## Controles implementados
 
@@ -37,19 +37,21 @@ El límite de `maxPlayers` no constituye una capacidad de rendimiento demostrada
 
 Se usa `IP_AllowWithoutAuth=1` para conexiones IP directas sin autoridad de certificados de
 identidad. Se mantiene el transporte de GNS y sus mecanismos criptográficos predeterminados;
-VIMP todavía no autentica cuentas ni la identidad del servidor. No configura certificados
-de una autoridad propia ni un servicio de confianza. No se debe interpretar una sesión o un
-nonce como un secreto, una cuenta, un token de autorización o protección de identidad.
+la conexión directa carece de certificados de servidor verificados por una autoridad de
+VIMP. El modo privado autentica el acceso del jugador mediante invitaciones de un solo
+uso y se dirige a entornos de confianza. [Invitaciones de acceso](INVITATIONS.md).
 
 Los identificadores son monotónicos dentro de un objeto Server y no se reutilizan tras una
 desconexión. No persisten entre procesos, no son globalmente únicos y no permiten restaurar
 una sesión anterior. Reconectar el mismo objeto cliente crea una sesión distinta y limpia
-su estado anterior. Los nombres enviados por clientes no les otorgan permisos.
+su estado anterior. En el modo privado, el nombre debe coincidir con la invitación firmada.
+El directorio administra sus propios tokens por servidor. El panel verifica sus credenciales
+de operador y protege sus mutaciones con comprobaciones de origen y CSRF. [Panel de administración](PANEL.md).
 
 ## Límites pendientes
 
-No se han implementado autenticación, autorización administrativa, protección anti-cheat,
-mitigación de DDoS, cuotas por IP, reputación, aislamiento de scripts en procesos ni distribución firmada.
+Quedan pendientes la defensa anti-cheat, la mitigación de DDoS, las cuotas por IP en el
+transporte de juego, la reputación, el aislamiento de scripts en procesos y la firma de la distribución.
 Las conexiones que están negociando dentro de GNS antes del callback siguen sujetas a los
 controles internos de esa biblioteca; las cuotas VIMP comienzan cuando la aplicación acepta.
 La prueba local de dos clientes no mide resistencia frente a un atacante ni escalabilidad.

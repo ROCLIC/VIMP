@@ -30,8 +30,12 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     nonce_ = generator();
     if (!nonce_)
         nonce_ = 1;
-    (void)p::encode(
-        p::ClientHello{nonce_, name, options.requestedCapabilities, options.requiredCapabilities});
+    if (!options.joinTicket.empty()) {
+        options.requestedCapabilities |= p::join_ticket_capability;
+        options.requiredCapabilities |= p::join_ticket_capability;
+    }
+    (void)p::encode(p::ClientHello{nonce_, name, options.requestedCapabilities,
+                                   options.requiredCapabilities, options.joinTicket});
     name_ = std::move(name);
     SteamNetworkingIPAddr address{};
     if (!address.ParseString(host.c_str()))
@@ -42,7 +46,7 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
         address, static_cast<int>(transportOptions.size()), transportOptions.data());
     if (connection_ == k_HSteamNetConnection_Invalid)
         throw std::runtime_error("Cannot create connection");
-    options_ = options;
+    options_ = std::move(options);
     session_ = pongs_ = 0;
     capabilities_ = 0;
     heartbeatMs_ = 1000;
@@ -255,7 +259,8 @@ void Client::poll() {
         info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
         if (!network_.send(connection_,
                            p::ClientHello{nonce_, name_, options_.requestedCapabilities,
-                                          options_.requiredCapabilities})) {
+                                          options_.requiredCapabilities,
+                                          std::move(options_.joinTicket)})) {
             finish(ClientState::Failed, "Hello send failed");
             return;
         }
@@ -281,8 +286,7 @@ void Client::poll() {
                                   info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer &&
                                   info.m_eEndReason == 1000;
         const auto remoteCode = info.m_eEndReason - 1000;
-        if (remoteCode >= 1 &&
-            remoteCode <= static_cast<int>(p::ErrorCode::UnsupportedCapabilities))
+        if (remoteCode >= 1 && remoteCode <= static_cast<int>(p::ErrorCode::AuthenticationFailed))
             errorCode_ = static_cast<p::ErrorCode>(remoteCode);
         finish(acknowledged ? ClientState::Closed : ClientState::Failed,
                acknowledged ? "Disconnected cleanly"

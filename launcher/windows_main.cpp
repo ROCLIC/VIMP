@@ -22,12 +22,12 @@ constexpr int directory_list_id = 108;
 constexpr UINT_PTR client_timer = 1;
 constexpr auto window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 constexpr int layout_width = 488;
-constexpr int layout_height = 459;
+constexpr int layout_height = 531;
 
 struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
-    HWND directory{}, refresh{}, servers{};
+    HWND directory{}, refresh{}, servers{}, invitation{};
     std::future<std::vector<vimp::DirectoryEntry>> pending{};
     std::vector<vimp::DirectoryEntry> entries{};
     HANDLE client{};
@@ -90,6 +90,35 @@ std::filesystem::path sibling_client() {
     return std::filesystem::path(std::move(module)).parent_path() / L"vimp-client.exe";
 }
 
+class JoinEnvironment {
+  public:
+    explicit JoinEnvironment(const std::wstring &ticket) {
+        const auto length = GetEnvironmentVariableW(name, nullptr, 0);
+        if (length) {
+            previous_.resize(length);
+            const auto copied = GetEnvironmentVariableW(name, previous_.data(), length);
+            if (copied >= length)
+                throw std::runtime_error("Invitation environment unavailable");
+            previous_.resize(copied);
+        }
+        changed_ = !ticket.empty() || !previous_.empty();
+        if (changed_ && !SetEnvironmentVariableW(name, ticket.empty() ? nullptr : ticket.c_str()))
+            throw std::runtime_error("Could not set the invitation");
+    }
+    ~JoinEnvironment() {
+        if (changed_)
+            SetEnvironmentVariableW(name, previous_.empty() ? nullptr : previous_.c_str());
+        SecureZeroMemory(previous_.data(), previous_.size() * sizeof(wchar_t));
+    }
+    JoinEnvironment(const JoinEnvironment &) = delete;
+    JoinEnvironment &operator=(const JoinEnvironment &) = delete;
+
+  private:
+    static constexpr wchar_t name[] = L"VIMP_JOIN_TICKET";
+    std::wstring previous_;
+    bool changed_ = false;
+};
+
 // ROCLIC
 void launch_client(Launcher &launcher) {
     if (launcher.client)
@@ -97,6 +126,7 @@ void launch_client(Launcher &launcher) {
     const auto host = field_text(launcher.host);
     const auto port = field_text(launcher.port);
     const auto player = field_text(launcher.player);
+    auto invitation = field_text(launcher.invitation);
     if (!std::ranges::all_of(host,
                              [](wchar_t c) { return c == L'.' || (c >= L'0' && c <= L'9'); }) ||
         !vimp::is_ipv4(std::string(host.begin(), host.end()))) {
@@ -125,6 +155,13 @@ void launch_client(Launcher &launcher) {
         SetFocus(launcher.player);
         return;
     }
+    if (!invitation.empty() &&
+        (!std::ranges::all_of(invitation, [](wchar_t c) { return c >= L'0' && c <= L'f'; }) ||
+         !vimp::protocol::valid_join_ticket(std::string(invitation.begin(), invitation.end())))) {
+        SetWindowTextW(launcher.status, L"Comprueba el código de invitación.");
+        SetFocus(launcher.invitation);
+        return;
+    }
     const auto executable = sibling_client();
     auto command = quote(executable.native()) + L" --host " + host + L" --port " + port +
                    L" --name " + quote(player);
@@ -137,14 +174,22 @@ void launch_client(Launcher &launcher) {
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     const auto directory = executable.parent_path();
-    if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
-                        CREATE_NEW_CONSOLE, nullptr, directory.c_str(), &startup, &process)) {
+    DWORD errorCode = 0;
+    {
+        JoinEnvironment environment(invitation);
+        SecureZeroMemory(invitation.data(), invitation.size() * sizeof(wchar_t));
+        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
+                            CREATE_NEW_CONSOLE, nullptr, directory.c_str(), &startup, &process))
+            errorCode = GetLastError();
+    }
+    if (errorCode) {
         const auto message =
-            L"No se pudo abrir vimp-client.exe. Código " + std::to_wstring(GetLastError()) + L".";
+            L"No se pudo abrir vimp-client.exe. Código " + std::to_wstring(errorCode) + L".";
         SetWindowTextW(launcher.status, message.c_str());
         return;
     }
     CloseHandle(process.hThread);
+    SetWindowTextW(launcher.invitation, L"");
     launcher.client = process.hProcess;
     EnableWindow(launcher.connect, FALSE);
     SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexión.");
@@ -228,9 +273,15 @@ void initialize_controls(Launcher &launcher) {
     SendMessageW(launcher.host, EM_SETLIMITTEXT, 15, 0);
     SendMessageW(launcher.port, EM_SETLIMITTEXT, 5, 0);
     SendMessageW(launcher.player, EM_SETLIMITTEXT, 32, 0);
+    add_control(launcher, L"STATIC", L"Código de invitación (servidores privados)", 0, 24, 360, 440,
+                23);
+    launcher.invitation =
+        add_control(launcher, L"EDIT", L"", WS_TABSTOP | ES_PASSWORD | ES_AUTOHSCROLL, 24, 385, 440,
+                    28, 109, WS_EX_CLIENTEDGE);
+    SendMessageW(launcher.invitation, EM_SETLIMITTEXT, vimp::protocol::join_ticket_size, 0);
     launcher.connect = add_control(launcher, L"BUTTON", L"Conectar", WS_TABSTOP | BS_DEFPUSHBUTTON,
-                                   318, 364, 146, 36, connect_button_id);
-    launcher.status = add_control(launcher, L"STATIC", L"", 0, 24, 413, 440, 40, 105);
+                                   318, 436, 146, 36, connect_button_id);
+    launcher.status = add_control(launcher, L"STATIC", L"", 0, 24, 485, 440, 40, 105);
     if (!SetTimer(launcher.window, client_timer, 200, nullptr))
         throw std::runtime_error("Process timer unavailable");
 }
@@ -260,7 +311,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             try {
                 launch_client(*launcher);
             } catch (const std::exception &) {
-                SetWindowTextW(launcher->status, L"No se pudo localizar el cliente.");
+                SetWindowTextW(launcher->status, L"No se pudo preparar el cliente.");
             }
             return 0;
         }

@@ -11,6 +11,7 @@ enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, C
 struct ConnectOptions {
     std::uint32_t requestedCapabilities = protocol::observation_capabilities;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
+    std::string joinTicket{};
 };
 class Client {
   public:

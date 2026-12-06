@@ -2,6 +2,7 @@
 #include "server/server.hpp"
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/synchronization/positions.hpp"
+#include "server/join_tickets.hpp"
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
@@ -11,9 +12,9 @@
 namespace vimp {
 namespace p = protocol;
 Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
-               IGameAdapter *world, std::optional<EntityId> vehicle)
+               IGameAdapter *world, std::optional<EntityId> vehicle, JoinTickets *tickets)
     : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world),
-      vehicle_(vehicle) {
+      vehicle_(vehicle), tickets_(tickets) {
     config_.validate();
     if (!logger_)
         throw std::invalid_argument("Server requires a logger");
@@ -156,6 +157,10 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         auto supported = world_ ? p::supported_capabilities : p::base_capabilities;
         if (!vehicle_)
             supported &= ~p::vehicle_control_capability;
+        if (tickets_)
+            supported |= p::join_ticket_capability;
+        else
+            supported &= ~p::join_ticket_capability;
         if (hello->requiredCapabilities & ~supported) {
             ++stats_.handshakeRejected;
             drop(connection, p::ErrorCode::UnsupportedCapabilities,
@@ -165,6 +170,11 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         auto capabilities = hello->requestedCapabilities & supported;
         if (nextSession_ == std::numeric_limits<std::uint64_t>::max()) {
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
+            return;
+        }
+        if (tickets_ && !tickets_->accept(hello->name, hello->joinTicket)) {
+            ++stats_.handshakeRejected;
+            drop(connection, p::ErrorCode::AuthenticationFailed, "A valid invitation is required");
             return;
         }
         if (capabilities & p::vehicle_control_capability) {
@@ -219,6 +229,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         peer.lastPing = now;
         ++stats_.sessions;
         logger_->info("[PLAYER] Client {} connected", session);
+        if (tickets_)
+            logger_->info("[AUTH] Session {} verified for {}", session, hello->name);
         return;
     }
     if (const auto *ping = std::get_if<p::Ping>(&*decoded); ping && ping->session == peer.session) {

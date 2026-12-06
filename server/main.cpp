@@ -3,6 +3,7 @@
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
+#include "server/join_tickets.hpp"
 #include "server/server.hpp"
 #include "server/status_file.hpp"
 #include <cmath>
@@ -17,11 +18,12 @@ extern "C" void handle_signal(int) { stopRequested = 1; }
 int main(int argc, char **argv) {
     try {
         vimp::Arguments args(
-            argc, argv, {"--config", "--run-for-ms", "--script", "--resources", "--status-file"});
+            argc, argv,
+            {"--config", "--run-for-ms", "--script", "--resources", "--status-file", "--join-key"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
-                         "[--status-file status.json]\n"
+                         "[--status-file status.json [--join-key path]]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -56,10 +58,23 @@ int main(int argc, char **argv) {
             for (const auto &name : resources.active_resources())
                 logger->info("[RESOURCE] Loaded {}", name);
         }
-        vimp::Server server(network, config, logger, &adapter, vehicle);
+        std::optional<vimp::JoinTickets> tickets;
+        if (args.has("--join-key")) {
+            if (!args.has("--status-file"))
+                throw std::invalid_argument(
+                    "--join-key requires --status-file for issuing invitations");
+            const std::filesystem::path keyPath = args.get("--join-key", "");
+            const std::filesystem::path statusPath = args.get("--status-file", "");
+            tickets.emplace(keyPath);
+            if (std::filesystem::exists(statusPath) &&
+                std::filesystem::equivalent(keyPath, statusPath))
+                throw std::invalid_argument("The join key and the status file must differ");
+        }
+        vimp::Server server(network, config, logger, &adapter, vehicle,
+                            tickets ? &*tickets : nullptr);
         std::optional<vimp::StatusFile> status;
         if (args.has("--status-file"))
-            status.emplace(args.get("--status-file", ""));
+            status.emplace(args.get("--status-file", ""), tickets ? tickets->epoch() : "");
         server.start();
         if (status)
             status->publish(0, config.maxPlayers, true);

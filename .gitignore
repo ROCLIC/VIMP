@@ -10,3 +10,7 @@
 .vs/
 .idea/
 __pycache__/
+*.join-key
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

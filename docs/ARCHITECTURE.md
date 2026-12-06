@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.1.0
+# Arquitectura de VIMP 0.1.4
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -19,6 +19,8 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
 | `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
 | `sdk` | Generación y validación local de recursos | resources, mock |
+| `launcher` | Cliente Windows nativo para elegir un servidor y abrir vimp-client | Win32, WinHTTP, protocolo |
+| `services` | Directorio, presencia, panel, cuentas de operador y emisión de invitaciones | Python, SQLite |
 | `tests` | Verificación unitaria, red y procesos | Módulos anteriores, GoogleTest, Python |
 
 ```mermaid

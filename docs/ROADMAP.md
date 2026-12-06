@@ -19,7 +19,7 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 | 0.1.1 | Launcher nativo para Windows | Conexión a un servidor por dirección y puerto, entrada validada y ciclo de vida del cliente |
 | 0.1.2 | Directorio de servidores | Enrolamiento, presencia con caducidad y consulta desde el launcher |
 | 0.1.3 | Panel y autenticación de operadores | Sesiones revocables, registro, presencia y retirada de servidores |
-| Posteriores | Autenticación de jugadores | Identidad de juego y validación al entrar en un servidor protegido |
+| 0.1.4 | Autenticación por invitación | Identidad de juego y validación al entrar en un servidor protegido |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos

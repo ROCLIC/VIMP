@@ -6,6 +6,7 @@
 #include <expected>
 #include <span>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 // ROCLIC
@@ -18,12 +19,15 @@ inline constexpr std::uint32_t position_snapshot_capability = 1U << 2;
 inline constexpr std::uint32_t player_movement_capability = 1U << 3;
 inline constexpr std::uint32_t world_catalog_capability = 1U << 4;
 inline constexpr std::uint32_t vehicle_control_capability = 1U << 5;
+inline constexpr std::uint32_t join_ticket_capability = 1U << 6;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
     base_capabilities | position_snapshot_capability | world_catalog_capability;
 inline constexpr std::uint32_t supported_capabilities =
-    observation_capabilities | player_movement_capability | vehicle_control_capability;
+    observation_capabilities | player_movement_capability | vehicle_control_capability |
+    join_ticket_capability;
+inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
 enum class Type : std::uint8_t {
@@ -48,13 +52,15 @@ enum class ErrorCode : std::uint16_t {
     RateLimit,
     ServerShutdown,
     InternalError,
-    UnsupportedCapabilities
+    UnsupportedCapabilities,
+    AuthenticationFailed
 };
 struct ClientHello {
     std::uint64_t nonce;
     std::string name;
     std::uint32_t requestedCapabilities = base_capabilities;
     std::uint32_t requiredCapabilities = base_capabilities;
+    std::string joinTicket{};
     bool operator==(const ClientHello &) const = default;
 };
 struct ServerWelcome {
@@ -133,6 +139,7 @@ using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, 
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog>;
 Type type(const Packet &packet);
 bool reliable(Type type);
+bool valid_join_ticket(std::string_view ticket);
 std::vector<std::uint8_t> encode(const Packet &packet);
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes);
 } // namespace vimp::protocol

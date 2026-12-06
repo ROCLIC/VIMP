@@ -4,6 +4,7 @@
 #include "engine/core/cli.hpp"
 #include <array>
 #include <csignal>
+#include <cstdlib>
 #include <iostream>
 // ROCLIC
 
@@ -48,7 +49,8 @@ int main(int argc, char **argv) {
                    "            [--run-for-ms 0..86400000] [--log-level info]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
                    "Directions: north, east, south, west. Ctrl+C "
-                   "disconnects; duration starts after handshake.\n";
+                   "disconnects; duration starts after handshake.\n"
+                   "Private servers read the invitation from VIMP_JOIN_TICKET.\n";
             return 0;
         }
         if (args.has("--version")) {
@@ -59,6 +61,8 @@ int main(int argc, char **argv) {
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         std::optional<vimp::MoveDirection> direction;
         vimp::ConnectOptions connection;
+        if (const auto *ticket = std::getenv("VIMP_JOIN_TICKET"))
+            connection.joinTicket = ticket;
         const auto moves = args.has("--move");
         const auto drives = args.has("--drive");
         const auto interactive = args.has("--interactive");
@@ -82,7 +86,7 @@ int main(int argc, char **argv) {
         vimp::NetworkRuntime network(logger);
         vimp::Client client(network, logger);
         client.connect(args.get("--host", "127.0.0.1"), static_cast<std::uint16_t>(port),
-                       args.get("--name", "Player"), connection);
+                       args.get("--name", "Player"), std::move(connection));
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         std::optional<vimp::ConsoleInput> input;
