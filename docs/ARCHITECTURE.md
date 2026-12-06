@@ -85,6 +85,12 @@ son GameNetworkingSockets 1.6.1, spdlog 1.17.0#1, nlohmann-json 3.12.0#2 y Googl
 OpenSSL, Protobuf, Abseil, fmt y utf8-range son dependencias transitivas de esos puertos.
 No se usa Protobuf para el protocolo VIMP: lo requiere GNS internamente.
 
+`vcpkg-configuration.json` aplica una receta local de GNS 1.6.1, revisión 1, para pasar
+`Protobuf_USE_STATIC_LIBS` de acuerdo con el triplet. La receta del baseline omitía esa
+opción y generaba importaciones DLL incompatibles al enlazar con Protobuf estático en MSVC.
+Se conservan el código fuente y el hash del release oficial; solo cambia la configuración
+de compilación. El resto de dependencias usa las recetas del baseline sin modificaciones.
+
 La biblioteca JSON evita crear un parser ad hoc para la configuración. El protocolo de seis
 mensajes tiene un formato pequeño y explícito; FlatBuffers se evaluará con los esquemas de
 sincronización. No se han añadido EnTT, Lua ni sol2 antes de necesitarlos. Se desactiva ICE/P2P

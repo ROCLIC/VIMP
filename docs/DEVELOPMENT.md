@@ -77,6 +77,10 @@ El triplet de proyecto `x64-mingw-release` compila únicamente Release para evit
 dos variantes durante la preparación local. Todas las dependencias, incluido el compilador
 host de Protobuf, usan ese mismo triplet.
 
+La receta local documentada en `cmake/vcpkg-ports/README.md` ajusta el enlace estático de
+Protobuf en GNS. `vcpkg-configuration.json` la activa automáticamente tanto con CMake como
+al ejecutar vcpkg directamente desde el manifest; no hay que editar la instalación de vcpkg.
+
 ## Linux x64
 
 En Ubuntu 24.04, instalar herramientas de compilación y un compilador con biblioteca estándar

@@ -6,7 +6,7 @@ los textos de licencia correspondientes en `licenses/`.
 
 | Componente | Versión del baseline | Licencia declarada por vcpkg |
 |---|---|---|
-| GameNetworkingSockets | 1.6.1 | BSD-3-Clause |
+| GameNetworkingSockets | 1.6.1, revisión local de receta 1 | BSD-3-Clause |
 | spdlog | 1.17.0#1 | MIT |
 | nlohmann-json | 3.12.0#2 | MIT |
 | GoogleTest (pruebas) | 1.18.0 | BSD-3-Clause |
@@ -19,3 +19,6 @@ los textos de licencia correspondientes en `licenses/`.
 Los binarios LLVM-MinGW también utilizan runtimes LLVM/libc++ y mingw-w64. Sus avisos se
 conservan junto al paquete. Los textos completos y sus excepciones tienen precedencia sobre
 esta tabla descriptiva.
+
+La receta de compilación de GNS procede de microsoft/vcpkg (MIT), con un ajuste de
+`Protobuf_USE_STATIC_LIBS`. Su aviso de licencia se conserva en `cmake/vcpkg-ports/LICENSE.txt`.

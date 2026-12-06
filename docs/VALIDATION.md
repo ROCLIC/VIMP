@@ -14,7 +14,7 @@ vimp-cli-smoke   Passed
 
 `vimp-tests` contiene **43 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 9,48 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 10,64 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`; la compilación final no emitió advertencias del proyecto.
 
 ## Cobertura comprobada
@@ -73,6 +73,12 @@ reapertura dentro de 2,5 segundos y sigue fallando si el puerto no se libera. Es
 pasó nuevamente los 32 casos y la prueba de procesos en Windows. Después se añadieron las
 capacidades y sesiones de 0.0.2, elevando el total local a 43 casos y una prueba de procesos.
 La validación remota del código actual debe comprobarse en su propio commit.
+
+La ejecución original de Windows/MSVC compiló el código de VIMP, pero falló al enlazar GNS:
+su receta no pasaba `Protobuf_USE_STATIC_LIBS=ON` y buscaba importaciones DLL de Protobuf
+frente a bibliotecas estáticas. Se añadió una revisión local de esa receta, sin cambiar
+fuentes ni versión de GNS. La reconstrucción local de la dependencia y las 43 pruebas más
+la prueba de procesos pasaron; la corrección de MSVC se valida en CI para el commit actual.
 
 No se realizaron pruebas de carga, de larga duración, de red pública, de pérdida aleatoria
 prolongada, sanitizers ni una auditoría de seguridad independiente. No se ha medido una

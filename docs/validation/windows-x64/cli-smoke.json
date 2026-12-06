@@ -1,13 +1,13 @@
 {
   "passed": true,
-  "port": 57723,
+  "port": 65027,
   "sessions": [
-    "1",
-    "2"
+    "2",
+    "1"
   ],
   "logs": {
-    "client1": "[07:12:35.552] [info] [CORE] Engine initialized\n[07:12:35.556] [info] [NET] Network initialized\n[07:12:35.557] [info] [CLIENT] Connecting to 127.0.0.1:57723\n[07:12:35.619] [info] [CLIENT] Handshake complete; session 1\n[07:12:35.654] [info] [CLIENT] RTT 35.01 ms\n[07:12:36.654] [info] [CLIENT] RTT 30.03 ms\n[07:12:37.153] [info] [CLIENT] Disconnected cleanly\n[07:12:37.178] [info] [CORE] Engine stopped after 320 ticks\n",
-    "client2": "[07:12:35.467] [info] [CORE] Engine initialized\n[07:12:35.547] [info] [NET] Network initialized\n[07:12:35.549] [info] [CLIENT] Connecting to 127.0.0.1:57723\n[07:12:35.620] [info] [CLIENT] Handshake complete; session 2\n[07:12:35.655] [info] [CLIENT] RTT 35.02 ms\n[07:12:36.651] [info] [CLIENT] RTT 30.03 ms\n[07:12:37.150] [info] [CLIENT] Disconnected cleanly\n[07:12:37.176] [info] [CORE] Engine stopped after 321 ticks\n",
-    "server": "========================================\n        VIMP Dedicated Server\n              v0.0.2 Alpha\n========================================\n[07:12:35.410] [info] [CORE] Engine initialized\n[07:12:35.414] [info] [NET] Network initialized\n[07:12:35.415] [info] [SERVER] VIMP Development Server\n[07:12:35.415] [info] [SERVER] Listening on 127.0.0.1:57723\n[07:12:35.415] [info] [SERVER] Waiting for connections...\n[07:12:35.616] [info] [PLAYER] Client 1 connected\n[07:12:35.616] [info] [PLAYER] Client 2 connected\n[07:12:37.149] [info] [PLAYER] Client 2 disconnected: Client requested disconnect\n[07:12:37.149] [info] [PLAYER] Client 1 disconnected: Client requested disconnect\n[07:12:39.916] [info] [SERVER] Stopped cleanly\n[07:12:39.916] [info] [CORE] Engine stopped after 135 ticks\n"
+    "client1": "[07:21:30.055] [info] [CORE] Engine initialized\n[07:21:30.060] [info] [NET] Network initialized\n[07:21:30.062] [info] [CLIENT] Connecting to 127.0.0.1:65027\n[07:21:30.119] [info] [CLIENT] Handshake complete; session 2\n[07:21:30.149] [info] [CLIENT] RTT 30.02 ms\n[07:21:31.150] [info] [CLIENT] RTT 30.00 ms\n[07:21:31.650] [info] [CLIENT] Disconnected cleanly\n[07:21:31.675] [info] [CORE] Engine stopped after 318 ticks\n",
+    "client2": "[07:21:30.059] [info] [CORE] Engine initialized\n[07:21:30.064] [info] [NET] Network initialized\n[07:21:30.066] [info] [CLIENT] Connecting to 127.0.0.1:65027\n[07:21:30.117] [info] [CLIENT] Handshake complete; session 1\n[07:21:30.152] [info] [CLIENT] RTT 35.03 ms\n[07:21:31.152] [info] [CLIENT] RTT 30.02 ms\n[07:21:31.652] [info] [CLIENT] Disconnected cleanly\n[07:21:31.677] [info] [CORE] Engine stopped after 318 ticks\n",
+    "server": "========================================\n        VIMP Dedicated Server\n              v0.0.2 Alpha\n========================================\n[07:21:29.508] [info] [CORE] Engine initialized\n[07:21:29.513] [info] [NET] Network initialized\n[07:21:29.514] [info] [SERVER] VIMP Development Server\n[07:21:29.514] [info] [SERVER] Listening on 127.0.0.1:65027\n[07:21:29.514] [info] [SERVER] Waiting for connections...\n[07:21:30.114] [info] [PLAYER] Client 1 connected\n[07:21:30.114] [info] [PLAYER] Client 2 connected\n[07:21:31.648] [info] [PLAYER] Client 2 disconnected: Client requested disconnect\n[07:21:31.648] [info] [PLAYER] Client 1 disconnected: Client requested disconnect\n[07:21:34.014] [info] [SERVER] Stopped cleanly\n[07:21:34.015] [info] [CORE] Engine stopped after 135 ticks\n"
   }
 }
