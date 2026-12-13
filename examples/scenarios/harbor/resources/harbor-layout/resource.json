@@ -1,0 +1,5 @@
+{
+  "name": "harbor-layout",
+  "script": "main.lua",
+  "dependencies": []
+}

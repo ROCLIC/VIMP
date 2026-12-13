@@ -2,8 +2,10 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 // ROCLIC
 
 namespace vimp {
@@ -20,6 +22,7 @@ struct ServerConfig {
     std::uint32_t handshakeTimeoutMs = 5000;
     std::uint32_t maxMessagesPerSecond = 60;
     std::uint32_t maxBytesPerSecond = 16384;
+    std::optional<std::vector<std::string>> startResources;
     void validate() const;
     static ServerConfig parse(std::string_view json);
     static ServerConfig load(const std::filesystem::path &path);

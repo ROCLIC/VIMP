@@ -4,6 +4,18 @@ VIMP tiene como destino servidores personalizados y comunidades de roleplay para
 La Alpha independiente comprueba el núcleo con un mundo simulado. Cada versión requiere
 pruebas y documentación. La capacidad de jugadores se determinará mediante medición.
 
+## Qué toma VIMP de los orígenes de FiveM
+
+FiveM creció a partir de un framework que tuvo varias formas desde 2014. Su experiencia
+orienta el orden de VIMP. Primero se construyen y prueban el núcleo, el servidor dedicado
+y las herramientas para operadores. Después se prueba el adaptador con interfaces
+permitidas para GTA VI en PC. [Presentación de FiveM](https://fivem.net/).
+
+El servidor configurable y la comunidad de creadores se desarrollan juntos. VIMP usa
+manifiestos propios, selección de recursos al arrancar, dependencias y ejemplos Lua que
+se pueden copiar y adaptar al mundo simulado. El sitio y GitHub Discussions ofrecen
+un lugar para probar la Alpha, compartir propuestas y reportar errores. [Recursos en FiveM](https://docs.fivem.net/docs/scripting-manual/introduction/introduction-to-resources/) · [Recursos en VIMP](RESOURCES.md).
+
 | Versión | Alcance | Criterio de salida |
 |---|---|---|
 | 0.0.1 | Núcleo y servidor dedicado | Compilar, handshake real con dos clientes, RTT, límites y cierre probado |

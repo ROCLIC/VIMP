@@ -1,0 +1,72 @@
+# ROCLIC
+"""Run the harbor profile through the dedicated server and a real observer."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bin-dir", type=Path, required=True)
+    parser.add_argument("--scenario", type=Path, required=True)
+    args = parser.parse_args()
+    extension = ".exe" if os.name == "nt" else ""
+    server = args.bin_dir / ("vimp-server" + extension)
+    client = args.bin_dir / ("vimp-client" + extension)
+    with tempfile.TemporaryDirectory(prefix="vimp-profile-") as temporary:
+        folder = Path(temporary)
+        config = json.loads((args.scenario / "server.json").read_text(encoding="utf-8"))
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        config.update(port=port, logLevel="info")
+        config_file = folder / "server.json"
+        config_file.write_text(json.dumps(config), encoding="utf-8")
+        resources = Path(shutil.copytree(args.scenario / "resources", folder / "resources"))
+        ignored = resources / "unselected"
+        ignored.mkdir()
+        (ignored / "resource.json").write_text("{", encoding="utf-8")
+        base = [server, "--config", config_file, "--world", "empty", "--run-for-ms", "4000"]
+        missing = subprocess.run(base, capture_output=True, text=True, timeout=4)
+        assert missing.returncode == 1 and "startResources requires --resources" in missing.stderr
+
+        # ROCLIC
+        log = folder / "server.log"
+        with log.open("w", encoding="utf-8") as output:
+            process = subprocess.Popen([*base, "--resources", resources], stdout=output,
+                                       stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 4
+                while "Waiting for connections" not in log.read_text(encoding="utf-8"):
+                    assert process.poll() is None and time.monotonic() < deadline, log.read_text()
+                    time.sleep(0.025)
+                observer = subprocess.run(
+                    [client, "--port", str(port), "--name", "HarborGuest", "--run-for-ms", "2300"],
+                    capture_output=True, text=True, timeout=7,
+                )
+                assert observer.returncode == 0, observer.stdout + observer.stderr
+                assert "Disconnected cleanly" in observer.stdout, observer.stdout
+                assert re.search(r"Snapshot \d+ \(4 entities\)", observer.stdout), observer.stdout
+                heights = set(re.findall(r"position 0\.000, 0\.000, ([\d.]+) \(object\)", observer.stdout))
+                assert len(heights) >= 2, observer.stdout
+                assert process.wait(timeout=6) == 0, log.read_text()
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=3)
+
+        loaded = re.findall(r"\[RESOURCE\] Loaded (\S+)", log.read_text(encoding="utf-8"))
+        assert loaded == ["harbor-layout", "harbor-beacon"], loaded
+    print("Selected resource, dependency order, observed beacon movement and clean disconnect")
+
+
+if __name__ == "__main__":
+    main()
+# ROCLIC

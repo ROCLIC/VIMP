@@ -10,7 +10,6 @@
 
 namespace vimp {
 namespace {
-constexpr std::size_t max_resources = 8;
 constexpr std::size_t max_manifest_size = 4096;
 constexpr std::size_t max_directory_entries = 256;
 struct Manifest {
@@ -18,17 +17,6 @@ struct Manifest {
     std::vector<std::string> dependencies;
 };
 
-} // namespace
-
-bool valid_resource_name(std::string_view name) {
-    const auto letter = [](char c) { return c >= 'a' && c <= 'z'; };
-    return !name.empty() && name.size() <= 32 && letter(name.front()) &&
-           std::ranges::all_of(name, [&](char c) {
-               return letter(c) || (c >= '0' && c <= '9') || c == '-' || c == '_';
-           });
-}
-
-namespace {
 std::string read_manifest(const std::filesystem::path &file) {
     if (!std::filesystem::is_regular_file(file) || std::filesystem::is_symlink(file))
         throw std::invalid_argument("Expected a regular resource.json file");
@@ -88,19 +76,25 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
     return result;
 }
 
-void visit(const std::string &name, const std::map<std::string, Manifest> &manifests,
-           std::set<std::string> &visiting, std::set<std::string> &finished,
+void visit(const std::string &name, const std::filesystem::path &root,
+           std::map<std::string, Manifest> &manifests, std::set<std::string> &visiting,
            std::vector<std::string> &ordered) {
-    if (finished.contains(name))
-        return;
-    if (!manifests.contains(name))
-        throw std::invalid_argument("Missing resource dependency: " + name);
-    if (!visiting.insert(name).second)
+    if (visiting.contains(name))
         throw std::invalid_argument("Circular resource dependency: " + name);
-    for (const auto &dependency : manifests.at(name).dependencies)
-        visit(dependency, manifests, visiting, finished, ordered);
+    if (manifests.contains(name))
+        return;
+    if (manifests.size() >= max_resources)
+        throw std::invalid_argument("Too many resources including dependencies");
+    const auto directory = root / name;
+    if (!std::filesystem::is_directory(directory) || std::filesystem::is_symlink(directory) ||
+        std::filesystem::canonical(directory) != directory)
+        throw std::invalid_argument("Missing or invalid resource directory: " + name);
+
+    const auto &manifest = manifests.emplace(name, load_manifest(directory, name)).first->second;
+    visiting.insert(name);
+    for (const auto &dependency : manifest.dependencies)
+        visit(dependency, root, manifests, visiting, ordered);
     visiting.erase(name);
-    finished.insert(name);
     ordered.push_back(name);
 }
 } // namespace
@@ -110,7 +104,7 @@ void ResourceManager::start(const std::filesystem::path &root) {
     if (!resources_.empty())
         throw std::logic_error("Resources already loaded");
     const auto directory = std::filesystem::canonical(root);
-    std::map<std::string, Manifest> manifests;
+    std::vector<std::string> names;
     std::size_t scanned = 0;
     for (const auto &child : std::filesystem::directory_iterator(directory)) {
         if (++scanned > max_directory_entries)
@@ -118,19 +112,29 @@ void ResourceManager::start(const std::filesystem::path &root) {
         if (!child.is_directory())
             continue;
         const auto name = child.path().filename().string();
-        if (manifests.size() >= max_resources || !valid_resource_name(name) || child.is_symlink() ||
-            std::filesystem::canonical(child.path()) != child.path())
+        if (names.size() >= max_resources || !valid_resource_name(name) || child.is_symlink())
             throw std::invalid_argument("Invalid resource directory: " + name);
-        manifests.emplace(name, load_manifest(child.path(), name));
+        names.push_back(name);
     }
-    if (manifests.empty())
+    if (names.empty())
         throw std::invalid_argument("No resource manifests found");
+    std::ranges::sort(names);
+    start(directory, names);
+}
+
+void ResourceManager::start(const std::filesystem::path &root,
+                            std::span<const std::string> selected) {
+    if (!resources_.empty())
+        throw std::logic_error("Resources already loaded");
+    validate_resource_names(selected);
+    if (selected.empty())
+        return;
+    const auto directory = std::filesystem::canonical(root);
+    std::map<std::string, Manifest> manifests;
     std::vector<std::string> order;
-    std::set<std::string> visiting, finished;
-    for (const auto &[name, manifest] : manifests) {
-        (void)manifest;
-        visit(name, manifests, visiting, finished, order);
-    }
+    std::set<std::string> visiting;
+    for (const auto &name : selected)
+        visit(name, directory, manifests, visiting, order);
 
     std::map<std::string, std::size_t> indices;
     try {

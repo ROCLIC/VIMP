@@ -71,6 +71,22 @@ TEST(Config, RejectsBadValuesAndTypes) {
         EXPECT_THROW(vimp::ServerConfig::parse(text), std::exception);
     }
 }
+TEST(Config, ValidatesAnOptionalResourceStartupList) {
+    EXPECT_FALSE(vimp::ServerConfig::parse("{}").startResources);
+    const auto empty = vimp::ServerConfig::parse(R"({"startResources":[]})");
+    ASSERT_TRUE(empty.startResources);
+    EXPECT_TRUE(empty.startResources->empty());
+    const auto selection = vimp::ServerConfig::parse(R"({"startResources":["port-light","base"]})");
+    EXPECT_EQ(selection.startResources, (std::vector<std::string>{"port-light", "base"}));
+    for (const auto *text :
+         {R"({"startResources":null})", R"({"startResources":"base"})",
+          R"({"startResources":["../base"]})", R"({"startResources":[1]})",
+          R"({"startResources":["base","base"]})", R"({"startResources":[],"startResources":[]})",
+          R"({"startResources":["a","b","c","d","e","f","g","h","i"]})"}) {
+        SCOPED_TRACE(text);
+        EXPECT_THROW(vimp::ServerConfig::parse(text), std::invalid_argument);
+    }
+}
 TEST(Config, RejectsOversizedAndMissingFiles) {
     EXPECT_THROW(vimp::ServerConfig::parse(std::string(16385, ' ')), std::invalid_argument);
     EXPECT_THROW(vimp::ServerConfig::load("does-not-exist-vimp.json"), std::runtime_error);

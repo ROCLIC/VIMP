@@ -1,5 +1,6 @@
 // ROCLIC
 #pragma once
+#include "engine/core/resource_names.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include <filesystem>
 #include <string>
@@ -7,8 +8,6 @@
 #include <vector>
 
 namespace vimp {
-bool valid_resource_name(std::string_view name);
-
 struct ResourceFailure {
     std::string name;
     std::string reason;
@@ -22,6 +21,7 @@ class ResourceManager {
     ResourceManager(const ResourceManager &) = delete;
     ResourceManager &operator=(const ResourceManager &) = delete;
     void start(const std::filesystem::path &root);
+    void start(const std::filesystem::path &root, std::span<const std::string> selected);
     std::vector<ResourceFailure> tick(double elapsedSeconds);
     void stop() noexcept;
     std::vector<std::string> active_resources() const;

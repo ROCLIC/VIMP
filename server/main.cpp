@@ -43,6 +43,8 @@ int main(int argc, char **argv) {
             return 0;
         }
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
+        if (config.startResources && !config.startResources->empty() && !args.has("--resources"))
+            throw std::invalid_argument("startResources requires --resources directory");
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
@@ -78,7 +80,11 @@ int main(int argc, char **argv) {
             logger->info("[SCRIPT] Loaded");
         }
         if (args.has("--resources")) {
-            resources.start(args.get("--resources", ""));
+            const auto root = args.get("--resources", "");
+            if (config.startResources)
+                resources.start(root, *config.startResources);
+            else
+                resources.start(root);
             for (const auto &name : resources.active_resources())
                 logger->info("[RESOURCE] Loaded {}", name);
         }

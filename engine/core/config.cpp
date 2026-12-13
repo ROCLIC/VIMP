@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/core/config.hpp"
+#include "engine/core/resource_names.hpp"
 #include <charconv>
 #include <fstream>
 #include <iterator>
@@ -56,11 +57,13 @@ void ServerConfig::validate() const {
             "maxMessagesPerSecond: expected 4..1000");
     require(maxBytesPerSecond >= 256 && maxBytesPerSecond <= 1048576,
             "maxBytesPerSecond: expected 256..1048576");
+    if (startResources)
+        validate_resource_names(*startResources);
 }
 ServerConfig ServerConfig::parse(std::string_view text) {
     if (text.size() > 16384)
         throw std::invalid_argument("Configuration exceeds 16 KiB");
-    // All values are scalar; reject duplicate keys instead of silently overriding them.
+    // The schema has no nested objects. Reject all duplicate keys while parsing.
     std::unordered_set<std::string> seen;
     const auto callback = [&seen](int, nlohmann::json::parse_event_t event, nlohmann::json &value) {
         if (event == nlohmann::json::parse_event_t::key &&
@@ -82,7 +85,8 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "clientTimeoutMs",
                                                   "handshakeTimeoutMs",
                                                   "maxMessagesPerSecond",
-                                                  "maxBytesPerSecond"};
+                                                  "maxBytesPerSecond",
+                                                  "startResources"};
     for (auto it = json.begin(); it != json.end(); ++it)
         if (!allowed.contains(it.key()))
             throw std::invalid_argument("Unknown configuration key: " + it.key());
@@ -119,6 +123,16 @@ ServerConfig ServerConfig::parse(std::string_view text) {
     config.handshakeTimeoutMs = number("handshakeTimeoutMs", config.handshakeTimeoutMs, 30000);
     config.maxMessagesPerSecond = number("maxMessagesPerSecond", config.maxMessagesPerSecond, 1000);
     config.maxBytesPerSecond = number("maxBytesPerSecond", config.maxBytesPerSecond, 1048576);
+    if (const auto selection = json.find("startResources"); selection != json.end()) {
+        if (!selection->is_array() || selection->size() > max_resources)
+            throw std::invalid_argument("startResources: expected an array of up to eight names");
+        config.startResources.emplace();
+        for (const auto &value : *selection) {
+            if (!value.is_string())
+                throw std::invalid_argument("startResources: expected a resource name");
+            config.startResources->push_back(value.get<std::string>());
+        }
+    }
     config.validate();
     return config;
 }

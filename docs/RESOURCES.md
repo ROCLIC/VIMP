@@ -29,6 +29,30 @@ entrada usa una base de 1 a 60 letras ASCII, dígitos, guiones o guiones bajos c
 `.lua`. Debe ser un archivo dentro de la carpeta del recurso. Cada manifiesto admite
 hasta 4 KiB y se pueden cargar hasta ocho recursos. `dependencies` es opcional.
 
+## Elegir los recursos de un servidor
+
+El archivo del servidor puede incluir una lista de arranque. El orden de la lista se
+respeta entre recursos independientes. Cada dependencia se activa antes del recurso
+que la pide, aunque la lista no la nombre. El máximo de ocho incluye las dependencias.
+
+```json
+{"serverName":"VIMP Harbor Roleplay","startResources":["harbor-beacon"]}
+```
+
+El campo `startResources` ausente conserva la carga de todas las carpetas en la ruta
+`--resources`. Una lista vacía arranca sin paquetes. Una lista con nombres requiere
+`--resources`. Se leen los manifiestos del conjunto seleccionado y de sus dependencias.
+
+El escenario original de puerto usa el mundo simulado. El recurso `harbor-layout`
+coloca tres referencias y `harbor-beacon` añade una baliza que se mueve. Ejecuta desde
+la raíz del proyecto o desde el paquete que incluya este escenario:
+
+```powershell
+.\bin\vimp-server.exe --world empty --config .\examples\scenarios\harbor\server.json --resources .\examples\scenarios\harbor\resources
+```
+
+## Dependencias y ciclo de vida
+
 El cargador valida el conjunto antes de arrancar los scripts y rechaza dependencias
 faltantes o circulares. Las dependencias se cargan antes de sus dependientes. Cada recurso
 tiene su propia máquina virtual y accede a sus propios objetos mediante la

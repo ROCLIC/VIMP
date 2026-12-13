@@ -88,5 +88,39 @@ TEST_F(ResourceTest, RejectsScriptsOutsideTheDeclaredFolder) {
     EXPECT_THROW(resources.start(root), std::invalid_argument);
     EXPECT_EQ(world.entities().size(), 1);
 }
+
+TEST_F(ResourceTest, StartsOnlySelectedResourcesAndTheirTransitiveDependencies) {
+    add("base", "world.spawn_object(1,0,0)");
+    add("layout", "world.spawn_object(2,0,0)", {"base"});
+    add("beacon", "world.spawn_object(3,0,0)", {"layout"});
+    add("extra", "world.spawn_object(4,0,0)");
+    add("broken", "world.spawn_object(5,0,0)");
+    std::ofstream(root / "broken/resource.json") << "{";
+    vimp::ResourceManager resources(world);
+    const std::vector<std::string> selected{"extra", "beacon", "base"};
+    resources.start(root, selected);
+    EXPECT_EQ(resources.active_resources(),
+              (std::vector<std::string>{"extra", "base", "layout", "beacon"}));
+    EXPECT_EQ(world.entities().size(), 5);
+    resources.stop();
+    resources.start(root, {});
+    EXPECT_TRUE(resources.active_resources().empty());
+    EXPECT_EQ(world.entities().size(), 1);
+}
+
+TEST_F(ResourceTest, RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript) {
+    add("independent", "world.spawn_object(1,0,0)");
+    add("broken", "world.spawn_object(2,0,0)", {"missing"});
+    vimp::ResourceManager resources(world);
+    const std::vector<std::string> missing{"independent", "broken"};
+    EXPECT_THROW(resources.start(root, missing), std::invalid_argument);
+    add("root", "world.spawn_object(3,0,0)", {"a", "b", "c", "d", "e", "f", "g"});
+    for (const auto *name : {"a", "b", "c", "d", "e", "f", "g"})
+        add(name, "world.spawn_object(4,0,0)");
+    const std::vector<std::string> oversized{"independent", "root"};
+    EXPECT_THROW(resources.start(root, oversized), std::invalid_argument);
+    EXPECT_TRUE(resources.active_resources().empty());
+    EXPECT_EQ(world.entities().size(), 1);
+}
 } // namespace
 // ROCLIC

@@ -74,7 +74,7 @@ target_link_libraries(vimp-resource PRIVATE vimp_resources vimp_mock_adapter)
 install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES sdk/resource.schema.json DESTINATION sdk)
 install(DIRECTORY configs DESTINATION .)
-install(DIRECTORY examples/scripts examples/resources DESTINATION examples)
+install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINATION examples)
 install(DIRECTORY services DESTINATION . FILES_MATCHING
   PATTERN "*.py" PATTERN "*.html" PATTERN "*.css" PATTERN "*.js" PATTERN "__pycache__" EXCLUDE)
 if(WIN32)
@@ -104,6 +104,11 @@ if(VIMP_BUILD_TESTS)
     --tool "$<TARGET_FILE:vimp-resource>" --schema "${PROJECT_SOURCE_DIR}/sdk/resource.schema.json"
     --version "${VIMP_VERSION}")
   set_tests_properties(vimp-sdk-smoke PROPERTIES TIMEOUT 20)
+  add_test(NAME vimp-resource-profile-smoke COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/resource_profile_smoke.py"
+    --bin-dir "$<TARGET_FILE_DIR:vimp-server>"
+    --scenario "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor")
+  set_tests_properties(vimp-resource-profile-smoke PROPERTIES TIMEOUT 18)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)

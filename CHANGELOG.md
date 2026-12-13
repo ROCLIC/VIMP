@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## En desarrollo
+
+- Configuración `startResources` para seleccionar paquetes Lua y cargar sus dependencias en orden.
+- Escenario original de puerto con dos recursos en el mundo simulado.
+- Sitio público, galería oficial de GTA VI y comunidad en GitHub Discussions.
+
 ## 0.1.7 Alpha — 13 de diciembre de 2026
 
 - Los clientes compatibles reciben cambios de mundo en el siguiente ciclo y una copia completa

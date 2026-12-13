@@ -1,0 +1,5 @@
+{
+  "name": "harbor-beacon",
+  "script": "main.lua",
+  "dependencies": ["harbor-layout"]
+}
