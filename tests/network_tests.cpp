@@ -292,6 +292,24 @@ TEST_F(NetworkTest, MissingDisconnectAcknowledgementIsFailure) {
     EXPECT_EQ(client.state(), vimp::ClientState::Failed);
     EXPECT_EQ(client.error(), "Disconnect acknowledgement timeout");
 }
+TEST_F(NetworkTest, ClosesCleanlyWithAPendingHeartbeat) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+
+    // Queue a server heartbeat without polling the client, then process the close first.
+    std::this_thread::sleep_for(120ms);
+    server->poll();
+    client.disconnect();
+    const auto deadline = vimp::Clock::now() + 400ms;
+    while (server->player_count() && vimp::Clock::now() < deadline) {
+        server->poll();
+        std::this_thread::sleep_for(2ms);
+    }
+    ASSERT_EQ(server->stats().disconnectRequests, 1);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Closed; }));
+}
 TEST_F(NetworkTest, NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits) {
     start();
     vimp::Client client(network, logger);

@@ -258,6 +258,9 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         return;
     }
     if (const auto *ping = std::get_if<p::Ping>(&*packet); ping && ping->session == session_) {
+        // A heartbeat may still be queued after the server accepts our close request.
+        if (state_ == ClientState::Disconnecting)
+            return;
         if (!network_.send(connection_, p::Pong{session_, ping->sequence})) {
             finish(ClientState::Failed, "Pong send failed");
             return;
