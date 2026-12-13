@@ -37,6 +37,11 @@ Admite hasta 64 sesiones en esta prueba corta. La capacidad de una partida en re
 depende del equipo, la latencia, los recursos Lua y el número de entidades. La replicación
 negociada admite hasta 64 entidades por estado completo.
 
+En la ejecución local de Windows con `--clients 64 --moving 24 --stagger-ms 25`, las 64
+sesiones coincidieron y cerraron limpiamente. Las 384 muestras de RTT dieron una mediana
+de 25,02 ms y un percentil 95 de 34,99 ms. En el puerto se verificó la secuencia de
+ocupación `0 → 1 → 2 → 1 → 0` con dos clientes en procesos independientes.
+
 Las instrucciones del [SDK](SDK.md) permiten modificar el recurso y repetir la partida
 con tus propios objetos. El [informe de validación](VALIDATION.md) conserva los resultados
 de las ejecuciones automatizadas.
