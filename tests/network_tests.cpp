@@ -95,6 +95,22 @@ TEST_F(NetworkTest, TwoSimultaneousClientsReceiveDistinctSessions) {
     }));
     EXPECT_NE(one.session(), two.session());
     EXPECT_EQ(server->player_count(), 2);
+    const auto joined = server->player_roster();
+    ASSERT_EQ(joined.sessions.size(), 2);
+    const auto oneEntry =
+        std::ranges::find(joined.sessions, one.session(), &vimp::PlayerSession::id);
+    const auto twoEntry =
+        std::ranges::find(joined.sessions, two.session(), &vimp::PlayerSession::id);
+    ASSERT_NE(oneEntry, joined.sessions.end());
+    ASSERT_NE(twoEntry, joined.sessions.end());
+    EXPECT_EQ(oneEntry->name, "One");
+    EXPECT_EQ(twoEntry->name, "Two");
+    one.disconnect();
+    ASSERT_TRUE(until([&] { return one.state() == vimp::ClientState::Closed; }));
+    const auto remaining = server->player_roster();
+    ASSERT_EQ(remaining.sessions.size(), 1);
+    EXPECT_EQ(remaining.sessions.front().id, two.session());
+    EXPECT_GT(remaining.revision, joined.revision);
 }
 TEST_F(NetworkTest, PingPongMeasuresBothDirections) {
     start();
@@ -144,6 +160,7 @@ TEST_F(NetworkTest, PendingConnectionsAlsoConsumeCapacity) {
     start(1);
     auto first = raw();
     raw_ready(*first);
+    EXPECT_TRUE(server->player_roster().sessions.empty());
     vimp::Client second(network, logger);
     connect(second);
     ASSERT_TRUE(until([&] { return second.state() == vimp::ClientState::Failed; }));

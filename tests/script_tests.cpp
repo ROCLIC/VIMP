@@ -3,6 +3,7 @@
 #include "engine/scripting/script_runtime.hpp"
 #include <gtest/gtest.h>
 #include <string>
+#include <vector>
 
 TEST(ScriptRuntime, UpdatesItsOwnWorldObjectAndCleansUpOnStop) {
     vimp::MockGameAdapter world;
@@ -54,6 +55,45 @@ TEST(ScriptRuntime, StopsAnInfiniteTickAndRemovesItsObjects) {
     EXPECT_THROW(script.tick(0.01), std::runtime_error);
     EXPECT_FALSE(script.active());
     EXPECT_EQ(world.entities().size(), 1);
+}
+
+TEST(ScriptRuntime, DeliversRosterChangesAndLooksUpNamesByIndex) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](std::string_view text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        function on_players_changed(count)
+            if players.count() ~= count or players.get(0) ~= nil or players.get(count + 1) ~= nil then
+                return
+            end
+            local id, name = players.get(1)
+            if id then console.info(id .. ": " .. name) else console.info("Empty") end
+        end
+    )lua");
+    script.tick(0.01);
+    EXPECT_TRUE(logs.empty());
+    const vimp::PlayerSession one{1, "One"};
+    const vimp::PlayerSession two{2, "Two"};
+    script.tick(0.01, {{&one, 1}, 1});
+    script.tick(0.01, {{&one, 1}, 1});
+    script.tick(0.01, {{&two, 1}, 2});
+    script.tick(0.01, {{}, 3});
+    EXPECT_EQ(logs, (std::vector<std::string>{"1: One", "2: Two", "Empty"}));
+}
+
+TEST(ScriptRuntime, BoundsAndSanitizesConsoleMessages) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](std::string_view text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        for i = 1, 20 do console.info("line\nnext\27\0") end
+        console.info("")
+    )lua");
+    ASSERT_EQ(logs.size(), 8);
+    for (const auto &line : logs)
+        EXPECT_EQ(line, "line next  ");
 }
 
 TEST(ScriptRuntime, RejectsBytecodeMalformedScriptsAndMemoryExhaustion) {

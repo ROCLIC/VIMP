@@ -1,6 +1,7 @@
 // ROCLIC
 #pragma once
 #include "engine/core/config.hpp"
+#include "engine/core/player_roster.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/motion.hpp"
@@ -28,7 +29,9 @@ class Server {
     void stop();
     bool running() const { return listener_ != k_HSteamListenSocket_Invalid; }
     std::size_t connection_count() const { return peers_.size(); }
-    std::size_t player_count() const;
+    std::size_t player_count() const { return sessions_.size(); }
+    // The view is valid until the next server poll or stop.
+    PlayerRoster player_roster() const { return {sessions_, rosterRevision_}; }
     const ServerStats &stats() const { return stats_; }
     double last_rtt_ms() const { return lastRttMs_; }
     // ROCLIC
@@ -80,6 +83,8 @@ class Server {
     HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
     std::unordered_map<HSteamNetConnection, Peer> peers_;
+    std::vector<PlayerSession> sessions_;
+    std::uint64_t rosterRevision_ = 0;
     std::uint64_t nextSession_ = 1;
     std::uint64_t snapshotSequence_ = 0;
     Clock::time_point nextSnapshot_{};

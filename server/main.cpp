@@ -71,8 +71,12 @@ int main(int argc, char **argv) {
         if (worldMode == "demo")
             scenario.emplace(adapter);
         const auto vehicle = scenario ? scenario->vehicle() : std::nullopt;
-        vimp::ScriptRuntime script(adapter);
-        vimp::ResourceManager resources(adapter);
+        vimp::ScriptRuntime script(
+            adapter, [&logger](std::string_view message) { logger->info("[SCRIPT] {}", message); });
+        vimp::ResourceManager resources(adapter,
+                                        [&logger](std::string_view name, std::string_view message) {
+                                            logger->info("[RESOURCE:{}] {}", name, message);
+                                        });
         if (args.has("--script") && args.has("--resources"))
             throw std::invalid_argument("Choose one of --script or --resources");
         if (args.has("--script")) {
@@ -122,14 +126,15 @@ int main(int argc, char **argv) {
                 if (scenario)
                     scenario->tick(now - started);
                 const auto tickSeconds = std::chrono::duration<double>(now - lastTick).count();
+                const auto roster = server.player_roster();
                 if (script.active()) {
                     try {
-                        script.tick(tickSeconds);
+                        script.tick(tickSeconds, roster);
                     } catch (const std::exception &error) {
                         logger->error("[SCRIPT] Disabled after failure: {}", error.what());
                     }
                 }
-                for (const auto &failure : resources.tick(tickSeconds))
+                for (const auto &failure : resources.tick(tickSeconds, roster))
                     logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                 lastTick = now;
                 server.poll();

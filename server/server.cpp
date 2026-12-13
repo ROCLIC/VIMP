@@ -19,6 +19,7 @@ Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spd
     : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world),
       vehicle_(vehicle), tickets_(tickets) {
     config_.validate();
+    sessions_.reserve(config_.maxPlayers);
     if (!logger_)
         throw std::invalid_argument("Server requires a logger");
     if (vehicle_) {
@@ -99,15 +100,6 @@ void Server::connection_changed(const SteamNetConnectionStatusChangedCallback_t 
         close(connection, "Transport closed", false);
     }
 }
-std::size_t Server::player_count() const {
-    std::size_t count = 0;
-    for (const auto &[connection, peer] : peers_) {
-        (void)connection;
-        if (peer.session)
-            ++count;
-    }
-    return count;
-}
 void Server::close(HSteamNetConnection connection, const char *reason, bool linger,
                    int reasonCode) {
     const auto it = peers_.find(connection);
@@ -117,6 +109,11 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
         else if (it->second.player)
             world_->despawn_entity(it->second.player->entity);
         if (it->second.session) {
+            // Accepted sessions are appended in ID order and removed here.
+            const auto session =
+                std::ranges::lower_bound(sessions_, it->second.session, {}, &PlayerSession::id);
+            sessions_.erase(session);
+            ++rosterRevision_;
             ++stats_.disconnections;
             logger_->info("[PLAYER] Client {} disconnected: {}", it->second.session, reason);
         }
@@ -142,8 +139,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         drop(connection, p::ErrorCode::RateLimit, "Traffic limit exceeded");
         return;
     }
-    const auto decoded = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
-                                    static_cast<std::size_t>(message.m_cbSize)});
+    auto decoded = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
+                              static_cast<std::size_t>(message.m_cbSize)});
     if (!decoded ||
         (p::reliable(p::type(*decoded)) && !(message.m_nFlags & k_nSteamNetworkingSend_Reliable))) {
         ++stats_.invalidPackets;
@@ -151,7 +148,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         return;
     }
     if (!peer.session) {
-        const auto *hello = std::get_if<p::ClientHello>(&*decoded);
+        auto *hello = std::get_if<p::ClientHello>(&*decoded);
         if (!hello) {
             ++stats_.invalidPackets;
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
@@ -226,6 +223,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             close(connection, "Player assignment send failed", false);
             return;
         }
+        sessions_.push_back({session, std::move(hello->name)});
+        ++rosterRevision_;
         peer.session = session;
         peer.capabilities = capabilities;
         peer.lastActivity = now;
@@ -233,7 +232,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         ++stats_.sessions;
         logger_->info("[PLAYER] Client {} connected", session);
         if (tickets_)
-            logger_->info("[AUTH] Session {} verified for {}", session, hello->name);
+            logger_->info("[AUTH] Session {} verified for {}", session, sessions_.back().name);
         return;
     }
     if (const auto *ping = std::get_if<p::Ping>(&*decoded); ping && ping->session == peer.session) {

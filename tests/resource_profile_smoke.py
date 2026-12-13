@@ -62,8 +62,11 @@ def main():
                     process.kill()
                     process.wait(timeout=3)
 
-        loaded = re.findall(r"\[RESOURCE\] Loaded (\S+)", log.read_text(encoding="utf-8"))
+        server_output = log.read_text(encoding="utf-8")
+        loaded = re.findall(r"\[RESOURCE\] Loaded (\S+)", server_output)
         assert loaded == ["harbor-layout", "harbor-beacon"], loaded
+        activity = re.findall(r"\[RESOURCE:harbor-beacon\] (Harbor[^\n]+)", server_output)
+        assert activity == ["Harbor occupied: 1", "Harbor idle"], server_output
     print("Selected resource, dependency order, observed beacon movement and clean disconnect")
 
 

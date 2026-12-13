@@ -3,6 +3,7 @@
 #include "engine/core/resource_names.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -16,13 +17,14 @@ struct ResourceFailure {
 // ROCLIC
 class ResourceManager {
   public:
-    explicit ResourceManager(IGameAdapter &world) : world_(world) {}
+    using LogSink = std::function<void(std::string_view, std::string_view)>;
+    explicit ResourceManager(IGameAdapter &world, LogSink log = {});
     ~ResourceManager() { stop(); }
     ResourceManager(const ResourceManager &) = delete;
     ResourceManager &operator=(const ResourceManager &) = delete;
     void start(const std::filesystem::path &root);
     void start(const std::filesystem::path &root, std::span<const std::string> selected);
-    std::vector<ResourceFailure> tick(double elapsedSeconds);
+    std::vector<ResourceFailure> tick(double elapsedSeconds, PlayerRoster roster = {});
     void stop() noexcept;
     std::vector<std::string> active_resources() const;
 
@@ -34,6 +36,7 @@ class ResourceManager {
         double pendingTime = 0.0;
     };
     IGameAdapter &world_;
+    LogSink log_;
     std::vector<Resource> resources_;
     std::size_t nextResource_ = 0;
 };

@@ -23,10 +23,19 @@ El cliente imprime cada segundo las posiciones que recibe del servidor. Para la 
 que controlas muestra también la predicción local y la corrige con las confirmaciones
 del servidor. El vehículo conserva su posición al salir el conductor.
 
-La prueba de carga reproduce 16 sesiones simultáneas en loopback, ocho con movimiento
-y ocho que observan, durante una ventana corta de unos segundos. La capacidad de una
-partida en una red externa depende del equipo, la latencia, los recursos Lua y el número
-de entidades. El formato actual permite hasta 11 entidades de mundo por snapshot.
+La prueba de carga de `main` abre su propio servidor en `127.0.0.1` con un puerto libre.
+La prueba de CI abre 16 sesiones simultáneas, ocho con movimiento y ocho que observan.
+Puedes variar el número de clientes, los jugadores en movimiento y la separación de
+arranque. Desde el repositorio, apunta `--bin-dir` a la carpeta de ejecutables compilados.
+
+```powershell
+python tests/load_smoke.py --bin-dir build/windows-mingw/bin --config configs/server.json --clients 32 --moving 16 --stagger-ms 15
+```
+
+La prueba informa la mediana, el percentil 95 y el máximo de las muestras de RTT observadas.
+Admite hasta 64 sesiones en esta prueba corta. La capacidad de una partida en red externa
+depende del equipo, la latencia, los recursos Lua y el número de entidades. La replicación
+negociada admite hasta 64 entidades por estado completo.
 
 Las instrucciones del [SDK](SDK.md) permiten modificar el recurso y repetir la partida
 con tus propios objetos. El [informe de validación](VALIDATION.md) conserva los resultados

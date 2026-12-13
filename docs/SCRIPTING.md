@@ -26,6 +26,39 @@ El script se carga como texto Lua de hasta 64 KiB. El entorno expone la tabla `m
 mundo. Lua comprueba un límite de 25 000 instrucciones y un plazo de 5 ms cada 1000
 instrucciones. El plazo es aproximado y el runtime se ejecuta dentro del proceso del servidor.
 
+## Jugadores y mensajes del recurso
+
+En el dedicado, `on_players_changed(count)` recibe el número de sesiones activas cuando
+cambia la lista de la sala. Cada VM recibe el último estado observado antes de ejecutar
+`on_tick(dt)`. Si se acumulan cambios entre dos ejecuciones de un recurso, se entrega el
+estado resultante en una única llamada. Un cambio de sesión con la misma cantidad de
+jugadores también activa el callback.
+
+| Función | Resultado |
+|---|---|
+| `players.count()` | Cantidad de sesiones activas en el dedicado, incluidas las que observan el mundo |
+| `players.get(index)` | Identificador de sesión como texto y nombre del jugador. El índice empieza en 1, en orden de sesión. Devuelve `nil, nil` fuera de rango |
+| `console.info(message)` | Envía un mensaje a la consola del servidor con el nombre del recurso. Devuelve `true` si se aceptó |
+
+Al iniciar un script, la lista está vacía. Las sesiones aparecen después de que el servidor
+acepta el saludo y salen al cerrarse la conexión. Los nombres son los nombres de juego usados
+en la sesión. Los IDs distinguen reconexiones aunque el nombre sea el mismo. Cada tick comparte
+el presupuesto de Lua y las ocho operaciones de mundo entre ambos callbacks. La consola admite
+ocho mensajes por segundo por VM, de hasta 240 bytes cada uno, y sustituye los controles ASCII
+por espacios. Si la consola del anfitrión está deshabilitada para el script, `console.info`
+devuelve `false`.
+
+```lua
+function on_players_changed(count)
+    local session, name = players.get(1)
+    if session then
+        console.info("Usuarios conectados: " .. count .. ". Primera sesion: " .. name)
+    else
+        console.info("La sala se ha quedado vacia")
+    end
+end
+```
+
 Un fallo de inicio se informa al operador. Un fallo de ejecución detiene el script, elimina
 sus objetos y deja el servidor activo. Al cerrar el servidor también se eliminan los objetos
 del script.

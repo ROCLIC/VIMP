@@ -1,7 +1,9 @@
 // ROCLIC
 #pragma once
 #include "adapters/interface/game_adapter.hpp"
+#include "engine/core/player_roster.hpp"
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -12,18 +14,20 @@ inline constexpr std::size_t max_script_bytes = 64 * 1024;
 // ROCLIC
 class ScriptRuntime {
   public:
-    explicit ScriptRuntime(IGameAdapter &world);
+    using LogSink = std::function<void(std::string_view)>;
+    explicit ScriptRuntime(IGameAdapter &world, LogSink log = {});
     ~ScriptRuntime();
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
     void start(std::string_view source);
-    void tick(double elapsedSeconds);
+    void tick(double elapsedSeconds, PlayerRoster roster = {});
     void stop() noexcept;
     bool active() const noexcept;
 
   private:
     struct Context;
     IGameAdapter &world_;
+    LogSink log_;
     std::unique_ptr<Context> context_;
 };
 

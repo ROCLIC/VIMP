@@ -100,6 +100,9 @@ void visit(const std::string &name, const std::filesystem::path &root,
 } // namespace
 
 // ROCLIC
+ResourceManager::ResourceManager(IGameAdapter &world, LogSink log)
+    : world_(world), log_(std::move(log)) {}
+
 void ResourceManager::start(const std::filesystem::path &root) {
     if (!resources_.empty())
         throw std::logic_error("Resources already loaded");
@@ -140,7 +143,10 @@ void ResourceManager::start(const std::filesystem::path &root,
     try {
         for (const auto &name : order) {
             const auto &manifest = manifests.at(name);
-            Resource resource{name, {}, std::make_unique<ScriptRuntime>(world_)};
+            ScriptRuntime::LogSink output;
+            if (log_)
+                output = [this, name](std::string_view message) { log_(name, message); };
+            Resource resource{name, {}, std::make_unique<ScriptRuntime>(world_, std::move(output))};
             for (const auto &dependency : manifest.dependencies)
                 resource.dependencies.push_back(indices.at(dependency));
             try {
@@ -157,7 +163,7 @@ void ResourceManager::start(const std::filesystem::path &root,
     }
 }
 
-std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds) {
+std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, PlayerRoster roster) {
     std::vector<ResourceFailure> failures;
     if (resources_.empty())
         return failures;
@@ -175,7 +181,7 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds) {
         if (!resource.runtime)
             continue;
         try {
-            resource.runtime->tick(resource.pendingTime);
+            resource.runtime->tick(resource.pendingTime, roster);
             resource.pendingTime = 0.0;
         } catch (const std::exception &error) {
             failures.push_back({resource.name, error.what()});

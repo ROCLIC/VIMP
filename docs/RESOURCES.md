@@ -53,6 +53,10 @@ extraída del paquete:
 .\bin\vimp-server.exe --world empty --config .\examples\scenarios\harbor\server.json --resources .\examples\scenarios\harbor\resources
 ```
 
+En la rama de desarrollo, la baliza empieza a moverse al entrar el primer visitante y
+se estaciona al quedar el puerto vacío. El registro del dedicado muestra estos cambios.
+[Eventos de jugadores en Lua](SCRIPTING.md).
+
 En Ubuntu 24.04 x64, ejecuta estos comandos desde el paquete extraído, en dos terminales.
 
 ```bash

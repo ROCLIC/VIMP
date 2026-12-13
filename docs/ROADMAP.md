@@ -16,6 +16,14 @@ manifiestos propios, selección de recursos al arrancar, dependencias y ejemplos
 se pueden copiar y adaptar al mundo simulado. El sitio y GitHub Discussions ofrecen
 un lugar para probar la Alpha, compartir propuestas y reportar errores. [Recursos en FiveM](https://docs.fivem.net/docs/scripting-manual/introduction/introduction-to-resources/) · [Recursos en VIMP](RESOURCES.md).
 
+## Referencia técnica de SixM
+
+Los eventos de scripts, las consultas de jugadores y el cliente de pruebas de SixM
+inspiraron dos cambios en VIMP. Los recursos del dedicado reciben el estado de las
+sesiones tras el saludo y pueden publicar mensajes en el registro de su recurso. La
+prueba de carga mide RTT con clientes propios que se conectan a un dedicado iniciado en
+la misma máquina. [Documentación Lua de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/scripting.md) · [Proyecto SixM](https://github.com/DerpyLeader/SixM/tree/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f).
+
 | Versión | Alcance | Criterio de salida |
 |---|---|---|
 | 0.0.1 | Núcleo y servidor dedicado | Compilar, handshake real con dos clientes, RTT, límites y cierre probado |

@@ -9,6 +9,8 @@
 #include <limits>
 #include <sol/sol.hpp>
 #include <stdexcept>
+#include <tuple>
+#include <utility>
 
 namespace vimp {
 namespace {
@@ -16,6 +18,8 @@ constexpr std::size_t memory_limit = 2 * 1024 * 1024;
 constexpr unsigned hook_spacing = 1000;
 constexpr unsigned max_hook_calls = 25;
 constexpr unsigned max_world_operations = 8;
+constexpr unsigned max_log_messages = 8;
+constexpr std::size_t max_log_bytes = 240;
 using ScriptClock = std::chrono::steady_clock;
 struct LuaCloser {
     void operator()(lua_State *state) const noexcept { lua_close(state); }
@@ -23,7 +27,7 @@ struct LuaCloser {
 } // namespace
 
 struct ScriptRuntime::Context {
-    explicit Context(IGameAdapter &adapter) : world(adapter) {
+    explicit Context(IGameAdapter &adapter, const LogSink &output) : world(adapter), log(output) {
 #if LUA_VERSION_NUM >= 505
         vm.reset(lua_newstate(allocate, this, luaL_makeseed(nullptr)));
 #else
@@ -59,6 +63,20 @@ struct ScriptRuntime::Context {
             }
             return false;
         });
+        auto roster = lua.create_named_table("players");
+        roster.set_function("count", [this] { return sessions.size(); });
+        roster.set_function(
+            "get",
+            [this](lua_Integer index)
+                -> std::tuple<std::optional<std::string>, std::optional<std::string_view>> {
+                if (index < 1 || static_cast<std::uint64_t>(index) > sessions.size())
+                    return {std::nullopt, std::nullopt};
+                const auto &entry = sessions[static_cast<std::size_t>(index - 1)];
+                return {std::to_string(entry.id), std::string_view(entry.name)};
+            });
+        auto console = lua.create_named_table("console");
+        console.set_function("info",
+                             [this](std::string_view message) { return write_log(message); });
     }
 
     ~Context() {
@@ -96,10 +114,13 @@ struct ScriptRuntime::Context {
     }
 
     // ROCLIC
-    void call(int arguments) {
+    void reset_budget() {
         hookCalls = 0;
         operations = 0;
         deadline = ScriptClock::now() + std::chrono::milliseconds(5);
+    }
+
+    void call(int arguments) {
         lua_sethook(vm.get(), execution_hook, LUA_MASKCOUNT, hook_spacing);
         const int status = lua_pcall(vm.get(), arguments, 0, 0);
         lua_sethook(vm.get(), nullptr, 0, 0);
@@ -156,11 +177,36 @@ struct ScriptRuntime::Context {
         return true;
     }
 
+    bool write_log(std::string_view message) {
+        if (!log || message.empty() || message.size() > max_log_bytes)
+            return false;
+        const auto now = ScriptClock::now();
+        if (now - logWindow >= std::chrono::seconds(1)) {
+            logWindow = now;
+            logMessages = 0;
+        }
+        if (logMessages == max_log_messages)
+            return false;
+        ++logMessages;
+        std::string text(message);
+        for (auto &character : text) {
+            if (static_cast<unsigned char>(character) < 32 || character == '\x7f')
+                character = ' ';
+        }
+        log(text);
+        return true;
+    }
+
     struct OwnedEntity {
         lua_Integer handle = 0;
         EntityId id = 0;
     };
     IGameAdapter &world;
+    const LogSink &log;
+    std::span<const PlayerSession> sessions{};
+    std::uint64_t rosterRevision = 0;
+    ScriptClock::time_point logWindow{};
+    unsigned logMessages = 0;
     std::size_t allocated = 0;
     std::unique_ptr<lua_State, LuaCloser> vm;
     std::array<OwnedEntity, 4> owned{};
@@ -170,7 +216,8 @@ struct ScriptRuntime::Context {
     ScriptClock::time_point deadline{};
 };
 
-ScriptRuntime::ScriptRuntime(IGameAdapter &world) : world_(world) {}
+ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log)
+    : world_(world), log_(std::move(log)) {}
 ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source) {
@@ -178,26 +225,40 @@ void ScriptRuntime::start(std::string_view source) {
         throw std::logic_error("Script already running");
     if (source.empty() || source.size() > max_script_bytes)
         throw std::invalid_argument("Script must have 1..65536 bytes");
-    auto staging = std::make_unique<Context>(world_);
+    auto staging = std::make_unique<Context>(world_, log_);
     if (luaL_loadbufferx(staging->vm.get(), source.data(), source.size(), "@resource", "t") !=
         LUA_OK)
         throw std::runtime_error(staging->take_error());
+    staging->reset_budget();
     staging->call(0);
-    if (staging->get_callback("on_start"))
+    if (staging->get_callback("on_start")) {
+        staging->reset_budget();
         staging->call(0);
+    }
     context_ = std::move(staging);
 }
 
-void ScriptRuntime::tick(double elapsedSeconds) {
+void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
     if (!context_)
         return;
     if (!std::isfinite(elapsedSeconds) || elapsedSeconds < 0.0)
         throw std::invalid_argument("Invalid script tick duration");
     try {
+        context_->sessions = roster.sessions;
+        context_->reset_budget();
+        if (context_->rosterRevision != roster.revision) {
+            context_->rosterRevision = roster.revision;
+            if (context_->get_callback("on_players_changed")) {
+                lua_pushinteger(context_->vm.get(),
+                                static_cast<lua_Integer>(roster.sessions.size()));
+                context_->call(1);
+            }
+        }
         if (context_->get_callback("on_tick")) {
             lua_pushnumber(context_->vm.get(), elapsedSeconds);
             context_->call(1);
         }
+        context_->sessions = {};
     } catch (...) {
         stop();
         throw;
