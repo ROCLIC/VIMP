@@ -12,14 +12,17 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Escalabilidad | Banco en loopback para 1000 sesiones con mediciones de RTT, tiempo de ciclo, CPU y memoria | Resultados con las condiciones exactas del ensayo |
 | Movimiento en carga | Cuatro grupos activos, comprobación de visibilidad en cada cliente y reutilización de fragmentos codificados para vistas idénticas | Prueba de CI con 16 personajes, ejecución local de 256 personajes durante 30 segundos y contadores de serialización |
 | Recuperación de relevancia | Un estado periódico completo reemplaza una vista obsoleta tras perder el mensaje que retira la última entidad | Prueba de pérdida temporal en el transporte durante una salida de zona |
+| Cierres simultáneos | Diagnóstico de solicitudes aceptadas, clientes cerrados, sesiones activas y tiempo de sondeo al primer fallo | Tres cierres simultáneos de 1.000 con dedicado aparte, intermitencia con los clientes y el servidor en el mismo proceso |
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).
 
-La base de estos cambios pasó los trabajos de Windows y Ubuntu, incluidos los
-sanitizadores de direcciones y comportamiento indefinido en Linux. [Ejecución de CI](https://github.com/ROCLIC/VIMP/actions/runs/49157762119).
+El incremento de relevancia, movimiento y recuperación pasó los trabajos de Windows
+y Ubuntu, incluidos los sanitizadores de direcciones y comportamiento indefinido en
+Linux. [Ejecución de CI](https://github.com/ROCLIC/VIMP/actions/runs/49158730089).
 
 La siguiente medición de escala requiere dos máquinas y tráfico en cuatro zonas durante
 al menos 30 segundos. Los datos de interés son la tasa de pérdida y el tiempo de recuperación
-de la vista tras una interrupción. La persistencia de entidades completas, las interfaces de
-juego y la voz siguen abiertas.
+de la vista tras una interrupción. En el escenario de cierre simultáneo, queda medir las
+llamadas al transporte con dedicado y clientes en máquinas distintas. La persistencia de
+entidades completas, las interfaces de juego y la voz siguen abiertas.

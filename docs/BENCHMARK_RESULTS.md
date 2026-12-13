@@ -27,6 +27,7 @@ solicita todos los cierres a la vez para medir ese escenario por separado.
 | Campo | Medición |
 |---|---|
 | `connect_elapsed_ms`, `hold_elapsed_ms`, `disconnect_elapsed_ms` | Duraciones reales de conexión, medición y cierre, con el reloj monotónico |
+| `disconnect_submit_ms`, `disconnect_server_poll_max_ms` | Tiempo que tardan los clientes en poner en cola sus solicitudes y mayor duración de un `Server::poll` durante el cierre |
 | `rtt_ms` | Una muestra por cliente, la última respuesta PONG aceptada. Percentiles 95 y 99 por rango más próximo |
 | `server_poll_ms` | Duración de cada llamada a `Server::poll` durante la medición. Incluye el procesamiento de red del servidor y se mide antes del sondeo de los clientes y de la pausa |
 | `server_polls_per_second` | Número de llamadas a `Server::poll` por segundo transcurrido durante la medición |
@@ -88,6 +89,21 @@ En una ejecución adicional, 1.000 clientes permanecieron conectados durante 30
 segundos y confirmaron todos sus cierres escalonados. El RTT p99 fue de 13,327 ms,
 `Server::poll` p99 de 0,383 ms y el pico residente de 37,31 MiB. Una ejecución
 de tres segundos con 1.000 cierres solicitados a la vez también confirmó los 1.000.
+
+Al repetir el cierre simultáneo, tres pasadas instrumentadas agotaron el plazo de
+confirmación de un cliente. Al primer error de cada pasada, el servidor había
+aceptado 768 solicitudes y conservaba 232 sesiones. En una pasada adicional con
+medición de tiempos, enviar las solicitudes tomó 3,37 ms y el ciclo de servidor
+más largo durante el cierre duró 397,39 ms. El banco registra esos datos y devuelve
+error si falla un cierre. La prueba confirmada de 1.000 sesiones durante 30 segundos
+usa cierres escalonados.
+
+El ensayo de diagnóstico se repitió en el mismo equipo Windows con el ejecutable
+`vimp-server` en un proceso y los 1.000 clientes en otro. Con el mundo vacío, la
+frecuencia predeterminada del dedicado y tres segundos de espera, se solicitaron los
+1.000 cierres en ráfaga. En cada una de tres pasadas el dedicado registró 1.000
+solicitudes y los clientes confirmaron los 1.000 cierres. El banco con servidor y
+clientes en un solo proceso sigue siendo útil para reproducir su propio fallo de cierre.
 
 ## Tráfico de sincronización por observador
 

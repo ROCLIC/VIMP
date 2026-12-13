@@ -173,14 +173,29 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     const auto capabilities = zoneRadius ? p::observation_capabilities | p::player_movement_capability
                                          : p::base_capabilities;
     const vimp::ConnectOptions connection{capabilities, capabilities};
+    bool disconnectPhase = false;
+    double closeSubmitMs = 0, closeLongestPollMs = 0;
     const auto pump = [&] {
         const auto pollStarted = vimp::Clock::now();
         server->poll();
         const auto serverPollMs = milliseconds(vimp::Clock::now() - pollStarted);
+        if (disconnectPhase)
+            closeLongestPollMs = std::max(closeLongestPollMs, serverPollMs);
         for (const auto &bot : bots) {
             bot->poll();
-            if (bot->state() == ClientState::Failed)
-                throw std::runtime_error("Benchmark client failed: " + bot->error());
+            if (bot->state() == ClientState::Failed) {
+                const auto closed = std::ranges::count_if(bots, [](const auto &client) {
+                    return client->state() == ClientState::Closed;
+                });
+                throw std::runtime_error(
+                    "Benchmark client session " + std::to_string(bot->session()) + " failed: " +
+                    bot->error() + "; disconnect requests accepted " +
+                    std::to_string(server->stats().disconnectRequests) + "; clients closed " +
+                    std::to_string(closed) + "; sessions still active on server " +
+                    std::to_string(server->player_count()) + "; submit ms " +
+                    std::to_string(closeSubmitMs) + "; longest server poll ms " +
+                    std::to_string(closeLongestPollMs));
+            }
         }
         std::this_thread::sleep_for(4ms);
         return serverPollMs;
@@ -287,6 +302,7 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
         throw std::runtime_error(
             "The server did not receive heartbeat responses during the hold period");
     const auto disconnectStarted = vimp::Clock::now();
+    disconnectPhase = true;
     auto nextCloseBatch = disconnectStarted;
     std::size_t closing = 0;
     const auto closeDeadline = disconnectStarted + 8s;
@@ -294,9 +310,11 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
         if (closing < count && vimp::Clock::now() >= nextCloseBatch) {
             const auto remaining = count - closing;
             const auto pending = pacedDisconnect ? std::min(batch_size, remaining) : remaining;
+            const auto submitStarted = vimp::Clock::now();
             for (std::size_t i = 0; i < pending; ++i)
                 bots[closing++]->disconnect();
             nextCloseBatch = vimp::Clock::now() + batch_interval;
+            closeSubmitMs += milliseconds(vimp::Clock::now() - submitStarted);
         }
         pump();
         if (server->player_count() == 0 && std::ranges::all_of(bots, [](const auto &bot) {
@@ -325,6 +343,8 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
                   << ",\"hold_elapsed_ms\":" << holdElapsedMs
                   << ",\"connect_elapsed_ms\":" << connectElapsedMs
                   << ",\"disconnect_elapsed_ms\":" << disconnectElapsedMs
+                  << ",\"disconnect_submit_ms\":" << closeSubmitMs
+                  << ",\"disconnect_server_poll_max_ms\":" << closeLongestPollMs
                   << ",\"disconnect_pattern\":\"" << (pacedDisconnect ? "paced" : "burst")
                   << "\",\"graceful_disconnects\":" << server->stats().disconnectRequests
                   << ",\"client_pongs\":" << clientPongs << ",\"server_pongs\":" << serverPongs
