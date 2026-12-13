@@ -122,6 +122,32 @@ responde con su estado. Valida siempre el tema, los valores y los permisos de la
 antes de aplicar efectos en el servidor.
 [Ejemplo del puerto](RESOURCES.md#lua-en-el-cliente) · [Formato en el protocolo](PROTOCOL.md#eventos-de-recursos).
 
+## Comandos locales
+
+`commands.listen(name)` registra hasta ocho nombres por VM. El callback
+`on_command(name, argument)` recibe texto de hasta 128 bytes. El mismo recurso
+puede encolar comandos registrados con `commands.run(name, argument)`.
+
+El dedicado y el cliente admiten `--command recurso:nombre` y el argumento opcional
+`--command-arg texto` junto con `--resources`. El comando queda en cola al arrancar.
+Para consultar la altura del marcador de atraque, inicia el puerto con
+`--command harbor-beacon:inspect`. Los comandos se ejecutan en el proceso que los
+encola y comparten el presupuesto del resto de callbacks Lua.
+
+## Funciones exportadas
+
+`exports.provide(name)` registra hasta ocho funciones accesibles a recursos que
+declaran esa dependencia directa. `exports.call(target, name, value)` devuelve
+`true` al encolar una llamada. El recurso destinatario ejecuta
+`on_export(caller, name, value)` y puede devolver un booleano, un número finito
+o hasta 128 bytes de texto. El emisor recibe
+`on_export_result(provider, name, value)`. Si la función no devuelve un valor
+compatible, el resultado es `nil`.
+
+El gestor entrega la llamada y su respuesta en ticks posteriores. Las colas
+son acotadas y pertenecen al recurso, igual que los mensajes locales. La respuesta
+se descarta si el emisor ya se detuvo o si su cola está llena.
+
 ## Opciones de cada recurso
 
 El operador configura `resourceSettings` en el JSON del servidor. Cada recurso carga al

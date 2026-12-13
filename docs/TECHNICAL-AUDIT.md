@@ -25,7 +25,8 @@ prueba que la ejecute y documentar sus límites.
    [Método y resultados](ALPHA.md#prueba-de-500-sesiones-en-la-rama-principal).
 2. **Ampliar los recursos.** La rama principal incorpora scripts de cliente y compartidos a los
    manifiestos y eventos de red negociados con registro de temas y cuotas. El puerto prueba el recorrido
-   de ida y vuelta. Quedan comandos, exports y el resto del ciclo de vida de los recursos.
+   de ida y vuelta y consulta el marcador mediante un comando local y un export.
+   Quedan las ampliaciones del ciclo de vida y de permisos de los recursos.
    [API Lua](SCRIPTING.md#eventos-de-red).
 3. **Guardar datos de los recursos.** Añadir un adaptador SQLite con alcance por recurso,
    operaciones asíncronas y pruebas de recuperación tras reinicio.

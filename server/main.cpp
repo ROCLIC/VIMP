@@ -29,12 +29,13 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
-                              "--world-capacity"});
+                              "--world-capacity", "--command", "--command-arg"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
                          "[--world demo|empty] [--world-capacity 1..64]\n"
+                         "            [--command resource:name [--command-arg text]]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -42,6 +43,10 @@ int main(int argc, char **argv) {
             std::cout << "VIMP " << vimp::version << '\n';
             return 0;
         }
+        if ((args.has("--command") && !args.has("--resources")) ||
+            (args.has("--command-arg") && !args.has("--command")))
+            throw std::invalid_argument(
+                "--command requires --resources and --command-arg requires --command");
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
         if (config.startResources && !config.startResources->empty() && !args.has("--resources"))
             throw std::invalid_argument("startResources requires --resources directory");
@@ -96,6 +101,9 @@ int main(int argc, char **argv) {
             for (const auto &name : resources.active_resources())
                 logger->info("[RESOURCE] Loaded {}", name);
         }
+        if (args.has("--command") &&
+            !resources.queue_command(args.get("--command", ""), args.get("--command-arg", "")))
+            throw std::invalid_argument("Command was not registered by an active resource");
         std::optional<vimp::JoinTickets> tickets;
         if (args.has("--join-key")) {
             if (!args.has("--status-file"))

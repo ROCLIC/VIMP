@@ -179,16 +179,22 @@ void ResourceManager::start(const std::filesystem::path &root,
                 if (const auto found = indices.find(dependency); found != indices.end())
                     resource.dependencies.push_back(found->second);
             }
-            auto send = [this, index](std::string_view target, std::string_view topic,
-                                      ResourceSetting value) {
+            auto send = [this, index](ScriptEventKind kind, std::string_view target,
+                                      std::string_view topic,
+                                      std::optional<ResourceSetting> value) {
                 const auto &source = resources_[index];
-                for (const auto dependency : source.dependencies) {
-                    auto &destination = resources_[dependency];
-                    if (destination.name == target && destination.runtime)
-                        return destination.runtime->enqueue_event(
-                            {source.name, std::string(topic), std::move(value)});
-                }
-                return false;
+                const auto destination = std::ranges::find(resources_, target, &Resource::name);
+                if (destination == resources_.end() || !destination->runtime)
+                    return false;
+                const auto destinationIndex =
+                    static_cast<std::size_t>(destination - resources_.begin());
+                const auto isReply = kind == ScriptEventKind::ExportResult;
+                const auto &dependencies =
+                    isReply ? destination->dependencies : source.dependencies;
+                const auto dependency = isReply ? index : destinationIndex;
+                return std::ranges::find(dependencies, dependency) != dependencies.end() &&
+                       destination->runtime->enqueue_event(
+                           {source.name, std::string(topic), std::move(value), kind});
             };
             auto sendNet = [this, name](std::uint64_t peer, std::string_view topic,
                                         ResourceSetting value) {
@@ -218,7 +224,26 @@ bool ResourceManager::receive_network_event(std::uint64_t sender, std::string_vi
     const auto found = std::ranges::find(resources_, resource, &Resource::name);
     return found != resources_.end() && found->runtime && valid_resource_name(topic) &&
            valid_resource_event_value(value) &&
-           found->runtime->enqueue_event({{}, std::string(topic), value, sender});
+           found->runtime->enqueue_event(
+               {{}, std::string(topic), value, ScriptEventKind::Network, sender});
+}
+
+bool ResourceManager::queue_command(std::string_view qualifiedName, std::string_view argument) {
+    if (qualifiedName.size() > 65 || argument.size() > max_resource_event_text_bytes)
+        return false;
+    const auto separator = qualifiedName.find(':');
+    if (separator == std::string_view::npos)
+        return false;
+    const auto name = qualifiedName.substr(0, separator);
+    const auto command = qualifiedName.substr(separator + 1);
+    if (!valid_resource_name(name) || !valid_resource_name(command))
+        return false;
+    const auto resource = std::ranges::find(resources_, name, &Resource::name);
+    return resource != resources_.end() && resource->runtime &&
+           resource->runtime->enqueue_event({{},
+                                             std::string(command),
+                                             ResourceSetting{std::string(argument)},
+                                             ScriptEventKind::Command});
 }
 
 std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, PlayerRoster roster) {

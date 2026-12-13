@@ -13,6 +13,19 @@ local announce = settings.flag("announce") ~= false
 function on_start()
     beacon = world.spawn_object(0, 0, height)
     if net then net.listen(beacon_status_topic()) end
+    commands.listen("inspect")
+end
+
+function on_command(name, argument)
+    if name == "inspect" then
+        exports.call("harbor-layout", "marker-height", true)
+    end
+end
+
+function on_export_result(provider, name, value)
+    if provider == "harbor-layout" and name == "marker-height" and value ~= nil then
+        console.info("Dock marker height: " .. value)
+    end
 end
 
 function on_network_event(session, topic, requested)

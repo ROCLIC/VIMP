@@ -14,18 +14,22 @@
 namespace vimp {
 inline constexpr std::size_t max_script_bytes = 64 * 1024;
 
+enum class ScriptEventKind { Local, Network, Command, ExportCall, ExportResult };
+
 struct ScriptEvent {
     std::string sender;
     std::string name;
-    ResourceSetting value;
-    std::optional<std::uint64_t> networkPeer{};
+    std::optional<ResourceSetting> value;
+    ScriptEventKind kind = ScriptEventKind::Local;
+    std::uint64_t peer = 0;
 };
 
 // ROCLIC
 class ScriptRuntime {
   public:
     using LogSink = std::function<void(std::string_view)>;
-    using EventSink = std::function<bool(std::string_view, std::string_view, ResourceSetting)>;
+    using EventSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
+                                         std::optional<ResourceSetting>)>;
     using NetworkSink = std::function<bool(std::uint64_t, std::string_view, ResourceSetting)>;
     explicit ScriptRuntime(IGameAdapter &world, LogSink log = {}, EventSink send = {});
     explicit ScriptRuntime(IGameAdapter *world, LogSink log = {}, EventSink send = {},

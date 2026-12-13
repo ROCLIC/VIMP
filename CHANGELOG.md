@@ -6,6 +6,8 @@
 - El protocolo 2 negocia eventos fiables de recursos con temas registrados y cuotas por sesión.
 - El puerto prueba una consulta Lua de cliente y una respuesta de servidor con el estado de la baliza.
 - El SDK permite validar el Lua de cliente con `vimp-resource check-client`.
+- Cliente y dedicado pueden encolar comandos locales de recursos. Los exports permiten
+  pedir un valor a una dependencia y recibir la respuesta en otro tick.
 
 ## 0.1.10 Alpha — 13 de diciembre de 2026
 

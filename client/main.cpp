@@ -43,13 +43,15 @@ int main(int argc, char **argv) {
     try {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
-                              "--drive", "--interactive", "--resources"});
+                              "--drive", "--interactive", "--resources", "--command",
+                              "--command-arg"});
         if (args.has("--help")) {
             std::cout
                 << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
                    "            [--run-for-ms 0..86400000] [--log-level info]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
                    "            [--resources local-resource-directory]\n"
+                   "            [--command resource:name [--command-arg text]]\n"
                    "Directions: north, east, south, west. Ctrl+C "
                    "disconnects; duration starts after handshake.\n"
                    "Private servers read the invitation from VIMP_JOIN_TICKET.\n";
@@ -59,6 +61,10 @@ int main(int argc, char **argv) {
             std::cout << "VIMP " << vimp::version << '\n';
             return 0;
         }
+        if ((args.has("--command") && !args.has("--resources")) ||
+            (args.has("--command-arg") && !args.has("--command")))
+            throw std::invalid_argument(
+                "--command requires --resources and --command-arg requires --command");
         const auto port = args.number("--port", 30120, 65535);
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         std::optional<vimp::MoveDirection> direction;
@@ -104,6 +110,9 @@ int main(int argc, char **argv) {
                     resources.receive_network_event(0, event.resource, event.topic, event.value);
                 });
             resources.start(args.get("--resources", ""));
+            if (args.has("--command") &&
+                !resources.queue_command(args.get("--command", ""), args.get("--command-arg", "")))
+                throw std::invalid_argument("Command was not registered by an active resource");
         }
         client.connect(args.get("--host", "127.0.0.1"), static_cast<std::uint16_t>(port),
                        args.get("--name", "Player"), std::move(connection));

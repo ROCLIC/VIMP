@@ -33,6 +33,7 @@ class ResourceManager {
     void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
     bool receive_network_event(std::uint64_t sender, std::string_view resource,
                                std::string_view topic, const ResourceSetting &value);
+    bool queue_command(std::string_view qualifiedName, std::string_view argument);
 
   private:
     struct Resource {

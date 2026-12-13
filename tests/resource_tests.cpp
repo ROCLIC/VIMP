@@ -223,5 +223,50 @@ TEST_F(ResourceTest, LoadsOnlyTheLocalSideAndLimitsNetworkTopics) {
     EXPECT_EQ(logs,
               (std::vector<std::string>{"harbor: server 17 count 1", "harbor: client 0 count 1"}));
 }
+
+TEST_F(ResourceTest, CommandsInvokeDependencyExportsInLaterTicks) {
+    add("service", R"lua(
+        exports.provide("double")
+        function on_export(source, name, value)
+            if source == "caller" and name == "double" and value == 6 then return value * 2 end
+        end
+    )lua");
+    add("unrelated", R"lua(exports.provide("double"))lua");
+    add("caller", R"lua(
+        commands.listen("calculate")
+        commands.listen("echo")
+        function on_command(name, text)
+            if name == "echo" then console.info(text) end
+            if name == "calculate" and text == "try" and
+                not exports.call("unrelated", "double", 6) and
+                not exports.call("service", "missing", 6) and
+                exports.call("service", "double", 6) and
+                exports.call("service", "double", 3) and
+                commands.run("echo", "deferred") then
+                console.info("queued")
+            end
+        end
+        function on_export_result(provider, name, value)
+            if provider == "service" and name == "double" then
+                console.info(value == nil and "empty" or ("result " .. math.floor(value)))
+            end
+        end
+    )lua",
+        {"service"});
+    std::vector<std::string> logs;
+    vimp::ResourceManager resources(
+        world, [&](std::string_view, std::string_view message) { logs.emplace_back(message); });
+    resources.start(root);
+    EXPECT_FALSE(resources.queue_command("caller:missing", ""));
+    EXPECT_FALSE(resources.queue_command("caller:calculate", std::string(129, 'x')));
+    EXPECT_TRUE(resources.queue_command("caller:calculate", "try"));
+    EXPECT_TRUE(logs.empty());
+    EXPECT_TRUE(resources.tick(0.02).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"queued"}));
+    EXPECT_TRUE(resources.tick(0.02).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"queued", "deferred"}));
+    EXPECT_TRUE(resources.tick(0.02).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"queued", "deferred", "result 12", "empty"}));
+}
 } // namespace
 // ROCLIC

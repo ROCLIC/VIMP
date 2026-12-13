@@ -41,7 +41,8 @@ def main():
         # ROCLIC
         log = folder / "server.log"
         with log.open("w", encoding="utf-8") as output:
-            process = subprocess.Popen([*base, "--resources", resources], stdout=output,
+            process = subprocess.Popen([*base, "--resources", resources,
+                                       "--command", "harbor-beacon:inspect"], stdout=output,
                                        stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 4
@@ -50,7 +51,8 @@ def main():
                     time.sleep(0.025)
                 observer = subprocess.run(
                     [client, "--port", str(port), "--name", "HarborGuest", "--run-for-ms", "2300",
-                     "--resources", args.scenario / "resources"],
+                     "--resources", args.scenario / "resources",
+                     "--command", "harbor-beacon:inspect"],
                     capture_output=True, text=True, timeout=7,
                 )
                 assert observer.returncode == 0, observer.stdout + observer.stderr
@@ -60,6 +62,7 @@ def main():
                 assert len(heights) >= 2, observer.stdout
                 assert all(8.5 <= float(height) <= 9.5 for height in heights), observer.stdout
                 assert "position -6.000, 0.000, 1.000 (object)" in observer.stdout, observer.stdout
+                assert "Beacon inspection requested" in observer.stdout, observer.stdout
                 assert "[RESOURCE:harbor-beacon] Beacon status: moving" in observer.stdout, observer.stdout
                 assert process.wait(timeout=6) == 0, log.read_text()
             finally:
@@ -70,6 +73,7 @@ def main():
         server_output = log.read_text(encoding="utf-8")
         loaded = re.findall(r"\[RESOURCE\] Loaded (\S+)", server_output)
         assert loaded == ["harbor-layout", "harbor-beacon"], loaded
+        assert "[RESOURCE:harbor-beacon] Dock marker height: 0" in server_output, server_output
         activity = re.findall(r"\[RESOURCE:harbor-beacon\] (Harbor[^\n]+)", server_output)
         assert activity == ["Harbor occupied: 1", "Harbor idle"], server_output
         guests = re.findall(r"\[RESOURCE:harbor-beacon\] Guest (arrived|departed): HarborGuest "

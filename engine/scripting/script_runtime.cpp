@@ -30,7 +30,8 @@ constexpr std::size_t max_pending_events = 16;
 constexpr unsigned max_events_sent = 8;
 constexpr unsigned max_events_per_tick = 4;
 constexpr unsigned max_player_changes_per_tick = 8;
-constexpr std::size_t max_network_topics = 8;
+constexpr std::size_t max_registered_topics = 8;
+using TopicSet = std::set<std::string, std::less<>>;
 using ScriptClock = std::chrono::steady_clock;
 struct LuaCloser {
     void operator()(lua_State *state) const noexcept { lua_close(state); }
@@ -112,20 +113,34 @@ struct ScriptRuntime::Context {
             return true;
         });
         auto eventApi = lua.create_named_table("events");
-        eventApi.set_function(
-            "emit", [this](std::string_view target, std::string_view name,
-                           const sol::object &value) { return emit_event(target, name, value); });
+        eventApi.set_function("emit", [this](std::string_view target, std::string_view name,
+                                             const sol::object &value) {
+            return emit_event(ScriptEventKind::Local, target, name, value);
+        });
+        auto commands = lua.create_named_table("commands");
+        commands.set_function("listen", [this](std::string_view name) {
+            return register_topic(commandTopics, name);
+        });
+        commands.set_function("run", [this](std::string_view name, std::string_view text) {
+            if (text.size() > max_resource_event_text_bytes || !commandTopics.contains(name))
+                return false;
+            return enqueue({{},
+                            std::string(name),
+                            ResourceSetting{std::string(text)},
+                            ScriptEventKind::Command});
+        });
+        auto exports = lua.create_named_table("exports");
+        exports.set_function("provide", [this](std::string_view name) {
+            return register_topic(exportTopics, name);
+        });
+        exports.set_function("call", [this](std::string_view target, std::string_view name,
+                                            const sol::object &value) {
+            return emit_event(ScriptEventKind::ExportCall, target, name, value);
+        });
         if (sendNetwork) {
             auto net = lua.create_named_table("net");
             net.set_function("listen", [this](std::string_view topic) {
-                if (!valid_resource_name(topic))
-                    return false;
-                if (networkTopics.contains(topic))
-                    return true;
-                if (networkTopics.size() >= max_network_topics)
-                    return false;
-                networkTopics.emplace(topic);
-                return true;
+                return register_topic(networkTopics, topic);
             });
             net.set_function("send", [this](std::string_view peer, std::string_view topic,
                                             const sol::object &value) {
@@ -186,9 +201,9 @@ struct ScriptRuntime::Context {
         deadline = ScriptClock::now() + std::chrono::milliseconds(5);
     }
 
-    void call(int arguments) {
+    void call(int arguments, int results = 0) {
         lua_sethook(vm.get(), execution_hook, LUA_MASKCOUNT, hook_spacing);
-        const int status = lua_pcall(vm.get(), arguments, 0, 0);
+        const int status = lua_pcall(vm.get(), arguments, results, 0);
         lua_sethook(vm.get(), nullptr, 0, 0);
         if (status != LUA_OK)
             throw std::runtime_error(take_error());
@@ -221,14 +236,18 @@ struct ScriptRuntime::Context {
         return false;
     }
 
-    void dispatch(const char *callback, std::string_view first, std::string_view second,
-                  const ResourceSetting *payload = nullptr) {
+    std::optional<ResourceSetting> dispatch(const char *callback, std::string_view first,
+                                            std::string_view second,
+                                            const ResourceSetting *payload = nullptr,
+                                            bool hasValueArgument = false, int results = 0) {
         struct Arguments {
             const char *callback;
             std::string_view first;
             std::string_view second;
             const ResourceSetting *payload;
-        } arguments{callback, first, second, payload};
+            bool hasValueArgument;
+            int results;
+        } arguments{callback, first, second, payload, hasValueArgument, results};
         auto *lua = vm.get();
         // Build string arguments inside the protected call so hitting the Lua memory limit
         // can stop just this resource.
@@ -248,28 +267,36 @@ struct ScriptRuntime::Context {
                     lua_pushnumber(state, *number);
                 else
                     lua_pushboolean(state, std::get<bool>(*args.payload));
+            } else if (args.hasValueArgument) {
+                lua_pushnil(state);
             }
-            lua_call(state, args.payload ? 3 : 2, 0);
-            return 0;
+            lua_call(state, args.payload || args.hasValueArgument ? 3 : 2, args.results);
+            return args.results;
         });
         lua_pushlightuserdata(lua, &arguments);
-        call(1);
+        call(1, results);
+        if (!results)
+            return std::nullopt;
+        auto result = stack_value(lua);
+        lua_pop(lua, 1);
+        return result;
     }
 
-    static std::optional<ResourceSetting> event_value(const sol::object &value) {
-        switch (value.get_type()) {
-        case sol::type::boolean:
-            return value.as<bool>();
-        case sol::type::number: {
-            const auto number = value.as<double>();
+    static std::optional<ResourceSetting> stack_value(lua_State *lua) {
+        switch (lua_type(lua, -1)) {
+        case LUA_TBOOLEAN:
+            return lua_toboolean(lua, -1) != 0;
+        case LUA_TNUMBER: {
+            const auto number = lua_tonumber(lua, -1);
             if (std::isfinite(number))
                 return number;
             break;
         }
-        case sol::type::string: {
-            const auto text = value.as<std::string_view>();
-            if (text.size() <= max_resource_event_text_bytes)
-                return std::string(text);
+        case LUA_TSTRING: {
+            std::size_t length = 0;
+            const auto *text = lua_tolstring(lua, -1, &length);
+            if (length <= max_resource_event_text_bytes)
+                return std::string(text, length);
             break;
         }
         default:
@@ -278,30 +305,84 @@ struct ScriptRuntime::Context {
         return std::nullopt;
     }
 
-    bool emit_event(std::string_view target, std::string_view name, const sol::object &value) {
+    std::optional<ResourceSetting> event_value(const sol::object &value) const {
+        if (!value.valid())
+            return std::nullopt;
+        value.push();
+        auto result = stack_value(vm.get());
+        lua_pop(vm.get(), 1);
+        return result;
+    }
+
+    static bool register_topic(TopicSet &topics, std::string_view name) {
+        if (!valid_resource_name(name))
+            return false;
+        if (topics.contains(name))
+            return true;
+        if (topics.size() >= max_registered_topics)
+            return false;
+        topics.emplace(name);
+        return true;
+    }
+
+    bool emit_event(ScriptEventKind kind, std::string_view target, std::string_view name,
+                    const sol::object &value) {
         if (!send || eventsSent >= max_events_sent || !valid_resource_name(target) ||
             !valid_resource_name(name))
             return false;
         ++eventsSent;
         auto payload = event_value(value);
-        return payload && send(target, name, std::move(*payload));
+        return payload && send(kind, target, name, std::move(payload));
+    }
+
+    bool enqueue(ScriptEvent event) {
+        if (pendingEvents.size() >= max_pending_events)
+            return false;
+        if (event.kind == ScriptEventKind::Network && !networkTopics.contains(event.name))
+            return false;
+        if (event.kind == ScriptEventKind::Command && !commandTopics.contains(event.name))
+            return false;
+        if (event.kind == ScriptEventKind::ExportCall && !exportTopics.contains(event.name))
+            return false;
+        pendingEvents.push_back(std::move(event));
+        return true;
     }
 
     void deliver_events() {
         for (unsigned i = 0;
              i < max_events_per_tick && readyEvents > 0 && ScriptClock::now() < deadline; ++i) {
-            const auto &event = pendingEvents.front();
-            if (!event.networkPeer) {
-                dispatch("on_resource_event", event.sender, event.name, &event.value);
-            } else {
-                const auto peer = *event.networkPeer;
-                const auto session =
-                    std::ranges::lower_bound(sessions, peer, {}, &PlayerSession::id);
-                if (peer == 0 || (session != sessions.end() && session->id == peer))
-                    dispatch("on_network_event", std::to_string(peer), event.name, &event.value);
-            }
+            auto event = std::move(pendingEvents.front());
             pendingEvents.pop_front();
             --readyEvents;
+            const auto *payload = event.value ? &*event.value : nullptr;
+            switch (event.kind) {
+            case ScriptEventKind::Local:
+                dispatch("on_resource_event", event.sender, event.name, payload);
+                break;
+            case ScriptEventKind::Network: {
+                const auto session =
+                    std::ranges::lower_bound(sessions, event.peer, {}, &PlayerSession::id);
+                if (event.peer == 0 || (session != sessions.end() && session->id == event.peer))
+                    dispatch("on_network_event", std::to_string(event.peer), event.name, payload);
+                break;
+            }
+            case ScriptEventKind::Command:
+                if (payload) {
+                    if (const auto *text = std::get_if<std::string>(payload))
+                        dispatch("on_command", event.name, *text);
+                }
+                break;
+            case ScriptEventKind::ExportCall: {
+                auto result = dispatch("on_export", event.sender, event.name, payload, true, 1);
+                if (send)
+                    send(ScriptEventKind::ExportResult, event.sender, event.name,
+                         std::move(result));
+                break;
+            }
+            case ScriptEventKind::ExportResult:
+                dispatch("on_export_result", event.sender, event.name, payload, true);
+                break;
+            }
         }
     }
 
@@ -422,7 +503,7 @@ struct ScriptRuntime::Context {
     std::unique_ptr<lua_State, LuaCloser> vm;
     std::vector<Timer> timers;
     std::deque<ScriptEvent> pendingEvents;
-    std::set<std::string, std::less<>> networkTopics;
+    TopicSet networkTopics, commandTopics, exportTopics;
     std::size_t readyEvents = 0;
     std::array<OwnedEntity, 4> owned{};
     lua_Integer nextHandle = 1;
@@ -498,12 +579,7 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
 }
 
 bool ScriptRuntime::enqueue_event(ScriptEvent event) {
-    if (!context_ || context_->pendingEvents.size() >= max_pending_events)
-        return false;
-    if (event.networkPeer && !context_->networkTopics.contains(event.name))
-        return false;
-    context_->pendingEvents.push_back(std::move(event));
-    return true;
+    return context_ && context_->enqueue(std::move(event));
 }
 
 void ScriptRuntime::begin_event_batch() {
