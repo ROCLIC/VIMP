@@ -1,5 +1,7 @@
 # VIMP — VI Multiplayer Platform
 
+[Sitio de VIMP](https://roclic.github.io/VIMP/) · [Comunidad de VIMP](https://github.com/ROCLIC/VIMP/discussions)
+
 Prototipo **0.1.7 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.

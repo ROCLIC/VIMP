@@ -1,0 +1,125 @@
+/* ROCLIC */
+:root {
+  color-scheme: dark;
+  --base: #121218;
+  --raised: #1a191f;
+  --ink: #fbf6ef;
+  --muted: #c9bfc5;
+  --accent: #ff9e72;
+  --line: #3c343d;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  scroll-padding-top: 1rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--base); color: var(--ink); }
+a { color: inherit; text-decoration: none; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+p { margin: 0; line-height: 1.65; }
+h1, h2 { margin: 0; line-height: 1.06; letter-spacing: -0.055em; }
+.frame { width: min(100% - 6rem, 75rem); margin-inline: auto; }
+
+.skip-link { position: fixed; top: 1rem; left: 1rem; z-index: 3; padding: .75rem 1rem; background: var(--ink); color: var(--base); transform: translateY(-180%); }
+.skip-link:focus { transform: none; }
+.topbar { border-bottom: 1px solid var(--line); background: #121218; }
+.topbar-inner, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; }
+.topbar-inner { min-height: 4.5rem; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; font-size: 1.5rem; font-weight: 900; letter-spacing: -.085em; }
+.brand-mark { display: inline-block; width: 1.45rem; height: 1.1rem; transform: skewX(-24deg); border-left: .31rem solid var(--accent); border-right: .31rem solid var(--accent); }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(1rem, 3vw, 2.7rem); }
+nav a, .repo-link { font-size: .9rem; font-weight: 650; }
+nav a:hover, .repo-link:hover, .hero-links a:hover, .text-link:hover { color: var(--accent); }
+.repo-link { padding: .58rem .9rem; border: 1px solid var(--line); border-radius: .32rem; white-space: nowrap; }
+.repo-link span { padding-left: .24rem; }
+
+.hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); background: #201b24; }
+.hero-media, .hero-media::after { position: absolute; inset: 0; z-index: -1; }
+.hero-media img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 53%; }
+.hero-media::after { content: ""; background: linear-gradient(90deg, #15131b 0%, #15131bf0 22%, #15131bbd 44%, #15131b24 82%), linear-gradient(0deg, #14131be8, transparent 46%); }
+.hero-inner { display: flex; align-items: center; min-height: clamp(34rem, 73svh, 47rem); padding-block: clamp(4rem, 9vh, 7rem); }
+.hero-copy { max-width: 48rem; }
+.release { display: inline-flex; align-items: center; gap: .55rem; padding: .38rem .72rem; border: 1px solid #ff9e7260; border-radius: 2rem; color: #ffd1bc; background: #211821dc; font-size: .82rem; font-weight: 750; letter-spacing: .035em; }
+.release span { width: .52rem; height: .52rem; border-radius: 50%; background: var(--accent); }
+h1 { margin-top: 1.15rem; font-weight: 850; font-size: clamp(3.05rem, 7.3vw, 7rem); }
+h1 em { font-style: normal; color: var(--accent); }
+.hero-summary { max-width: 32rem; margin-top: 1.4rem; color: #eee2e8; font-size: clamp(1rem, 2vw, 1.22rem); }
+.actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: 1.8rem; }
+.button { display: inline-flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .87rem 1.08rem; border: 1px solid transparent; border-radius: .32rem; font-size: .93rem; font-weight: 760; line-height: 1.35; }
+.primary { background: var(--accent); color: #211312; }
+.primary:hover { background: #ffc09e; }
+.secondary { background: #191720dc; border-color: #c9bfc56b; }
+.secondary:hover { background: #322731; }
+.hero-links { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; margin-top: .95rem; color: #eadce3; font-size: .86rem; }
+.hero-links a { text-decoration: underline; text-underline-offset: .2em; }
+
+/* ROCLIC */
+.platform { background: var(--raised); border-bottom: 1px solid var(--line); }
+.platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+.platform article { padding: 1.85rem 1.9rem; }
+.platform article:first-child { padding-left: 0; }
+.platform article + article { border-left: 1px solid var(--line); }
+.platform h2 { margin-bottom: .42rem; font-size: 1.32rem; letter-spacing: -.035em; }
+.platform p, .section-intro, .steps, .milestones p, .terminal p, footer p { color: var(--muted); }
+
+.section { padding-block: clamp(3rem, 7.5vw, 6.2rem); }
+.section h2 { margin-bottom: .95rem; font-size: clamp(2.45rem, 5vw, 4rem); }
+.section-intro { max-width: 42rem; font-size: 1.03rem; }
+.start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); gap: clamp(1.5rem, 6vw, 6rem); align-items: center; }
+.steps { padding-left: 1.2rem; margin-block: 1.05rem 1.45rem; line-height: 1.65; }
+.steps li { padding-left: .3rem; margin-top: .35rem; }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+.text-link { display: inline-flex; gap: .45rem; align-items: center; font-weight: 720; text-decoration: underline; text-underline-offset: .24em; }
+.media-section { border-bottom: 1px solid var(--line); }
+.media-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin: 1.5rem 0 1rem; }
+.trailer { margin: 0; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; background: var(--raised); }
+.trailer iframe { width: 100%; height: auto; display: block; aspect-ratio: 16 / 9; border: 0; background: #110f16; }
+.trailer figcaption { padding: .75rem 1rem; font-size: .89rem; }
+.screenshots { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.screenshots a { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: .5rem; background: var(--raised); }
+.screenshots a:hover, .trailer a:hover { color: var(--accent); }
+.screenshots img { display: block; width: 100%; height: auto; max-height: 10.5rem; object-fit: cover; }
+.screenshots a > span { display: flex; justify-content: space-between; padding: .55rem .75rem; font-weight: 670; }
+.terminal { margin: 0; border: 1px solid var(--line); border-radius: .55rem; background: #191820; overflow: hidden; }
+.terminal figcaption { padding: .85rem 1.1rem; border-bottom: 1px solid var(--line); color: var(--accent); font-weight: 700; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+.terminal pre { margin: 0; padding: 1.35rem 1.1rem .9rem; white-space: pre-wrap; line-height: 1.55; }
+.terminal p { padding: 0 1.1rem 1.25rem; font-size: .89rem; }
+
+.roadmap { border-block: 1px solid var(--line); background: #1b1820; }
+.milestones { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; gap: 1.05rem; margin: 1.45rem 0; }
+.milestones li { padding: 1.15rem 1.25rem; border: 1px solid var(--line); border-top: 2px solid #986c62; border-radius: .32rem; background: #17161e; }
+.milestones li:first-child { border-top-color: var(--accent); }
+.milestones strong { display: block; margin-bottom: .3rem; color: #ffd1bc; }
+.community { display: flex; gap: 1.25rem; justify-content: space-between; align-items: center; }
+.community .actions { margin: 0; flex-shrink: 0; }
+footer { padding-block: 1.85rem; border-top: 1px solid var(--line); }
+footer p { margin-top: .45rem; font-size: .88rem; }
+
+@media (max-width: 50rem) {
+  .frame { width: min(100% - 3rem, 75rem); }
+  .hero-media img { object-position: 62% center; }
+  .hero-media::after { background: linear-gradient(90deg, #15131bf2, #15131b53), linear-gradient(0deg, #14131bf0, transparent 52%); }
+  .hero-inner { min-height: 33rem; }
+  .platform article { padding-inline: .95rem; }
+  .start, .media-grid { grid-template-columns: 1fr; }
+  .screenshots { grid-template-columns: 1fr 1fr; }
+  .community { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 34rem) {
+  .frame { width: min(100% - 2.25rem, 75rem); }
+  .topbar-inner { flex-wrap: wrap; padding-block: .8rem; gap: .7rem; }
+  .topbar nav { order: 1; flex-basis: 100%; gap: .5rem 1.1rem; padding-top: .2rem; }
+  .topbar nav a { font-size: .85rem; }
+  .hero-inner { min-height: 31rem; padding-block: 3.5rem; }
+  .hero-media img { object-position: 72% center; }
+  .hero-media::after { background: linear-gradient(90deg, #15131be8, #15131b6b), linear-gradient(0deg, #14131bf0, transparent 65%); }
+  .actions .button { min-height: 2.75rem; }
+  .platform-grid, .milestones, .screenshots { grid-template-columns: 1fr; }
+  .platform article, .platform article:first-child { padding: 1rem 0; }
+  .platform article + article { border-left: 0; border-top: 1px solid var(--line); }
+  .footer-inner { align-items: flex-start; flex-direction: column; }
+  footer nav { gap: .85rem 1.15rem; }
+}
+/* ROCLIC */
