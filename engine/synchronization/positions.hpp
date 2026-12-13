@@ -7,6 +7,8 @@
 #include <utility>
 
 namespace vimp {
+std::expected<std::vector<protocol::WorldEntity>, std::string_view>
+capture_world(std::span<const Entity> entities, std::size_t limit = protocol::max_world_entities);
 std::expected<std::vector<protocol::EntityPosition>, std::string_view>
 capture_positions(std::span<const Entity> entities,
                   std::size_t limit = protocol::max_snapshot_entities);

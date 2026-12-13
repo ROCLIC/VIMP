@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.1.7 Alpha — 13 de diciembre de 2026
+
+- Los clientes compatibles reciben cambios de mundo en el siguiente ciclo y una copia completa
+  cada 500 ms aproximadamente mientras el mundo permanece quieto.
+- El servidor valida y codifica cada fragmento una sola vez por ciclo de envío.
+- La interpolación retoma el movimiento en una ventana de hasta 150 ms tras una pausa.
+- Los clientes anteriores conservan la cadencia de sincronización y el protocolo 2.
+
 ## 0.1.6 Alpha — 6 de diciembre de 2026
 
 - La replicación negociada admite hasta 64 entidades por estado del mundo en fragmentos acotados.

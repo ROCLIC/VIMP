@@ -27,7 +27,8 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
 }
 // ROCLIC
 
-std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time) const {
+std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
+                                                            Clock::duration maxBlend) const {
     if (frames_.empty())
         return std::nullopt;
     const auto right = std::ranges::upper_bound(frames_, time, {}, &Frame::arrival);
@@ -40,8 +41,11 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time) cons
         return world;
     }
 
-    const double mix = std::chrono::duration<double>(time - left->arrival) /
-                       std::chrono::duration<double>(right->arrival - left->arrival);
+    const auto blend = std::min(right->arrival - left->arrival, maxBlend);
+    const auto start = right->arrival - std::max(blend, Clock::duration::zero());
+    const double mix = time <= start ? 0.0
+                                     : std::chrono::duration<double>(time - start) /
+                                           std::chrono::duration<double>(blend);
     const auto &nextEntities = right->snapshot.entities;
     auto next = nextEntities.begin();
     for (const auto &entity : left->snapshot.entities) {

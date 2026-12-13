@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
 // ROCLIC
 
 namespace vimp::protocol {
@@ -11,7 +12,9 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
     return (!(capabilities & (world_catalog_capability | fragmented_world_capability)) ||
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & vehicle_control_capability) ||
-            (capabilities & player_movement_capability));
+            (capabilities & player_movement_capability)) &&
+           (!(capabilities & idle_world_capability) ||
+            (capabilities & fragmented_world_capability));
 }
 struct Writer {
     std::vector<std::uint8_t> bytes;
@@ -350,6 +353,22 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
     if (!validation)
         throw std::invalid_argument(validation.error());
     return output.bytes;
+}
+
+PreparedWorldFragment::PreparedWorldFragment(WorldFragment fragment) {
+    fragment.session = 1;
+    bytes_ = encode(Packet{std::move(fragment)});
+}
+
+std::span<const std::uint8_t> PreparedWorldFragment::for_session(std::uint64_t session) {
+    if (session == 0 || bytes_.empty())
+        throw std::invalid_argument("Expected a prepared world fragment and a nonzero session");
+    // The payload starts with the recipient's big-endian session ID.
+    for (std::size_t i = sizeof(session); i > 0; --i) {
+        bytes_[header_size + i - 1] = static_cast<std::uint8_t>(session);
+        session >>= 8;
+    }
+    return bytes_;
 }
 } // namespace vimp::protocol
 // ROCLIC

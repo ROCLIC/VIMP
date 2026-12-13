@@ -154,6 +154,10 @@ int main(int argc, char **argv) {
                        (duration && now - started >= std::chrono::milliseconds(duration));
             });
         server.stop();
+        const auto &stats = server.stats();
+        logger->debug("[WORLD] Encoded {} fragments, queued {} fragments ({} VIMP bytes)",
+                      stats.worldFragmentsEncoded, stats.worldFragmentsSent,
+                      stats.worldFragmentBytes);
         if (status) {
             try {
                 status->publish(0, config.maxPlayers, false);

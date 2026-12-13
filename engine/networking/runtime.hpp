@@ -17,10 +17,15 @@ class NetworkRuntime {
     ISteamNetworkingSockets &sockets() const { return *sockets_; }
     void pump() const { sockets_->RunCallbacks(); }
     bool send(HSteamNetConnection connection, const protocol::Packet &packet) const;
+    bool send_world_fragment(HSteamNetConnection connection,
+                             protocol::PreparedWorldFragment &fragment,
+                             std::uint64_t session) const;
     static std::vector<SteamNetworkingConfigValue_t> connection_options();
     // ROCLIC
 
   private:
+    bool send_bytes(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
+                    int flags) const;
     ISteamNetworkingSockets *sockets_ = nullptr;
     std::shared_ptr<spdlog::logger> logger_;
 };

@@ -14,12 +14,14 @@ struct InterpolatedWorld {
 
 class WorldInterpolation {
   public:
-    using TimePoint = std::chrono::steady_clock::time_point;
+    using Clock = std::chrono::steady_clock;
+    using TimePoint = Clock::time_point;
     static constexpr std::size_t capacity = 32;
     // ROCLIC
 
     void receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival);
-    std::optional<InterpolatedWorld> sample(TimePoint time) const;
+    std::optional<InterpolatedWorld>
+    sample(TimePoint time, Clock::duration maxBlend = Clock::duration::max()) const;
     void reset() { frames_.clear(); }
 
   private:

@@ -61,6 +61,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 5 | `0x00000020` | Control exclusivo del vehículo simulado. Requiere el bit 3 |
 | 6 | `0x00000040` | Invitación de acceso para un servidor privado |
 | 7 | `0x00000080` | Estado de mundo fragmentado. Requiere el bit 2 |
+| 8 | `0x00000100` | Reducción de envíos en reposo. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -120,6 +121,15 @@ El cliente acumula un estado incompleto a la vez. Puede recibir fragmentos fuera
 y descarta duplicados idénticos. Rechaza fragmentos contradictorios e IDs repetidos a
 través de sus límites. Solo publica el estado tras completarlo. Al recibir una secuencia
 nueva abandona la incompleta anterior y mantiene visible el último estado completo.
+
+Si también se negocia el bit 8, el servidor ofrece el primer estado y los cambios de
+posiciones cuantizadas, tipos o entidades en el siguiente ciclo de sincronización.
+Con el mundo en reposo, ofrece un estado completo en el primer ciclo que llegue al menos
+500 ms después de haber encolado todos los fragmentos del estado anterior. El reenvío
+tiene una secuencia nueva y permite recuperar paquetes perdidos sin pedir una retransmisión.
+Si falla el encolado de algún fragmento, el siguiente ciclo vuelve a intentar el estado
+completo. Con solo el bit 7, el servidor conserva la frecuencia configurada en todos los casos.
+El heartbeat y las confirmaciones de movimiento mantienen sus ciclos de envío.
 
 Con clientes que no negocian el bit 7, el servidor envía POSITION_SNAPSHOT y WORLD_CATALOG
 según sus capacidades. Si el mundo supera once entidades, la vista anterior contiene

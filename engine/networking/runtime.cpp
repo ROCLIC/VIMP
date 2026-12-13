@@ -42,6 +42,16 @@ bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet
     if (kind == protocol::Type::PositionSnapshot || kind == protocol::Type::PlayerState ||
         kind == protocol::Type::WorldFragment)
         flags = k_nSteamNetworkingSend_UnreliableNoDelay;
+    return send_bytes(connection, bytes, flags);
+}
+bool NetworkRuntime::send_world_fragment(HSteamNetConnection connection,
+                                         protocol::PreparedWorldFragment &fragment,
+                                         std::uint64_t session) const {
+    return send_bytes(connection, fragment.for_session(session),
+                      k_nSteamNetworkingSend_UnreliableNoDelay);
+}
+bool NetworkRuntime::send_bytes(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
+                                int flags) const {
     return sockets_->SendMessageToConnection(connection, bytes.data(),
                                              static_cast<std::uint32_t>(bytes.size()), flags,
                                              nullptr) == k_EResultOK;

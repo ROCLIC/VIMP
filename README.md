@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-Prototipo **0.1.6 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.7 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -12,9 +12,9 @@ Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](d
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 desde [VIMP 0.1.6 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.6-alpha),
-extráelo y abre dos terminales en la carpeta extraída. El release también incluye el código
-fuente y los hashes SHA-256 de los ZIP.
+Descarga el paquete Windows x64 y abre dos terminales en la carpeta extraída. La publicación
+también incluye el paquete para Ubuntu 24.04 x64, el código fuente y las sumas SHA-256.
+[VIMP 0.1.7 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.7-alpha).
 
 Después de iniciar el servidor, puedes abrir `bin/vimp-launcher.exe` para conectarte
 desde Windows. Introduce la dirección, el puerto y tu nombre, selecciona un modo
@@ -42,7 +42,9 @@ Desde esa carpeta, abre dos terminales PowerShell:
 
 Puedes ejecutar el cliente en una tercera terminal con `--name PlayerTwo`.
 Usa `--world empty` en el servidor para iniciar un mundo sin los objetos de demostración.
-Añade `--world-capacity 64` para probar la replicación ampliada con clientes 0.1.6.
+Añade `--world-capacity 64` para usar hasta 64 entidades con clientes 0.1.6 o posteriores.
+Los clientes 0.1.7 reciben menos actualizaciones cuando el mundo está quieto y vuelven
+a la cadencia configurada cuando cambia.
 Cada conexión que completa el handshake recibe un identificador diferente.
 El cliente registra el RTT medido mediante PING/PONG. Es un tiempo de ida y vuelta observado
 por la aplicación e incluye la espera del ciclo de ejecución.

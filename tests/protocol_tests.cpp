@@ -155,4 +155,29 @@ TEST(Protocol, WorldFragmentUsesBoundedCanonicalLayout) {
                                           p::base_capabilities}),
                  std::invalid_argument);
 }
+
+TEST(Protocol, PreparedWorldFragmentMatchesNormalEncodingForEveryRecipient) {
+    p::WorldFragment fragment{0, 12, 1, 0, {{{42, -40, 100, 5}, vimp::EntityKind::Vehicle}}};
+    p::PreparedWorldFragment prepared(fragment);
+    for (const auto session : {0x10b3adc51276007fULL, 17ULL, 0xffffffffffffffffULL}) {
+        fragment.session = session;
+        const auto bytes = prepared.for_session(session);
+        EXPECT_EQ((std::vector<std::uint8_t>{bytes.begin(), bytes.end()}), p::encode(fragment));
+    }
+    EXPECT_THROW(prepared.for_session(0), std::invalid_argument);
+    fragment.start = 10;
+    EXPECT_THROW(p::PreparedWorldFragment{fragment}, std::invalid_argument);
+}
+
+TEST(Protocol, IdleWorldCapabilityRequiresFragmentedWorld) {
+    const auto incomplete =
+        p::base_capabilities | p::position_snapshot_capability | p::idle_world_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Incomplete", incomplete, p::base_capabilities}),
+                 std::invalid_argument);
+    const auto complete = incomplete | p::fragmented_world_capability;
+    const p::ClientHello hello{1, "Complete", complete, p::base_capabilities};
+    const auto decoded = p::decode(p::encode(hello));
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(*decoded, p::Packet(hello));
+}
 // ROCLIC

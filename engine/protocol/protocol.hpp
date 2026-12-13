@@ -21,11 +21,12 @@ inline constexpr std::uint32_t world_catalog_capability = 1U << 4;
 inline constexpr std::uint32_t vehicle_control_capability = 1U << 5;
 inline constexpr std::uint32_t join_ticket_capability = 1U << 6;
 inline constexpr std::uint32_t fragmented_world_capability = 1U << 7;
+inline constexpr std::uint32_t idle_world_capability = 1U << 8;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
     base_capabilities | position_snapshot_capability | world_catalog_capability |
-    fragmented_world_capability;
+    fragmented_world_capability | idle_world_capability;
 inline constexpr std::uint32_t supported_capabilities =
     observation_capabilities | player_movement_capability | vehicle_control_capability |
     join_ticket_capability;
@@ -166,5 +167,16 @@ bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);
 std::vector<std::uint8_t> encode(const Packet &packet);
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes);
+
+class PreparedWorldFragment {
+  public:
+    explicit PreparedWorldFragment(WorldFragment fragment);
+    // The view remains valid until the next call or until this packet is destroyed.
+    std::span<const std::uint8_t> for_session(std::uint64_t session);
+    std::size_t size() const { return bytes_.size(); }
+
+  private:
+    std::vector<std::uint8_t> bytes_;
+};
 } // namespace vimp::protocol
 // ROCLIC

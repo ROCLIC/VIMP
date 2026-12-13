@@ -104,6 +104,21 @@ TEST(WorldInterpolation, InterpolatesSharedEntitiesAndPreservesLifecycleBoundari
     EXPECT_EQ(end->entities.back().id, 3);
 }
 
+TEST(WorldInterpolation, HoldsThePreviousPositionUntilTheShortBlendWindow) {
+    using namespace std::chrono_literals;
+    vimp::WorldInterpolation interpolation;
+    const auto now = vimp::WorldInterpolation::TimePoint{};
+    interpolation.receive({1, 1, {{1, 0, 0, 0}}}, now);
+    interpolation.receive({1, 2, {{1, 1000, 0, 0}}}, now + 500ms);
+    const auto holding = interpolation.sample(now + 349ms, 150ms);
+    const auto blending = interpolation.sample(now + 425ms, 150ms);
+    const auto arrived = interpolation.sample(now + 500ms, 150ms);
+    ASSERT_TRUE(holding && blending && arrived);
+    EXPECT_DOUBLE_EQ(holding->entities.front().position.x, 0.0);
+    EXPECT_DOUBLE_EQ(blending->entities.front().position.x, 0.5);
+    EXPECT_DOUBLE_EQ(arrived->entities.front().position.x, 1.0);
+}
+
 TEST(WorldInterpolation, ClampsToOldestRetainedFrameAndResets) {
     using namespace std::chrono_literals;
     vimp::WorldInterpolation interpolation;

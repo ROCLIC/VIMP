@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.1.6
+# Arquitectura de VIMP 0.1.7
 
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
@@ -147,9 +147,16 @@ Un cliente cerrado o fallido puede volver a llamar a `connect()`. Se obtiene otr
 nonce y sesión; se borran capacidades, errores y métricas anteriores. Esto no restaura una
 identidad ni reanuda el estado de una sesión anterior, y no implementa reintento automático.
 
-## Módulos futuros
+## Replicación y herramientas
 
-`engine/entities`, `engine/synchronization`, `engine/scripting`, `engine/resources`, `sdk`,
-`launcher` y `tools` tendrán código cuando su versión lo requiera. No se crean librerías vacías
-ni directorios con implementaciones aparentes. El panel administrativo será un componente
-posterior, con un límite de confianza separado del transporte de juego.
+`engine/entities` conserva las entidades del mundo simulado. `engine/synchronization`
+produce una vista ordenada con posiciones cuantizadas, ensambla fragmentos y conserva el
+historial de interpolación del cliente. El servidor compara esa vista entre ciclos,
+resuelve qué conexiones necesitan un estado completo y comparte la codificación de cada
+fragmento entre ellas. Cada conexión conserva su propio identificador de sesión y plazo
+para el siguiente reenvío en reposo.
+
+`engine/scripting`, `engine/resources` y `sdk` permiten ejecutar y desarrollar recursos del
+mundo simulado. `launcher` inicia sesiones desde Windows. El directorio y el panel operan
+por HTTP con sus propias credenciales y sesiones de administración. El transporte de la
+partida usa UDP y negocia capacidades e invitaciones en su propio protocolo.

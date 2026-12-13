@@ -100,7 +100,11 @@ bool Client::move(MoveDirection direction) {
     return true;
 }
 std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt) const {
-    auto rendered = interpolation_.sample(renderAt);
+    constexpr auto maxIdleBlend =
+        std::chrono::duration_cast<Clock::duration>(std::chrono::milliseconds(150));
+    const auto maxBlend =
+        (capabilities_ & p::idle_world_capability) ? maxIdleBlend : Clock::duration::max();
+    auto rendered = interpolation_.sample(renderAt, maxBlend);
     if (rendered) {
         for (auto &entity : rendered->entities) {
             const auto entry =

@@ -423,6 +423,77 @@ TEST_F(NetworkTest, TwoClientsReceiveTheSameAuthoritativeUpdates) {
     ASSERT_TRUE(until([&] { return one.latest_snapshot().has_value(); }));
     EXPECT_EQ(one.latest_snapshot()->entities, expected);
 }
+
+TEST_F(NetworkTest, StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients) {
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    world.initialize();
+    for (std::size_t i = 0; i < p::max_world_entities; ++i)
+        ASSERT_TRUE(world.spawn_entity({static_cast<double>(i), 0, 0}));
+    start(32, &world);
+    vimp::Client current(network, logger), previous(network, logger);
+    connect(current, "Current");
+    constexpr auto previousCapabilities = p::observation_capabilities & ~p::idle_world_capability;
+    connect(previous, "Previous", {previousCapabilities, previousCapabilities});
+    ASSERT_TRUE(until([&] { return current.latest_snapshot() && previous.latest_snapshot(); }));
+    ASSERT_EQ(current.latest_snapshot()->entities.size(), p::max_world_entities);
+    ASSERT_NE(current.capabilities() & p::idle_world_capability, 0U);
+    ASSERT_EQ(previous.capabilities() & p::idle_world_capability, 0U);
+
+    const auto baseline = server->stats();
+    auto currentSequence = current.latest_snapshot()->sequence;
+    auto previousSequence = previous.latest_snapshot()->sequence;
+    int currentFrames = 0, previousFrames = 0;
+    ASSERT_TRUE(until(
+        [&] {
+            if (current.latest_snapshot()->sequence != currentSequence) {
+                currentSequence = current.latest_snapshot()->sequence;
+                ++currentFrames;
+            }
+            if (previous.latest_snapshot()->sequence != previousSequence) {
+                previousSequence = previous.latest_snapshot()->sequence;
+                ++previousFrames;
+            }
+            return previousFrames == 10;
+        },
+        4000ms));
+    EXPECT_GE(currentFrames, 1);
+    EXPECT_LE(currentFrames, 3);
+    const auto &active = server->stats();
+    constexpr auto fragmentsPerWorld =
+        (p::max_world_entities + p::world_fragment_capacity - 1) / p::world_fragment_capacity;
+    constexpr auto bytesPerWorld =
+        fragmentsPerWorld * (p::header_size + p::world_fragment_header_size) +
+        p::max_world_entities * p::world_entity_size;
+    EXPECT_GE(active.worldFragmentsEncoded - baseline.worldFragmentsEncoded,
+              10 * fragmentsPerWorld);
+    EXPECT_GE(active.worldFragmentsSent - baseline.worldFragmentsSent, 11 * fragmentsPerWorld);
+    EXPECT_LT(active.worldFragmentsEncoded - baseline.worldFragmentsEncoded,
+              active.worldFragmentsSent - baseline.worldFragmentsSent);
+    EXPECT_GE(active.worldFragmentBytes - baseline.worldFragmentBytes, 11 * bytesPerWorld);
+
+    ASSERT_TRUE(world.update_entity(1, {7.5, 0, 0}));
+    ASSERT_TRUE(until([&] { return previous.latest_snapshot()->entities.front().xMm == 7500; }));
+    const auto changed = previous.latest_snapshot()->sequence;
+    ASSERT_TRUE(until([&] { return current.latest_snapshot()->entities.front().xMm == 7500; }));
+    EXPECT_EQ(current.latest_snapshot()->sequence, changed);
+}
+
+TEST_F(NetworkTest, LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    start(32, &world);
+    vimp::Client current(network, logger), late(network, logger);
+    connect(current, "Current");
+    ASSERT_TRUE(until([&] { return current.latest_snapshot().has_value(); }));
+    EXPECT_TRUE(current.latest_snapshot()->entities.empty());
+    const auto initial = current.latest_snapshot()->sequence;
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return late.latest_snapshot().has_value(); }));
+    EXPECT_TRUE(late.latest_snapshot()->entities.empty());
+    EXPECT_GT(late.latest_snapshot()->sequence, initial);
+    EXPECT_LT(late.latest_snapshot()->sequence, initial + 5);
+    EXPECT_EQ(current.latest_snapshot()->sequence, initial);
+}
 // ROCLIC
 
 TEST_F(NetworkTest, LegacyCapabilitiesConnectWithoutReceivingSnapshots) {
@@ -597,8 +668,9 @@ TEST_F(NetworkTest, ReplicatesLargeWorldAndKeepsLegacyObserverConnected) {
     start(2, &world);
     vimp::Client modern(network, logger), legacy(network, logger);
     connect(modern, "Modern");
-    connect(legacy, "Legacy",
-            {p::observation_capabilities & ~p::fragmented_world_capability, p::base_capabilities});
+    const auto legacyCapabilities =
+        p::observation_capabilities & ~(p::fragmented_world_capability | p::idle_world_capability);
+    connect(legacy, "Legacy", {legacyCapabilities, p::base_capabilities});
     ASSERT_TRUE(until([&] {
         return modern.latest_snapshot() && legacy.latest_snapshot() &&
                modern.latest_snapshot()->entities.size() == p::max_world_entities;
