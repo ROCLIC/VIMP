@@ -142,3 +142,9 @@ En la de 256, compartir la codificación redujo un 98,4 % los fragmentos codific
 y conservó el volumen de envío mediano. La mediana del p99 del ciclo pasó de 8,076
 a 3,883 ms. La mejora en codificación depende de cuántos observadores comparten
 el mismo conjunto de entidades visibles.
+
+Una ejecución adicional de 30 segundos con 256 personajes confirmó los 256
+cierres y recibió los acuses de al menos 290 movimientos por personaje durante la
+medición. El servidor codificó 8.120 fragmentos y encoló 519.680 envíos. El RTT
+p99 fue de 16,698 ms y `Server::poll` p99 de 3,910 ms. Esta prueba usa un único
+equipo Windows con servidor y clientes en el mismo proceso.

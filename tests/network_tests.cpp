@@ -833,6 +833,34 @@ TEST_F(NetworkTest, InterestEncodesIdenticalViewsOnceWithDistinctSessions) {
     EXPECT_EQ(server->stats().worldFragmentsSent - before.worldFragmentsSent, 2U);
 }
 
+TEST_F(NetworkTest, InterestRecoversAnEmptyViewAfterTheExitUpdateIsLost) {
+    config.interestRadius = 6;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto entity = world.spawn_entity({1, 0, 0});
+    ASSERT_TRUE(entity);
+    start(2, &world);
+    vimp::Client observer(network, logger);
+    connect(observer);
+    ASSERT_TRUE(until([&] { return observer.latest_snapshot().has_value(); }));
+    ASSERT_EQ(observer.latest_snapshot()->entities.size(), 1U);
+    const auto initial = observer.latest_snapshot()->sequence;
+    const auto fragmentsBeforeExit = server->stats().worldFragmentsSent;
+    {
+        NetworkImpairment impairment(100, 0);
+        ASSERT_TRUE(world.update_entity(*entity, {40, 0, 0}));
+        const auto restore = vimp::Clock::now() + 260ms;
+        ASSERT_TRUE(until([&] { return vimp::Clock::now() >= restore; }));
+        EXPECT_GT(server->stats().worldFragmentsSent, fragmentsBeforeExit);
+        EXPECT_EQ(observer.latest_snapshot()->sequence, initial);
+        EXPECT_EQ(observer.latest_snapshot()->entities.size(), 1U);
+    }
+    ASSERT_TRUE(until([&] { return observer.latest_snapshot()->entities.empty(); }, 1000ms));
+    EXPECT_GT(observer.latest_snapshot()->sequence, initial + 1);
+    EXPECT_EQ(observer.state(), vimp::ClientState::Active);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();
