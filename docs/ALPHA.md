@@ -43,6 +43,27 @@ de 20,03 ms y un percentil 95 de 34,99 ms. La prueba del puerto comprueba evento
 entrada y salida, el movimiento de la baliza y la elevación del marcador de atraque
 cuando se activa la señal.
 
+## Prueba de 500 sesiones en la rama principal
+
+Desde una compilación de Windows con el preset `windows-mingw`, ejecuta la prueba
+de sesiones y heartbeats en el listener local que abre la herramienta.
+
+```powershell
+.\build\windows-mingw\bin\vimp-load-bots.exe --bots 500 --hold-ms 12000
+```
+
+La prueba espera a que los 500 clientes tengan una sesión distinta, comprueba RTT durante
+la conexión y exige que todos completen el cierre ordenado. En Windows, los 500 clientes
+permanecieron conectados durante los 12 segundos medidos. La mediana del RTT de la última
+muestra por cliente fue **9,96 ms** y el percentil 95 fue **10,12 ms**.
+Estas cifras corresponden a sesiones de prueba sin entidades, en loopback y dentro de
+un mismo proceso. La prueba de personajes en movimiento usa el escenario anterior.
+
+El ensayo de 500 sesiones descubrió un ping pendiente que podía hacer fallar un cierre
+ordenado. El cliente de la rama principal espera el acuse del cierre cuando recibe ese
+ping. Una prueba de regresión comprueba ese recorrido.
+[Validación de la rama principal](https://github.com/ROCLIC/VIMP/actions/runs/49150192140).
+
 Las instrucciones del [SDK](SDK.md) permiten modificar el recurso y repetir la partida
 con tus propios objetos. El [informe de validación](VALIDATION.md) conserva los resultados
 de las ejecuciones automatizadas.

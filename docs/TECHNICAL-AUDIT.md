@@ -14,14 +14,15 @@ prueba que la ejecute y documentar sus límites.
 | Persistencia | El directorio y el panel guardan sus datos en SQLite | Las opciones de Lua se leen del perfil. Los recursos todavía necesitan almacenamiento duradero propio con colas acotadas fuera del hilo de simulación |
 | Launcher | Conexión directa, directorio, búsqueda con tildes e invitaciones. Conserva la selección visible al filtrar y volver a consultar | Favoritos, historial local, actualización y verificación de recursos instalables |
 | Operación y SDK | El panel supervisa el dedicado local y gestiona el directorio e invitaciones. El SDK genera y valida recursos | Gestión de jugadores y sanciones, permisos por rol, métricas y trazas de recursos |
-| Rendimiento | La Alpha cerró limpiamente 64 sesiones en loopback con 61 jugadores en movimiento. La réplica negociada admite 64 entidades por estado completo | Prueba de sesiones con 500 bots, carga de movimiento por escenarios, métricas de CPU, memoria, tráfico y retraso del ciclo |
+| Rendimiento | La Alpha cerró limpiamente 64 sesiones en loopback con 61 jugadores en movimiento. La réplica negociada admite 64 entidades por estado completo | Carga de movimiento por escenarios, métricas de CPU, memoria, tráfico y retraso del ciclo |
 | Interfaz e integración | El contrato del adaptador funciona con el mundo simulado y separa juego, transporte y herramientas de operador | Interfaz web de juego y una vía autorizada para probar el adaptador en GTA VI en PC |
 
 ## Orden de trabajo
 
-1. **Medir sesiones.** Incorporar una prueba de hasta 500 clientes en loopback que verifique
-   sesiones únicas, respuestas de heartbeat y cierre ordenado. Medir la replicación y el
-   movimiento en pruebas independientes.
+1. **Medir sesiones.** La rama principal ya incluye una prueba de hasta 500 clientes en
+   loopback. La ejecución local logró mantenerlos conectados 12 segundos y cerrar las
+   500 sesiones. La prueba de movimiento sigue siendo independiente.
+   [Método y resultados](ALPHA.md#prueba-de-500-sesiones-en-la-rama-principal).
 2. **Ampliar los recursos.** Añadir scripts de cliente a los manifiestos existentes.
    Negociar eventos de red con registro explícito y cuotas. Incorporar comandos y exports con
    permisos y contratos probados en ambos lados.
