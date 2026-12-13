@@ -21,6 +21,8 @@ persistencia para recursos. El Lua de cliente y los eventos de red requieren def
 sus permisos y validar su protocolo. El adaptador de GTA VI deberá comprobarse con
 interfaces autorizadas y pruebas en el juego. [Contrato del adaptador](ADAPTER.md).
 
+La [auditoría técnica](TECHNICAL-AUDIT.md) registra las funciones comprobadas y el orden de trabajo.
+
 ## Hitos
 
 | Versión | Alcance | Criterio de salida |

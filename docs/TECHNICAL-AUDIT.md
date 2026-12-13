@@ -1,0 +1,36 @@
+# Auditoría técnica de VIMP
+
+**Base revisada** VIMP 0.1.10 Alpha, publicada el 13 de diciembre de 2026.
+Cada incorporación debe funcionar a través de las herramientas existentes, incluir una
+prueba que la ejecute y documentar sus límites.
+[Código de la versión](https://github.com/ROCLIC/VIMP/tree/v0.1.10-alpha) · [Validación de la Alpha](VALIDATION.md).
+
+| Área | Estado comprobado en VIMP 0.1.10 | Alcance por validar |
+|---|---|---|
+| Transporte y sesiones | El dedicado usa UDP con GameNetworkingSockets. El protocolo 2 negocia capacidades, mide RTT, aplica cuotas y cierra sesiones de forma ordenada | Reconexión automática, sincronización temporal, medición bajo congestión y pruebas sostenidas entre máquinas |
+| Replicación y movimiento | El servidor es autoritativo. El mundo simulado tiene jugadores, vehículos y objetos. El cliente interpola entidades y reconcilia su movimiento local | Replicación selectiva por zona, NPC, vehículos con pasajeros, estado ampliado y persistencia |
+| Lua de servidor | Máquinas aisladas por recurso, manifiestos, dependencias, eventos locales, temporizadores y mensajes tipados entre dependencias directas | Lua de cliente y compartido, eventos de red, comandos, exports, permisos de recurso y reinicio individual |
+| Watchdog Lua | Cuota de memoria por VM, límite de instrucciones y plazo aproximado. Una excepción detiene el recurso y sus dependientes, libera objetos y deja activos los recursos independientes | Medir las llamadas al anfitrión, aumentar la cobertura del fallo y registrar métricas por recurso |
+| Persistencia | El directorio y el panel guardan sus datos en SQLite | Las opciones de Lua se leen del perfil. Los recursos todavía necesitan almacenamiento duradero propio con colas acotadas fuera del hilo de simulación |
+| Launcher | Conexión directa, directorio, búsqueda con tildes e invitaciones. Conserva la selección visible al filtrar y volver a consultar | Favoritos, historial local, actualización y verificación de recursos instalables |
+| Operación y SDK | El panel supervisa el dedicado local y gestiona el directorio e invitaciones. El SDK genera y valida recursos | Gestión de jugadores y sanciones, permisos por rol, métricas y trazas de recursos |
+| Rendimiento | La Alpha cerró limpiamente 64 sesiones en loopback con 61 jugadores en movimiento. La réplica negociada admite 64 entidades por estado completo | Prueba de sesiones con 500 bots, carga de movimiento por escenarios, métricas de CPU, memoria, tráfico y retraso del ciclo |
+| Interfaz e integración | El contrato del adaptador funciona con el mundo simulado y separa juego, transporte y herramientas de operador | Interfaz web de juego y una vía autorizada para probar el adaptador en GTA VI en PC |
+
+## Orden de trabajo
+
+1. **Medir sesiones.** Incorporar una prueba de hasta 500 clientes en loopback que verifique
+   sesiones únicas, respuestas de heartbeat y cierre ordenado. Medir la replicación y el
+   movimiento en pruebas independientes.
+2. **Ampliar los recursos.** Añadir scripts de cliente a los manifiestos existentes.
+   Negociar eventos de red con registro explícito y cuotas. Incorporar comandos y exports con
+   permisos y contratos probados en ambos lados.
+3. **Guardar datos de los recursos.** Añadir un adaptador SQLite con alcance por recurso,
+   operaciones asíncronas y pruebas de recuperación tras reinicio.
+4. **Mejorar el launcher.** Guardar favoritos e historial por usuario y reutilizar la
+   búsqueda y la conexión directa.
+5. **Ampliar la simulación y la operación.** Medir relevancia de entidades, autoridad de
+   vehículos, visibilidad por área y gestión desde el panel antes de ampliar la replicación.
+
+La preparación para GTA VI se valida contra el [contrato del adaptador](ADAPTER.md).
+Las pruebas en el motor simulado cubren la infraestructura y el comportamiento de los recursos.

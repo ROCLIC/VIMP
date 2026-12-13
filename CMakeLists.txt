@@ -113,6 +113,10 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)
+  add_executable(vimp-load-bots tests/load_bots.cpp)
+  target_link_libraries(vimp-load-bots PRIVATE vimp_client vimp_server)
+  add_test(NAME vimp-load-bots COMMAND vimp-load-bots --bots 500)
+  set_tests_properties(vimp-load-bots PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-directory-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/directory_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")
