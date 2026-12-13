@@ -1,11 +1,13 @@
 # Historial de cambios
 
-## En desarrollo
+## 0.1.9 Alpha — 13 de diciembre de 2026
 
 - Los recursos Lua pueden reaccionar a cambios en las sesiones y consultar la lista de jugadores conectados.
 - Los mensajes Lua aparecen en la consola del dedicado con el nombre del recurso y una cuota por VM.
 - La baliza del puerto se activa al llegar el primer visitante y vuelve a su posición inicial cuando la sala queda vacía.
 - La prueba de carga local permite elegir cantidad de clientes, jugadores en movimiento y separación de arranque.
+- Los perfiles del servidor pueden configurar cada recurso Lua con números, valores lógicos y texto.
+- Los recursos pueden programar y cancelar temporizadores. El puerto usa uno para retrasar el arranque de la baliza.
 
 ## 0.1.8 Alpha — 13 de diciembre de 2026
 

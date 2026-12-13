@@ -100,8 +100,8 @@ void visit(const std::string &name, const std::filesystem::path &root,
 } // namespace
 
 // ROCLIC
-ResourceManager::ResourceManager(IGameAdapter &world, LogSink log)
-    : world_(world), log_(std::move(log)) {}
+ResourceManager::ResourceManager(IGameAdapter &world, LogSink log, ResourceProfiles profiles)
+    : world_(world), log_(std::move(log)), profiles_(std::move(profiles)) {}
 
 void ResourceManager::start(const std::filesystem::path &root) {
     if (!resources_.empty())
@@ -150,7 +150,10 @@ void ResourceManager::start(const std::filesystem::path &root,
             for (const auto &dependency : manifest.dependencies)
                 resource.dependencies.push_back(indices.at(dependency));
             try {
-                resource.runtime->start(manifest.source);
+                const auto profile = profiles_.find(name);
+                resource.runtime->start(manifest.source, profile == profiles_.end()
+                                                             ? ResourceSettings{}
+                                                             : profile->second);
             } catch (const std::exception &error) {
                 throw std::runtime_error("Resource " + name + " failed: " + error.what());
             }

@@ -27,6 +27,7 @@ def main():
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         config.update(port=port, logLevel="info")
+        config["resourceSettings"]["harbor-beacon"].update(height=9, amplitude=0.5, speed=1.3)
         config_file = folder / "server.json"
         config_file.write_text(json.dumps(config), encoding="utf-8")
         resources = Path(shutil.copytree(args.scenario / "resources", folder / "resources"))
@@ -56,6 +57,7 @@ def main():
                 assert re.search(r"Snapshot \d+ \(4 entities\)", observer.stdout), observer.stdout
                 heights = set(re.findall(r"position 0\.000, 0\.000, ([\d.]+) \(object\)", observer.stdout))
                 assert len(heights) >= 2, observer.stdout
+                assert all(8.5 <= float(height) <= 9.5 for height in heights), observer.stdout
                 assert process.wait(timeout=6) == 0, log.read_text()
             finally:
                 if process.poll() is None:

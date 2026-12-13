@@ -122,5 +122,15 @@ TEST_F(ResourceTest, RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScr
     EXPECT_TRUE(resources.active_resources().empty());
     EXPECT_EQ(world.entities().size(), 1);
 }
+
+TEST_F(ResourceTest, ExposesOnlyTheSettingsOfTheRunningResource) {
+    add("alpha", "world.spawn_object(settings.number('height') or -1,0,0)");
+    add("beta", "world.spawn_object(settings.number('height') or -2,0,0)");
+    const vimp::ResourceProfiles profiles{{"alpha", {{"height", 7.0}}}};
+    vimp::ResourceManager resources(world, {}, profiles);
+    resources.start(root);
+    EXPECT_EQ(world.position(2), (vimp::Position{7, 0, 0}));
+    EXPECT_EQ(world.position(3), (vimp::Position{-2, 0, 0}));
+}
 } // namespace
 // ROCLIC

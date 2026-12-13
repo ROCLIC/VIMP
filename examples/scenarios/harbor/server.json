@@ -1,4 +1,13 @@
 {
   "serverName": "VIMP Harbor Roleplay",
-  "startResources": ["harbor-beacon"]
+  "startResources": ["harbor-beacon"],
+  "resourceSettings": {
+    "harbor-beacon": {
+      "height": 2.0,
+      "amplitude": 1.0,
+      "speed": 1.0,
+      "start-delay": 0.25,
+      "announce": true
+    }
+  }
 }

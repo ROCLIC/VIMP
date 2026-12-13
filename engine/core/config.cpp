@@ -2,6 +2,7 @@
 #include "engine/core/config.hpp"
 #include "engine/core/resource_names.hpp"
 #include <charconv>
+#include <cmath>
 #include <fstream>
 #include <iterator>
 #include <nlohmann/json.hpp>
@@ -10,6 +11,11 @@
 // ROCLIC
 
 namespace vimp {
+namespace {
+constexpr std::size_t max_resource_settings = 16;
+constexpr std::size_t max_setting_text = 128;
+} // namespace
+
 bool is_ipv4(std::string_view host) {
     for (int part = 0; part < 4; ++part) {
         const auto dot = host.find('.');
@@ -59,15 +65,36 @@ void ServerConfig::validate() const {
             "maxBytesPerSecond: expected 256..1048576");
     if (startResources)
         validate_resource_names(*startResources);
+    require(resourceSettings.size() <= max_resources,
+            "resourceSettings: too many resource profiles");
+    for (const auto &[resource, settings] : resourceSettings) {
+        require(valid_resource_name(resource) && settings.size() <= max_resource_settings,
+                "resourceSettings: invalid resource name or too many settings");
+        for (const auto &[key, value] : settings) {
+            require(valid_resource_name(key), "resourceSettings: invalid setting name");
+            if (const auto *number = std::get_if<double>(&value))
+                require(std::isfinite(*number), "resourceSettings: expected a finite number");
+            if (const auto *text = std::get_if<std::string>(&value))
+                require(text->size() <= max_setting_text,
+                        "resourceSettings: text exceeds 128 bytes");
+        }
+    }
 }
 ServerConfig ServerConfig::parse(std::string_view text) {
     if (text.size() > 16384)
         throw std::invalid_argument("Configuration exceeds 16 KiB");
-    // The schema has no nested objects. Reject all duplicate keys while parsing.
-    std::unordered_set<std::string> seen;
-    const auto callback = [&seen](int, nlohmann::json::parse_event_t event, nlohmann::json &value) {
-        if (event == nlohmann::json::parse_event_t::key &&
-            !seen.insert(value.get<std::string>()).second)
+    // Check each object independently so resources can use the same setting name.
+    std::vector<std::unordered_set<std::string>> keys;
+    using Event = nlohmann::json::parse_event_t;
+    const auto callback = [&keys](int depth, Event event, nlohmann::json &value) {
+        if ((event == Event::object_start && depth > 2) ||
+            (event == Event::array_start && depth > 1))
+            throw std::invalid_argument("Configuration nesting exceeds limits");
+        if (event == Event::object_start)
+            keys.emplace_back();
+        else if (event == Event::object_end)
+            keys.pop_back();
+        else if (event == Event::key && !keys.back().insert(value.get<std::string>()).second)
             throw std::invalid_argument("Duplicate configuration key");
         return true;
     };
@@ -86,7 +113,8 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "handshakeTimeoutMs",
                                                   "maxMessagesPerSecond",
                                                   "maxBytesPerSecond",
-                                                  "startResources"};
+                                                  "startResources",
+                                                  "resourceSettings"};
     for (auto it = json.begin(); it != json.end(); ++it)
         if (!allowed.contains(it.key()))
             throw std::invalid_argument("Unknown configuration key: " + it.key());
@@ -131,6 +159,27 @@ ServerConfig ServerConfig::parse(std::string_view text) {
             if (!value.is_string())
                 throw std::invalid_argument("startResources: expected a resource name");
             config.startResources->push_back(value.get<std::string>());
+        }
+    }
+    if (const auto profiles = json.find("resourceSettings"); profiles != json.end()) {
+        if (!profiles->is_object() || profiles->size() > max_resources)
+            throw std::invalid_argument("resourceSettings: expected up to eight resource profiles");
+        for (const auto &[resource, settings] : profiles->items()) {
+            if (!settings.is_object() || settings.size() > max_resource_settings)
+                throw std::invalid_argument(
+                    "resourceSettings: expected up to 16 settings per resource");
+            auto &profile = config.resourceSettings[resource];
+            for (const auto &[key, value] : settings.items()) {
+                if (value.is_boolean())
+                    profile.emplace(key, value.get<bool>());
+                else if (value.is_number())
+                    profile.emplace(key, value.get<double>());
+                else if (value.is_string())
+                    profile.emplace(key, value.get<std::string>());
+                else
+                    throw std::invalid_argument(
+                        "resourceSettings: expected a boolean, number or text");
+            }
         }
     }
     config.validate();

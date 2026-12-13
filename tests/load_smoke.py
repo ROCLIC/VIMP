@@ -44,6 +44,7 @@ def main():
             port = probe.getsockname()[1]
         config = json.loads(args.config.read_text(encoding="utf-8"))
         config.pop("startResources", None)
+        config.pop("resourceSettings", None)
         config.update(host="127.0.0.1", port=port, maxPlayers=args.clients, logLevel="info")
         config_path = root / "server.json"
         config_path.write_text(json.dumps(config), encoding="utf-8")

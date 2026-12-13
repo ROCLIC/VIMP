@@ -91,6 +91,26 @@ TEST(Config, RejectsOversizedAndMissingFiles) {
     EXPECT_THROW(vimp::ServerConfig::parse(std::string(16385, ' ')), std::invalid_argument);
     EXPECT_THROW(vimp::ServerConfig::load("does-not-exist-vimp.json"), std::runtime_error);
 }
+TEST(Config, KeepsTypedSettingsScopedToEachResource) {
+    const auto config = vimp::ServerConfig::parse(R"({"resourceSettings":{
+        "first":{"height":4.25,"announce":false,"title":"Harbor"},"second":{"height":2}
+    }})");
+    const auto &settings = config.resourceSettings;
+    EXPECT_EQ(std::get<double>(settings.at("first").at("height")), 4.25);
+    EXPECT_FALSE(std::get<bool>(settings.at("first").at("announce")));
+    EXPECT_EQ(std::get<std::string>(settings.at("first").at("title")), "Harbor");
+    EXPECT_EQ(std::get<double>(settings.at("second").at("height")), 2);
+    for (const auto *text :
+         {R"({"resourceSettings":[]})", R"({"resourceSettings":{"A":{"height":1}}})",
+          R"({"resourceSettings":{"first":{"A":true}}})",
+          R"({"resourceSettings":{"first":{"height":null}}})",
+          R"({"resourceSettings":{"first":{"height":{}}}})",
+          R"({"resourceSettings":{"first":{"height":1,"height":2}}})",
+          R"({"resourceSettings":{"first":{},"first":{}}})"}) {
+        SCOPED_TRACE(text);
+        EXPECT_THROW(vimp::ServerConfig::parse(text), std::invalid_argument);
+    }
+}
 TEST(Config, ValidatesCanonicalIpv4) {
     EXPECT_TRUE(vimp::is_ipv4("127.0.0.1"));
     EXPECT_TRUE(vimp::is_ipv4("0.0.0.0"));

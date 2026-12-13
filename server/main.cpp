@@ -45,6 +45,8 @@ int main(int argc, char **argv) {
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
         if (config.startResources && !config.startResources->empty() && !args.has("--resources"))
             throw std::invalid_argument("startResources requires --resources directory");
+        if (!config.resourceSettings.empty() && !args.has("--resources"))
+            throw std::invalid_argument("resourceSettings requires --resources directory");
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
@@ -73,10 +75,12 @@ int main(int argc, char **argv) {
         const auto vehicle = scenario ? scenario->vehicle() : std::nullopt;
         vimp::ScriptRuntime script(
             adapter, [&logger](std::string_view message) { logger->info("[SCRIPT] {}", message); });
-        vimp::ResourceManager resources(adapter,
-                                        [&logger](std::string_view name, std::string_view message) {
-                                            logger->info("[RESOURCE:{}] {}", name, message);
-                                        });
+        vimp::ResourceManager resources(
+            adapter,
+            [&logger](std::string_view name, std::string_view message) {
+                logger->info("[RESOURCE:{}] {}", name, message);
+            },
+            config.resourceSettings);
         if (args.has("--script") && args.has("--resources"))
             throw std::invalid_argument("Choose one of --script or --resources");
         if (args.has("--script")) {

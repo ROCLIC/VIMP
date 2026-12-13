@@ -1,30 +1,47 @@
 -- ROCLIC
 local beacon
 local phase = 0
-local visitors = 0
+local occupied = false
+local moving = false
+local pendingStart
+local height = math.max(-20, math.min(20, settings.number("height") or 2))
+local amplitude = math.max(0, math.min(5, settings.number("amplitude") or 1))
+local speed = math.max(0.1, math.min(5, settings.number("speed") or 1))
+local startDelay = math.max(0.01, math.min(60, settings.number("start-delay") or 0.25))
+local announce = settings.flag("announce") ~= false
 
 function on_start()
-    beacon = world.spawn_object(0, 0, 2)
+    beacon = world.spawn_object(0, 0, height)
 end
 
 -- ROCLIC
 function on_players_changed(count)
-    visitors = count
-    if count == 0 then
+    local previouslyOccupied = occupied
+    occupied = count > 0
+    if not occupied then
+        if pendingStart then
+            timers.cancel(pendingStart)
+            pendingStart = nil
+        end
+        moving = false
         phase = 0
         if beacon then
-            world.set_position(beacon, 0, 0, 2)
+            world.set_position(beacon, 0, 0, height)
         end
-        console.info("Harbor idle")
-    else
-        console.info("Harbor occupied: " .. count)
+        if announce then console.info("Harbor idle") end
+    elseif not previouslyOccupied then
+        pendingStart = timers.after(startDelay, function()
+            pendingStart = nil
+            moving = true
+        end)
     end
+    if occupied and announce then console.info("Harbor occupied: " .. count) end
 end
 
 function on_tick(dt)
-    if beacon and visitors > 0 then
-        phase = (phase + dt) % (2 * math.pi)
-        world.set_position(beacon, 0, 0, 2 + math.sin(phase))
+    if beacon and moving then
+        phase = (phase + dt * speed) % (2 * math.pi)
+        world.set_position(beacon, 0, 0, height + amplitude * math.sin(phase))
     end
 end
 -- ROCLIC

@@ -43,7 +43,7 @@ jugadores también activa el callback.
 Al iniciar un script, la lista está vacía. Las sesiones aparecen después de que el servidor
 acepta el saludo y salen al cerrarse la conexión. Los nombres son los nombres de juego usados
 en la sesión. Los IDs distinguen reconexiones aunque el nombre sea el mismo. Cada tick comparte
-el presupuesto de Lua y las ocho operaciones de mundo entre ambos callbacks. La consola admite
+el presupuesto de Lua y las ocho operaciones de mundo entre los callbacks. La consola admite
 ocho mensajes por segundo por VM, de hasta 240 bytes cada uno, y sustituye los controles ASCII
 por espacios. Si la consola del anfitrión está deshabilitada para el script, `console.info`
 devuelve `false`.
@@ -58,6 +58,35 @@ function on_players_changed(count)
     end
 end
 ```
+
+## Opciones de cada recurso
+
+El operador configura `resourceSettings` en el JSON del servidor. Cada recurso carga al
+iniciar el grupo que coincide con su nombre. El grupo admite hasta 16 claves de hasta
+32 caracteres, con la misma sintaxis que los nombres de recursos. Los números son finitos
+y el texto admite hasta 128 bytes. El dedicado acepta hasta ocho grupos de opciones.
+
+| Función | Resultado |
+|---|---|
+| `settings.number(key)` | Número de la configuración o `nil` |
+| `settings.flag(key)` | Valor booleano de la configuración o `nil` |
+| `settings.text(key)` | Texto de la configuración o `nil` |
+
+Las lecturas respetan el tipo escrito en JSON. Usa un valor por defecto en Lua cuando la
+clave falte. Para distinguir `false` del valor por defecto, comprueba el resultado contra `nil`.
+[Configurar el puerto](RESOURCES.md).
+
+## Temporizadores
+
+`timers.after(seconds, callback)` programa una sola llamada tras un intervalo de entre
+0,01 y 60 segundos de simulación. Devuelve un identificador local al recurso o `nil`
+si el retardo está fuera de rango o los 16 temporizadores de la VM están ocupados.
+`timers.cancel(id)` devuelve `true` si canceló un temporizador pendiente.
+
+El dedicado ejecuta los temporizadores vencidos después de `on_tick(dt)`. Cada VM puede
+procesar hasta cuatro vencimientos por tick dentro del mismo presupuesto de ejecución.
+Los restantes siguen pendientes para el siguiente tick. Al detener el recurso se liberan
+sus temporizadores junto con la máquina Lua.
 
 Un fallo de inicio se informa al operador. Un fallo de ejecución detiene el script, elimina
 sus objetos y deja el servidor activo. Al cerrar el servidor también se eliminan los objetos

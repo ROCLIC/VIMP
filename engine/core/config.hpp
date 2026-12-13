@@ -1,5 +1,6 @@
 // ROCLIC
 #pragma once
+#include "engine/core/resource_settings.hpp"
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -23,6 +24,7 @@ struct ServerConfig {
     std::uint32_t maxMessagesPerSecond = 60;
     std::uint32_t maxBytesPerSecond = 16384;
     std::optional<std::vector<std::string>> startResources;
+    ResourceProfiles resourceSettings;
     void validate() const;
     static ServerConfig parse(std::string_view json);
     static ServerConfig load(const std::filesystem::path &path);

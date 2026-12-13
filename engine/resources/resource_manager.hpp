@@ -18,7 +18,7 @@ struct ResourceFailure {
 class ResourceManager {
   public:
     using LogSink = std::function<void(std::string_view, std::string_view)>;
-    explicit ResourceManager(IGameAdapter &world, LogSink log = {});
+    explicit ResourceManager(IGameAdapter &world, LogSink log = {}, ResourceProfiles profiles = {});
     ~ResourceManager() { stop(); }
     ResourceManager(const ResourceManager &) = delete;
     ResourceManager &operator=(const ResourceManager &) = delete;
@@ -37,6 +37,7 @@ class ResourceManager {
     };
     IGameAdapter &world_;
     LogSink log_;
+    ResourceProfiles profiles_;
     std::vector<Resource> resources_;
     std::size_t nextResource_ = 0;
 };

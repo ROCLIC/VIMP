@@ -2,6 +2,7 @@
 #pragma once
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/core/player_roster.hpp"
+#include "engine/core/resource_settings.hpp"
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -19,7 +20,7 @@ class ScriptRuntime {
     ~ScriptRuntime();
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
-    void start(std::string_view source);
+    void start(std::string_view source, ResourceSettings settings = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
     void stop() noexcept;
     bool active() const noexcept;

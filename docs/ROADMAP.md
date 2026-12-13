@@ -24,6 +24,11 @@ sesiones tras el saludo y pueden publicar mensajes en el registro de su recurso.
 prueba de carga mide RTT con clientes propios que se conectan a un dedicado iniciado en
 la misma máquina. [Documentación Lua de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/scripting.md) · [Proyecto SixM](https://github.com/DerpyLeader/SixM/tree/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f).
 
+Las opciones de scripts y los temporizadores de SixM también inspiran la Alpha 0.1.9.
+Cada recurso de VIMP lee su propio grupo de opciones y puede programar una acción
+aplazada. El puerto usa ambas funciones para activar su baliza cuando hay visitantes.
+[Configuración de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/scripting.md#convars) · [API de VIMP](SCRIPTING.md).
+
 | Versión | Alcance | Criterio de salida |
 |---|---|---|
 | 0.0.1 | Núcleo y servidor dedicado | Compilar, handshake real con dos clientes, RTT, límites y cierre probado |
@@ -44,6 +49,7 @@ la misma máquina. [Documentación Lua de SixM](https://github.com/DerpyLeader/S
 | 0.1.6 | Replicación ampliada | Hasta 64 entidades por estado, recuperación de fragmentos incompletos y compatibilidad con el formato anterior |
 | 0.1.7 | Tráfico de sincronización | Menos envíos en reposo, codificación compartida y recuperación tras pérdida con clientes de distintas versiones |
 | 0.1.8 | Primer escenario por perfil | Selección de recursos y dependencias, puerto simulado, paquetes con guía de arranque y prueba real del cliente |
+| 0.1.9 | Reglas de escenario configurables | Sesiones de jugador en Lua, opciones por recurso y temporizadores comprobados en el puerto |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos

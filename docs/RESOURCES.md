@@ -53,9 +53,24 @@ extraída del paquete:
 .\bin\vimp-server.exe --world empty --config .\examples\scenarios\harbor\server.json --resources .\examples\scenarios\harbor\resources
 ```
 
-En la rama de desarrollo, la baliza empieza a moverse al entrar el primer visitante y
-se estaciona al quedar el puerto vacío. El registro del dedicado muestra estos cambios.
-[Eventos de jugadores en Lua](SCRIPTING.md).
+En 0.1.9, la baliza empieza a moverse al entrar el primer visitante y se estaciona cuando
+el puerto queda vacío. El registro del dedicado muestra estos cambios. Edita
+`examples/scenarios/harbor/server.json` antes de iniciar el servidor para ajustar el recurso.
+Este perfil coloca la baliza a tres unidades de altura y espera medio segundo al entrar.
+
+```json
+{
+  "serverName": "VIMP Harbor Roleplay",
+  "startResources": ["harbor-beacon"],
+  "resourceSettings": {
+    "harbor-beacon": {"height": 3, "amplitude": 0.7, "speed": 1, "start-delay": 0.5, "announce": true}
+  }
+}
+```
+
+`height` fija la altura de reposo, `amplitude` cuánto sube y baja, `speed` el ritmo,
+`start-delay` la espera tras el primer visitante en segundos y `announce` los mensajes del
+puerto en el registro. Reinicia el dedicado para aplicar cambios. [API Lua](SCRIPTING.md).
 
 En Ubuntu 24.04 x64, ejecuta estos comandos desde el paquete extraído, en dos terminales.
 

@@ -96,6 +96,50 @@ TEST(ScriptRuntime, BoundsAndSanitizesConsoleMessages) {
         EXPECT_EQ(line, "line next  ");
 }
 
+TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](std::string_view text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        if settings.flag("enabled") == false and settings.number("enabled") == nil then
+            local cancelled = timers.after(0.125, function() console.info("Cancelled") end)
+            if timers.cancel(cancelled) and not timers.cancel(cancelled) then
+                timers.after(settings.number("delay"), function()
+                    console.info(settings.text("message"))
+                    timers.after(0.125, function() console.info("Later") end)
+                end)
+            end
+        end
+    )lua",
+                 {{"enabled", false}, {"delay", 0.25}, {"message", std::string("Ready")}});
+    script.tick(0.125);
+    EXPECT_TRUE(logs.empty());
+    script.tick(0.125);
+    EXPECT_EQ(logs, (std::vector<std::string>{"Ready"}));
+    script.tick(0.125);
+    EXPECT_EQ(logs, (std::vector<std::string>{"Ready", "Later"}));
+}
+
+TEST(ScriptRuntime, SpreadsExpiredTimersAcrossTicksAndCapsPendingWork) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](std::string_view text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        for i = 1, 16 do
+            timers.after(0.125, function() console.info("Timer " .. i) end)
+        end
+        if timers.after(0.125, function() end) == nil then console.info("Full") end
+    )lua");
+    ASSERT_EQ(logs, (std::vector<std::string>{"Full"}));
+    script.tick(0.125);
+    EXPECT_EQ(logs, (std::vector<std::string>{"Full", "Timer 1", "Timer 2", "Timer 3", "Timer 4"}));
+    script.tick(0.0);
+    ASSERT_EQ(logs.size(), 8);
+    EXPECT_EQ(logs.back(), "Timer 7");
+}
+
 TEST(ScriptRuntime, RejectsBytecodeMalformedScriptsAndMemoryExhaustion) {
     vimp::MockGameAdapter world;
     world.initialize();
