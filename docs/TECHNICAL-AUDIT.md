@@ -5,14 +5,14 @@ Cada incorporación debe funcionar a través de las herramientas existentes, inc
 prueba que la ejecute y documentar sus límites.
 [Código de la versión](https://github.com/ROCLIC/VIMP/tree/v0.1.10-alpha) · [Validación de la Alpha](VALIDATION.md).
 
-| Área | Estado comprobado en VIMP 0.1.10 | Alcance por validar |
+| Área | Estado comprobado en VIMP 0.1.10 | Cambios posteriores y alcance pendiente |
 |---|---|---|
 | Transporte y sesiones | El dedicado usa UDP con GameNetworkingSockets. El protocolo 2 negocia capacidades, mide RTT, aplica cuotas y cierra sesiones de forma ordenada | Reconexión automática, sincronización temporal, medición bajo congestión y pruebas sostenidas entre máquinas |
 | Replicación y movimiento | El servidor es autoritativo. El mundo simulado tiene jugadores, vehículos y objetos. El cliente interpola entidades y reconcilia su movimiento local | Replicación selectiva por zona, NPC, vehículos con pasajeros, estado ampliado y persistencia |
-| Lua de servidor | Máquinas aisladas por recurso, manifiestos, dependencias, eventos locales, temporizadores y mensajes tipados entre dependencias directas | Lua de cliente y compartido, eventos de red, comandos, exports, permisos de recurso y reinicio individual |
+| Lua | Máquinas aisladas por recurso, manifiestos, dependencias, eventos locales, temporizadores y mensajes tipados entre dependencias directas | La rama principal añade Lua de cliente y compartido, eventos de red, comandos y exports. Quedan el reinicio individual y los permisos avanzados |
 | Watchdog Lua | Cuota de memoria por VM, límite de instrucciones y plazo aproximado. Una excepción detiene el recurso y sus dependientes, libera objetos y deja activos los recursos independientes | Medir las llamadas al anfitrión, aumentar la cobertura del fallo y registrar métricas por recurso |
-| Persistencia | El directorio y el panel guardan sus datos en SQLite | Las opciones de Lua se leen del perfil. Los recursos todavía necesitan almacenamiento duradero propio con colas acotadas fuera del hilo de simulación |
-| Launcher | Conexión directa, directorio, búsqueda con tildes e invitaciones. Conserva la selección visible al filtrar y volver a consultar | Favoritos, historial local, actualización y verificación de recursos instalables |
+| Persistencia | El directorio y el panel guardan sus datos en SQLite | La rama principal añade SQLite asíncrono por recurso. Queda la persistencia específica de personajes y vehículos |
+| Launcher | Conexión directa, directorio, búsqueda con tildes e invitaciones. Conserva la selección visible al filtrar y volver a consultar | La rama principal añade favoritos e historial. Quedan la actualización y verificación de recursos instalables |
 | Operación y SDK | El panel supervisa el dedicado local y gestiona el directorio e invitaciones. El SDK genera y valida recursos | Gestión de jugadores y sanciones, permisos por rol, métricas y trazas de recursos |
 | Rendimiento | La Alpha cerró limpiamente 64 sesiones en loopback con 61 jugadores en movimiento. La réplica negociada admite 64 entidades por estado completo | Carga de movimiento por escenarios, métricas de CPU, memoria, tráfico y retraso del ciclo |
 | Interfaz e integración | El contrato del adaptador funciona con el mundo simulado y separa juego, transporte y herramientas de operador | Interfaz web de juego y una vía autorizada para probar el adaptador en GTA VI en PC |
@@ -20,7 +20,7 @@ prueba que la ejecute y documentar sus límites.
 ## Orden de trabajo
 
 1. **Medir sesiones.** La rama principal ya incluye una prueba de hasta 500 clientes en
-   loopback. La ejecución local logró mantenerlos conectados 12 segundos y cerrar las
+   loopback. La ejecución local más reciente logró mantenerlos conectados 30 segundos y cerrar las
    500 sesiones. La prueba de movimiento sigue siendo independiente.
    [Método y resultados](ALPHA.md#prueba-de-500-sesiones-en-la-rama-principal).
 2. **Ampliar los recursos.** La rama principal incorpora scripts de cliente y compartidos a los

@@ -49,12 +49,12 @@ Desde una compilación de Windows con el preset `windows-mingw`, ejecuta la prue
 de sesiones y heartbeats en el listener local que abre la herramienta.
 
 ```powershell
-.\build\windows-mingw\bin\vimp-load-bots.exe --bots 500 --hold-ms 12000
+.\build\windows-mingw\bin\vimp-load-bots.exe --bots 500 --hold-ms 30000
 ```
 
 La prueba espera a que los 500 clientes tengan una sesión distinta, comprueba RTT durante
-la conexión y exige que todos completen el cierre ordenado. En Windows, los 500 clientes
-permanecieron conectados durante los 12 segundos medidos. La mediana del RTT de la última
+la conexión y exige que todos completen el cierre ordenado. En una ejecución local del
+commit `78b3d07`, los clientes permanecieron conectados 30 segundos. La mediana del RTT de la última
 muestra por cliente fue **9,96 ms** y el percentil 95 fue **10,12 ms**.
 Estas cifras corresponden a sesiones de prueba sin entidades, en loopback y dentro de
 un mismo proceso. La prueba de personajes en movimiento usa el escenario anterior.
@@ -62,7 +62,7 @@ un mismo proceso. La prueba de personajes en movimiento usa el escenario anterio
 El ensayo de 500 sesiones descubrió un ping pendiente que podía hacer fallar un cierre
 ordenado. El cliente de la rama principal espera el acuse del cierre cuando recibe ese
 ping. Una prueba de regresión comprueba ese recorrido.
-[Validación de la rama principal](https://github.com/ROCLIC/VIMP/actions/runs/49150192140).
+[Validación de la rama principal](https://github.com/ROCLIC/VIMP/actions/runs/49153703577).
 
 Las instrucciones del [SDK](SDK.md) permiten modificar el recurso y repetir la partida
 con tus propios objetos. El [informe de validación](VALIDATION.md) conserva los resultados

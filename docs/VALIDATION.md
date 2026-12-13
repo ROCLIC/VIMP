@@ -1,5 +1,23 @@
 # Validación de VIMP 0.1.10
 
+## Incremento validado en la rama principal
+
+La compilación local de Windows del commit `78b3d07` completó 12 suites, con 103 casos
+nativos de GoogleTest. Se verificó también la conexión entre esa compilación y los
+ejecutables de la publicación 0.1.10 en ambos sentidos.
+
+| Área | Prueba con el incremento |
+|---|---|
+| Lua y recursos | Carga de scripts de servidor, cliente y compartidos con estado separado |
+| Puerto | Consulta de baliza de ida y vuelta, comando de inspección y resultado del export del muelle |
+| SQLite | Escritura, borrado y lectura después de reiniciar el dedicado. Dos recursos conservan valores distintos para la misma clave |
+| Launcher de Windows | Búsqueda, selección, conexión privada, favoritos e historial recuperados al reiniciar |
+| 500 bots | 500 sesiones mantenidas durante 30 segundos en Windows local y cierre ordenado. Mediana RTT de 9,96 ms y percentil 95 de 10,12 ms |
+
+La prueba de 500 bots cubre sesiones y heartbeats en loopback. El resto de esta página
+conserva la evidencia de la Alpha 0.1.10 publicada.
+[Pruebas automatizadas del incremento](https://github.com/ROCLIC/VIMP/actions/runs/49153703577).
+
 Fecha de ejecución **13 de diciembre de 2026** en Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
 Dependencias instaladas y comprobadas mediante el manifest y baseline fijado de vcpkg.
