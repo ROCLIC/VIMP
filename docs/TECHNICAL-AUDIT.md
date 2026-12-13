@@ -32,8 +32,9 @@ prueba que la ejecute y documentar sus límites.
    con alcance por recurso y operaciones asíncronas. La prueba reinicia el dedicado y
    verifica valores de dos recursos con la misma clave.
    [API de persistencia](SCRIPTING.md#persistencia-de-recursos).
-4. **Mejorar el launcher.** Guardar favoritos e historial por usuario y reutilizar la
-   búsqueda y la conexión directa.
+4. **Mejorar el launcher.** La rama principal guarda favoritos e historial por usuario y
+   reutiliza la búsqueda y la conexión directa. La prueba comprueba ambos al reiniciar
+   el launcher. [Guía del launcher](LAUNCHER.md).
 5. **Ampliar la simulación y la operación.** Medir relevancia de entidades, autoridad de
    vehículos, visibilidad por área y gestión desde el panel antes de ampliar la replicación.
 

@@ -12,6 +12,15 @@ volver a ver todas las entradas. Si el servidor seleccionado sigue visible al ca
 el filtro o al consultar el directorio de nuevo, el launcher conserva la selección.
 Los campos de conexión directa siguen disponibles.
 
+En la rama principal, cambia la lista entre **Directorio**, **Favoritos** y **Recientes**.
+Tras elegir un servidor o introducir su dirección y puerto, pulsa **Alternar favorito**
+para guardarlo o quitarlo. **Recientes** recoge las últimas direcciones para las que
+el launcher abrió el cliente. Cada lista conserva hasta 20 direcciones.
+
+Los favoritos y el historial se guardan por usuario en
+`%LOCALAPPDATA%\VIMP\launcher-servers.json`. El archivo guarda dirección y puerto.
+El campo de invitación se utiliza solo para iniciar la conexión.
+
 **Observar** sigue el estado del mundo. **Caminar** controla un personaje y
 **Conducir** solicita el vehículo de prueba. El cliente se abre en una consola
 con los controles descritos en la [partida de prueba](ALPHA.md).
@@ -23,7 +32,7 @@ está abierto. Si el cliente se cierra, el botón permite abrir una nueva sesió
 La prueba de Windows abre la ventana, comprueba que el puerto cero se rechaza,
 filtra un directorio real, verifica la selección al volver a consultarlo y conecta mediante el
 cliente incluido. Comprueba también que el botón vuelve a habilitarse al terminar
-el servidor de prueba.
+el servidor de prueba y recupera favoritos e historial al volver a abrir el launcher.
 
 Si el servidor es privado, pega el código recibido en **Código de invitación** y
 escribe el nombre exacto para el que se emitió. El campo se borra al abrir el cliente.

@@ -17,8 +17,9 @@ por jugador, mensajes entre recursos y búsqueda en el launcher.
 [Recursos](RESOURCES.md) · [API Lua](SCRIPTING.md) · [Launcher](LAUNCHER.md).
 
 La rama principal añade scripts de cliente y compartidos, eventos de red con cuotas,
-comandos locales, exports y persistencia de recursos en SQLite. Los próximos incrementos
-contemplan favoritos e historial en el launcher y más cobertura de persistencia. El adaptador de GTA VI
+comandos locales, exports y persistencia de recursos en SQLite. El launcher también conserva
+favoritos e historial local. Los próximos incrementos contemplan recursos actualizables y más
+cobertura de persistencia. El adaptador de GTA VI
 deberá comprobarse con interfaces autorizadas y pruebas en el juego.
 [Contrato del adaptador](ADAPTER.md) · [Lua de cliente](RESOURCES.md#lua-en-el-cliente).
 

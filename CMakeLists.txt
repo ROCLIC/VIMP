@@ -81,7 +81,8 @@ install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINA
 install(DIRECTORY services DESTINATION . FILES_MATCHING
   PATTERN "*.py" PATTERN "*.html" PATTERN "*.css" PATTERN "*.js" PATTERN "__pycache__" EXCLUDE)
 if(WIN32)
-  add_executable(vimp-launcher WIN32 launcher/windows_main.cpp launcher/windows_directory.cpp)
+  add_executable(vimp-launcher WIN32 launcher/windows_main.cpp launcher/windows_directory.cpp
+    launcher/windows_bookmarks.cpp)
   target_compile_definitions(vimp-launcher PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
   target_link_libraries(vimp-launcher PRIVATE vimp_core vimp_protocol nlohmann_json::nlohmann_json
     user32 gdi32 winhttp)

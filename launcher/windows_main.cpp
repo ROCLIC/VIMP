@@ -1,6 +1,7 @@
 // ROCLIC
 #include "engine/core/config.hpp"
 #include "engine/protocol/protocol.hpp"
+#include "launcher/windows_bookmarks.hpp"
 #include "launcher/windows_directory.hpp"
 #include <algorithm>
 #include <array>
@@ -21,17 +22,22 @@ constexpr int connect_button_id = IDOK;
 constexpr int refresh_button_id = 106;
 constexpr int directory_list_id = 108;
 constexpr int directory_filter_id = 110;
+constexpr int server_view_id = 111;
+constexpr int favorite_button_id = 112;
+constexpr LRESULT favorites_view = 1, history_view = 2;
 constexpr UINT_PTR client_timer = 1;
 constexpr auto window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 constexpr int layout_width = 488;
-constexpr int layout_height = 531;
+constexpr int layout_height = 571;
 
 struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
+    HWND view{};
     std::future<std::vector<vimp::DirectoryEntry>> pending{};
     std::vector<vimp::DirectoryEntry> entries{};
+    vimp::WindowsBookmarks bookmarks{};
     HANDLE client{};
     HFONT normal{}, title{};
     UINT dpi = 96;
@@ -45,6 +51,23 @@ struct Launcher {
     }
     int scale(int value) const { return MulDiv(value, static_cast<int>(dpi), 96); }
 };
+
+void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *selected);
+
+LRESULT server_view(const Launcher &launcher) {
+    return SendMessageW(launcher.view, CB_GETCURSEL, 0, 0);
+}
+
+const std::vector<vimp::DirectoryEntry> &listed_servers(const Launcher &launcher) {
+    switch (server_view(launcher)) {
+    case favorites_view:
+        return launcher.bookmarks.favorites();
+    case history_view:
+        return launcher.bookmarks.history();
+    default:
+        return launcher.entries;
+    }
+}
 
 HWND add_control(const Launcher &launcher, const wchar_t *kind, const wchar_t *label, DWORD style,
                  int x, int y, int width, int height, int id = 0, DWORD extended = 0) {
@@ -195,11 +218,24 @@ void launch_client(Launcher &launcher) {
     launcher.client = process.hProcess;
     EnableWindow(launcher.connect, FALSE);
     SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexión.");
+    try {
+        if (const auto entry = vimp::bookmark_entry(host, port)) {
+            launcher.bookmarks.remember(*entry);
+            if (server_view(launcher) == history_view)
+                filter_servers(launcher, &*entry);
+        }
+    } catch (const std::exception &) {
+        SetWindowTextW(launcher.status, L"Cliente abierto. No se pudo guardar el historial.");
+    }
 }
 
 void refresh_directory(Launcher &launcher) {
     if (launcher.pending.valid())
         return;
+    if (server_view(launcher) != 0) {
+        SendMessageW(launcher.view, CB_SETCURSEL, 0, 0);
+        filter_servers(launcher, nullptr);
+    }
     auto url = field_text(launcher.directory);
     launcher.pending = std::async(std::launch::async, vimp::fetch_directory, std::move(url));
     EnableWindow(launcher.refresh, FALSE);
@@ -211,17 +247,19 @@ const vimp::DirectoryEntry *selected_server(const Launcher &launcher) {
     if (row == CB_ERR)
         return nullptr;
     const auto index = SendMessageW(launcher.servers, CB_GETITEMDATA, static_cast<WPARAM>(row), 0);
-    if (index < 0 || static_cast<std::size_t>(index) >= launcher.entries.size())
+    const auto &entries = listed_servers(launcher);
+    if (index < 0 || static_cast<std::size_t>(index) >= entries.size())
         return nullptr;
-    return &launcher.entries[static_cast<std::size_t>(index)];
+    return &entries[static_cast<std::size_t>(index)];
 }
 
 void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *selected) {
     const auto query = field_text(launcher.filter);
+    const auto &entries = listed_servers(launcher);
     SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
     LRESULT selectedRow = CB_ERR;
-    for (std::size_t i = 0; i < launcher.entries.size(); ++i) {
-        const auto &entry = launcher.entries[i];
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const auto &entry = entries[i];
         if (!query.empty() &&
             FindNLSStringEx(LOCALE_NAME_INVARIANT, NORM_IGNORECASE | NORM_IGNORENONSPACE,
                             entry.label.c_str(), -1, query.c_str(), -1, nullptr, nullptr, nullptr,
@@ -250,9 +288,12 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
             SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
         else if (matched)
             SetWindowTextW(launcher.status, L"Selecciona un servidor de la lista.");
+        else if (!entries.empty())
+            SetWindowTextW(launcher.status, L"No hay coincidencias.");
         else
-            SetWindowTextW(launcher.status, launcher.entries.empty() ? L"No hay servidores activos."
-                                                                     : L"No hay coincidencias.");
+            SetWindowTextW(launcher.status, server_view(launcher) == 0
+                                                ? L"No hay servidores activos."
+                                                : L"No hay entradas guardadas.");
     }
 }
 
@@ -270,8 +311,10 @@ void finish_refresh(Launcher &launcher) {
         filter_servers(launcher, previous ? &*previous : nullptr);
     } catch (const std::exception &) {
         launcher.entries.clear();
-        SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
-        EnableWindow(launcher.servers, FALSE);
+        if (server_view(launcher) == 0) {
+            SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
+            EnableWindow(launcher.servers, FALSE);
+        }
         SetWindowTextW(launcher.status, L"No se pudo consultar el directorio.");
     }
 }
@@ -283,6 +326,23 @@ void select_server(const Launcher &launcher) {
         if (!launcher.client && !launcher.pending.valid())
             SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
     }
+}
+
+void toggle_favorite(Launcher &launcher) {
+    const auto entry = vimp::bookmark_entry(field_text(launcher.host), field_text(launcher.port));
+    if (!entry) {
+        SetWindowTextW(launcher.status, L"Escribe una dirección IPv4 y un puerto válidos.");
+        return;
+    }
+    launcher.bookmarks.toggle_favorite(*entry);
+    if (server_view(launcher) == favorites_view)
+        filter_servers(launcher, &*entry);
+    const auto &favorites = launcher.bookmarks.favorites();
+    const auto saved = std::ranges::any_of(favorites, [&](const vimp::DirectoryEntry &favorite) {
+        return favorite.host == entry->host && favorite.port == entry->port;
+    });
+    SetWindowTextW(launcher.status,
+                   saved ? L"Servidor guardado en Favoritos." : L"Servidor quitado de Favoritos.");
 }
 
 void initialize_controls(Launcher &launcher) {
@@ -308,17 +368,24 @@ void initialize_controls(Launcher &launcher) {
     launcher.servers = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST, 24,
                                    168, 440, 170, directory_list_id);
     EnableWindow(launcher.servers, FALSE);
-    add_control(launcher, L"STATIC", L"Dirección del servidor", 0, 24, 215, 286, 23);
-    add_control(launcher, L"STATIC", L"Puerto", 0, 336, 215, 126, 23);
+    launcher.view = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST, 24, 206,
+                                260, 128, server_view_id);
+    for (const auto *label : {L"Directorio", L"Favoritos", L"Recientes"})
+        SendMessageW(launcher.view, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+    SendMessageW(launcher.view, CB_SETCURSEL, 0, 0);
+    add_control(launcher, L"BUTTON", L"Alternar favorito", WS_TABSTOP, 304, 206, 160, 28,
+                favorite_button_id);
+    add_control(launcher, L"STATIC", L"Dirección del servidor", 0, 24, 255, 286, 23);
+    add_control(launcher, L"STATIC", L"Puerto", 0, 336, 255, 126, 23);
     launcher.host = add_control(launcher, L"EDIT", L"127.0.0.1", WS_TABSTOP | ES_AUTOHSCROLL, 24,
-                                241, 286, 28, 101, WS_EX_CLIENTEDGE);
-    launcher.port = add_control(launcher, L"EDIT", L"30120", WS_TABSTOP | ES_NUMBER, 336, 241, 128,
+                                281, 286, 28, 101, WS_EX_CLIENTEDGE);
+    launcher.port = add_control(launcher, L"EDIT", L"30120", WS_TABSTOP | ES_NUMBER, 336, 281, 128,
                                 28, 102, WS_EX_CLIENTEDGE);
-    add_control(launcher, L"STATIC", L"Nombre", 0, 24, 288, 230, 23);
-    add_control(launcher, L"STATIC", L"Modo", 0, 278, 288, 186, 23);
+    add_control(launcher, L"STATIC", L"Nombre", 0, 24, 328, 230, 23);
+    add_control(launcher, L"STATIC", L"Modo", 0, 278, 328, 186, 23);
     launcher.player = add_control(launcher, L"EDIT", L"Player", WS_TABSTOP | ES_AUTOHSCROLL, 24,
-                                  314, 230, 28, 103, WS_EX_CLIENTEDGE);
-    launcher.mode = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST, 278, 314,
+                                  354, 230, 28, 103, WS_EX_CLIENTEDGE);
+    launcher.mode = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST, 278, 354,
                                 186, 132, 104);
     for (const auto *label : {L"Observar", L"Caminar", L"Conducir"})
         SendMessageW(launcher.mode, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
@@ -326,15 +393,20 @@ void initialize_controls(Launcher &launcher) {
     SendMessageW(launcher.host, EM_SETLIMITTEXT, 15, 0);
     SendMessageW(launcher.port, EM_SETLIMITTEXT, 5, 0);
     SendMessageW(launcher.player, EM_SETLIMITTEXT, 32, 0);
-    add_control(launcher, L"STATIC", L"Código de invitación (servidores privados)", 0, 24, 360, 440,
+    add_control(launcher, L"STATIC", L"Código de invitación (servidores privados)", 0, 24, 400, 440,
                 23);
     launcher.invitation =
-        add_control(launcher, L"EDIT", L"", WS_TABSTOP | ES_PASSWORD | ES_AUTOHSCROLL, 24, 385, 440,
+        add_control(launcher, L"EDIT", L"", WS_TABSTOP | ES_PASSWORD | ES_AUTOHSCROLL, 24, 425, 440,
                     28, 109, WS_EX_CLIENTEDGE);
     SendMessageW(launcher.invitation, EM_SETLIMITTEXT, vimp::protocol::join_ticket_size, 0);
     launcher.connect = add_control(launcher, L"BUTTON", L"Conectar", WS_TABSTOP | BS_DEFPUSHBUTTON,
-                                   318, 436, 146, 36, connect_button_id);
-    launcher.status = add_control(launcher, L"STATIC", L"", 0, 24, 485, 440, 40, 105);
+                                   318, 476, 146, 36, connect_button_id);
+    launcher.status = add_control(launcher, L"STATIC", L"", 0, 24, 525, 440, 40, 105);
+    try {
+        launcher.bookmarks.load();
+    } catch (const std::exception &) {
+        SetWindowTextW(launcher.status, L"No se pudieron leer los servidores guardados.");
+    }
     if (!SetTimer(launcher.window, client_timer, 200, nullptr))
         throw std::runtime_error("Process timer unavailable");
 }
@@ -378,6 +450,22 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         }
         if (LOWORD(wparam) == directory_list_id && HIWORD(wparam) == CBN_SELCHANGE) {
             select_server(*launcher);
+            return 0;
+        }
+        if (LOWORD(wparam) == server_view_id && HIWORD(wparam) == CBN_SELCHANGE) {
+            try {
+                filter_servers(*launcher, nullptr);
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"No se pudo mostrar la lista de servidores.");
+            }
+            return 0;
+        }
+        if (LOWORD(wparam) == favorite_button_id && HIWORD(wparam) == BN_CLICKED) {
+            try {
+                toggle_favorite(*launcher);
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"No se pudo guardar la lista de favoritos.");
+            }
             return 0;
         }
         if (LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE &&

@@ -71,6 +71,12 @@ def eventually(check, timeout=6):
     return result
 
 
+def select_view(window, index):
+    choices = user32.GetDlgItem(window, 111)
+    assert choices and send(choices, 0x014E, index) == index
+    send(window, 0x0111, (1 << 16) | 111, choices)
+
+
 # ROCLIC
 def main():
     parser = argparse.ArgumentParser()
@@ -124,7 +130,11 @@ def main():
                            env=dict(os.environ, VIMP_DIRECTORY_TOKEN=token), check=True, timeout=5)
             start = subprocess.STARTUPINFO()
             start.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            launcher = subprocess.Popen([args.bin_dir / "vimp-launcher.exe"], startupinfo=start, cwd=folder)
+            profile = folder / "profile"
+            settings_file = profile / "VIMP" / "launcher-servers.json"
+            launcher_command = [args.bin_dir / "vimp-launcher.exe"]
+            launcher_env = dict(os.environ, LOCALAPPDATA=str(profile))
+            launcher = subprocess.Popen(launcher_command, startupinfo=start, cwd=folder, env=launcher_env)
             window = eventually(lambda: find_window(launcher.pid))
             button = eventually(lambda: user32.GetDlgItem(window, 1))
             port_field = user32.GetDlgItem(window, 102)
@@ -159,6 +169,14 @@ def main():
             send(window, 0x0111, 106, refresh)
             eventually(lambda: user32.IsWindowEnabled(refresh))
             assert send(server_list, 0x0147) == 0, "Refreshing lost the selected endpoint"
+            endpoint = {"host": "127.0.0.1", "port": str(port)}
+            set_text(search_field, "")
+            send(window, 0x0111, 112, user32.GetDlgItem(window, 112))
+            assert json.loads(settings_file.read_text(encoding="utf-8"))["favorites"] == [endpoint]
+            select_view(window, 1)
+            assert send(server_list, 0x0146) == 1
+            assert send(server_list, 0x014E, 0) == 0
+            send(window, 0x0111, (1 << 16) | 108, server_list)
             name = 'Launch "test"\\'
             set_text(name_field, name)
             invitation = subprocess.check_output(
@@ -168,9 +186,26 @@ def main():
             set_text(user32.GetDlgItem(window, 109), invitation)
             send(window, 0x0111, 1, button)
             assert not user32.IsWindowEnabled(button)
+            saved = json.loads(settings_file.read_text(encoding="utf-8"))
+            assert saved["history"] == saved["favorites"] == [endpoint], saved
             eventually(lambda: f"[AUTH] Session 1 verified for {name}" in log.read_text(encoding="utf-8"))
             assert server.wait(timeout=6) == 0
             eventually(lambda: user32.IsWindowEnabled(button))
+            assert user32.PostMessageW(window, 0x0010, 0, 0)
+            assert launcher.wait(timeout=5) == 0
+            launcher = subprocess.Popen(launcher_command, startupinfo=start, cwd=folder, env=launcher_env)
+            window = eventually(lambda: find_window(launcher.pid))
+            server_list = eventually(lambda: user32.GetDlgItem(window, 108))
+            select_view(window, 2)
+            assert send(server_list, 0x0146) == 1
+            select_view(window, 1)
+            assert send(server_list, 0x0146) == 1
+            assert send(server_list, 0x014E, 0) == 0
+            send(window, 0x0111, (1 << 16) | 108, server_list)
+            send(window, 0x0111, 112, user32.GetDlgItem(window, 112))
+            assert send(server_list, 0x0146) == 0
+            saved = json.loads(settings_file.read_text(encoding="utf-8"))
+            assert saved["favorites"] == [] and saved["history"] == [endpoint], saved
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             assert launcher.wait(timeout=5) == 0
         finally:
@@ -179,7 +214,7 @@ def main():
                 stop(launcher)
             if directory is not None:
                 stop(directory)
-    print("Launcher selected a directory entry and connected the bundled client with a join invitation")
+    print("Launcher validated selection, invitation, favorites and history across a restart")
 
 
 if __name__ == "__main__":
