@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
-                         "[--world demo|empty] [--world-capacity 1..64]\n"
+                         "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
                          "            [--command resource:name [--command-arg text]]\n"
                          "            [--resource-db path.sqlite]\n"
                          "Ctrl+C stops the server.\n";
@@ -60,9 +60,11 @@ int main(int argc, char **argv) {
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
             throw std::invalid_argument("--world must be demo or empty");
+        const auto maxWorld = config.interestRadius ? vimp::max_simulated_entities
+                                                    : vimp::protocol::max_world_entities;
         const auto worldCapacity =
             args.number("--world-capacity", vimp::protocol::max_snapshot_entities,
-                        vimp::protocol::max_world_entities);
+                        static_cast<std::uint32_t>(maxWorld));
         if (!worldCapacity || (worldMode == "demo" && worldCapacity < 2))
             throw std::invalid_argument("World capacity must fit the selected scenario");
         const std::filesystem::path supervisorLease = args.get("--supervisor-lease", "");

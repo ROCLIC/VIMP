@@ -10,6 +10,11 @@
 namespace {
 namespace p = vimp::protocol;
 using namespace std::chrono_literals;
+struct ResetServerOnExit {
+    std::unique_ptr<vimp::Server> &server;
+    ~ResetServerOnExit() { server.reset(); }
+};
+
 class NetworkTest : public ::testing::Test {
   protected:
     vimp::NetworkRuntime &network = vimp::test::network();
@@ -696,6 +701,109 @@ TEST_F(NetworkTest, VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
     EXPECT_EQ(other.prediction()->authoritative(), (vimp::MotionPoint{-3500, 3000, 0}));
     other.disconnect();
     ASSERT_TRUE(until([&] { return other.state() == vimp::ClientState::Closed; }));
+}
+
+TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
+    config.interestRadius = 6;
+    vimp::MockGameAdapter world(false, vimp::max_simulated_entities);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto near = world.spawn_entity({-4, 0, 0});
+    const auto outside = world.spawn_entity({-6.5, 0, 0});
+    const auto vehicle = world.spawn_entity({80, 0, 0}, vimp::EntityKind::Vehicle);
+    const auto other = world.spawn_entity({84, 0, 0});
+    ASSERT_TRUE(near && outside && vehicle && other);
+    for (int i = 0; i < 130; ++i)
+        ASSERT_TRUE(world.spawn_entity({300.0 + i, 0, 0}));
+    start(32, &world, vehicle);
+    vimp::Client walker(network, logger), driver(network, logger), legacy(network, logger);
+    constexpr auto walk = p::observation_capabilities | p::player_movement_capability;
+    constexpr auto drive = walk | p::vehicle_control_capability;
+    constexpr auto oldObservation =
+        p::observation_capabilities & ~(p::fragmented_world_capability | p::idle_world_capability);
+    connect(walker, "Walker", {walk, walk});
+    connect(driver, "Driver", {drive, drive});
+    connect(legacy, "Legacy", {oldObservation, p::base_capabilities});
+
+    const auto sees = [](const vimp::Client &client, vimp::EntityId id) {
+        const auto &frame = client.latest_snapshot();
+        return frame && std::ranges::find(frame->entities, id, &p::EntityPosition::id) !=
+                            frame->entities.end();
+    };
+    ASSERT_TRUE(until([&] {
+        return walker.player_entity() && sees(walker, *near) && sees(driver, *other) &&
+               sees(legacy, *near);
+    }));
+    EXPECT_TRUE(sees(walker, *walker.player_entity()));
+    EXPECT_TRUE(sees(driver, *vehicle));
+    EXPECT_FALSE(sees(walker, *vehicle));
+    EXPECT_FALSE(sees(walker, *outside));
+    EXPECT_FALSE(sees(driver, *near));
+    EXPECT_FALSE(sees(legacy, *vehicle));
+
+    ASSERT_TRUE(world.update_entity(*near, {-6.5, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        const auto &frame = walker.latest_snapshot();
+        if (!frame)
+            return false;
+        const auto found = std::ranges::find(frame->entities, *near, &p::EntityPosition::id);
+        return found != frame->entities.end() && found->xMm == -6500;
+    }));
+    ASSERT_TRUE(world.update_entity(*near, {-7, 0, 0}));
+    ASSERT_TRUE(until([&] { return !sees(walker, *near) && !sees(legacy, *near); }));
+    ASSERT_TRUE(world.update_entity(*near, {-4, 0, 0}));
+    ASSERT_TRUE(until([&] { return sees(walker, *near) && sees(legacy, *near); }));
+}
+
+TEST_F(NetworkTest, InterestMeasuresFirstFramePayloadWithTheSameWorld) {
+    config.snapshotRateHz = 1;
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    for (int i = 0; i < 64; ++i)
+        ASSERT_TRUE(world.spawn_entity({i < 8 ? i * 0.5 : 100.0 + i, 0, 0}));
+    const auto first_frame = [&](std::uint32_t radius) {
+        config.interestRadius = radius;
+        start(32, &world);
+        vimp::Client observer(network, logger);
+        connect(observer);
+        const auto received = until([&] { return observer.latest_snapshot().has_value(); });
+        EXPECT_TRUE(received);
+        const auto count =
+            observer.latest_snapshot() ? observer.latest_snapshot()->entities.size() : 0;
+        const auto bytes = server->stats().worldFragmentBytes;
+        observer.disconnect();
+        EXPECT_TRUE(until([&] { return observer.state() == vimp::ClientState::Closed; }));
+        clients.clear();
+        server->stop();
+        return std::pair{count, bytes};
+    };
+    const auto full = first_frame(0);
+    const auto scoped = first_frame(6);
+    EXPECT_EQ(full.first, 64U);
+    EXPECT_EQ(scoped.first, 8U);
+    EXPECT_EQ(full.second, 1561U);
+    EXPECT_EQ(scoped.second, 199U);
+    RecordProperty("full_fragment_bytes", std::to_string(full.second));
+    RecordProperty("scoped_fragment_bytes", std::to_string(scoped.second));
+}
+
+TEST_F(NetworkTest, InterestLimitsADenseWorldToTheNearestEntities) {
+    config.interestRadius = 3;
+    vimp::MockGameAdapter world(false, vimp::max_simulated_entities);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    for (std::size_t i = 0; i < vimp::max_simulated_entities; ++i)
+        ASSERT_TRUE(world.spawn_entity({static_cast<double>(i) / 100.0, 0, 0}));
+    ASSERT_FALSE(world.spawn_entity({}));
+    start(32, &world);
+    vimp::Client observer(network, logger);
+    connect(observer);
+    ASSERT_TRUE(until([&] { return observer.latest_snapshot().has_value(); }));
+    const auto &entities = observer.latest_snapshot()->entities;
+    ASSERT_EQ(entities.size(), p::max_world_entities);
+    for (std::size_t i = 0; i < entities.size(); ++i)
+        EXPECT_EQ(entities[i].xMm, static_cast<int>(i) * 10);
 }
 
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {

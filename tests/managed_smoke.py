@@ -35,7 +35,8 @@ def main():
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         config = root / "server.json"
-        content = json.dumps(dict(json.loads(args.config.read_text(encoding="utf-8")), port=port))
+        content = json.dumps(dict(json.loads(args.config.read_text(encoding="utf-8")),
+                                  port=port, interestRadius=50))
         config.write_text(content, encoding="utf-8")
         key = root / "fixture.join-key"
         subprocess.run([sys.executable, args.services / "game_invite.py", "keygen", key], check=True, timeout=4)
@@ -43,7 +44,7 @@ def main():
         OperatorAuth(store).set_password("operator", password)
         presence_token = store.enroll("local", "Managed", "127.0.0.1", port)
         with ManagedServer(args.bin_dir, config, join_key=key, world="empty", store=store,
-                           entry="local", world_capacity=64) as managed:
+                           entry="local", world_capacity=1024) as managed:
             with DirectoryHTTPServer(("127.0.0.1", 0), store) as service:
                 origin = f"http://127.0.0.1:{service.server_port}"
                 service.panel = PanelRoutes(origin, store, managed)
@@ -79,7 +80,7 @@ def main():
                     headers["X-VIMP-CSRF"] = login["csrf"]
                     action("start")
                     initial = until(lambda: (value := state())["state"] == "running" and value)
-                    assert initial["world"] == "empty" and initial["world_capacity"] == 64
+                    assert initial["world"] == "empty" and initial["world_capacity"] == 1024
                     assert initial["players"] == 0 and initial["pid"]
                     assert store.list_servers()[0]["id"] == "local"
                     forged_presence = Request(origin + "/v1/heartbeat",

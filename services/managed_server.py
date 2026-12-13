@@ -24,8 +24,9 @@ class ManagedServer:
         self.join_key = pathlib.Path(join_key).resolve() if join_key else None
         self.world = world
         self.world_capacity = world_capacity
+        # The dedicated server enforces the lower limit when spatial interest is off.
         if world_capacity is not None and (
-            type(world_capacity) is not int or not (2 if world == "demo" else 1) <= world_capacity <= 64
+            type(world_capacity) is not int or not (2 if world == "demo" else 1) <= world_capacity <= 1024
         ):
             raise ValueError("World capacity must fit the selected scenario")
         self.store = store

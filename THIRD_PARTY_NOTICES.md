@@ -24,5 +24,11 @@ Los binarios LLVM-MinGW también utilizan runtimes LLVM/libc++ y mingw-w64. Sus 
 conservan junto al paquete. Los textos completos y sus excepciones tienen precedencia sobre
 esta tabla descriptiva.
 
+## Procedencia del incremento en desarrollo
+
+El filtro de relevancia, la recepción por lotes y el analizador de manifiestos se
+implementan en VIMP. Las bibliotecas utilizadas siguen identificadas en la tabla
+y en el baseline de vcpkg.
+
 La receta de compilación de GNS procede de microsoft/vcpkg (MIT), con un ajuste de
 `Protobuf_USE_STATIC_LIBS`. Su aviso de licencia se conserva en `cmake/vcpkg-ports/LICENSE.txt`.

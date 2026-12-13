@@ -54,6 +54,7 @@ target_link_libraries(vimp_entities PUBLIC vimp_options EnTT::EnTT)
 add_library(vimp_mock_adapter adapters/mock/mock_game_adapter.cpp adapters/mock/mock_scenario.cpp)
 target_link_libraries(vimp_mock_adapter PUBLIC vimp_entities PRIVATE vimp_protocol)
 add_library(vimp_synchronization engine/synchronization/positions.cpp
+  engine/synchronization/interest.cpp
   engine/synchronization/interpolation.cpp engine/synchronization/motion.cpp
   engine/synchronization/world_assembly.cpp)
 target_link_libraries(vimp_synchronization PUBLIC vimp_protocol)
@@ -72,7 +73,7 @@ add_executable(vimp-server server/main.cpp server/status_file.cpp)
 target_link_libraries(vimp-server PRIVATE vimp_server vimp_mock_adapter vimp_resources vimp_resource_database)
 add_executable(vimp-client client/main.cpp client/console_input.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)
-add_executable(vimp-resource sdk/resource_tool.cpp)
+add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)
 target_link_libraries(vimp-resource PRIVATE vimp_resources vimp_mock_adapter)
 install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES sdk/resource.schema.json DESTINATION sdk)

@@ -10,6 +10,7 @@
 // ROCLIC
 
 namespace vimp {
+inline constexpr std::uint32_t max_interest_radius = 5000;
 struct ServerConfig {
     std::string serverName = "VIMP Development Server";
     std::string host = "127.0.0.1";
@@ -17,6 +18,7 @@ struct ServerConfig {
     std::uint32_t maxPlayers = 32;
     std::uint32_t tickRate = 30;
     std::uint32_t snapshotRateHz = 10;
+    std::uint32_t interestRadius = 0;
     std::string logLevel = "debug";
     std::uint32_t heartbeatIntervalMs = 1000;
     std::uint32_t clientTimeoutMs = 10000;

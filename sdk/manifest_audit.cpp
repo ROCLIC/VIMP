@@ -1,0 +1,282 @@
+// ROCLIC
+#include "sdk/manifest_audit.hpp"
+#include "engine/core/resource_names.hpp"
+#include "engine/scripting/script_runtime.hpp"
+#include <array>
+#include <fstream>
+#include <optional>
+#include <ostream>
+#include <set>
+#include <stdexcept>
+#include <string_view>
+#include <vector>
+
+namespace vimp::sdk {
+namespace {
+namespace fs = std::filesystem;
+constexpr std::size_t max_audit_bytes = 32 * 1024;
+
+struct Declaration {
+    std::string_view name;
+    std::size_t line;
+    std::vector<std::string_view> values;
+};
+
+struct SyntaxIssue {
+    std::size_t line;
+    std::string_view reason;
+};
+
+bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+
+class LiteralManifest {
+  public:
+    explicit LiteralManifest(std::string_view source) : source_(source) {
+        if (source_.starts_with("\xef\xbb\xbf"))
+            source_.remove_prefix(3);
+    }
+
+    std::optional<Declaration> next() {
+        while (consume(';')) {
+        }
+        if (source_.empty())
+            return std::nullopt;
+        if (!is_letter(source_.front()))
+            throw SyntaxIssue{line_, "expected a directive with literal arguments"};
+        const auto size =
+            std::ranges::find_if_not(
+                source_, [](char c) { return is_letter(c) || (c >= '0' && c <= '9'); }) -
+            source_.begin();
+        Declaration entry{source_.substr(0, static_cast<std::size_t>(size)), line_, {}};
+        source_.remove_prefix(entry.name.size());
+        const auto parentheses = consume('(');
+        if (consume('{')) {
+            while (!consume('}')) {
+                entry.values.push_back(string_literal());
+                if (consume('}'))
+                    break;
+                if (!consume(',') && !consume(';'))
+                    throw SyntaxIssue{line_, "expected a separator in the literal list"};
+            }
+        } else {
+            entry.values.push_back(string_literal());
+        }
+        if (parentheses && !consume(')'))
+            throw SyntaxIssue{line_, "expected the end of the literal argument"};
+        return entry;
+    }
+
+  private:
+    bool consume(char token) {
+        skip_trivia();
+        if (!source_.starts_with(token))
+            return false;
+        source_.remove_prefix(1);
+        return true;
+    }
+
+    std::string_view string_literal() {
+        skip_trivia();
+        if (!source_.starts_with('"') && !source_.starts_with('\''))
+            throw SyntaxIssue{line_, "only quoted strings and lists of strings are scanned"};
+        const auto delimiter = source_.front();
+        source_.remove_prefix(1);
+        std::size_t length = 0;
+        while (length < source_.size() && source_[length] != delimiter) {
+            const auto c = source_[length++];
+            if (c == '\n' || c == '\r' || c == '\\' || c == '\0')
+                throw SyntaxIssue{line_, "string escapes and multiline literals require review"};
+        }
+        if (length == source_.size())
+            throw SyntaxIssue{line_, "unterminated string"};
+        const auto value = source_.substr(0, length);
+        source_.remove_prefix(length + 1);
+        return value;
+    }
+
+    void skip_trivia() {
+        for (;;) {
+            const auto first = source_.find_first_not_of(" \t\r\n\v\f");
+            if (first == std::string_view::npos) {
+                source_ = {};
+                return;
+            }
+            skip(first);
+            if (!source_.starts_with("--"))
+                return;
+            source_.remove_prefix(2);
+            std::size_t equals = 0;
+            if (source_.starts_with('[')) {
+                while (equals + 1 < source_.size() && source_[equals + 1] == '=')
+                    ++equals;
+                if (equals + 1 < source_.size() && source_[equals + 1] == '[') {
+                    const auto terminator = "]" + std::string(equals, '=') + "]";
+                    const auto close = source_.find(terminator, equals + 2);
+                    if (close == std::string_view::npos)
+                        throw SyntaxIssue{line_, "unterminated block comment"};
+                    skip(close + terminator.size());
+                    continue;
+                }
+            }
+            const auto end = source_.find_first_of("\r\n");
+            skip(end == std::string_view::npos ? source_.size() : end);
+        }
+    }
+
+    void skip(std::size_t size) {
+        line_ += static_cast<std::size_t>(std::ranges::count(source_.substr(0, size), '\n'));
+        source_.remove_prefix(size);
+    }
+
+    std::string_view source_;
+    std::size_t line_ = 1;
+};
+
+std::string read_manifest(const fs::path &file) {
+    if (!fs::is_regular_file(fs::symlink_status(file)))
+        throw std::invalid_argument("The audit requires a regular manifest file, without symlinks");
+    std::ifstream input(file, std::ios::binary);
+    std::string source(max_audit_bytes + 1, '\0');
+    input.read(source.data(), static_cast<std::streamsize>(source.size()));
+    if (input.bad() || input.gcount() <= 0 ||
+        input.gcount() > static_cast<std::streamsize>(max_audit_bytes))
+        throw std::runtime_error("The manifest must contain 1..32768 bytes");
+    source.resize(static_cast<std::size_t>(input.gcount()));
+    return source;
+}
+
+// ROCLIC
+struct DeclaredValue {
+    std::string_view value;
+    std::size_t line;
+};
+
+class ManifestAudit {
+  public:
+    ManifestAudit(const fs::path &root, std::ostream &report) : root_(root), report_(report) {}
+
+    void record(const Declaration &entry) {
+        auto name = entry.name;
+        if (name == "server_script" || name == "server_scripts")
+            append(scripts_[0], entry);
+        else if (name == "client_script" || name == "client_scripts")
+            append(scripts_[1], entry);
+        else if (name == "shared_script" || name == "shared_scripts")
+            append(scripts_[2], entry);
+        else if (name == "dependency" || name == "dependencies")
+            append(dependencies_, entry);
+        else if (name == "name" || name == "author" || name == "description" || name == "version" ||
+                 name == "fx_version" || name == "game" || name == "games" || name == "lua54")
+            report_ << "[INFO] line " << entry.line << " metadata: " << name << '\n';
+        else if (name == "file" || name == "files")
+            review(entry.line, "files", "asset packaging requires manual review");
+        else if (name == "ui_page" || name == "ui_page_preload" || name == "loadscreen")
+            review(entry.line, name, "review interface loading and origin policy");
+        else if (name == "export" || name == "exports" || name == "server_export" ||
+                 name == "server_exports")
+            review(entry.line, name, "adapt exports to the VIMP resource API");
+        else
+            review(entry.line, name, "directive has no manifest mapping");
+    }
+
+    void review(std::size_t line, std::string_view subject, std::string_view reason) {
+        ++issues_;
+        report_ << "[REVIEW] ";
+        if (line)
+            report_ << "line " << line << ' ';
+        report_ << subject << ": " << reason << '\n';
+    }
+
+    int finish() {
+        const auto name = root_.filename().string();
+        if (valid_resource_name(name))
+            report_ << "[MAP] name = " << name << '\n';
+        else
+            review(0, "name", "use a resource folder with a valid VIMP name");
+        if (scripts_[0].empty() && scripts_[1].empty())
+            review(0, "entry points", "VIMP requires a server or client entry point");
+        constexpr std::array keys{"script", "clientScript", "sharedScript"};
+        for (std::size_t i = 0; i < scripts_.size(); ++i)
+            inspect_scripts(keys[i], scripts_[i]);
+        inspect_dependencies(name);
+        report_ << "[AUDIT] " << (issues_ ? "manual review required" : "literal manifest candidate")
+                << " (" << issues_ << " findings)\n";
+        return issues_ ? 2 : 0;
+    }
+
+  private:
+    static void append(std::vector<DeclaredValue> &target, const Declaration &entry) {
+        for (const auto value : entry.values)
+            target.push_back({value, entry.line});
+    }
+
+    void inspect_scripts(std::string_view key, const std::vector<DeclaredValue> &entries) {
+        if (entries.size() > 1)
+            review(entries.front().line, key, "combine multiple files into one entry point");
+        for (const auto &[value, line] : entries) {
+            if (!valid_script_file(value)) {
+                review(line, key, "expected a local .lua filename without directories or globs");
+                continue;
+            }
+            const auto file = root_ / std::string(value);
+            std::error_code error;
+            if (!fs::is_regular_file(fs::symlink_status(file, error))) {
+                review(line, value, "script is missing, unreadable or linked");
+                continue;
+            }
+            const auto size = fs::file_size(file, error);
+            if (error || !size || size > max_script_bytes) {
+                review(line, value, "script must contain 1..65536 bytes");
+                continue;
+            }
+            if (entries.size() == 1)
+                report_ << "[MAP] " << key << " = " << value << '\n';
+        }
+    }
+
+    void inspect_dependencies(std::string_view name) {
+        if (dependencies_.size() >= max_resources)
+            review(0, "dependencies", "VIMP allows at most seven direct dependencies");
+        std::set<std::string_view> seen;
+        for (const auto &[value, line] : dependencies_) {
+            if (!valid_resource_name(value) || value == name || !seen.insert(value).second) {
+                review(line, "dependencies", "expected a unique, valid sibling resource name");
+                continue;
+            }
+            const auto sibling = root_.parent_path() / std::string(value);
+            std::error_code error;
+            if (!fs::is_directory(fs::symlink_status(sibling, error))) {
+                review(line, value, "sibling dependency was not found as a local directory");
+                continue;
+            }
+            if (!fs::is_regular_file(fs::symlink_status(sibling / "resource.json", error))) {
+                review(line, value, "sibling dependency needs a regular VIMP resource.json");
+                continue;
+            }
+            report_ << "[MAP] dependencies += " << value << '\n';
+        }
+    }
+
+    const fs::path &root_;
+    std::ostream &report_;
+    std::array<std::vector<DeclaredValue>, 3> scripts_;
+    std::vector<DeclaredValue> dependencies_;
+    unsigned issues_ = 0;
+};
+} // namespace
+
+int audit_manifest(const fs::path &manifest, std::ostream &report) {
+    const auto source = read_manifest(manifest);
+    const auto root = fs::canonical(manifest).parent_path();
+    LiteralManifest reader(source);
+    ManifestAudit audit(root, report);
+    try {
+        while (const auto entry = reader.next())
+            audit.record(*entry);
+    } catch (const SyntaxIssue &error) {
+        audit.review(error.line, "scan stopped", error.reason);
+    }
+    return audit.finish();
+}
+} // namespace vimp::sdk
+// ROCLIC

@@ -53,6 +53,8 @@ Desde esa carpeta, abre dos terminales PowerShell:
 Puedes ejecutar el cliente en una tercera terminal con `--name PlayerTwo`.
 Usa `--world empty` en el servidor para iniciar un mundo sin los objetos de demostración.
 Añade `--world-capacity 64` para usar hasta 64 entidades con clientes 0.1.6 o posteriores.
+En la rama principal, `interestRadius` activa vistas por cercanía y permite simular
+hasta 1024 entidades con `--world-capacity`. [Configuración y compatibilidad](docs/PROTOCOL.md#relevancia-por-observador).
 Con la frecuencia predeterminada de 10 Hz, los clientes 0.1.7 reciben menos actualizaciones
 cuando el mundo está quieto y vuelven a la cadencia configurada cuando cambia.
 Cada conexión que completa el handshake recibe un identificador diferente.

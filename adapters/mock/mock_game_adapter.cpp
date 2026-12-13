@@ -9,8 +9,8 @@ MockGameAdapter::MockGameAdapter(bool seedObject)
 
 MockGameAdapter::MockGameAdapter(bool seedObject, std::size_t capacity)
     : seedObject_(seedObject), entities_(capacity) {
-    if (!capacity || capacity > protocol::max_world_entities)
-        throw std::invalid_argument("World capacity exceeds the replication limit");
+    if (!capacity || capacity > max_simulated_entities)
+        throw std::invalid_argument("World capacity exceeds the simulation limit");
 }
 // ROCLIC
 

@@ -24,6 +24,8 @@ deberá comprobarse con interfaces autorizadas y pruebas en el juego.
 [Contrato del adaptador](ADAPTER.md) · [Lua de cliente](RESOURCES.md#lua-en-el-cliente).
 
 La [auditoría técnica](TECHNICAL-AUDIT.md) registra las funciones comprobadas y el orden de trabajo.
+La relevancia por observador, la recepción por lotes y el analizador de manifiestos de la rama
+principal se detallan con sus pruebas en el [progreso de ingeniería](DEVELOPMENT_PROGRESS.md).
 
 ## Hitos
 

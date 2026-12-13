@@ -71,6 +71,13 @@ TEST(Config, RejectsBadValuesAndTypes) {
         EXPECT_THROW(vimp::ServerConfig::parse(text), std::exception);
     }
 }
+TEST(Config, ValidatesOptionalInterestRadius) {
+    EXPECT_EQ(vimp::ServerConfig::parse("{}").interestRadius, 0U);
+    EXPECT_EQ(vimp::ServerConfig::parse(R"({"interestRadius":250})").interestRadius, 250U);
+    for (const auto invalid : {R"({"interestRadius":5001})", R"({"interestRadius":-1})",
+                               R"({"interestRadius":0.5})", R"({"interestRadius":"250"})"})
+        EXPECT_THROW(vimp::ServerConfig::parse(invalid), std::invalid_argument);
+}
 TEST(Config, ValidatesAnOptionalResourceStartupList) {
     EXPECT_FALSE(vimp::ServerConfig::parse("{}").startResources);
     const auto empty = vimp::ServerConfig::parse(R"({"startResources":[]})");

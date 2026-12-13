@@ -32,15 +32,6 @@ std::string read_manifest(const std::filesystem::path &file) {
     return text;
 }
 
-bool valid_script_file(std::string_view file) {
-    if (file.size() < 5 || file.size() > 64 || !file.ends_with(".lua"))
-        return false;
-    return std::ranges::all_of(file.substr(0, file.size() - 4), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-               c == '-' || c == '_';
-    });
-}
-
 std::string read_entry(const std::filesystem::path &directory, const std::string &filename) {
     const auto source = directory / filename;
     if (std::filesystem::is_symlink(source) ||

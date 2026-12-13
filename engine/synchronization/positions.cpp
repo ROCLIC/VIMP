@@ -7,8 +7,8 @@
 namespace vimp {
 std::expected<std::vector<protocol::WorldEntity>, std::string_view>
 capture_world(std::span<const Entity> entities, std::size_t limit) {
-    if (entities.size() > std::min(limit, protocol::max_world_entities))
-        return std::unexpected("World exceeds snapshot entity limit");
+    if (entities.size() > std::min(limit, max_simulated_entities))
+        return std::unexpected("World exceeds configured entity limit");
     std::vector<protocol::WorldEntity> world;
     world.reserve(entities.size());
     constexpr double coordinateLimit = protocol::max_position_mm / 1000.0;

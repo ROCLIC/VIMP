@@ -2,6 +2,9 @@
 
 ## En desarrollo
 
+- El dedicado recibe paquetes en lotes acotados y conserva el presupuesto por ciclo.
+- La relevancia por distancia limita las entidades visibles por observador en mundos simulados más amplios.
+- El SDK analiza declaraciones de manifiestos Lua de forma estática y señala qué requiere revisión.
 - Los manifiestos admiten Lua local de servidor, cliente y un archivo común evaluado en máquinas virtuales separadas.
 - El protocolo 2 negocia eventos fiables de recursos con temas registrados y cuotas por sesión.
 - El puerto prueba una consulta Lua de cliente y una respuesta de servidor con el estado de la baliza.

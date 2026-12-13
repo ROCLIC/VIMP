@@ -49,6 +49,7 @@ void ServerConfig::validate() const {
     require(tickRate >= 10 && tickRate <= 240, "tickRate: expected 10..240");
     require(snapshotRateHz >= 1 && snapshotRateHz <= 20 && snapshotRateHz <= tickRate,
             "snapshotRateHz: expected 1..20 and no higher than tickRate");
+    require(interestRadius <= max_interest_radius, "interestRadius: expected 0..5000");
     require(logLevel == "trace" || logLevel == "debug" || logLevel == "info" ||
                 logLevel == "warn" || logLevel == "error" || logLevel == "critical" ||
                 logLevel == "off",
@@ -107,6 +108,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "maxPlayers",
                                                   "tickRate",
                                                   "snapshotRateHz",
+                                                  "interestRadius",
                                                   "logLevel",
                                                   "heartbeatIntervalMs",
                                                   "clientTimeoutMs",
@@ -146,6 +148,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
     config.maxPlayers = number("maxPlayers", config.maxPlayers, 1024);
     config.tickRate = number("tickRate", config.tickRate, 240);
     config.snapshotRateHz = number("snapshotRateHz", config.snapshotRateHz, 20);
+    config.interestRadius = number("interestRadius", config.interestRadius, max_interest_radius);
     config.heartbeatIntervalMs = number("heartbeatIntervalMs", config.heartbeatIntervalMs, 10000);
     config.clientTimeoutMs = number("clientTimeoutMs", config.clientTimeoutMs, 60000);
     config.handshakeTimeoutMs = number("handshakeTimeoutMs", config.handshakeTimeoutMs, 30000);

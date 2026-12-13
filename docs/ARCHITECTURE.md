@@ -13,7 +13,7 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/entities` | Identificadores generacionales, ciclo de vida y componentes de posición | EnTT |
 | `engine/scripting` | Ciclo de vida de scripts de servidor y acceso a objetos propios | Lua, sol2, interfaz del adaptador |
 | `engine/resources` | Manifiestos, orden de arranque y ciclo de vida de recursos | scripting, nlohmann-json |
-| `engine/synchronization` | Captura, cuantización, ensamblado de estados e interpolación | protocol, tipos de entidades |
+| `engine/synchronization` | Captura, cuantización, relevancia, ensamblado de estados e interpolación | protocol, tipos de entidades |
 | `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
 | `client` | Conexión, handshake, RTT y desconexión | networking |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
@@ -89,6 +89,9 @@ generación. Los IDs son opacos para el protocolo y tienen alcance de mundo.
 El ejecutable del servidor inicializa y libera el adaptador. Su bucle mueve la entidad inicial
 en una trayectoria circular y alterna la presencia de un marcador cada dos segundos. El
 servidor lee el estado y los snapshots completos reflejan las altas y bajas en los clientes.
+Con relevancia activa, el dedicado indexa el estado cuantizado en una cuadrícula y
+elige una vista por conexión a partir de su posición autoritativa.
+[Reglas de relevancia](PROTOCOL.md#relevancia-por-observador).
 El servidor puede crear, eliminar y mover las entidades de jugador a través del adaptador.
 Si el estado excede el formato o contiene posiciones inválidas, se omite el snapshot completo.
 El cliente conserva hasta 32 snapshots aceptados con el instante monotónico local de llegada.

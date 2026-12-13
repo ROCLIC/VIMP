@@ -2,6 +2,7 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
+#include "sdk/manifest_audit.hpp"
 #include <charconv>
 #include <filesystem>
 #include <fstream>
@@ -88,7 +89,10 @@ int main(int argc, char **argv) {
         const std::string_view operation = argc > 1 ? argv[1] : "--help";
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name>\n"
-                         "vimp-resource check <root> [--world-capacity 1..64]\n"
+                         "vimp-resource audit <manifest.lua>\n"
+                         "vimp-resource check <root> [--world-capacity 1.."
+                      << vimp::max_simulated_entities
+                      << "]\n"
                          "vimp-resource check-client <root>\n"
                          "vimp-resource --version\n";
             return 0;
@@ -101,6 +105,8 @@ int main(int argc, char **argv) {
             scaffold(argv[2], argv[3]);
             return 0;
         }
+        if (operation == "audit" && argc == 3)
+            return vimp::sdk::audit_manifest(argv[2], std::cout);
         if (operation == "check-client" && argc == 3) {
             vimp::ResourceManager resources(nullptr);
             return check(resources, argv[2]);
@@ -112,8 +118,10 @@ int main(int argc, char **argv) {
             std::size_t capacity{};
             const auto [end, error] =
                 std::from_chars(text.data(), text.data() + text.size(), capacity);
-            if (error != std::errc{} || end != text.data() + text.size())
-                throw std::invalid_argument("Expected a world capacity from 1 to 64");
+            if (error != std::errc{} || end != text.data() + text.size() || capacity == 0 ||
+                capacity > vimp::max_simulated_entities)
+                throw std::invalid_argument("Expected a world capacity from 1 to " +
+                                            std::to_string(vimp::max_simulated_entities));
             return check_server(argv[2], capacity);
         }
         throw std::invalid_argument("Run vimp-resource --help");

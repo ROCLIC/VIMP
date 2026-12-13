@@ -153,8 +153,30 @@ completo. Con solo el bit 7, el servidor conserva la frecuencia configurada en t
 El heartbeat y las confirmaciones de movimiento mantienen sus ciclos de envío.
 
 Con clientes que no negocian el bit 7, el servidor envía POSITION_SNAPSHOT y WORLD_CATALOG
-según sus capacidades. Si el mundo supera once entidades, la vista anterior contiene
+según sus capacidades. En la vista común, si el mundo supera once entidades, contiene
 las once con menor ID. La confirmación autoritativa de movimiento conserva su propio mensaje.
+
+### Relevancia por observador
+
+La rama principal permite configurar `interestRadius` en el JSON del dedicado.
+Usa un valor entero entre 1 y 5000 unidades de mundo para activar el filtrado en los
+ejes X e Y. El valor 0, que también se aplica al omitir la opción, conserva la vista común.
+
+El centro de la vista es la posición autoritativa del personaje o vehículo asignado.
+Los observadores sin una entidad asignada reciben la vista alrededor del origen.
+Cada vista prioriza la entidad controlada y después las más cercanas. Una entidad que
+ya estaba visible puede permanecer hasta un 12,5 % más lejos del centro. Dentro del
+límite de cada formato, se ordena por ID antes de serializar.
+
+El mundo simulado puede contener hasta 1024 entidades con el filtro activado. Cada
+estado transmitido conserva su límite de 64 entidades fragmentadas o de 11 en el
+formato anterior. Cada estado reemplaza la vista del receptor, de modo que una entidad
+que se aleja desaparece de esa vista. Los clientes existentes usan sus mensajes
+y capacidades habituales.
+
+Con el bit 8 negociado, el dedicado conserva el intervalo de recuperación para la
+vista de cada receptor. Un cambio que solo afecta objetos lejanos evita un envío
+adicional al receptor que mantiene la misma vista.
 
 ## Movimiento de jugador
 

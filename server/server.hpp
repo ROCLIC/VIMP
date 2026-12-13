@@ -4,6 +4,7 @@
 #include "engine/core/player_roster.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
+#include "engine/synchronization/interest.hpp"
 #include "engine/synchronization/motion.hpp"
 #include <unordered_map>
 
@@ -14,6 +15,7 @@ struct ServerStats {
     std::uint64_t sessions = 0, disconnections = 0, invalidPackets = 0;
     std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
     std::uint64_t handshakeRejected = 0;
+    std::uint64_t receivedMessages = 0, receiveCalls = 0;
     std::uint64_t worldFragmentsEncoded = 0, worldFragmentsSent = 0, worldFragmentBytes = 0;
 };
 class Server {
@@ -62,6 +64,9 @@ class Server {
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
         Clock::time_point nextWorldRefresh{};
+        std::vector<protocol::WorldEntity> interestWorld;
+        std::vector<protocol::CatalogEntity> interestCatalog;
+        bool interestSent = false;
         Peer(const ServerConfig &config, Clock::time_point now)
             : connected(now), lastActivity(now), lastPing(now),
               traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
@@ -72,6 +77,9 @@ class Server {
     void broadcast_positions(Clock::time_point now);
     void broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence);
     void broadcast_legacy_world(std::uint64_t sequence);
+    void broadcast_interest_world(Clock::time_point now, std::uint64_t sequence);
+    bool send_fragments(HSteamNetConnection connection, std::uint64_t session,
+                        std::span<protocol::PreparedWorldFragment> fragments);
     bool process_movement(Player &player, Clock::time_point now);
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
     void close(HSteamNetConnection connection, const char *reason, bool linger,
@@ -88,6 +96,7 @@ class Server {
     std::vector<protocol::CatalogEntity> catalog_;
     std::uint64_t catalogRevision_ = 1;
     std::vector<protocol::WorldEntity> lastWorld_;
+    std::optional<WorldInterest> interest_;
     std::uint64_t worldRevision_ = 1;
     HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;

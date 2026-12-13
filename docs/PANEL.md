@@ -41,6 +41,8 @@ vacío con `--manage-world empty`, cargar recursos con `--manage-resources <carp
 [clave de invitaciones](INVITATIONS.md) con `--manage-join-key <archivo>`. En servidores privados
 supervisados, el panel permite emitir una invitación para un jugador.
 Para probar la replicación ampliada en una instancia local, añade `--manage-world-capacity 64`.
+Con `interestRadius` habilitado en el JSON del servidor, `--manage-world-capacity` admite hasta
+1024 entidades simuladas. [Reglas de relevancia por observador](PROTOCOL.md#relevancia-por-observador).
 
 En Linux, ejecuta el mismo servicio con rutas Unix desde la raíz del paquete. Para desarrollar
 desde el repositorio, añade `--manage-bin <directorio-de-binarios>`. Las rutas de la configuración,
