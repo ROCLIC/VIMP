@@ -1,0 +1,203 @@
+// ROCLIC
+#include "engine/resources/resource_database.hpp"
+#include "engine/core/resource_event.hpp"
+#include <limits>
+#include <memory>
+#include <sqlite3.h>
+
+namespace vimp {
+namespace {
+constexpr unsigned max_pending_per_resource = 8;
+constexpr std::size_t max_resources_with_pending = 8;
+constexpr int sqlite_timeout_ms = 50;
+using Connection = std::unique_ptr<sqlite3, decltype(&sqlite3_close)>;
+using Statement = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
+
+Connection open_database(const std::u8string &path) {
+    sqlite3 *raw = nullptr;
+    const auto result = sqlite3_open_v2(reinterpret_cast<const char *>(path.c_str()), &raw,
+                                        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
+                                            SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_EXRESCODE,
+                                        nullptr);
+    Connection db(raw, sqlite3_close);
+    if (result != SQLITE_OK || sqlite3_busy_timeout(db.get(), sqlite_timeout_ms) != SQLITE_OK ||
+        sqlite3_exec(db.get(),
+                     "PRAGMA trusted_schema=OFF; PRAGMA max_page_count=1024;"
+                     "CREATE TABLE IF NOT EXISTS resource_values("
+                     "resource TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL,"
+                     "PRIMARY KEY(resource,key)) WITHOUT ROWID;",
+                     nullptr, nullptr, nullptr) != SQLITE_OK)
+        db.reset();
+    return db;
+}
+
+bool bind_text(sqlite3_stmt *statement, int position, const std::string &value) {
+    return sqlite3_bind_text(statement, position, value.data(), static_cast<int>(value.size()),
+                             SQLITE_TRANSIENT) == SQLITE_OK;
+}
+
+bool bind_value(sqlite3_stmt *statement, const ResourceSetting &value) {
+    if (const auto *flag = std::get_if<bool>(&value))
+        return sqlite3_bind_int(statement, 3, *flag ? 1 : 0) == SQLITE_OK;
+    if (const auto *number = std::get_if<double>(&value))
+        return sqlite3_bind_double(statement, 3, *number) == SQLITE_OK;
+    const auto &text = std::get<std::string>(value);
+    return sqlite3_bind_blob(statement, 3, text.data(), static_cast<int>(text.size()),
+                             SQLITE_TRANSIENT) == SQLITE_OK;
+}
+
+std::optional<ResourceSetting> read_value(sqlite3_stmt *statement) {
+    switch (sqlite3_column_type(statement, 0)) {
+    case SQLITE_INTEGER: {
+        const auto flag = sqlite3_column_int64(statement, 0);
+        if (flag == 0 || flag == 1)
+            return flag == 1;
+        break;
+    }
+    case SQLITE_FLOAT: {
+        const auto number = sqlite3_column_double(statement, 0);
+        if (std::isfinite(number))
+            return number;
+        break;
+    }
+    case SQLITE_BLOB: {
+        const auto size = static_cast<std::size_t>(sqlite3_column_bytes(statement, 0));
+        if (size == 0)
+            return std::string{};
+        if (size <= max_resource_event_text_bytes) {
+            const auto *data = static_cast<const char *>(sqlite3_column_blob(statement, 0));
+            if (data)
+                return std::string(data, size);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return std::nullopt;
+}
+
+void execute(sqlite3 *db, StorageOperation operation, const std::string &key,
+             const std::optional<ResourceSetting> &value, StorageResult &result) {
+    if (!db)
+        return;
+    const char *sql = nullptr;
+    switch (operation) {
+    case StorageOperation::Get:
+        sql = "SELECT value FROM resource_values WHERE resource=?1 AND key=?2";
+        break;
+    case StorageOperation::Put:
+        sql = "INSERT INTO resource_values(resource,key,value) "
+              "SELECT ?1,?2,?3 WHERE EXISTS(SELECT 1 FROM resource_values WHERE resource=?1 AND "
+              "key=?2)"
+              " OR (SELECT count(*) FROM resource_values WHERE resource=?1)<128 "
+              "ON CONFLICT(resource,key) DO UPDATE SET value=excluded.value";
+        break;
+    case StorageOperation::Erase:
+        sql = "DELETE FROM resource_values WHERE resource=?1 AND key=?2";
+        break;
+    }
+    sqlite3_stmt *raw = nullptr;
+    const auto prepared = sqlite3_prepare_v2(db, sql, -1, &raw, nullptr);
+    Statement statement(raw, sqlite3_finalize);
+    if (prepared != SQLITE_OK || !bind_text(statement.get(), 1, result.resource) ||
+        !bind_text(statement.get(), 2, key) ||
+        (operation == StorageOperation::Put && !bind_value(statement.get(), *value)))
+        return;
+    const auto step = sqlite3_step(statement.get());
+    if (operation == StorageOperation::Get) {
+        if (step == SQLITE_DONE) {
+            result.status = "missing";
+        } else if (step == SQLITE_ROW) {
+            result.value = read_value(statement.get());
+            if (result.value)
+                result.status = "ok";
+        }
+    } else if (step == SQLITE_DONE) {
+        const auto changed = sqlite3_changes(db);
+        if (operation == StorageOperation::Put)
+            result.status = changed ? "stored" : "quota";
+        else
+            result.status = changed ? "removed" : "missing";
+    }
+}
+} // namespace
+
+// ROCLIC
+ResourceDatabase::ResourceDatabase(const std::filesystem::path &path)
+    : worker_([this, path = std::filesystem::absolute(path).u8string()](std::stop_token token) {
+          run(token, path);
+      }) {}
+
+ResourceDatabase::~ResourceDatabase() {
+    {
+        std::lock_guard lock(mutex_);
+        worker_.request_stop();
+    }
+    ready_.notify_all();
+}
+
+std::optional<std::uint64_t> ResourceDatabase::submit(std::uint64_t generation,
+                                                      std::string_view resource,
+                                                      StorageOperation operation,
+                                                      std::string_view key,
+                                                      std::optional<ResourceSetting> value) {
+    if (!valid_resource_name(resource) || !valid_resource_name(key) ||
+        (operation == StorageOperation::Put && (!value || !valid_resource_event_value(*value))))
+        return std::nullopt;
+    std::lock_guard lock(mutex_);
+    auto existing = pendingByResource_.find(resource);
+    if ((existing == pendingByResource_.end() &&
+         pendingByResource_.size() >= max_resources_with_pending) ||
+        (existing != pendingByResource_.end() && existing->second >= max_pending_per_resource) ||
+        nextId_ == std::numeric_limits<std::uint64_t>::max())
+        return std::nullopt;
+    auto [entry, inserted] = pendingByResource_.try_emplace(std::string(resource), 0U);
+    const auto id = nextId_;
+    try {
+        requests_.push_back(
+            {id, generation, entry->first, std::string(key), operation, std::move(value)});
+    } catch (...) {
+        if (inserted)
+            pendingByResource_.erase(entry);
+        throw;
+    }
+    ++entry->second;
+    ++nextId_;
+    ready_.notify_one();
+    return id;
+}
+
+void ResourceDatabase::deliver(const std::function<bool(const StorageResult &)> &consumer) {
+    std::lock_guard lock(mutex_);
+    for (auto result = completed_.begin(); result != completed_.end();) {
+        if (!consumer(*result)) {
+            ++result;
+            continue;
+        }
+        const auto pending = pendingByResource_.find(result->resource);
+        if (--pending->second == 0)
+            pendingByResource_.erase(pending);
+        result = completed_.erase(result);
+    }
+}
+
+void ResourceDatabase::run(std::stop_token token, std::u8string path) {
+    auto db = open_database(path);
+    while (true) {
+        std::unique_lock lock(mutex_);
+        ready_.wait(lock, [&] { return token.stop_requested() || !requests_.empty(); });
+        if (requests_.empty())
+            return;
+        auto request = std::move(requests_.front());
+        requests_.pop_front();
+        lock.unlock();
+        StorageResult result{
+            request.id, request.generation, std::move(request.resource), "error", {}};
+        execute(db.get(), request.operation, request.key, request.value, result);
+        lock.lock();
+        completed_.push_back(std::move(result));
+    }
+}
+} // namespace vimp
+// ROCLIC

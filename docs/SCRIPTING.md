@@ -148,6 +148,44 @@ El gestor entrega la llamada y su respuesta en ticks posteriores. Las colas
 son acotadas y pertenecen al recurso, igual que los mensajes locales. La respuesta
 se descarta si el emisor ya se detuvo o si su cola está llena.
 
+## Persistencia de recursos
+
+Inicia el dedicado con `--resources` y `--resource-db ruta.sqlite` para habilitar la
+tabla `storage` en los recursos de servidor. Cada recurso tiene su propio espacio de
+claves. Las claves siguen la sintaxis de los nombres de recursos. Los valores aceptan
+booleanos, números finitos y hasta 128 bytes de texto.
+
+| Función | Operación |
+|---|---|
+| `storage.get(key)` | Lee un valor |
+| `storage.put(key, value)` | Inserta o actualiza un valor |
+| `storage.erase(key)` | Elimina una clave |
+| `on_storage_result(id, status, value)` | Recibe la respuesta en un tick posterior |
+
+Cada operación devuelve un identificador como texto o `nil` si la entrada es inválida
+o la cola está llena. El resultado usa `ok` para una lectura, `missing` para una clave
+ausente, `stored` al guardar, `removed` al eliminar, `quota` al alcanzar el límite de claves
+y `error` si falla el acceso a SQLite. Cada recurso admite 128 claves y hasta ocho solicitudes
+pendientes. El valor del callback está presente en una lectura correcta.
+
+```lua
+local balanceRequest
+
+function on_start()
+    balanceRequest = storage.get("balance")
+end
+
+function on_storage_result(id, status, value)
+    if id == balanceRequest and status == "ok" then
+        console.info("Saldo al arrancar: " .. value)
+    end
+end
+```
+
+SQLite ejecuta las operaciones en un hilo de E/S con consultas preparadas. Lua recibe los
+resultados en el hilo del dedicado. Usa un archivo separado del estado, la configuración y
+las invitaciones. Al cerrar ordenadamente, el dedicado completa las solicitudes aceptadas.
+
 ## Opciones de cada recurso
 
 El operador configura `resourceSettings` en el JSON del servidor. Cada recurso carga al

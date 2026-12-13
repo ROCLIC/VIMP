@@ -31,6 +31,7 @@ class ResourceManager {
     void stop() noexcept;
     std::vector<std::string> active_resources() const;
     void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
+    void set_storage(ResourceStorage &storage) { storage_ = &storage; }
     bool receive_network_event(std::uint64_t sender, std::string_view resource,
                                std::string_view topic, const ResourceSetting &value);
     bool queue_command(std::string_view qualifiedName, std::string_view argument);
@@ -46,6 +47,8 @@ class ResourceManager {
     LogSink log_;
     ResourceProfiles profiles_;
     NetworkSender networkSender_;
+    ResourceStorage *storage_ = nullptr;
+    std::uint64_t generation_ = 0;
     std::vector<Resource> resources_;
     std::size_t nextResource_ = 0;
 };

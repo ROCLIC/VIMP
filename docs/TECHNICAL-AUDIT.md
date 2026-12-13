@@ -28,8 +28,10 @@ prueba que la ejecute y documentar sus límites.
    de ida y vuelta y consulta el marcador mediante un comando local y un export.
    Quedan las ampliaciones del ciclo de vida y de permisos de los recursos.
    [API Lua](SCRIPTING.md#eventos-de-red).
-3. **Guardar datos de los recursos.** Añadir un adaptador SQLite con alcance por recurso,
-   operaciones asíncronas y pruebas de recuperación tras reinicio.
+3. **Guardar datos de los recursos.** La rama principal incorpora un adaptador SQLite
+   con alcance por recurso y operaciones asíncronas. La prueba reinicia el dedicado y
+   verifica valores de dos recursos con la misma clave.
+   [API de persistencia](SCRIPTING.md#persistencia-de-recursos).
 4. **Mejorar el launcher.** Guardar favoritos e historial por usuario y reutilizar la
    búsqueda y la conexión directa.
 5. **Ampliar la simulación y la operación.** Medir relevancia de entidades, autoridad de

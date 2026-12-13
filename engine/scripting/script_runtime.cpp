@@ -40,8 +40,9 @@ struct LuaCloser {
 
 struct ScriptRuntime::Context {
     explicit Context(IGameAdapter *adapter, const LogSink &output, const EventSink &events,
-                     const NetworkSink &network, ResourceSettings config)
-        : world(adapter), log(output), send(events), sendNetwork(network),
+                     const NetworkSink &network, const StorageSink &storageSink,
+                     ResourceSettings config)
+        : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
           settings(std::move(config)) {
 #if LUA_VERSION_NUM >= 505
         vm.reset(lua_newstate(allocate, this, luaL_makeseed(nullptr)));
@@ -137,6 +138,20 @@ struct ScriptRuntime::Context {
                                             const sol::object &value) {
             return emit_event(ScriptEventKind::ExportCall, target, name, value);
         });
+        if (storage) {
+            auto api = lua.create_named_table("storage");
+            api.set_function("get", [this](std::string_view key) {
+                return request_storage(StorageOperation::Get, key);
+            });
+            api.set_function("put", [this](std::string_view key, const sol::object &value) {
+                auto payload = event_value(value);
+                return payload ? request_storage(StorageOperation::Put, key, std::move(payload))
+                               : std::optional<std::string>{};
+            });
+            api.set_function("erase", [this](std::string_view key) {
+                return request_storage(StorageOperation::Erase, key);
+            });
+        }
         if (sendNetwork) {
             auto net = lua.create_named_table("net");
             net.set_function("listen", [this](std::string_view topic) {
@@ -348,6 +363,13 @@ struct ScriptRuntime::Context {
         return true;
     }
 
+    std::optional<std::string> request_storage(StorageOperation operation, std::string_view key,
+                                               std::optional<ResourceSetting> value = {}) {
+        if (const auto request = storage(operation, key, std::move(value)))
+            return std::to_string(*request);
+        return std::nullopt;
+    }
+
     void deliver_events() {
         for (unsigned i = 0;
              i < max_events_per_tick && readyEvents > 0 && ScriptClock::now() < deadline; ++i) {
@@ -381,6 +403,9 @@ struct ScriptRuntime::Context {
             }
             case ScriptEventKind::ExportResult:
                 dispatch("on_export_result", event.sender, event.name, payload, true);
+                break;
+            case ScriptEventKind::StorageResult:
+                dispatch("on_storage_result", event.sender, event.name, payload, true);
                 break;
             }
         }
@@ -493,6 +518,7 @@ struct ScriptRuntime::Context {
     const LogSink &log;
     const EventSink &send;
     const NetworkSink &sendNetwork;
+    const StorageSink &storage;
     const ResourceSettings settings;
     std::span<const PlayerSession> sessions{};
     std::uint64_t rosterRevision = 0;
@@ -517,9 +543,9 @@ struct ScriptRuntime::Context {
 ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log, EventSink send)
     : ScriptRuntime(&world, std::move(log), std::move(send)) {}
 ScriptRuntime::ScriptRuntime(IGameAdapter *world, LogSink log, EventSink send,
-                             NetworkSink sendNetwork)
+                             NetworkSink sendNetwork, StorageSink storage)
     : world_(world), log_(std::move(log)), send_(std::move(send)),
-      sendNetwork_(std::move(sendNetwork)) {}
+      sendNetwork_(std::move(sendNetwork)), storage_(std::move(storage)) {}
 ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
@@ -530,7 +556,7 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
         sharedSource.size() > max_script_bytes)
         throw std::invalid_argument("Each script must have 1..65536 bytes");
     auto staging =
-        std::make_unique<Context>(world_, log_, send_, sendNetwork_, std::move(settings));
+        std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings));
     const auto execute = [&](std::string_view code, const char *name) {
         if (luaL_loadbufferx(staging->vm.get(), code.data(), code.size(), name, "t") != LUA_OK)
             throw std::runtime_error(staging->take_error());

@@ -2,6 +2,7 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "adapters/mock/mock_scenario.hpp"
 #include "engine/core/cli.hpp"
+#include "engine/resources/resource_database.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include "server/join_tickets.hpp"
@@ -29,13 +30,14 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
-                              "--world-capacity", "--command", "--command-arg"});
+                              "--world-capacity", "--command", "--command-arg", "--resource-db"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
                          "[--world demo|empty] [--world-capacity 1..64]\n"
                          "            [--command resource:name [--command-arg text]]\n"
+                         "            [--resource-db path.sqlite]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -47,6 +49,8 @@ int main(int argc, char **argv) {
             (args.has("--command-arg") && !args.has("--command")))
             throw std::invalid_argument(
                 "--command requires --resources and --command-arg requires --command");
+        if (args.has("--resource-db") && !args.has("--resources"))
+            throw std::invalid_argument("--resource-db requires --resources");
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
         if (config.startResources && !config.startResources->empty() && !args.has("--resources"))
             throw std::invalid_argument("startResources requires --resources directory");
@@ -80,12 +84,33 @@ int main(int argc, char **argv) {
         const auto vehicle = scenario ? scenario->vehicle() : std::nullopt;
         vimp::ScriptRuntime script(
             adapter, [&logger](std::string_view message) { logger->info("[SCRIPT] {}", message); });
+        std::optional<vimp::ResourceDatabase> resourceDatabase;
         vimp::ResourceManager resources(
             adapter,
             [&logger](std::string_view name, std::string_view message) {
                 logger->info("[RESOURCE:{}] {}", name, message);
             },
             config.resourceSettings);
+        if (args.has("--resource-db")) {
+            const auto path = args.get("--resource-db", "");
+            if (path.empty())
+                throw std::invalid_argument("--resource-db requires a file path");
+            const auto databasePath = std::filesystem::weakly_canonical(path);
+            for (const auto option :
+                 {"--config", "--status-file", "--join-key", "--supervisor-lease"}) {
+                const auto other = args.get(
+                    option, option == std::string_view("--config") ? "configs/server.json" : "");
+                if (other.empty())
+                    continue;
+                const auto otherPath = std::filesystem::weakly_canonical(other);
+                std::error_code error;
+                if (otherPath == databasePath ||
+                    std::filesystem::equivalent(otherPath, databasePath, error))
+                    throw std::invalid_argument("--resource-db requires a separate file");
+            }
+            resourceDatabase.emplace(path);
+            resources.set_storage(*resourceDatabase);
+        }
         if (args.has("--script") && args.has("--resources"))
             throw std::invalid_argument("Choose one of --script or --resources");
         if (args.has("--script")) {

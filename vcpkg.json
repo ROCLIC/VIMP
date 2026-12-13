@@ -11,6 +11,7 @@
     "entt",
     "lua",
     "sol2",
+    "sqlite3",
     "openssl"
   ],
   "features": {

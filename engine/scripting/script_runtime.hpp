@@ -3,6 +3,7 @@
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/core/player_roster.hpp"
 #include "engine/core/resource_settings.hpp"
+#include "engine/core/resource_storage.hpp"
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -14,7 +15,7 @@
 namespace vimp {
 inline constexpr std::size_t max_script_bytes = 64 * 1024;
 
-enum class ScriptEventKind { Local, Network, Command, ExportCall, ExportResult };
+enum class ScriptEventKind { Local, Network, Command, ExportCall, ExportResult, StorageResult };
 
 struct ScriptEvent {
     std::string sender;
@@ -31,9 +32,11 @@ class ScriptRuntime {
     using EventSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
                                          std::optional<ResourceSetting>)>;
     using NetworkSink = std::function<bool(std::uint64_t, std::string_view, ResourceSetting)>;
+    using StorageSink = std::function<std::optional<std::uint64_t>(
+        StorageOperation, std::string_view, std::optional<ResourceSetting>)>;
     explicit ScriptRuntime(IGameAdapter &world, LogSink log = {}, EventSink send = {});
     explicit ScriptRuntime(IGameAdapter *world, LogSink log = {}, EventSink send = {},
-                           NetworkSink sendNetwork = {});
+                           NetworkSink sendNetwork = {}, StorageSink storage = {});
     ~ScriptRuntime();
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
@@ -51,6 +54,7 @@ class ScriptRuntime {
     LogSink log_;
     EventSink send_;
     NetworkSink sendNetwork_;
+    StorageSink storage_;
     std::unique_ptr<Context> context_;
 };
 

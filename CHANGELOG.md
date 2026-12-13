@@ -8,6 +8,7 @@
 - El SDK permite validar el Lua de cliente con `vimp-resource check-client`.
 - Cliente y dedicado pueden encolar comandos locales de recursos. Los exports permiten
   pedir un valor a una dependencia y recibir la respuesta en otro tick.
+- El dedicado admite persistencia asíncrona de valores por recurso mediante SQLite.
 
 ## 0.1.10 Alpha — 13 de diciembre de 2026
 

@@ -19,7 +19,7 @@ fi
 cmake --install build/linux --strip --prefix "$stage"
 mkdir -p -- "$stage/licenses" "$stage/docs"
 cp -- README.md CHANGELOG.md THIRD_PARTY_NOTICES.md "$stage/"
-for dependency in gamenetworkingsockets spdlog nlohmann-json entt lua sol2 openssl protobuf abseil fmt utf8-range; do
+for dependency in gamenetworkingsockets spdlog nlohmann-json entt lua sol2 sqlite3 openssl protobuf abseil fmt utf8-range; do
   cp -- "vcpkg_installed/x64-linux/share/$dependency/copyright" "$stage/licenses/$dependency.txt"
 done
 find docs -maxdepth 1 -type f -name '*.md' ! -name 'VALIDATION.md' -exec cp -- '{}' "$stage/docs/" \;
@@ -32,6 +32,7 @@ python tests/managed_smoke.py --bin-dir "$stage/bin" --config "$stage/configs/se
 python tests/sdk_smoke.py --tool "$stage/bin/vimp-resource" --schema "$stage/sdk/resource.schema.json" \
   --version "$version"
 python tests/resource_profile_smoke.py --bin-dir "$stage/bin" --scenario "$stage/examples/scenarios/harbor"
+python tests/resource_storage_smoke.py --bin-dir "$stage/bin"
 rm -f -- "$stage/cli-smoke.json"
 
 printf '%s\n' "VIMP $version Alpha" \

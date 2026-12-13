@@ -165,6 +165,7 @@ void ResourceManager::start(const std::filesystem::path &root,
         visit(name, directory, manifests, visiting, order, world_ != nullptr);
 
     std::map<std::string, std::size_t> indices;
+    ++generation_;
     try {
         for (const auto &name : order) {
             const auto &manifest = manifests.at(name);
@@ -200,8 +201,15 @@ void ResourceManager::start(const std::filesystem::path &root,
                                         ResourceSetting value) {
                 return networkSender_ && networkSender_(peer, name, topic, std::move(value));
             };
-            resource.runtime = std::make_unique<ScriptRuntime>(world_, std::move(output),
-                                                               std::move(send), std::move(sendNet));
+            ScriptRuntime::StorageSink store;
+            if (storage_) {
+                store = [this, name](StorageOperation operation, std::string_view key,
+                                     std::optional<ResourceSetting> value) {
+                    return storage_->submit(generation_, name, operation, key, std::move(value));
+                };
+            }
+            resource.runtime = std::make_unique<ScriptRuntime>(
+                world_, std::move(output), std::move(send), std::move(sendNet), std::move(store));
             try {
                 const auto profile = profiles_.find(name);
                 resource.runtime->start(manifest.source,
@@ -248,6 +256,17 @@ bool ResourceManager::queue_command(std::string_view qualifiedName, std::string_
 
 std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, PlayerRoster roster) {
     std::vector<ResourceFailure> failures;
+    if (storage_) {
+        storage_->deliver([this](const StorageResult &result) {
+            if (result.generation != generation_)
+                return true;
+            const auto resource = std::ranges::find(resources_, result.resource, &Resource::name);
+            if (resource == resources_.end() || !resource->runtime)
+                return true;
+            return resource->runtime->enqueue_event({std::to_string(result.id), result.status,
+                                                     result.value, ScriptEventKind::StorageResult});
+        });
+    }
     if (resources_.empty())
         return failures;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5);

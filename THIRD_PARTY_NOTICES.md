@@ -12,6 +12,7 @@ los textos de licencia correspondientes en `licenses/`.
 | EnTT | 4.0.0 | MIT |
 | Lua | 5.5.1 | MIT |
 | sol2 | 3.5.0#1 | MIT |
+| SQLite | 3.54.1 | blessing |
 | GoogleTest (pruebas) | 1.18.0 | BSD-3-Clause |
 | OpenSSL | 3.5.10 | Apache-2.0 |
 | Protobuf | 7.36.2#1 | BSD-3-Clause |
