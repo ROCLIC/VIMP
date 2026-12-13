@@ -44,11 +44,20 @@ El campo `startResources` ausente conserva la carga de todas las carpetas en la 
 `--resources`. Se leen los manifiestos del conjunto seleccionado y de sus dependencias.
 
 El escenario original de puerto usa el mundo simulado. El recurso `harbor-layout`
-coloca tres referencias y `harbor-beacon` añade una baliza que se mueve. Ejecuta desde
-la raíz del proyecto o desde el paquete que incluya este escenario:
+coloca tres referencias y `harbor-beacon` añade una baliza que se mueve. Desde el ZIP
+de Windows, abre `Start-Puerto.cmd` y conecta el launcher a `127.0.0.1:30120` en modo
+Observar o Caminar. También puedes iniciar el escenario desde PowerShell, en la carpeta
+extraída del paquete:
 
 ```powershell
 .\bin\vimp-server.exe --world empty --config .\examples\scenarios\harbor\server.json --resources .\examples\scenarios\harbor\resources
+```
+
+En Ubuntu 24.04 x64, ejecuta estos comandos desde el paquete extraído, en dos terminales.
+
+```bash
+./bin/vimp-server --world empty --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources
+./bin/vimp-client --host 127.0.0.1 --port 30120 --name HarborGuest
 ```
 
 ## Dependencias y ciclo de vida

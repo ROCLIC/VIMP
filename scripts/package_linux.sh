@@ -31,11 +31,14 @@ python tests/managed_smoke.py --bin-dir "$stage/bin" --config "$stage/configs/se
   --services "$stage/services"
 python tests/sdk_smoke.py --tool "$stage/bin/vimp-resource" --schema "$stage/sdk/resource.schema.json" \
   --version "$version"
+python tests/resource_profile_smoke.py --bin-dir "$stage/bin" --scenario "$stage/examples/scenarios/harbor"
 rm -f -- "$stage/cli-smoke.json"
 
 printf '%s\n' "VIMP $version Alpha" \
   './bin/vimp-server --config ./configs/server.json' \
   './bin/vimp-client --name Player --interactive walk' \
+  'Prueba el escenario del puerto:' \
+  './bin/vimp-server --world empty --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources' \
   'Consulta docs/PANEL.md para iniciar el panel de administración.' \
   "Resultados de CI: https://github.com/ROCLIC/VIMP/actions/runs/${GITHUB_RUN_ID:-}" > "$stage/START-HERE.txt"
 timestamp="$(git show -s --format=%ct HEAD)"

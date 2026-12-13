@@ -83,6 +83,7 @@ if(WIN32)
   target_link_libraries(vimp-launcher PRIVATE vimp_core vimp_protocol nlohmann_json::nlohmann_json
     user32 gdi32 winhttp)
   install(TARGETS vimp-launcher RUNTIME DESTINATION bin)
+  install(FILES scripts/Start-Puerto.cmd DESTINATION .)
 endif()
 
 if(VIMP_BUILD_TESTS)

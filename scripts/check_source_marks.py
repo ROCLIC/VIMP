@@ -22,6 +22,8 @@ def marker_for(path):
         return "<!-- ROCLIC -->"
     if path.endswith(".css"):
         return "/* ROCLIC */"
+    if path.endswith(".cmd"):
+        return "@rem ROCLIC"
     for prefix, extensions in MARKERS.items():
         if path.endswith(extensions):
             return f"{prefix} ROCLIC"

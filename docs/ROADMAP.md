@@ -35,6 +35,7 @@ un lugar para probar la Alpha, compartir propuestas y reportar errores. [Recurso
 | 0.1.5 | Operación y preparación del adaptador | Administración local verificable, directorio editable, escenario opcional y paquetes Windows/Linux |
 | 0.1.6 | Replicación ampliada | Hasta 64 entidades por estado, recuperación de fragmentos incompletos y compatibilidad con el formato anterior |
 | 0.1.7 | Tráfico de sincronización | Menos envíos en reposo, codificación compartida y recuperación tras pérdida con clientes de distintas versiones |
+| 0.1.8 | Primer escenario por perfil | Selección de recursos y dependencias, puerto simulado, paquetes con guía de arranque y prueba real del cliente |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos

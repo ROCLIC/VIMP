@@ -2,7 +2,7 @@
 
 [Sitio de VIMP](https://roclic.github.io/VIMP/) · [Comunidad de VIMP](https://github.com/ROCLIC/VIMP/discussions)
 
-Prototipo **0.1.7 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.8 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -16,7 +16,11 @@ Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](d
 
 Descarga el paquete Windows x64 y abre dos terminales en la carpeta extraída. La publicación
 también incluye el paquete para Ubuntu 24.04 x64, el código fuente y las sumas SHA-256.
-[VIMP 0.1.7 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.7-alpha).
+[VIMP 0.1.8 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.8-alpha).
+
+Para probar el escenario del puerto en Windows, abre `Start-Puerto.cmd` en la carpeta
+extraída. Después abre `bin/vimp-launcher.exe`, conecta a `127.0.0.1:30120` y elige
+Observar o Caminar. [Guía del puerto para Windows y Ubuntu](https://roclic.github.io/VIMP/puerto/).
 
 Después de iniciar el servidor, puedes abrir `bin/vimp-launcher.exe` para conectarte
 desde Windows. Introduce la dirección, el puerto y tu nombre, selecciona un modo

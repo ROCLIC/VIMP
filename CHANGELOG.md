@@ -1,9 +1,10 @@
 # Historial de cambios
 
-## En desarrollo
+## 0.1.8 Alpha — 13 de diciembre de 2026
 
 - Configuración `startResources` para seleccionar paquetes Lua y cargar sus dependencias en orden.
 - Escenario original de puerto con dos recursos en el mundo simulado.
+- Acceso directo `Start-Puerto.cmd` en el ZIP de Windows y guía de arranque en Ubuntu.
 - Sitio público, galería oficial de GTA VI y comunidad en GitHub Discussions.
 
 ## 0.1.7 Alpha — 13 de diciembre de 2026
