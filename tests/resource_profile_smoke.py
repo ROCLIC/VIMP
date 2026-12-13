@@ -49,7 +49,8 @@ def main():
                     assert process.poll() is None and time.monotonic() < deadline, log.read_text()
                     time.sleep(0.025)
                 observer = subprocess.run(
-                    [client, "--port", str(port), "--name", "HarborGuest", "--run-for-ms", "2300"],
+                    [client, "--port", str(port), "--name", "HarborGuest", "--run-for-ms", "2300",
+                     "--resources", args.scenario / "resources"],
                     capture_output=True, text=True, timeout=7,
                 )
                 assert observer.returncode == 0, observer.stdout + observer.stderr
@@ -59,6 +60,7 @@ def main():
                 assert len(heights) >= 2, observer.stdout
                 assert all(8.5 <= float(height) <= 9.5 for height in heights), observer.stdout
                 assert "position -6.000, 0.000, 1.000 (object)" in observer.stdout, observer.stdout
+                assert "[RESOURCE:harbor-beacon] Beacon status: moving" in observer.stdout, observer.stdout
                 assert process.wait(timeout=6) == 0, log.read_text()
             finally:
                 if process.poll() is None:
@@ -74,7 +76,7 @@ def main():
                             r"\(session (\d+)\)", server_output)
         assert len(guests) == 2, server_output
         assert guests == [("arrived", guests[0][1]), ("departed", guests[0][1])], server_output
-    print("Harbor lifecycle events, beacon movement and marker signal verified")
+    print("Harbor lifecycle, marker signal and a Lua event round trip verified")
 
 
 if __name__ == "__main__":

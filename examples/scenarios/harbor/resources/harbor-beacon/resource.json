@@ -1,5 +1,7 @@
 {
   "name": "harbor-beacon",
   "script": "main.lua",
+  "clientScript": "client.lua",
+  "sharedScript": "shared.lua",
   "dependencies": ["harbor-layout"]
 }

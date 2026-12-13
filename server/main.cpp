@@ -110,6 +110,19 @@ int main(int argc, char **argv) {
         }
         vimp::Server server(network, config, logger, &adapter, vehicle,
                             tickets ? &*tickets : nullptr);
+        if (args.has("--resources")) {
+            resources.set_network_sender([&server](std::uint64_t session, std::string_view resource,
+                                                   std::string_view topic,
+                                                   vimp::ResourceSetting value) {
+                return server.send_resource_event(
+                    {session, std::string(resource), std::string(topic), std::move(value)});
+            });
+            server.set_resource_event_sink(
+                [&resources](const vimp::protocol::ResourceEvent &event) {
+                    resources.receive_network_event(event.session, event.resource, event.topic,
+                                                    event.value);
+                });
+        }
         std::optional<vimp::StatusFile> status;
         if (args.has("--status-file"))
             status.emplace(args.get("--status-file", ""), tickets ? tickets->epoch() : "");

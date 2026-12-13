@@ -172,5 +172,56 @@ TEST_F(ResourceTest, RoutesTypedEventsOnlyToDirectDependencies) {
               (std::vector<std::string>{"emitter: validated", "receiver: flag received",
                                         "receiver: number received", "receiver: text received"}));
 }
+
+TEST_F(ResourceTest, LoadsOnlyTheLocalSideAndLimitsNetworkTopics) {
+    add("layout", "world.spawn_object(4,0,0)");
+    add("harbor", R"lua(
+        net.listen("status")
+        function on_network_event(peer, topic, value)
+            if world and topic == "status" and value == 12 then
+                console.info("server " .. peer .. " count " .. next_status_count())
+            end
+        end
+    )lua",
+        {"layout"});
+    std::ofstream(root / "harbor/resource.json")
+        << R"({"name":"harbor","script":"main.lua","clientScript":"client.lua","sharedScript":"shared.lua","dependencies":["layout"]})";
+    std::ofstream(root / "harbor/client.lua") << R"lua(
+        net.listen("status")
+        function on_network_event(peer, topic, value)
+            if not world and topic == "status" and value == 12 then
+                console.info("client " .. peer .. " count " .. next_status_count())
+            end
+        end
+    )lua";
+    std::ofstream(root / "harbor/shared.lua") << R"lua(
+        local count = 0
+        function next_status_count()
+            count = count + 1
+            return count
+        end
+    )lua";
+    std::vector<std::string> logs;
+    const auto log = [&](std::string_view name, std::string_view message) {
+        logs.emplace_back(std::string(name) + ": " + std::string(message));
+    };
+    vimp::ResourceManager server(world, log);
+    vimp::ResourceManager client(nullptr, log);
+    server.start(root);
+    client.start(root);
+    EXPECT_EQ(server.active_resources(), (std::vector<std::string>{"layout", "harbor"}));
+    EXPECT_EQ(client.active_resources(), (std::vector<std::string>{"harbor"}));
+    const vimp::PlayerSession player{17, "Player"};
+    EXPECT_FALSE(server.receive_network_event(17, "harbor", "unregistered", 12.0));
+    EXPECT_FALSE(client.receive_network_event(0, "layout", "status", 12.0));
+    EXPECT_TRUE(server.receive_network_event(18, "harbor", "status", 12.0));
+    EXPECT_TRUE(server.receive_network_event(17, "harbor", "status", 12.0));
+    EXPECT_TRUE(client.receive_network_event(0, "harbor", "status", 12.0));
+    EXPECT_TRUE(logs.empty());
+    EXPECT_TRUE(server.tick(0.01, {{&player, 1}, 1}).empty());
+    EXPECT_TRUE(client.tick(0.01).empty());
+    EXPECT_EQ(logs,
+              (std::vector<std::string>{"harbor: server 17 count 1", "harbor: client 0 count 1"}));
+}
 } // namespace
 // ROCLIC

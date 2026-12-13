@@ -26,6 +26,10 @@ class Client {
     bool ping();
     bool move(MoveDirection direction);
     void disconnect();
+    using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
+    void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
+    bool send_resource_event(std::string_view resource, std::string_view topic,
+                             ResourceSetting value);
     ClientState state() const { return state_; }
     std::uint64_t session() const { return session_; }
     std::uint64_t pong_count() const { return pongs_; }
@@ -50,6 +54,11 @@ class Client {
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;
+    ResourceEventSink resourceEventSink_;
+    TrafficLimiter resourceInput_{
+        protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
+    TrafficLimiter resourceOutput_{
+        protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
     PingTracker pings_;
     std::optional<protocol::ErrorCode> errorCode_;
     std::uint32_t heartbeatMs_ = 1000, timeoutMs_ = 10000;

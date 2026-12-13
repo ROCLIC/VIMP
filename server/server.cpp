@@ -134,6 +134,17 @@ void Server::drop(HSteamNetConnection connection, p::ErrorCode code, const char 
     network_.sockets().FlushMessagesOnConnection(connection);
     close(connection, reason, true, 1000 + static_cast<int>(code));
 }
+bool Server::send_resource_event(const p::ResourceEvent &event) {
+    if (!p::valid_resource_event(event))
+        return false;
+    for (auto &[connection, peer] : peers_) {
+        if (peer.session == event.session && (peer.capabilities & p::resource_events_capability))
+            return peer.resourceOutput.allow(p::max_packet_size, Clock::now()) &&
+                   network_.send(connection, event);
+    }
+    return false;
+}
+
 void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message) {
     auto it = peers_.find(connection);
     if (it == peers_.end())
@@ -161,7 +172,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
             return;
         }
-        auto supported = world_ ? p::supported_capabilities : p::base_capabilities;
+        auto supported = world_ ? p::world_capabilities : p::base_capabilities;
+        if (resourceEventSink_)
+            supported |= p::resource_events_capability;
         if (!vehicle_)
             supported &= ~p::vehicle_control_capability;
         if (tickets_)
@@ -261,6 +274,14 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                (peer.capabilities & p::graceful_disconnect_capability)) {
         ++stats_.disconnectRequests;
         close(connection, "Client requested disconnect", false);
+    } else if (const auto *event = std::get_if<p::ResourceEvent>(&*decoded);
+               event && event->session == peer.session &&
+               (peer.capabilities & p::resource_events_capability) && resourceEventSink_) {
+        if (!peer.resourceInput.allow(static_cast<std::size_t>(message.m_cbSize), now)) {
+            ++stats_.rateLimited;
+            return;
+        }
+        resourceEventSink_(*event);
     } else if (const auto *input = std::get_if<p::MoveInput>(&*decoded);
                input && input->session == peer.session && peer.player) {
         auto &player = *peer.player;

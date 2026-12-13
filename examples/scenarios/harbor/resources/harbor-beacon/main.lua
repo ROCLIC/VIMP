@@ -12,6 +12,13 @@ local announce = settings.flag("announce") ~= false
 
 function on_start()
     beacon = world.spawn_object(0, 0, height)
+    if net then net.listen(beacon_status_topic()) end
+end
+
+function on_network_event(session, topic, requested)
+    if topic == beacon_status_topic() and requested == true then
+        net.send(session, topic, moving)
+    end
 end
 
 function on_player_joined(id, name)

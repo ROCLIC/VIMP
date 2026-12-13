@@ -1,4 +1,4 @@
-# Recursos del servidor
+# Recursos Lua de VIMP
 
 Un recurso es una carpeta con un manifiesto `resource.json` y un punto de entrada Lua.
 El servidor carga las carpetas hijas de la ruta indicada con `--resources`. Para probar
@@ -28,6 +28,27 @@ El nombre debe coincidir con la carpeta. Empieza con una letra minúscula y admi
 entrada usa una base de 1 a 60 letras ASCII, dígitos, guiones o guiones bajos con extensión
 `.lua`. Debe ser un archivo dentro de la carpeta del recurso. Cada manifiesto admite
 hasta 4 KiB y se pueden cargar hasta ocho recursos. `dependencies` es opcional.
+
+## Lua en el cliente
+
+En la rama principal, `script` indica el punto de entrada de servidor y `clientScript`
+el del cliente. El manifiesto debe declarar al menos uno. Cada ejecutable carga el archivo
+de su lado y resuelve las dependencias con el mismo orden. Un recurso sin script para
+ese lado no se ejecuta ahí. Los manifiestos existentes con `script` conservan su formato.
+
+Usa `sharedScript` para constantes y funciones comunes. Cada lado que carga el recurso
+ejecuta ese archivo antes de su punto de entrada, dentro de su propia VM.
+Cada archivo Lua admite hasta 64 KiB.
+
+Después de iniciar el puerto, ejecuta un cliente con los recursos locales para que su
+script consulte al servidor el estado de la baliza.
+
+```powershell
+.\bin\vimp-client.exe --host 127.0.0.1 --port 30120 --name HarborGuest --resources .\examples\scenarios\harbor\resources
+```
+
+También puedes validar el lado cliente con `vimp-resource check-client`.
+[SDK](SDK.md) · [Eventos de red en Lua](SCRIPTING.md#eventos-de-red).
 
 ## Elegir los recursos de un servidor
 

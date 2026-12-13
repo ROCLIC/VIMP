@@ -1,13 +1,15 @@
 // ROCLIC
 #include "engine/scripting/script_runtime.hpp"
-#include "engine/core/resource_names.hpp"
+#include "engine/core/resource_event.hpp"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <limits>
+#include <set>
 #include <sol/sol.hpp>
 #include <stdexcept>
 #include <tuple>
@@ -28,7 +30,7 @@ constexpr std::size_t max_pending_events = 16;
 constexpr unsigned max_events_sent = 8;
 constexpr unsigned max_events_per_tick = 4;
 constexpr unsigned max_player_changes_per_tick = 8;
-constexpr std::size_t max_event_text_bytes = 128;
+constexpr std::size_t max_network_topics = 8;
 using ScriptClock = std::chrono::steady_clock;
 struct LuaCloser {
     void operator()(lua_State *state) const noexcept { lua_close(state); }
@@ -36,9 +38,10 @@ struct LuaCloser {
 } // namespace
 
 struct ScriptRuntime::Context {
-    explicit Context(IGameAdapter &adapter, const LogSink &output, const EventSink &events,
-                     ResourceSettings config)
-        : world(adapter), log(output), send(events), settings(std::move(config)) {
+    explicit Context(IGameAdapter *adapter, const LogSink &output, const EventSink &events,
+                     const NetworkSink &network, ResourceSettings config)
+        : world(adapter), log(output), send(events), sendNetwork(network),
+          settings(std::move(config)) {
 #if LUA_VERSION_NUM >= 505
         vm.reset(lua_newstate(allocate, this, luaL_makeseed(nullptr)));
 #else
@@ -50,30 +53,33 @@ struct ScriptRuntime::Context {
         // Install bindings before running untrusted script statements.
         sol::state_view lua(vm.get());
         lua.open_libraries(sol::lib::math);
-        auto api = lua.create_named_table("world");
-        api.set_function("spawn_object",
-                         [this](double x, double y, double z) { return spawn({x, y, z}); });
-        api.set_function("set_position", [this](lua_Integer handle, double x, double y, double z) {
-            if (!allow_operation())
-                return false;
-            for (const auto &entity : owned) {
-                if (entity.handle == handle && entity.id)
-                    return world.update_entity(entity.id, {x, y, z});
-            }
-            return false;
-        });
-        api.set_function("remove", [this](lua_Integer handle) {
-            if (!allow_operation())
-                return false;
-            for (auto &entity : owned) {
-                if (entity.handle == handle && entity.id) {
-                    const auto removed = world.despawn_entity(entity.id);
-                    entity = {};
-                    return removed;
+        if (world) {
+            auto api = lua.create_named_table("world");
+            api.set_function("spawn_object",
+                             [this](double x, double y, double z) { return spawn({x, y, z}); });
+            api.set_function("set_position",
+                             [this](lua_Integer handle, double x, double y, double z) {
+                                 if (!allow_operation())
+                                     return false;
+                                 for (const auto &entity : owned) {
+                                     if (entity.handle == handle && entity.id)
+                                         return world->update_entity(entity.id, {x, y, z});
+                                 }
+                                 return false;
+                             });
+            api.set_function("remove", [this](lua_Integer handle) {
+                if (!allow_operation())
+                    return false;
+                for (auto &entity : owned) {
+                    if (entity.handle == handle && entity.id) {
+                        const auto removed = world->despawn_entity(entity.id);
+                        entity = {};
+                        return removed;
+                    }
                 }
-            }
-            return false;
-        });
+                return false;
+            });
+        }
         auto roster = lua.create_named_table("players");
         roster.set_function("count", [this] { return sessions.size(); });
         roster.set_function(
@@ -109,13 +115,40 @@ struct ScriptRuntime::Context {
         eventApi.set_function(
             "emit", [this](std::string_view target, std::string_view name,
                            const sol::object &value) { return emit_event(target, name, value); });
+        if (sendNetwork) {
+            auto net = lua.create_named_table("net");
+            net.set_function("listen", [this](std::string_view topic) {
+                if (!valid_resource_name(topic))
+                    return false;
+                if (networkTopics.contains(topic))
+                    return true;
+                if (networkTopics.size() >= max_network_topics)
+                    return false;
+                networkTopics.emplace(topic);
+                return true;
+            });
+            net.set_function("send", [this](std::string_view peer, std::string_view topic,
+                                            const sol::object &value) {
+                if (peer.empty() || peer.size() > 20 || eventsSent >= max_events_sent ||
+                    !valid_resource_name(topic))
+                    return false;
+                std::uint64_t session = 0;
+                const auto end = peer.data() + peer.size();
+                const auto [parsed, error] = std::from_chars(peer.data(), end, session);
+                if (error != std::errc{} || parsed != end)
+                    return false;
+                ++eventsSent;
+                auto payload = event_value(value);
+                return payload && sendNetwork(session, topic, std::move(*payload));
+            });
+        }
     }
 
     ~Context() {
         for (const auto &entity : owned) {
             if (entity.id) {
                 try {
-                    world.despawn_entity(entity.id);
+                    world->despawn_entity(entity.id);
                 } catch (...) {
                     // Adapter exceptions cannot escape runtime destruction.
                 }
@@ -223,32 +256,50 @@ struct ScriptRuntime::Context {
         call(1);
     }
 
+    static std::optional<ResourceSetting> event_value(const sol::object &value) {
+        switch (value.get_type()) {
+        case sol::type::boolean:
+            return value.as<bool>();
+        case sol::type::number: {
+            const auto number = value.as<double>();
+            if (std::isfinite(number))
+                return number;
+            break;
+        }
+        case sol::type::string: {
+            const auto text = value.as<std::string_view>();
+            if (text.size() <= max_resource_event_text_bytes)
+                return std::string(text);
+            break;
+        }
+        default:
+            break;
+        }
+        return std::nullopt;
+    }
+
     bool emit_event(std::string_view target, std::string_view name, const sol::object &value) {
         if (!send || eventsSent >= max_events_sent || !valid_resource_name(target) ||
             !valid_resource_name(name))
             return false;
         ++eventsSent;
-        switch (value.get_type()) {
-        case sol::type::boolean:
-            return send(target, name, value.as<bool>());
-        case sol::type::number: {
-            const auto number = value.as<double>();
-            return std::isfinite(number) && send(target, name, number);
-        }
-        case sol::type::string: {
-            const auto text = value.as<std::string_view>();
-            return text.size() <= max_event_text_bytes && send(target, name, std::string(text));
-        }
-        default:
-            return false;
-        }
+        auto payload = event_value(value);
+        return payload && send(target, name, std::move(*payload));
     }
 
     void deliver_events() {
         for (unsigned i = 0;
              i < max_events_per_tick && readyEvents > 0 && ScriptClock::now() < deadline; ++i) {
             const auto &event = pendingEvents.front();
-            dispatch("on_resource_event", event.sender, event.name, &event.value);
+            if (!event.networkPeer) {
+                dispatch("on_resource_event", event.sender, event.name, &event.value);
+            } else {
+                const auto peer = *event.networkPeer;
+                const auto session =
+                    std::ranges::lower_bound(sessions, peer, {}, &PlayerSession::id);
+                if (peer == 0 || (session != sessions.end() && session->id == peer))
+                    dispatch("on_network_event", std::to_string(peer), event.name, &event.value);
+            }
             pendingEvents.pop_front();
             --readyEvents;
         }
@@ -276,7 +327,7 @@ struct ScriptRuntime::Context {
         for (auto &entity : owned) {
             if (entity.id)
                 continue;
-            const auto id = world.spawn_entity(position, EntityKind::Object);
+            const auto id = world->spawn_entity(position, EntityKind::Object);
             if (!id)
                 return std::nullopt;
             entity = {nextHandle++, *id};
@@ -357,9 +408,10 @@ struct ScriptRuntime::Context {
         lua_Integer handle = 0;
         EntityId id = 0;
     };
-    IGameAdapter &world;
+    IGameAdapter *world;
     const LogSink &log;
     const EventSink &send;
+    const NetworkSink &sendNetwork;
     const ResourceSettings settings;
     std::span<const PlayerSession> sessions{};
     std::uint64_t rosterRevision = 0;
@@ -370,6 +422,7 @@ struct ScriptRuntime::Context {
     std::unique_ptr<lua_State, LuaCloser> vm;
     std::vector<Timer> timers;
     std::deque<ScriptEvent> pendingEvents;
+    std::set<std::string, std::less<>> networkTopics;
     std::size_t readyEvents = 0;
     std::array<OwnedEntity, 4> owned{};
     lua_Integer nextHandle = 1;
@@ -381,20 +434,31 @@ struct ScriptRuntime::Context {
 };
 
 ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log, EventSink send)
-    : world_(world), log_(std::move(log)), send_(std::move(send)) {}
+    : ScriptRuntime(&world, std::move(log), std::move(send)) {}
+ScriptRuntime::ScriptRuntime(IGameAdapter *world, LogSink log, EventSink send,
+                             NetworkSink sendNetwork)
+    : world_(world), log_(std::move(log)), send_(std::move(send)),
+      sendNetwork_(std::move(sendNetwork)) {}
 ScriptRuntime::~ScriptRuntime() = default;
 
-void ScriptRuntime::start(std::string_view source, ResourceSettings settings) {
+void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
+                          std::string_view sharedSource) {
     if (active())
         throw std::logic_error("Script already running");
-    if (source.empty() || source.size() > max_script_bytes)
-        throw std::invalid_argument("Script must have 1..65536 bytes");
-    auto staging = std::make_unique<Context>(world_, log_, send_, std::move(settings));
-    if (luaL_loadbufferx(staging->vm.get(), source.data(), source.size(), "@resource", "t") !=
-        LUA_OK)
-        throw std::runtime_error(staging->take_error());
-    staging->reset_budget();
-    staging->call(0);
+    if (source.empty() || source.size() > max_script_bytes ||
+        sharedSource.size() > max_script_bytes)
+        throw std::invalid_argument("Each script must have 1..65536 bytes");
+    auto staging =
+        std::make_unique<Context>(world_, log_, send_, sendNetwork_, std::move(settings));
+    const auto execute = [&](std::string_view code, const char *name) {
+        if (luaL_loadbufferx(staging->vm.get(), code.data(), code.size(), name, "t") != LUA_OK)
+            throw std::runtime_error(staging->take_error());
+        staging->reset_budget();
+        staging->call(0);
+    };
+    if (!sharedSource.empty())
+        execute(sharedSource, "@shared");
+    execute(source, "@resource");
     if (staging->get_callback("on_start")) {
         staging->reset_budget();
         staging->call(0);
@@ -435,6 +499,8 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
 
 bool ScriptRuntime::enqueue_event(ScriptEvent event) {
     if (!context_ || context_->pendingEvents.size() >= max_pending_events)
+        return false;
+    if (event.networkPeer && !context_->networkTopics.contains(event.name))
         return false;
     context_->pendingEvents.push_back(std::move(event));
     return true;

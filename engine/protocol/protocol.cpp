@@ -1,6 +1,7 @@
 // ROCLIC
 #include "engine/protocol/protocol.hpp"
 #include <algorithm>
+#include <bit>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -43,15 +44,19 @@ struct Reader {
             value = (value << 8) | bytes[offset++];
         return value;
     }
-    std::string text(std::size_t max) {
+    std::string blob(std::size_t max) {
         const auto length = static_cast<std::size_t>(integer(1));
-        if (length == 0 || length > max || bytes.size() - offset < length)
+        if (length > max || bytes.size() - offset < length)
             throw std::invalid_argument("Invalid string length");
         std::string text(bytes.begin() + static_cast<std::ptrdiff_t>(offset),
                          bytes.begin() + static_cast<std::ptrdiff_t>(offset + length));
         offset += length;
-        if (!std::all_of(text.begin(), text.end(),
-                         [](unsigned char c) { return c >= 32 && c <= 126; }))
+        return text;
+    }
+    std::string text(std::size_t max) {
+        auto text = blob(max);
+        if (text.empty() || !std::all_of(text.begin(), text.end(),
+                                         [](unsigned char c) { return c >= 32 && c <= 126; }))
             throw std::invalid_argument("Expected printable ASCII");
         return text;
     }
@@ -65,6 +70,34 @@ struct Reader {
         return {coordinate(), coordinate(), coordinate()};
     }
 };
+enum class EventValueType : std::uint8_t { False = 1, True, Number, Text };
+
+ResourceSetting read_event_value(Reader &reader) {
+    switch (static_cast<EventValueType>(reader.integer(1))) {
+    case EventValueType::False:
+        return false;
+    case EventValueType::True:
+        return true;
+    case EventValueType::Number:
+        return std::bit_cast<double>(reader.integer(8));
+    case EventValueType::Text:
+        return reader.blob(max_resource_event_text_bytes);
+    }
+    throw std::invalid_argument("Unknown resource event value type");
+}
+
+void write_event_value(Writer &writer, const ResourceSetting &value) {
+    if (const auto *flag = std::get_if<bool>(&value)) {
+        writer.integer(
+            static_cast<std::uint8_t>(*flag ? EventValueType::True : EventValueType::False), 1);
+    } else if (const auto *number = std::get_if<double>(&value)) {
+        writer.integer(static_cast<std::uint8_t>(EventValueType::Number), 1);
+        writer.integer(std::bit_cast<std::uint64_t>(*number), 8);
+    } else {
+        writer.integer(static_cast<std::uint8_t>(EventValueType::Text), 1);
+        writer.text(std::get<std::string>(value));
+    }
+}
 } // namespace
 Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
 bool reliable(Type value) {
@@ -83,6 +116,11 @@ bool valid_join_ticket(std::string_view ticket) {
                return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
            });
 }
+bool valid_resource_event(const ResourceEvent &event) {
+    return event.session != 0 && valid_resource_name(event.resource) &&
+           valid_resource_name(event.topic) && valid_resource_event_value(event.value);
+}
+
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
         return std::unexpected("Packet length outside bounds");
@@ -250,6 +288,14 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             packet = std::move(fragment);
             break;
         }
+        case Type::ResourceEvent: {
+            ResourceEvent event{reader.integer(8), reader.text(32), reader.text(32),
+                                read_event_value(reader)};
+            if (!valid_resource_event(event))
+                return std::unexpected("Invalid resource event");
+            packet = std::move(event);
+            break;
+        }
         default:
             return std::unexpected("Unknown message type");
         }
@@ -339,6 +385,13 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                     payload.point({entity.xMm, entity.yMm, entity.zMm});
                     payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
                 }
+            } else if constexpr (std::is_same_v<T, ResourceEvent>) {
+                if (!valid_resource_event(value))
+                    throw std::invalid_argument("Invalid resource event");
+                payload.integer(value.session, 8);
+                payload.text(value.resource);
+                payload.text(value.topic);
+                write_event_value(payload, value.value);
             }
         },
         packet);

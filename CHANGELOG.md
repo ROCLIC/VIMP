@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## En desarrollo
+
+- Los manifiestos admiten Lua local de servidor, cliente y un archivo común evaluado en máquinas virtuales separadas.
+- El protocolo 2 negocia eventos fiables de recursos con temas registrados y cuotas por sesión.
+- El puerto prueba una consulta Lua de cliente y una respuesta de servidor con el estado de la baliza.
+- El SDK permite validar el Lua de cliente con `vimp-resource check-client`.
+
 ## 0.1.10 Alpha — 13 de diciembre de 2026
 
 - Lua emite eventos individuales de entrada y salida con el identificador y el nombre de cada sesión.

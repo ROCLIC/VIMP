@@ -2,6 +2,7 @@
 #include "client/client.hpp"
 #include "client/console_input.hpp"
 #include "engine/core/cli.hpp"
+#include "engine/resources/resource_manager.hpp"
 #include <array>
 #include <csignal>
 #include <cstdlib>
@@ -42,12 +43,13 @@ int main(int argc, char **argv) {
     try {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
-                              "--drive", "--interactive"});
+                              "--drive", "--interactive", "--resources"});
         if (args.has("--help")) {
             std::cout
                 << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
                    "            [--run-for-ms 0..86400000] [--log-level info]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
+                   "            [--resources local-resource-directory]\n"
                    "Directions: north, east, south, west. Ctrl+C "
                    "disconnects; duration starts after handshake.\n"
                    "Private servers read the invitation from VIMP_JOIN_TICKET.\n";
@@ -85,6 +87,24 @@ int main(int argc, char **argv) {
         engine.initialize();
         vimp::NetworkRuntime network(logger);
         vimp::Client client(network, logger);
+        vimp::ResourceManager resources(nullptr,
+                                        [&logger](std::string_view name, std::string_view message) {
+                                            logger->info("[RESOURCE:{}] {}", name, message);
+                                        });
+        const auto loadResources = args.has("--resources");
+        if (loadResources) {
+            connection.requestedCapabilities |= vimp::protocol::resource_events_capability;
+            resources.set_network_sender([&client](std::uint64_t target, std::string_view resource,
+                                                   std::string_view topic,
+                                                   vimp::ResourceSetting value) {
+                return target == 0 && client.send_resource_event(resource, topic, std::move(value));
+            });
+            client.set_resource_event_sink(
+                [&resources](const vimp::protocol::ResourceEvent &event) {
+                    resources.receive_network_event(0, event.resource, event.topic, event.value);
+                });
+            resources.start(args.get("--resources", ""));
+        }
         client.connect(args.get("--host", "127.0.0.1"), static_cast<std::uint16_t>(port),
                        args.get("--name", "Player"), std::move(connection));
         std::signal(SIGINT, handle_signal);
@@ -97,6 +117,7 @@ int main(int argc, char **argv) {
         std::optional<vimp::Clock::time_point> activeSince;
         vimp::Clock::time_point nextPositionLog{};
         vimp::Clock::time_point nextMove{};
+        vimp::Clock::time_point lastResourceTick{};
         std::uint64_t loggedSnapshot = 0;
         engine.run(
             200,
@@ -105,7 +126,15 @@ int main(int argc, char **argv) {
                 const auto now = vimp::Clock::now();
                 if (client.state() == vimp::ClientState::Active && !activeSince) {
                     activeSince = now;
+                    lastResourceTick = now;
                     client.ping();
+                }
+                if (loadResources && client.state() == vimp::ClientState::Active &&
+                    now - lastResourceTick >= std::chrono::milliseconds(33)) {
+                    for (const auto &failure : resources.tick(
+                             std::chrono::duration<double>(now - lastResourceTick).count()))
+                        logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
+                    lastResourceTick = now;
                 }
                 if (input) {
                     std::array<char, 32> keys{};

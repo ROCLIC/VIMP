@@ -1,5 +1,6 @@
 // ROCLIC
 #pragma once
+#include "engine/core/resource_event.hpp"
 #include "engine/entities/kind.hpp"
 #include "engine/protocol/movement.hpp"
 #include <cstdint>
@@ -22,17 +23,22 @@ inline constexpr std::uint32_t vehicle_control_capability = 1U << 5;
 inline constexpr std::uint32_t join_ticket_capability = 1U << 6;
 inline constexpr std::uint32_t fragmented_world_capability = 1U << 7;
 inline constexpr std::uint32_t idle_world_capability = 1U << 8;
+inline constexpr std::uint32_t resource_events_capability = 1U << 9;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
     base_capabilities | position_snapshot_capability | world_catalog_capability |
     fragmented_world_capability | idle_world_capability;
+inline constexpr std::uint32_t world_capabilities =
+    observation_capabilities | player_movement_capability | vehicle_control_capability;
 inline constexpr std::uint32_t supported_capabilities =
-    observation_capabilities | player_movement_capability | vehicle_control_capability |
-    join_ticket_capability;
+    world_capabilities | join_ticket_capability | resource_events_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
+inline constexpr std::uint32_t resource_events_per_second = 12;
+inline constexpr std::uint32_t resource_event_bytes_per_second =
+    resource_events_per_second * max_packet_size;
 enum class Type : std::uint8_t {
     ClientHello = 1,
     ServerWelcome,
@@ -45,7 +51,8 @@ enum class Type : std::uint8_t {
     PlayerAssigned,
     PlayerState,
     WorldCatalog,
-    WorldFragment
+    WorldFragment,
+    ResourceEvent
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -159,9 +166,17 @@ struct WorldFragment {
     bool operator==(const WorldFragment &) const = default;
 };
 bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count);
-using Packet =
-    std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error, PositionSnapshot,
-                 MoveInput, PlayerAssigned, PlayerState, WorldCatalog, WorldFragment>;
+struct ResourceEvent {
+    std::uint64_t session;
+    std::string resource;
+    std::string topic;
+    ResourceSetting value;
+    bool operator==(const ResourceEvent &) const = default;
+};
+bool valid_resource_event(const ResourceEvent &event);
+using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
+                            PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
+                            WorldFragment, ResourceEvent>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

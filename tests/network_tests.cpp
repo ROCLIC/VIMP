@@ -317,6 +317,32 @@ TEST_F(NetworkTest, NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits)
     ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
     EXPECT_EQ(client.capabilities(), p::base_capabilities);
 }
+TEST_F(NetworkTest, ExchangesResourceEventsOnlyWithNegotiatedSessions) {
+    start();
+    std::vector<p::ResourceEvent> incoming, replies;
+    server->set_resource_event_sink(
+        [&](const p::ResourceEvent &event) { incoming.push_back(event); });
+    vimp::Client resourceClient(network, logger), observer(network, logger);
+    resourceClient.set_resource_event_sink(
+        [&](const p::ResourceEvent &event) { replies.push_back(event); });
+    const auto capability = p::base_capabilities | p::resource_events_capability;
+    connect(resourceClient, "LuaClient", {capability, capability});
+    connect(observer);
+    ASSERT_TRUE(until([&] {
+        return resourceClient.state() == vimp::ClientState::Active &&
+               observer.state() == vimp::ClientState::Active;
+    }));
+    EXPECT_FALSE(observer.send_resource_event("harbor", "status", true));
+    EXPECT_FALSE(server->send_resource_event({observer.session(), "harbor", "status", false}));
+    ASSERT_TRUE(resourceClient.send_resource_event("harbor", "status", true));
+    ASSERT_TRUE(until([&] { return incoming.size() == 1; }));
+    EXPECT_EQ(incoming.front(),
+              (p::ResourceEvent{resourceClient.session(), "harbor", "status", true}));
+    ASSERT_TRUE(server->send_resource_event({resourceClient.session(), "harbor", "status", false}));
+    ASSERT_TRUE(until([&] { return replies.size() == 1; }));
+    EXPECT_EQ(replies.front(),
+              (p::ResourceEvent{resourceClient.session(), "harbor", "status", false}));
+}
 TEST_F(NetworkTest, RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry) {
     start();
     vimp::Client client(network, logger);
@@ -650,7 +676,7 @@ TEST_F(NetworkTest, VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
     ASSERT_TRUE(vehicle);
     start(32, &world, vehicle);
     vimp::Client driver(network, logger), other(network, logger);
-    constexpr auto vehicleCapabilities = p::supported_capabilities & ~p::join_ticket_capability;
+    constexpr auto vehicleCapabilities = p::world_capabilities;
     connect(driver, "FirstDriver", {vehicleCapabilities, vehicleCapabilities});
     ASSERT_TRUE(until([&] { return driver.player_entity().has_value(); }));
     EXPECT_EQ(driver.player_entity(), vehicle);

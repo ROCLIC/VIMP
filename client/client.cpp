@@ -62,6 +62,8 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     prediction_.reset();
     pings_.reset();
     started_ = lastActivity_ = lastPing_ = Clock::now();
+    resourceInput_ = {p::resource_events_per_second, p::resource_event_bytes_per_second, started_};
+    resourceOutput_ = resourceInput_;
     state_ = ClientState::Connecting;
     logger_->info("[CLIENT] Connecting to {}:{}", host, port);
 }
@@ -99,6 +101,17 @@ bool Client::move(MoveDirection direction) {
     prediction_->record(direction);
     return true;
 }
+bool Client::send_resource_event(std::string_view resource, std::string_view topic,
+                                 ResourceSetting value) {
+    if (state_ != ClientState::Active || !(capabilities_ & p::resource_events_capability) ||
+        !valid_resource_name(resource) || !valid_resource_name(topic) ||
+        !valid_resource_event_value(value))
+        return false;
+    return resourceOutput_.allow(p::max_packet_size, Clock::now()) &&
+           network_.send(connection_, p::ResourceEvent{session_, std::string(resource),
+                                                       std::string(topic), std::move(value)});
+}
+
 std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt) const {
     constexpr auto maxIdleBlend =
         std::chrono::duration_cast<Clock::duration>(std::chrono::milliseconds(150));
@@ -217,6 +230,16 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ != ClientState::Active && state_ != ClientState::Disconnecting) {
         finish(ClientState::Failed, "Unexpected server message");
+        return;
+    }
+    if (const auto *event = std::get_if<p::ResourceEvent>(&*packet)) {
+        if (event->session != session_ || !(capabilities_ & p::resource_events_capability)) {
+            finish(ClientState::Failed, "Invalid resource event for this session");
+            return;
+        }
+        if (state_ == ClientState::Active && resourceEventSink_ &&
+            resourceInput_.allow(static_cast<std::size_t>(message.m_cbSize), Clock::now()))
+            resourceEventSink_(*event);
         return;
     }
     if (const auto *assigned = std::get_if<p::PlayerAssigned>(&*packet)) {

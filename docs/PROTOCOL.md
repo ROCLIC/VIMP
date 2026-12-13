@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..12 |
+| 6 | 1 | Message type | 1..13 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -19,9 +19,8 @@ Tamaño total admitido: 12..256 bytes antes de validar el tipo. Los tamaños con
 tipo son más restrictivos. Se rechazan truncamientos, tipos desconocidos, campos inválidos y
 bytes sobrantes. La capa GNS también limita el tamaño de cada mensaje recibido a 256 bytes.
 
-Las cadenas usan `u8 longitud` seguido de esa cantidad de bytes ASCII imprimibles `0x20..0x7E`.
-No contienen terminador NUL y no se admiten cadenas vacías. Esta primera versión no admite
-nombres Unicode; hacerlo requerirá reglas de codificación y validación explícitas.
+Los campos `string` usan `u8 longitud` seguido de bytes ASCII imprimibles `0x20..0x7E`,
+con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia regla.
 
 ## Mensajes
 
@@ -39,6 +38,7 @@ nombres Unicode; hacerlo requerirá reglas de codificación y validación explí
 | 10 | PLAYER_STATE | `u64 session`, `u64 acknowledged`, `i32 xMm, i32 yMm, i32 zMm` | 40 | No fiable |
 | 11 | WORLD_CATALOG | `u64 session`, `u8 count`, `count` registros `(u64 id, u8 kind)` | 21..120 | Fiable |
 | 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm, u8 kind)` | 31..241 | No fiable |
+| 13 | RESOURCE_EVENT | `u64 session`, `string resource`, `string topic`, `u8 valueType`, valor tipado | 25..216 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -62,6 +62,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 6 | `0x00000040` | Invitación de acceso para un servidor privado |
 | 7 | `0x00000080` | Estado de mundo fragmentado. Requiere el bit 2 |
 | 8 | `0x00000100` | Reducción de envíos en reposo. Requiere el bit 7 |
+| 9 | `0x00000200` | Eventos de recursos. El dedicado lo ofrece con el gestor de recursos conectado |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -87,6 +88,26 @@ en segundos, los siguientes 32 contienen el nonce de la invitación y los últim
 contienen HMAC-SHA256. La firma vincula nombre, vigencia, nonce y arranque del servidor.
 Una invitación ausente, vencida o reutilizada produce ERROR 10. El saludo público
 conserva su formato anterior.
+
+## Eventos de recursos
+
+El tipo 13 está disponible con el bit 9 negociado. La sesión del paquete debe coincidir
+con la asignada a la conexión. El nombre del recurso y el tema siguen la sintaxis del
+manifiesto VIMP, de 1 a 32 caracteres ASCII.
+
+| valueType | Contenido |
+|---|---|
+| 1 | Booleano falso |
+| 2 | Booleano verdadero |
+| 3 | Número IEEE 754 de 64 bits en big endian. Debe ser finito |
+| 4 | `u8 longitud` y hasta 128 bytes sin conversión. Puede estar vacío |
+
+Cada dirección admite hasta 12 eventos por segundo y por conexión, dentro de las cuotas
+generales del dedicado. El destinatario entrega únicamente los temas inscritos por el
+recurso local. Los eventos fuera de cuota o sin destino inscrito se descartan. La API
+Lua usa el identificador asignado por el servidor para el remitente. El nombre del recurso
+identifica el destino. El script debe validar el valor recibido antes de actuar.
+[API Lua](SCRIPTING.md#eventos-de-red).
 
 ## Snapshots de posiciones
 

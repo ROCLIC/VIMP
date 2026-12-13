@@ -1,9 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/ROCLIC/VIMP/v0.0.9-alpha/sdk/resource.schema.json",
+  "$id": "https://raw.githubusercontent.com/ROCLIC/VIMP/main/sdk/resource.schema.json",
   "title": "VIMP resource manifest",
   "type": "object",
-  "required": ["name", "script"],
+  "required": ["name"],
+  "anyOf": [
+    { "required": ["script"] },
+    { "required": ["clientScript"] }
+  ],
   "additionalProperties": false,
   "properties": {
     "name": {
@@ -11,6 +15,14 @@
       "pattern": "^[a-z][a-z0-9_-]{0,31}$"
     },
     "script": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,60}\\.lua$"
+    },
+    "clientScript": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,60}\\.lua$"
+    },
+    "sharedScript": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_-]{1,60}\\.lua$"
     },

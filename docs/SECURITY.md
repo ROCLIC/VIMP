@@ -35,6 +35,12 @@ ráfaga de hasta dos cuotas cerca de su frontera; no es un token bucket. Los lí
 no incluyen toda la memoria interna del transporte y no representan un límite global de RAM.
 El límite de `maxPlayers` no constituye una capacidad de rendimiento demostrada.
 
+En la rama principal, los eventos de recursos requieren la capacidad negociada y la
+sesión de la conexión. Los temas se registran por recurso y cada dirección admite
+12 eventos por segundo. Cada VM comparte una cola de 16 entradas entre sus eventos.
+El script de cliente se ejecuta en una VM local con el mismo watchdog y sin acceso
+a las operaciones de mundo del dedicado. [Eventos del protocolo](PROTOCOL.md#eventos-de-recursos).
+
 ## Identidad y transporte
 
 Se usa `IP_AllowWithoutAuth=1` para conexiones IP directas sin autoridad de certificados de

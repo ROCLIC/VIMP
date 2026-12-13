@@ -16,10 +16,11 @@ y programar acciones a partir de la ocupación. La Alpha 0.1.10 incorpora evento
 por jugador, mensajes entre recursos y búsqueda en el launcher.
 [Recursos](RESOURCES.md) · [API Lua](SCRIPTING.md) · [Launcher](LAUNCHER.md).
 
-Los siguientes incrementos contemplan favoritos e historial en el launcher, comandos y
-persistencia para recursos. El Lua de cliente y los eventos de red requieren definir
-sus permisos y validar su protocolo. El adaptador de GTA VI deberá comprobarse con
-interfaces autorizadas y pruebas en el juego. [Contrato del adaptador](ADAPTER.md).
+La rama principal añade scripts de cliente y compartidos, registro de temas y eventos
+de red con cuotas. Los próximos incrementos contemplan comandos, exports y persistencia
+para recursos, además de favoritos e historial en el launcher. El adaptador de GTA VI
+deberá comprobarse con interfaces autorizadas y pruebas en el juego.
+[Contrato del adaptador](ADAPTER.md) · [Lua de cliente](RESOURCES.md#lua-en-el-cliente).
 
 La [auditoría técnica](TECHNICAL-AUDIT.md) registra las funciones comprobadas y el orden de trabajo.
 

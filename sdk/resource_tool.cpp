@@ -60,10 +60,7 @@ void scaffold(const std::filesystem::path &root, const std::string &name) {
 }
 
 // ROCLIC
-int check(const std::filesystem::path &root, std::size_t capacity) {
-    vimp::MockGameAdapter world(true, capacity);
-    world.initialize();
-    vimp::ResourceManager resources(world);
+int check(vimp::ResourceManager &resources, const std::filesystem::path &root) {
     resources.start(root);
     for (int tick = 0; tick < 10; ++tick) {
         const auto failures = resources.tick(1.0 / 30.0);
@@ -77,6 +74,13 @@ int check(const std::filesystem::path &root, std::size_t capacity) {
         std::cout << "[RESOURCE] Passed " << name << '\n';
     return 0;
 }
+
+int check_server(const std::filesystem::path &root, std::size_t capacity) {
+    vimp::MockGameAdapter world(true, capacity);
+    world.initialize();
+    vimp::ResourceManager resources(world);
+    return check(resources, root);
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -85,6 +89,7 @@ int main(int argc, char **argv) {
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name>\n"
                          "vimp-resource check <root> [--world-capacity 1..64]\n"
+                         "vimp-resource check-client <root>\n"
                          "vimp-resource --version\n";
             return 0;
         }
@@ -96,8 +101,12 @@ int main(int argc, char **argv) {
             scaffold(argv[2], argv[3]);
             return 0;
         }
+        if (operation == "check-client" && argc == 3) {
+            vimp::ResourceManager resources(nullptr);
+            return check(resources, argv[2]);
+        }
         if (operation == "check" && argc == 3)
-            return check(argv[2], vimp::protocol::max_snapshot_entities);
+            return check_server(argv[2], vimp::protocol::max_snapshot_entities);
         if (operation == "check" && argc == 5 && std::string_view(argv[3]) == "--world-capacity") {
             const std::string_view text = argv[4];
             std::size_t capacity{};
@@ -105,7 +114,7 @@ int main(int argc, char **argv) {
                 std::from_chars(text.data(), text.data() + text.size(), capacity);
             if (error != std::errc{} || end != text.data() + text.size())
                 throw std::invalid_argument("Expected a world capacity from 1 to 64");
-            return check(argv[2], capacity);
+            return check_server(argv[2], capacity);
         }
         throw std::invalid_argument("Run vimp-resource --help");
     } catch (const std::exception &error) {

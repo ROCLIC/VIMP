@@ -23,9 +23,10 @@ prueba que la ejecute y documentar sus límites.
    loopback. La ejecución local logró mantenerlos conectados 12 segundos y cerrar las
    500 sesiones. La prueba de movimiento sigue siendo independiente.
    [Método y resultados](ALPHA.md#prueba-de-500-sesiones-en-la-rama-principal).
-2. **Ampliar los recursos.** Añadir scripts de cliente a los manifiestos existentes.
-   Negociar eventos de red con registro explícito y cuotas. Incorporar comandos y exports con
-   permisos y contratos probados en ambos lados.
+2. **Ampliar los recursos.** La rama principal incorpora scripts de cliente y compartidos a los
+   manifiestos y eventos de red negociados con registro de temas y cuotas. El puerto prueba el recorrido
+   de ida y vuelta. Quedan comandos, exports y el resto del ciclo de vida de los recursos.
+   [API Lua](SCRIPTING.md#eventos-de-red).
 3. **Guardar datos de los recursos.** Añadir un adaptador SQLite con alcance por recurso,
    operaciones asíncronas y pruebas de recuperación tras reinicio.
 4. **Mejorar el launcher.** Guardar favoritos e historial por usuario y reutilizar la

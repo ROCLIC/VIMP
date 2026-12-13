@@ -27,6 +27,9 @@ class Server {
     void start();
     void poll();
     void stop();
+    using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
+    void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
+    bool send_resource_event(const protocol::ResourceEvent &event);
     bool running() const { return listener_ != k_HSteamListenSocket_Invalid; }
     std::size_t connection_count() const { return peers_.size(); }
     std::size_t player_count() const { return sessions_.size(); }
@@ -51,6 +54,10 @@ class Server {
         PingTracker pings;
         Clock::time_point connected, lastActivity, lastPing;
         TrafficLimiter traffic;
+        TrafficLimiter resourceInput{
+            protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
+        TrafficLimiter resourceOutput{
+            protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
         std::optional<Player> player;
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
@@ -76,6 +83,7 @@ class Server {
     IGameAdapter *world_;
     std::optional<EntityId> vehicle_;
     JoinTickets *tickets_;
+    ResourceEventSink resourceEventSink_;
     HSteamNetConnection driver_ = k_HSteamNetConnection_Invalid;
     std::vector<protocol::CatalogEntity> catalog_;
     std::uint64_t catalogRevision_ = 1;

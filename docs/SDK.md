@@ -21,6 +21,11 @@ inicia los scripts. Ejecuta diez ticks simulados y devuelve un código distinto 
 si detecta un error. Para probar comportamientos que aparecen más tarde, ejecuta el
 servidor y conecta clientes.
 
+En la rama principal, `vimp-resource check-client <carpeta>` usa el mismo cargador
+para los puntos de entrada `clientScript` y sus archivos `sharedScript`. También
+ejecuta diez ticks con los límites del cliente. Una prueba con el dedicado y el cliente
+permite comprobar los eventos de red.
+
 Usa `check <carpeta> --world-capacity 64` para probar recursos contra un mundo de
 capacidad ampliada. El espacio disponible sigue dependiendo de las entidades que
 ya existan en el escenario del servidor donde vayas a ejecutar el recurso.

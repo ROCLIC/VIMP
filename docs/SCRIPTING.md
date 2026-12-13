@@ -98,6 +98,30 @@ válidos por fase de ejecución. Los mensajes comparten el presupuesto de Lua co
 resto de callbacks del tick y viajan dentro del servidor. Con `--script` aislado,
 `events.emit` devuelve `false`.
 
+## Eventos de red
+
+En la rama principal, el cliente puede cargar los `clientScript` de un directorio local
+indicado con `--resources`. Cada máquina virtual usa su propio estado. El cliente recibe
+temporizadores, consola, mensajes locales y eventos de red. La API `world` pertenece al
+dedicado, que conserva la autoridad sobre los objetos del escenario.
+
+| Función | Resultado |
+|---|---|
+| `net.listen(topic)` | Inscribe un tema para ese recurso y devuelve si fue aceptado. Cada recurso admite ocho temas |
+| `net.send(peer, topic, value)` | Envía un booleano, número finito o texto de hasta 128 bytes. Devuelve si el transporte aceptó la solicitud |
+| `on_network_event(peer, topic, value)` | Recibe un evento fiable para un tema registrado, en un tick del recurso |
+
+Usa el texto `"0"` para enviar al dedicado y recibir sus mensajes en el cliente.
+El dedicado recibe el identificador de la sesión como texto y puede responder a esa misma
+sesión. Los dos extremos deben tener cargado el recurso del mismo nombre.
+La negociación mantiene la conexión básica con versiones anteriores. Si el bit de eventos
+no se negoció, `net.send` devuelve `false`.
+
+El puerto incluye un recorrido completo. Su cliente pregunta por la baliza y el dedicado
+responde con su estado. Valida siempre el tema, los valores y los permisos de la sesión
+antes de aplicar efectos en el servidor.
+[Ejemplo del puerto](RESOURCES.md#lua-en-el-cliente) · [Formato en el protocolo](PROTOCOL.md#eventos-de-recursos).
+
 ## Opciones de cada recurso
 
 El operador configura `resourceSettings` en el JSON del servidor. Cada recurso carga al

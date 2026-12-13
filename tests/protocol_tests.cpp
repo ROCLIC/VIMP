@@ -1,6 +1,7 @@
 // ROCLIC
 #include "engine/protocol/protocol.hpp"
 #include <gtest/gtest.h>
+#include <limits>
 #include <random>
 // ROCLIC
 
@@ -22,6 +23,35 @@ TEST(Protocol, GoldenPingUsesNetworkByteOrder) {
     const std::vector<std::uint8_t> expected{0x56, 0x49, 0x4d, 0x50, 0, 2, 4, 0, 0, 0, 0, 16, 1, 2,
                                              3,    4,    5,    6,    7, 8, 0, 0, 0, 0, 0, 0,  0, 9};
     EXPECT_EQ(p::encode(p::Ping{0x0102030405060708ULL, 9}), expected);
+}
+TEST(Protocol, RoundTripsBoundedValuesInReliableResourceEvents) {
+    const std::vector<vimp::ResourceSetting> values{
+        false,
+        true,
+        -3.125,
+        std::string{},
+        std::string("data\0binary", 11),
+        std::string(vimp::max_resource_event_text_bytes, 'x')};
+    for (const auto &value : values) {
+        const p::Packet packet = p::ResourceEvent{42, "harbor-beacon", "request-status", value};
+        const auto bytes = p::encode(packet);
+        const auto roundTrip = p::decode(bytes);
+        ASSERT_TRUE(roundTrip);
+        EXPECT_EQ(*roundTrip, packet);
+        EXPECT_TRUE(p::reliable(p::Type::ResourceEvent));
+        for (std::size_t size = p::header_size; size < bytes.size(); ++size)
+            EXPECT_FALSE(p::decode(std::span(bytes).first(size)));
+    }
+    EXPECT_THROW(p::encode(p::ResourceEvent{0, "harbor", "status", false}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ResourceEvent{1, "../harbor", "status", false}),
+                 std::invalid_argument);
+    EXPECT_THROW(
+        p::encode(p::ResourceEvent{1, "harbor", "status", std::numeric_limits<double>::infinity()}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        p::encode(p::ResourceEvent{1, "harbor", "status",
+                                   std::string(vimp::max_resource_event_text_bytes + 1, 'x')}),
+        std::invalid_argument);
 }
 TEST(Protocol, RejectsEveryTruncatedPrefix) {
     const auto bytes = p::encode(p::ServerWelcome{1, 2, 1000, 10000});

@@ -18,7 +18,10 @@ struct ResourceFailure {
 class ResourceManager {
   public:
     using LogSink = std::function<void(std::string_view, std::string_view)>;
+    using NetworkSender =
+        std::function<bool(std::uint64_t, std::string_view, std::string_view, ResourceSetting)>;
     explicit ResourceManager(IGameAdapter &world, LogSink log = {}, ResourceProfiles profiles = {});
+    explicit ResourceManager(IGameAdapter *world, LogSink log = {}, ResourceProfiles profiles = {});
     ~ResourceManager() { stop(); }
     ResourceManager(const ResourceManager &) = delete;
     ResourceManager &operator=(const ResourceManager &) = delete;
@@ -27,6 +30,9 @@ class ResourceManager {
     std::vector<ResourceFailure> tick(double elapsedSeconds, PlayerRoster roster = {});
     void stop() noexcept;
     std::vector<std::string> active_resources() const;
+    void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
+    bool receive_network_event(std::uint64_t sender, std::string_view resource,
+                               std::string_view topic, const ResourceSetting &value);
 
   private:
     struct Resource {
@@ -35,9 +41,10 @@ class ResourceManager {
         std::unique_ptr<ScriptRuntime> runtime;
         double pendingTime = 0.0;
     };
-    IGameAdapter &world_;
+    IGameAdapter *world_;
     LogSink log_;
     ResourceProfiles profiles_;
+    NetworkSender networkSender_;
     std::vector<Resource> resources_;
     std::size_t nextResource_ = 0;
 };

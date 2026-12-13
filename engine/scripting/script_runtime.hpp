@@ -3,9 +3,11 @@
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/core/player_roster.hpp"
 #include "engine/core/resource_settings.hpp"
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -16,6 +18,7 @@ struct ScriptEvent {
     std::string sender;
     std::string name;
     ResourceSetting value;
+    std::optional<std::uint64_t> networkPeer{};
 };
 
 // ROCLIC
@@ -23,11 +26,15 @@ class ScriptRuntime {
   public:
     using LogSink = std::function<void(std::string_view)>;
     using EventSink = std::function<bool(std::string_view, std::string_view, ResourceSetting)>;
+    using NetworkSink = std::function<bool(std::uint64_t, std::string_view, ResourceSetting)>;
     explicit ScriptRuntime(IGameAdapter &world, LogSink log = {}, EventSink send = {});
+    explicit ScriptRuntime(IGameAdapter *world, LogSink log = {}, EventSink send = {},
+                           NetworkSink sendNetwork = {});
     ~ScriptRuntime();
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
-    void start(std::string_view source, ResourceSettings settings = {});
+    void start(std::string_view source, ResourceSettings settings = {},
+               std::string_view sharedSource = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
     bool enqueue_event(ScriptEvent event);
     void begin_event_batch();
@@ -36,9 +43,10 @@ class ScriptRuntime {
 
   private:
     struct Context;
-    IGameAdapter &world_;
+    IGameAdapter *world_;
     LogSink log_;
     EventSink send_;
+    NetworkSink sendNetwork_;
     std::unique_ptr<Context> context_;
 };
 
