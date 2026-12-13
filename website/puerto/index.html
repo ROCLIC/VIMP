@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Probar el puerto de VIMP 0.1.8 Alpha | Windows y Ubuntu</title>
-  <meta name="description" content="Descarga VIMP 0.1.8 Alpha y abre el escenario simulado del puerto. Pasos para iniciar el servidor, conectar un cliente y editar los recursos Lua.">
+  <title>Probar el puerto de VIMP 0.1.9 Alpha | Windows y Ubuntu</title>
+  <meta name="description" content="Descarga VIMP 0.1.9 Alpha y prueba el puerto simulado. Inicia el servidor, conecta un cliente y configura la baliza con las nuevas opciones Lua.">
   <meta name="author" content="ROCLIC">
   <meta name="theme-color" content="#121218">
   <link rel="canonical" href="https://roclic.github.io/VIMP/puerto/">
@@ -22,14 +22,14 @@
     </div>
   </header>
   <main id="contenido" class="frame section document">
-    <p class="release"><span aria-hidden="true"></span> VIMP 0.1.8 Alpha</p>
+    <p class="release"><span aria-hidden="true"></span> VIMP 0.1.9 Alpha</p>
     <h1>Prueba el puerto de VIMP</h1>
-    <p class="section-intro">El servidor levanta tres puntos de referencia y una baliza móvil. Conecta dos clientes para ver el mismo escenario y moverte en el mundo simulado.</p>
+    <p class="section-intro">El servidor levanta tres puntos de referencia y una baliza que se activa cuando llegan visitantes. Conecta dos clientes para verla en el mismo mundo simulado.</p>
     <div class="actions">
-      <a class="button primary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.8-alpha/VIMP-0.1.8-windows-x64.zip">Windows x64 <span aria-hidden="true">↓</span></a>
-      <a class="button secondary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.8-alpha/VIMP-0.1.8-linux-x64.tar.gz">Ubuntu 24.04 x64 <span aria-hidden="true">↓</span></a>
+      <a class="button primary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.9-alpha/VIMP-0.1.9-windows-x64.zip">Windows x64 <span aria-hidden="true">↓</span></a>
+      <a class="button secondary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.9-alpha/VIMP-0.1.9-linux-x64.tar.gz">Ubuntu 24.04 x64 <span aria-hidden="true">↓</span></a>
     </div>
-    <p class="hero-links"><a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.8-alpha/VIMP-0.1.8-SHA256SUMS.txt">Sumas SHA-256</a><a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.8-alpha">Notas de la versión</a></p>
+    <p class="hero-links"><a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.9-alpha/VIMP-0.1.9-SHA256SUMS.txt">Sumas SHA-256</a><a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.9-alpha">Notas de la versión</a></p>
 
     <section id="windows">
       <h2>Arrancar en Windows</h2>
@@ -52,8 +52,9 @@
     <section id="recursos">
       <h2>Personaliza el escenario</h2>
       <p>El archivo <code>examples/scenarios/harbor/server.json</code> selecciona <code>harbor-beacon</code> en <code>startResources</code>. Su manifiesto declara <code>harbor-layout</code> como dependencia. VIMP inicia primero el diseño del puerto y después la baliza.</p>
-      <p>Para probar tus cambios, ajusta las coordenadas del diseño en su archivo <code>main.lua</code> y reinicia el servidor. Puedes comprobar la posición de cada objeto en las líneas <code>[WORLD]</code> del cliente.</p>
-      <p><a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/RESOURCES.md">Documentación de recursos Lua <span aria-hidden="true">↗</span></a></p>
+      <p>En <code>resourceSettings</code>, cambia <code>height</code> para ajustar la altura, <code>speed</code> para cambiar el ritmo y <code>start-delay</code> para elegir cuántos segundos tarda en activarse tras la primera conexión. Guarda el archivo y reinicia el servidor.</p>
+      <p>Las líneas <code>[WORLD]</code> del cliente muestran la altura de la baliza. El registro del dedicado muestra la ocupación y el regreso al reposo al salir todos los visitantes.</p>
+      <p><a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/SCRIPTING.md">API Lua de jugadores, opciones y temporizadores <span aria-hidden="true">↗</span></a></p>
     </section>
   </main>
   <footer><div class="frame footer-inner"><p>VIMP · Proyecto independiente de ROCLIC</p><nav aria-label="Enlaces del proyecto"><a href="../">Inicio</a><a href="https://github.com/ROCLIC/VIMP/discussions">Comunidad</a></nav></div></footer>

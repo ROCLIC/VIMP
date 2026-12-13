@@ -1,4 +1,4 @@
-# Seguridad de la versión 0.1.8
+# Seguridad de la versión 0.1.9
 
 El servidor escucha en `127.0.0.1` por defecto. El objetivo de esta entrega es desarrollo y
 validación de la infraestructura. La prueba de carga de esta entrega cubre sesiones breves

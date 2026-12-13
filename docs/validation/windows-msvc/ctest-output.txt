@@ -1,22 +1,22 @@
-Start testing: Dec 13 07:47 Coordinated Universal Time
+Start testing: Dec 13 08:27 Coordinated Universal Time
 ----------------------------------------------------------
 1/10 Testing: vimp-tests
 1/10 Test: vimp-tests
 Command: "./build/windows-msvc/bin/vimp-tests.exe" "--gtest_output=xml:./build/windows-msvc/test-results.xml"
 Directory: ./build/windows-msvc
-"vimp-tests" start time: Dec 13 07:47 Coordinated Universal Time
+"vimp-tests" start time: Dec 13 08:27 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
-[==========] Running 89 tests from 16 test suites.
+[==========] Running 95 tests from 16 test suites.
 [----------] Global test environment set-up.
 [----------] 2 tests from Core
 [ RUN      ] Core.InitializationLoopAndShutdown
-[       OK ] Core.InitializationLoopAndShutdown (14 ms)
+[       OK ] Core.InitializationLoopAndShutdown (12 ms)
 [ RUN      ] Core.InvalidTickRate
 [       OK ] Core.InvalidTickRate (0 ms)
-[----------] 2 tests from Core (14 ms total)
+[----------] 2 tests from Core (13 ms total)
 
-[----------] 5 tests from Config
+[----------] 6 tests from Config
 [ RUN      ] Config.LoadsExampleAndDefaults
 [       OK ] Config.LoadsExampleAndDefaults (0 ms)
 [ RUN      ] Config.RejectsBadValuesAndTypes
@@ -25,9 +25,11 @@ Output:
 [       OK ] Config.ValidatesAnOptionalResourceStartupList (0 ms)
 [ RUN      ] Config.RejectsOversizedAndMissingFiles
 [       OK ] Config.RejectsOversizedAndMissingFiles (0 ms)
+[ RUN      ] Config.KeepsTypedSettingsScopedToEachResource
+[       OK ] Config.KeepsTypedSettingsScopedToEachResource (0 ms)
 [ RUN      ] Config.ValidatesCanonicalIpv4
 [       OK ] Config.ValidatesCanonicalIpv4 (0 ms)
-[----------] 5 tests from Config (1 ms total)
+[----------] 6 tests from Config (1 ms total)
 
 [----------] 1 test from Adapter
 [ RUN      ] Adapter.EntityUpdatesAndEventsAreReal
@@ -58,7 +60,7 @@ Output:
 [ RUN      ] Protocol.RejectsInvalidStringsAndSemanticValues
 [       OK ] Protocol.RejectsInvalidStringsAndSemanticValues (0 ms)
 [ RUN      ] Protocol.RandomInputsStayBounded
-[       OK ] Protocol.RandomInputsStayBounded (7 ms)
+[       OK ] Protocol.RandomInputsStayBounded (8 ms)
 [ RUN      ] Protocol.ValidatesCapabilityRequirements
 [       OK ] Protocol.ValidatesCapabilityRequirements (0 ms)
 [ RUN      ] Protocol.RejectsLegacyWireVersion
@@ -75,84 +77,84 @@ Output:
 [       OK ] Protocol.PreparedWorldFragmentMatchesNormalEncodingForEveryRecipient (0 ms)
 [ RUN      ] Protocol.IdleWorldCapabilityRequiresFragmentedWorld
 [       OK ] Protocol.IdleWorldCapabilityRequiresFragmentedWorld (0 ms)
-[----------] 14 tests from Protocol (7 ms total)
+[----------] 14 tests from Protocol (9 ms total)
 
 [----------] 37 tests from NetworkTest
 [ RUN      ] NetworkTest.ClientConnectsAndCompletesHandshake
-[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (13 ms)
+[       OK ] NetworkTest.ClientConnectsAndCompletesHandshake (18 ms)
 [ RUN      ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions
-[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (15 ms)
+[       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (16 ms)
 [ RUN      ] NetworkTest.PingPongMeasuresBothDirections
-[       OK ] NetworkTest.PingPongMeasuresBothDirections (118 ms)
+[       OK ] NetworkTest.PingPongMeasuresBothDirections (116 ms)
 [ RUN      ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot
-[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (14 ms)
+[       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (18 ms)
 [ RUN      ] NetworkTest.ShutdownClosesClientsAndReleasesListener
-[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (63 ms)
+[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (66 ms)
 [ RUN      ] NetworkTest.PendingConnectionsAlsoConsumeCapacity
-[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (14 ms)
+[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (17 ms)
 [ RUN      ] NetworkTest.HandshakeTimeoutReleasesPendingConnection
 [       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (254 ms)
 [ RUN      ] NetworkTest.HeartbeatTimeoutReleasesSilentSession
-[       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (606 ms)
+[       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (608 ms)
 [ RUN      ] NetworkTest.RejectsMalformedNetworkPacket
-[       OK ] NetworkTest.RejectsMalformedNetworkPacket (11 ms)
+[       OK ] NetworkTest.RejectsMalformedNetworkPacket (12 ms)
 [ RUN      ] NetworkTest.RejectsWrongSessionAndDirection
-[       OK ] NetworkTest.RejectsWrongSessionAndDirection (11 ms)
+[       OK ] NetworkTest.RejectsWrongSessionAndDirection (12 ms)
 [ RUN      ] NetworkTest.RejectsMessageBeforeHandshake
-[       OK ] NetworkTest.RejectsMessageBeforeHandshake (9 ms)
+[       OK ] NetworkTest.RejectsMessageBeforeHandshake (6 ms)
 [ RUN      ] NetworkTest.RejectsUnreliableHello
-[       OK ] NetworkTest.RejectsUnreliableHello (11 ms)
+[       OK ] NetworkTest.RejectsUnreliableHello (14 ms)
 [ RUN      ] NetworkTest.EnforcesTrafficLimit
-[       OK ] NetworkTest.EnforcesTrafficLimit (11 ms)
+[       OK ] NetworkTest.EnforcesTrafficLimit (9 ms)
 [ RUN      ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect
 [       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (29 ms)
 [ RUN      ] NetworkTest.RejectsAdditionalClientAtActiveCapacity
-[       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (20 ms)
+[       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (21 ms)
 [ RUN      ] NetworkTest.RejectsDuplicateHandshake
-[       OK ] NetworkTest.RejectsDuplicateHandshake (9 ms)
+[       OK ] NetworkTest.RejectsDuplicateHandshake (8 ms)
 [ RUN      ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit
-[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (12 ms)
+[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (8 ms)
 [ RUN      ] NetworkTest.MissingDisconnectAcknowledgementIsFailure
 [       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2013 ms)
 [ RUN      ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits
-[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (14 ms)
+[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (15 ms)
 [ RUN      ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry
-[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (26 ms)
+[       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (29 ms)
 [ RUN      ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics
-[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (38 ms)
+[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (35 ms)
 [ RUN      ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated
-[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (14 ms)
+[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (11 ms)
 [ RUN      ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats
-[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (252 ms)
+[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (253 ms)
 [ RUN      ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals
-[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (279 ms)
+[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (281 ms)
 [ RUN      ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout
-[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (610 ms)
+[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (609 ms)
 [ RUN      ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates
-[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (215 ms)
+[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (315 ms)
 [ RUN      ] NetworkTest.StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients
-[       OK ] NetworkTest.StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients (1122 ms)
+[       OK ] NetworkTest.StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients (1132 ms)
 [ RUN      ] NetworkTest.LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick
-[       OK ] NetworkTest.LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick (116 ms)
+[       OK ] NetworkTest.LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick (118 ms)
 [ RUN      ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots
-[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (517 ms)
+[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (519 ms)
 [ RUN      ] NetworkTest.ClientCannotPublishWorldPositions
-[       OK ] NetworkTest.ClientCannotPublishWorldPositions (9 ms)
+[       OK ] NetworkTest.ClientCannotPublishWorldPositions (11 ms)
 [ RUN      ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate
-[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (622 ms)
+[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (624 ms)
 [ RUN      ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse
 [       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (212 ms)
 [ RUN      ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition
-[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (218 ms)
+[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (117 ms)
 [ RUN      ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment
-[       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (8 ms)
+[       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (11 ms)
 [ RUN      ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
-[       OK ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers (130 ms)
+[       OK ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers (137 ms)
 [ RUN      ] NetworkTest.ObserversReceiveObjectAndVehicleTypes
-[       OK ] NetworkTest.ObserversReceiveObjectAndVehicleTypes (9 ms)
+[       OK ] NetworkTest.ObserversReceiveObjectAndVehicleTypes (12 ms)
 [ RUN      ] NetworkTest.ReplicatesLargeWorldAndKeepsLegacyObserverConnected
-[       OK ] NetworkTest.ReplicatesLargeWorldAndKeepsLegacyObserverConnected (113 ms)
-[----------] 37 tests from NetworkTest (7780 ms total)
+[       OK ] NetworkTest.ReplicatesLargeWorldAndKeepsLegacyObserverConnected (212 ms)
+[----------] 37 tests from NetworkTest (7919 ms total)
 
 [----------] 2 tests from PositionProtocol
 [ RUN      ] PositionProtocol.EncodesSignedCoordinatesInNetworkByteOrder
@@ -200,20 +202,28 @@ Output:
 [       OK ] Entities.DemoScenarioIsOptionalAndKeepsItsOwnEntities (0 ms)
 [----------] 4 tests from Entities (0 ms total)
 
-[----------] 4 tests from ScriptRuntime
+[----------] 8 tests from ScriptRuntime
 [ RUN      ] ScriptRuntime.UpdatesItsOwnWorldObjectAndCleansUpOnStop
 [       OK ] ScriptRuntime.UpdatesItsOwnWorldObjectAndCleansUpOnStop (0 ms)
 [ RUN      ] ScriptRuntime.EnforcesOwnershipAndProvidesNoFileOrProcessAPIs
 [       OK ] ScriptRuntime.EnforcesOwnershipAndProvidesNoFileOrProcessAPIs (0 ms)
 [ RUN      ] ScriptRuntime.StopsAnInfiniteTickAndRemovesItsObjects
 [       OK ] ScriptRuntime.StopsAnInfiniteTickAndRemovesItsObjects (0 ms)
+[ RUN      ] ScriptRuntime.DeliversRosterChangesAndLooksUpNamesByIndex
+[       OK ] ScriptRuntime.DeliversRosterChangesAndLooksUpNamesByIndex (0 ms)
+[ RUN      ] ScriptRuntime.BoundsAndSanitizesConsoleMessages
+[       OK ] ScriptRuntime.BoundsAndSanitizesConsoleMessages (0 ms)
+[ RUN      ] ScriptRuntime.ReadsTypedSettingsAndRunsCancellableOneShotTimers
+[       OK ] ScriptRuntime.ReadsTypedSettingsAndRunsCancellableOneShotTimers (0 ms)
+[ RUN      ] ScriptRuntime.SpreadsExpiredTimersAcrossTicksAndCapsPendingWork
+[       OK ] ScriptRuntime.SpreadsExpiredTimersAcrossTicksAndCapsPendingWork (0 ms)
 [ RUN      ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion
 [       OK ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion (1 ms)
-[----------] 4 tests from ScriptRuntime (2 ms total)
+[----------] 8 tests from ScriptRuntime (2 ms total)
 
-[----------] 6 tests from ResourceTest
+[----------] 7 tests from ResourceTest
 [ RUN      ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects
-[       OK ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects (4 ms)
+[       OK ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects (3 ms)
 [ RUN      ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart
 [       OK ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart (6 ms)
 [ RUN      ] ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources
@@ -223,8 +233,10 @@ Output:
 [ RUN      ] ResourceTest.StartsOnlySelectedResourcesAndTheirTransitiveDependencies
 [       OK ] ResourceTest.StartsOnlySelectedResourcesAndTheirTransitiveDependencies (7 ms)
 [ RUN      ] ResourceTest.RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript
-[       OK ] ResourceTest.RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript (22 ms)
-[----------] 6 tests from ResourceTest (48 ms total)
+[       OK ] ResourceTest.RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript (16 ms)
+[ RUN      ] ResourceTest.ExposesOnlyTheSettingsOfTheRunningResource
+[       OK ] ResourceTest.ExposesOnlyTheSettingsOfTheRunningResource (3 ms)
+[----------] 7 tests from ResourceTest (46 ms total)
 
 [----------] 3 tests from WorldAssembly
 [ RUN      ] WorldAssembly.AcceptsReorderingAndPublishesOnlyACompleteFrame
@@ -236,21 +248,21 @@ Output:
 [----------] 3 tests from WorldAssembly (0 ms total)
 
 [----------] Global test environment tear-down
-[==========] 89 tests from 16 test suites ran. (7855 ms total)
-[  PASSED  ] 89 tests.
+[==========] 95 tests from 16 test suites ran. (7993 ms total)
+[  PASSED  ] 95 tests.
 <end of output>
-Test time =   7.90 sec
+Test time =   8.04 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-tests" end time: Dec 13 07:47 Coordinated Universal Time
-"vimp-tests" time elapsed: 00:00:07
+"vimp-tests" end time: Dec 13 08:27 Coordinated Universal Time
+"vimp-tests" time elapsed: 00:00:08
 ----------------------------------------------------------
 
 2/10 Testing: vimp-cli-smoke
 2/10 Test: vimp-cli-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/cli_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json" "--resources" "./examples/resources" "--interactive"
 Directory: ./build/windows-msvc
-"vimp-cli-smoke" start time: Dec 13 07:47 Coordinated Universal Time
+"vimp-cli-smoke" start time: Dec 13 08:27 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 PASS: independent server + two simultaneous clients; sessions=['1', '2']; movement and entity lifecycle; ping/pong; disconnect; shutdown
@@ -258,15 +270,15 @@ PASS: independent server + two simultaneous clients; sessions=['1', '2']; moveme
 Test time =   8.13 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-cli-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-cli-smoke" end time: Dec 13 08:27 Coordinated Universal Time
 "vimp-cli-smoke" time elapsed: 00:00:08
 ----------------------------------------------------------
 
 3/10 Testing: vimp-sdk-smoke
 3/10 Test: vimp-sdk-smoke
-Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/sdk_smoke.py" "--tool" "./build/windows-msvc/bin/vimp-resource.exe" "--schema" "./sdk/resource.schema.json" "--version" "0.1.8"
+Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/sdk_smoke.py" "--tool" "./build/windows-msvc/bin/vimp-resource.exe" "--schema" "./sdk/resource.schema.json" "--version" "0.1.9"
 Directory: ./build/windows-msvc
-"vimp-sdk-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-sdk-smoke" start time: Dec 13 08:27 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 SDK scaffold, existing-resource protection and runtime validation passed
@@ -274,7 +286,7 @@ SDK scaffold, existing-resource protection and runtime validation passed
 Test time =   0.09 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-sdk-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-sdk-smoke" end time: Dec 13 08:27 Coordinated Universal Time
 "vimp-sdk-smoke" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -282,15 +294,15 @@ Test Passed.
 4/10 Test: vimp-resource-profile-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/resource_profile_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--scenario" "./examples/scenarios/harbor"
 Directory: ./build/windows-msvc
-"vimp-resource-profile-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-resource-profile-smoke" start time: Dec 13 08:27 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Selected resource, dependency order, observed beacon movement and clean disconnect
 <end of output>
-Test time =   4.11 sec
+Test time =   4.10 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-resource-profile-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-resource-profile-smoke" end time: Dec 13 08:27 Coordinated Universal Time
 "vimp-resource-profile-smoke" time elapsed: 00:00:04
 ----------------------------------------------------------
 
@@ -298,15 +310,15 @@ Test Passed.
 5/10 Test: vimp-load-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/load_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-load-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-load-smoke" start time: Dec 13 08:27 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
-16 concurrent sessions, 8 moving players, clean disconnects. RTT range 4.88..34.97 ms
+16 concurrent sessions, 8 moving players, clean disconnects. RTT over 64 samples: median 25.01 ms, p95 34.97 ms, maximum 34.99 ms
 <end of output>
-Test time =   6.58 sec
+Test time =   6.61 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-load-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-load-smoke" end time: Dec 13 08:28 Coordinated Universal Time
 "vimp-load-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
@@ -314,15 +326,15 @@ Test Passed.
 6/10 Test: vimp-directory-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/directory_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--services" "./services" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-directory-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-directory-smoke" start time: Dec 13 08:28 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Directory enrolled a live dedicated server, listed its player count, and removed its presence on shutdown
 <end of output>
-Test time =   6.64 sec
+Test time =   6.60 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-directory-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-directory-smoke" end time: Dec 13 08:28 Coordinated Universal Time
 "vimp-directory-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
@@ -330,15 +342,15 @@ Test Passed.
 7/10 Test: vimp-panel-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/panel_smoke.py" "--services" "./services"
 Directory: ./build/windows-msvc
-"vimp-panel-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-panel-smoke" start time: Dec 13 08:28 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Panel authenticated operators, migrated existing entries, edited visibility, rotated tokens and recorded activity
 <end of output>
-Test time =   3.05 sec
+Test time =   3.01 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-panel-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-panel-smoke" end time: Dec 13 08:28 Coordinated Universal Time
 "vimp-panel-smoke" time elapsed: 00:00:03
 ----------------------------------------------------------
 
@@ -346,15 +358,15 @@ Test Passed.
 8/10 Test: vimp-managed-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/managed_smoke.py" "--services" "./services" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-managed-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-managed-smoke" start time: Dec 13 08:28 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Managed server accepted a private player, restarted, recovered from invalid configuration and stopped gracefully
 <end of output>
-Test time =   5.53 sec
+Test time =   5.55 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-managed-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-managed-smoke" end time: Dec 13 08:28 Coordinated Universal Time
 "vimp-managed-smoke" time elapsed: 00:00:05
 ----------------------------------------------------------
 
@@ -362,7 +374,7 @@ Test Passed.
 9/10 Test: vimp-invite-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/invite_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--services" "./services" "--config" "./configs/server.json"
 Directory: ./build/windows-msvc
-"vimp-invite-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-invite-smoke" start time: Dec 13 08:28 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Join invitations verified name, expiry, runtime identity and single use over actual UDP
@@ -370,7 +382,7 @@ Join invitations verified name, expiry, runtime identity and single use over act
 Test time =   6.76 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-invite-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-invite-smoke" end time: Dec 13 08:28 Coordinated Universal Time
 "vimp-invite-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
@@ -378,16 +390,16 @@ Test Passed.
 10/10 Test: vimp-launcher-smoke
 Command: "C:/hostedtoolcache/windows/Python/3.13.17/x64/python3.exe" "./tests/launcher_smoke.py" "--bin-dir" "./build/windows-msvc/bin" "--config" "./configs/server.json" "--services" "./services"
 Directory: ./build/windows-msvc
-"vimp-launcher-smoke" start time: Dec 13 07:48 Coordinated Universal Time
+"vimp-launcher-smoke" start time: Dec 13 08:28 Coordinated Universal Time
 Output:
 ----------------------------------------------------------
 Launcher selected a directory entry and connected the bundled client with a join invitation
 <end of output>
-Test time =   6.82 sec
+Test time =   6.79 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-launcher-smoke" end time: Dec 13 07:48 Coordinated Universal Time
+"vimp-launcher-smoke" end time: Dec 13 08:28 Coordinated Universal Time
 "vimp-launcher-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-End testing: Dec 13 07:48 Coordinated Universal Time
+End testing: Dec 13 08:28 Coordinated Universal Time

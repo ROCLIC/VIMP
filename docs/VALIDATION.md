@@ -1,4 +1,4 @@
-# Validación de VIMP 0.1.8
+# Validación de VIMP 0.1.9
 
 Fecha de ejecución **13 de diciembre de 2026** en Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
@@ -20,17 +20,18 @@ vimp-launcher-smoke Passed
 100% tests passed, 0 tests failed out of 10
 ```
 
-`vimp-tests` contiene **89 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **95 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 55,30 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 54,09 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
 La prueba interactiva del servidor y dos clientes también pasó desde una instalación de Windows
 en un directorio vacío.
 
 El acceso directo `Start-Puerto.cmd` inició el puerto desde una instalación de Windows con
 espacios en la ruta. Dos clientes recibieron las cuatro entidades, observaron el desplazamiento
-de la baliza y cerraron la sesión correctamente. Ubuntu también ejecutó la prueba del puerto
-desde el directorio instalado por el empaquetador.
+de la baliza alrededor de la altura configurada y cerraron la sesión correctamente. Ubuntu
+también ejecutó la prueba con una altura distinta al valor predeterminado desde el directorio
+instalado por el empaquetador.
 
 ## Cobertura comprobada
 
@@ -89,7 +90,11 @@ desde el directorio instalado por el empaquetador.
 | Compatibilidad pública | Los ejecutables 0.1.3 y 0.1.4 completaron conexión, RTT, recepción de snapshots y cierre en ambos sentidos |
 | Compatibilidad del mundo fragmentado | Los ejecutables 0.1.6 y 0.1.7 completaron conexión, RTT, snapshots y cierre en ambos sentidos |
 | Compatibilidad 0.1.7 y 0.1.8 | Los ejecutables Windows se conectaron en ambos sentidos con RTT, estado del mundo y cierre correcto |
+| Compatibilidad 0.1.8 y 0.1.9 | Los ejecutables Windows se conectaron en ambos sentidos con RTT, estado del mundo y cierre correcto |
 | Escenario del puerto | Selección de recursos, orden de dependencias, estado visible desde el cliente y desconexión limpia |
+| API Lua de sesiones | Lectura por índice, cambios con el mismo número de jugadores y registro con cuota por VM |
+| Opciones por recurso | Tipos, claves duplicadas, límites del JSON y aislamiento entre recursos |
+| Temporizadores Lua | Cancelación, reprogramación, límite de pendientes y reparto de vencimientos entre ticks |
 | Mundo inmóvil | Un cliente con la capacidad nueva recibe de 1 a 3 estados mientras uno anterior recibe diez. Ambos reciben el cambio posterior en el mismo ciclo |
 | Primer estado y recuperación | Un cliente que entra más tarde recibe el mundo vacío antes del próximo reenvío general. El estado completo se recupera después de perder el primer envío de un cambio |
 | Serialización compartida | Se comparan los bytes de un fragmento preparado con la codificación normal para tres IDs de sesión distintos |
@@ -131,13 +136,13 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-El commit de código `7c9e37f` corresponde a la ejecución de CI enlazada abajo. Ambos
+El commit de código `df3b201` corresponde a la ejecución de CI enlazada abajo. Ambos
 entornos incluyen arranque supervisado y recuperación.
 La prueba del launcher se ejecuta en Windows. El paquete de Linux también ejecuta desde el
 árbol instalado el servidor, dos clientes, la supervisión desde el panel, el SDK y el puerto.
 La ejecución nativa con AddressSanitizer y UndefinedBehaviorSanitizer guarda sus resultados
 en `docs/validation/linux-sanitizers/test-results.xml`.
-[Ejecución 49083431409](https://github.com/ROCLIC/VIMP/actions/runs/49083431409).
+[Ejecución 49086926733](https://github.com/ROCLIC/VIMP/actions/runs/49086926733).
 
 La prueba manual del panel usó una cuenta y una base de datos desechables en loopback.
 Se comprobó el acceso en el navegador, el registro desde el formulario y el cierre de sesión.
@@ -146,9 +151,9 @@ la búsqueda y el cambio de visibilidad de una entrada mientras el proceso segu�
 
 | Entorno | Compilación | GoogleTest | Servidor y dos clientes en procesos separados |
 |---|---|---|---|
-| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 89/89 | Correcto, con un objeto creado por un recurso |
-| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 89/89 | Correcto, con un objeto creado por un recurso |
-| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Release | 89/89 | Correcto, con un objeto creado por un recurso |
+| Windows 10 x64 / LLVM-MinGW, local | Correcta, Release | 95/95 | Correcto, con un objeto creado por un recurso |
+| Windows Server 2022 x64 / MSVC, CI | Correcta, Release | 95/95 | Correcto, con un objeto creado por un recurso |
+| Ubuntu 24.04 x64 / GCC 14, CI | Correcta, Release | 95/95 | Correcto, con un objeto creado por un recurso |
 
 El servidor se ejecutó con conexiones reales en Windows y Linux. El cliente principal es
 Windows; también se compila un cliente de pruebas en Linux para comprobar allí el servidor.
