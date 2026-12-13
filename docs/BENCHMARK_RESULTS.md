@@ -101,3 +101,44 @@ quedan fuera del contador.
 |---|---:|---:|---:|
 | Deshabilitado | 64 | 7 | 1.561 |
 | 6 unidades | 8 | 1 | 199 |
+
+## Cuatro zonas con jugadores en movimiento
+
+`--zones-radius` activa un mundo local donde todos los bots controlan un personaje.
+Tras el saludo, los bots se separan en cuatro grupos de igual tamaño, cada uno en una
+dirección cardinal. Los grupos siguen avanzando durante la medición. El ensayo
+verifica los ID recibidos por cada cliente al comienzo y al final, además de confirmar
+que cada cliente recibió un acuse autoritativo de movimiento durante la medición.
+`world_fragments_encoded` cuenta el trabajo de serialización y `world_fragments_sent`
+cuenta cada envío aceptado por el transporte. `world_fragment_bytes` excluye las
+cabeceras de UDP y el resto de mensajes. La duración de conexión reportada excluye la
+formación inicial de los grupos.
+
+```powershell
+.\build\windows-mingw\bin\vimp-load-bots.exe --bots 64 --zones-radius 0 --hold-ms 3000 --disconnect paced --format json
+.\build\windows-mingw\bin\vimp-load-bots.exe --bots 64 --zones-radius 6 --hold-ms 3000 --disconnect paced --format json
+.\build\windows-mingw\bin\vimp-load-bots.exe --bots 256 --zones-radius 6 --hold-ms 3000 --disconnect paced --format json
+```
+
+El escenario admite múltiplos de cuatro. El tope del escenario es de 64 con vista
+común y de 256 con radio 6, para que cada grupo quepa en su vista. CTest ejecuta
+una versión con 16 personajes y cierre simultáneo.
+
+Mediciones de tres segundos con cierre escalonado en el mismo equipo Windows.
+Las filas de 256 muestran la mediana de tres ejecuciones por condición. Las demás
+filas registran una ejecución por condición. En todas se confirmaron todos los
+cierres y la recepción de los estados de movimiento.
+
+| Bots en movimiento | Radio | Entidades visibles por bot | Fragmentos codificados | Fragmentos enviados | Bytes de fragmentos | `Server::poll` p99 (ms) | RTT p99 (ms) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 0 | 64 | 203 | 12.992 | 2.897.216 | 0,625 | 10,583 |
+| 64 | 6 | 16 | 232 | 3.712 | 738.688 | 0,509 | 9,963 |
+| 128 | 6 | 32 | 464 | 14.848 | 2.954.752 | 1,342 | 10,995 |
+| 256, antes de compartir la codificación | 6 | 64 | 51.968 | 51.968 | 11.588.864 | 8,076 | 19,610 |
+| 256, con codificación compartida | 6 | 64 | 812 | 51.968 | 11.588.864 | 3,883 | 16,035 |
+
+En la prueba de 64 personajes, el filtro redujo un 74,5 % los bytes de fragmentos.
+En la de 256, compartir la codificación redujo un 98,4 % los fragmentos codificados
+y conservó el volumen de envío mediano. La mediana del p99 del ciclo pasó de 8,076
+a 3,883 ms. La mejora en codificación depende de cuántos observadores comparten
+el mismo conjunto de entidades visibles.

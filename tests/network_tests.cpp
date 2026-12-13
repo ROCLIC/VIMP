@@ -806,6 +806,33 @@ TEST_F(NetworkTest, InterestLimitsADenseWorldToTheNearestEntities) {
         EXPECT_EQ(entities[i].xMm, static_cast<int>(i) * 10);
 }
 
+TEST_F(NetworkTest, InterestEncodesIdenticalViewsOnceWithDistinctSessions) {
+    config.interestRadius = 6;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto entity = world.spawn_entity({1, 0, 0});
+    ASSERT_TRUE(entity);
+    start(2, &world);
+    vimp::Client one(network, logger), two(network, logger);
+    connect(one, "One");
+    connect(two, "Two");
+    ASSERT_TRUE(until([&] { return one.latest_snapshot() && two.latest_snapshot(); }));
+
+    const auto before = server->stats();
+    ASSERT_TRUE(world.update_entity(*entity, {2, 0, 0}));
+    const std::vector<p::EntityPosition> updated{{*entity, 2000, 0, 0}};
+    ASSERT_TRUE(until([&] {
+        return one.latest_snapshot()->entities == updated && two.latest_snapshot()->entities == updated;
+    }));
+    ASSERT_NE(one.session(), two.session());
+    EXPECT_EQ(one.latest_snapshot()->session, one.session());
+    EXPECT_EQ(two.latest_snapshot()->session, two.session());
+    EXPECT_EQ(one.latest_snapshot()->sequence, two.latest_snapshot()->sequence);
+    EXPECT_EQ(server->stats().worldFragmentsEncoded - before.worldFragmentsEncoded, 1U);
+    EXPECT_EQ(server->stats().worldFragmentsSent - before.worldFragmentsSent, 2U);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <thread>
 // ROCLIC
@@ -439,6 +440,9 @@ bool Server::send_fragments(HSteamNetConnection connection, std::uint64_t sessio
 }
 
 void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t sequence) {
+    // Within this snapshot the sorted IDs identify the complete view, including its positions.
+    std::map<std::vector<EntityId>, std::vector<p::PreparedWorldFragment>> encodedViews;
+    std::vector<EntityId> ids;
     for (auto &[connection, peer] : peers_) {
         if (!(peer.capabilities & p::position_snapshot_capability))
             continue;
@@ -457,9 +461,15 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
                 peer.worldRevisionSent = worldRevision_;
                 continue;
             }
-            auto fragments = prepare_fragments(visible, sequence);
-            stats_.worldFragmentsEncoded += fragments.size();
-            if (!send_fragments(connection, peer.session, fragments))
+            ids.clear();
+            for (const auto &entity : visible)
+                ids.push_back(entity.position.id);
+            const auto [view, added] = encodedViews.try_emplace(ids);
+            if (added) {
+                view->second = prepare_fragments(visible, sequence);
+                stats_.worldFragmentsEncoded += view->second.size();
+            }
+            if (!send_fragments(connection, peer.session, view->second))
                 continue;
             peer.nextWorldRefresh = now + idleWorldRefreshInterval;
             peer.interestSent = true;

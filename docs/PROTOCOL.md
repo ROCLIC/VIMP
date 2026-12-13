@@ -178,6 +178,9 @@ Con el bit 8 negociado, el dedicado conserva el intervalo de recuperación para 
 vista de cada receptor. Un cambio que solo afecta objetos lejanos evita un envío
 adicional al receptor que mantiene la misma vista.
 
+El dedicado codifica una sola vez las vistas idénticas de un mismo estado. Cada envío
+conserva el identificador de sesión de su receptor.
+
 ## Movimiento de jugador
 
 El cliente solicita el bit 3 mediante `--move`. El servidor reserva una entidad y envía

@@ -10,10 +10,12 @@
 #include <sys/resource.h>
 #endif
 
+#include "adapters/mock/mock_game_adapter.hpp"
 #include "client/client.hpp"
 #include "engine/core/cli.hpp"
 #include "server/server.hpp"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <iomanip>
@@ -33,6 +35,39 @@ using vimp::ClientState;
 constexpr std::uint32_t default_bots = 500, maximum_bots = 1000;
 constexpr std::size_t batch_size = 8;
 constexpr auto batch_interval = 20ms;
+constexpr auto zone_move_interval = 100ms;
+constexpr unsigned zone_formation_moves = 24;
+constexpr std::uint32_t zone_interest_radius = 6;
+constexpr std::array zone_directions{vimp::MoveDirection::North, vimp::MoveDirection::East,
+                                     vimp::MoveDirection::South, vimp::MoveDirection::West};
+
+using Bots = std::vector<std::unique_ptr<vimp::Client>>;
+
+void move_zones(const Bots &bots) {
+    for (std::size_t i = 0; i < bots.size(); ++i)
+        if (!bots[i]->move(zone_directions[i % zone_directions.size()]))
+            throw std::runtime_error("A zone bot could not send its movement input");
+}
+
+std::size_t verify_zone_views(const Bots &bots, bool scoped) {
+    std::array<std::set<vimp::EntityId>, zone_directions.size()> groups;
+    std::set<vimp::EntityId> everyone;
+    for (std::size_t i = 0; i < bots.size(); ++i) {
+        const auto id = bots[i]->player_entity();
+        if (!id || !everyone.insert(*id).second)
+            throw std::runtime_error("A zone bot has no distinct player entity");
+        groups[i % groups.size()].insert(*id);
+    }
+    const auto visible = scoped ? groups.front().size() : bots.size();
+    for (std::size_t i = 0; i < bots.size(); ++i) {
+        const auto &snapshot = bots[i]->latest_snapshot();
+        const auto &expected = scoped ? groups[i % groups.size()] : everyone;
+        if (!snapshot || !std::ranges::equal(snapshot->entities, expected, {},
+                                             &vimp::protocol::EntityPosition::id))
+            throw std::runtime_error("A zone bot received the wrong visible entities");
+    }
+    return visible;
+}
 
 double milliseconds(vimp::Clock::duration elapsed) {
     return std::chrono::duration<double, std::milli>(elapsed).count();
@@ -101,10 +136,11 @@ template <typename T> void json_optional(const std::optional<T> &value) {
 }
 
 std::unique_ptr<vimp::Server> listen(vimp::NetworkRuntime &network, vimp::ServerConfig &config,
-                                     const std::shared_ptr<spdlog::logger> &logger) {
+                                     const std::shared_ptr<spdlog::logger> &logger,
+                                     vimp::IGameAdapter *world) {
     for (std::uint16_t port = 44120; port < 44152; ++port) {
         config.port = port;
-        auto server = std::make_unique<vimp::Server>(network, config, logger);
+        auto server = std::make_unique<vimp::Server>(network, config, logger, world);
         try {
             server->start();
             return server;
@@ -116,18 +152,27 @@ std::unique_ptr<vimp::Server> listen(vimp::NetworkRuntime &network, vimp::Server
 }
 
 // ROCLIC
-void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect, bool json) {
+void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect, bool json,
+         std::optional<std::uint32_t> zoneRadius) {
     auto logger = vimp::make_logger("load-bots", "off");
     vimp::NetworkRuntime network(logger);
     vimp::ServerConfig config;
     config.host = "127.0.0.1";
     config.maxPlayers = static_cast<std::uint32_t>(count);
-    auto server = listen(network, config, logger);
-    std::vector<std::unique_ptr<vimp::Client>> bots;
+    config.interestRadius = zoneRadius.value_or(0);
+    std::optional<vimp::MockGameAdapter> world;
+    if (zoneRadius) {
+        world.emplace(false, count);
+        world->initialize();
+    }
+    auto server = listen(network, config, logger, world ? &*world : nullptr);
+    Bots bots;
     bots.reserve(count);
 
-    const vimp::ConnectOptions connection{vimp::protocol::base_capabilities,
-                                          vimp::protocol::base_capabilities};
+    namespace p = vimp::protocol;
+    const auto capabilities = zoneRadius ? p::observation_capabilities | p::player_movement_capability
+                                         : p::base_capabilities;
+    const vimp::ConnectOptions connection{capabilities, capabilities};
     const auto pump = [&] {
         const auto pollStarted = vimp::Clock::now();
         server->poll();
@@ -168,6 +213,26 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     if (sessions.size() != count || server->player_count() != count)
         throw std::runtime_error("Only " + std::to_string(sessions.size()) + " bots connected");
 
+    const auto connectElapsedMs = milliseconds(vimp::Clock::now() - connectStarted);
+    if (zoneRadius) {
+        const auto ready = vimp::Clock::now() + 2s;
+        while (std::ranges::any_of(bots, [](const auto &bot) { return !bot->prediction(); })) {
+            if (vimp::Clock::now() >= ready)
+                throw std::runtime_error("A zone bot never received its assigned player entity");
+            pump();
+        }
+        for (unsigned i = 0; i < zone_formation_moves; ++i) {
+            move_zones(bots);
+            const auto nextStep = vimp::Clock::now() + zone_move_interval;
+            while (vimp::Clock::now() < nextStep)
+                pump();
+        }
+        const auto formed = vimp::Clock::now() + 300ms;
+        while (vimp::Clock::now() < formed)
+            pump();
+        verify_zone_views(bots, *zoneRadius != 0);
+    }
+
     std::vector<std::uint64_t> pongsBeforeHold;
     pongsBeforeHold.reserve(count);
     for (const auto &bot : bots)
@@ -177,7 +242,12 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     const auto holdStarted = vimp::Clock::now();
     const auto holdUntil = holdStarted + hold;
     std::vector<double> serverPolls;
+    auto nextMove = holdStarted;
     while (vimp::Clock::now() < holdUntil) {
+        if (zoneRadius && vimp::Clock::now() >= nextMove) {
+            move_zones(bots);
+            nextMove = vimp::Clock::now() + zone_move_interval;
+        }
         serverPolls.push_back(pump());
         if (server->player_count() != count)
             throw std::runtime_error("A bot disconnected during the hold period");
@@ -188,6 +258,20 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     const auto receivedMessages =
         server->stats().receivedMessages - serverBeforeHold.receivedMessages;
     const auto receiveCalls = server->stats().receiveCalls - serverBeforeHold.receiveCalls;
+    std::size_t visibleEntities = 0;
+    std::uint64_t worldBytes = 0, worldFragments = 0, encodedFragments = 0, minAcknowledged = 0;
+    if (zoneRadius) {
+        visibleEntities = verify_zone_views(bots, *zoneRadius != 0);
+        worldBytes = server->stats().worldFragmentBytes - serverBeforeHold.worldFragmentBytes;
+        worldFragments = server->stats().worldFragmentsSent - serverBeforeHold.worldFragmentsSent;
+        encodedFragments = server->stats().worldFragmentsEncoded - serverBeforeHold.worldFragmentsEncoded;
+        const auto leastActive = std::ranges::min_element(bots, {}, [](const auto &bot) {
+            return bot->prediction()->acknowledged();
+        });
+        minAcknowledged = (*leastActive)->prediction()->acknowledged();
+        if (minAcknowledged <= zone_formation_moves || worldFragments == 0)
+            throw std::runtime_error("The zone hold did not replicate movement for every bot");
+    }
     std::vector<double> rtt;
     rtt.reserve(count);
     std::uint64_t clientPongs = 0;
@@ -235,10 +319,11 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     if (json) {
         std::cout.imbue(std::locale::classic());
         std::cout << std::fixed << std::setprecision(3)
-                  << "{\"benchmark\":\"loopback_sessions\",\"bots\":" << count
+                  << "{\"benchmark\":\"" << (zoneRadius ? "loopback_zones" : "loopback_sessions")
+                  << "\",\"bots\":" << count
                   << ",\"hold_requested_ms\":" << hold.count()
                   << ",\"hold_elapsed_ms\":" << holdElapsedMs
-                  << ",\"connect_elapsed_ms\":" << milliseconds(holdStarted - connectStarted)
+                  << ",\"connect_elapsed_ms\":" << connectElapsedMs
                   << ",\"disconnect_elapsed_ms\":" << disconnectElapsedMs
                   << ",\"disconnect_pattern\":\"" << (pacedDisconnect ? "paced" : "burst")
                   << "\",\"graceful_disconnects\":" << server->stats().disconnectRequests
@@ -252,6 +337,13 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
         json_optional(cpuMs);
         std::cout << ",\"process_peak_resident_bytes\":";
         json_optional(usageAfterHold.peakResidentBytes);
+        if (zoneRadius)
+            std::cout << ",\"interest_radius\":" << *zoneRadius
+                      << ",\"visible_entities_per_bot\":" << visibleEntities
+                      << ",\"world_fragments_encoded\":" << encodedFragments
+                      << ",\"world_fragments_sent\":" << worldFragments
+                      << ",\"world_fragment_bytes\":" << worldBytes
+                      << ",\"min_acknowledged_move_sequence\":" << minAcknowledged;
         std::cout << "}\n";
         return;
     }
@@ -263,15 +355,20 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
               << " polls/s). Hold elapsed " << holdElapsedMs << " ms.\n"
               << "Server received " << receivedMessages << " messages in " << receiveCalls
               << " transport calls during the hold period.\n";
+    if (zoneRadius)
+        std::cout << "Four moving zones, " << visibleEntities << " entities per observer, "
+                  << worldFragments << " fragments and " << worldBytes << " fragment bytes.\n";
 }
 } // namespace
 
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments arguments(argc, argv, {"--bots", "--hold-ms", "--disconnect", "--format"});
+        vimp::Arguments arguments(argc, argv,
+                                  {"--bots", "--hold-ms", "--disconnect", "--format", "--zones-radius"});
         if (arguments.has("--help")) {
             std::cout << "vimp-load-bots [--bots 1..1000] [--hold-ms 2000..30000]\n"
-                         "               [--disconnect burst|paced] [--format text|json]\n";
+                         "               [--disconnect burst|paced] [--format text|json]\n"
+                         "               [--zones-radius 0|6 (four moving groups)]\n";
             return 0;
         }
         if (arguments.has("--version")) {
@@ -289,7 +386,19 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("Expected --disconnect burst or --disconnect paced");
         if (format != "text" && format != "json")
             throw std::invalid_argument("Expected --format text or --format json");
-        run(count, std::chrono::milliseconds(hold), disconnect == "paced", format == "json");
+        std::optional<std::uint32_t> zoneRadius;
+        if (arguments.has("--zones-radius")) {
+            zoneRadius = arguments.number("--zones-radius", 0, zone_interest_radius);
+            if (*zoneRadius != 0 && *zoneRadius != zone_interest_radius)
+                throw std::invalid_argument("Expected --zones-radius 0 or 6");
+            const auto max = *zoneRadius ? zone_directions.size() * vimp::protocol::max_world_entities
+                                        : vimp::protocol::max_world_entities;
+            if (count % zone_directions.size() != 0 || count > max)
+                throw std::invalid_argument("Zones require a multiple of four bots, up to 64 with "
+                                            "radius 0 or 256 with radius 6");
+        }
+        run(count, std::chrono::milliseconds(hold), disconnect == "paced", format == "json",
+            zoneRadius);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "[LOAD] " << error.what() << '\n';
