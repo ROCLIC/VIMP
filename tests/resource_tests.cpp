@@ -132,5 +132,45 @@ TEST_F(ResourceTest, ExposesOnlyTheSettingsOfTheRunningResource) {
     EXPECT_EQ(world.position(2), (vimp::Position{7, 0, 0}));
     EXPECT_EQ(world.position(3), (vimp::Position{-2, 0, 0}));
 }
+
+TEST_F(ResourceTest, RoutesTypedEventsOnlyToDirectDependencies) {
+    add("receiver", R"lua(
+        function on_resource_event(sender, topic, value)
+            if sender ~= "emitter" then return end
+            if topic == "flag" and value == false then console.info("flag received") end
+            if topic == "number" and value == 123.5 then console.info("number received") end
+            if topic == "text" and value == "quay" then console.info("text received") end
+        end
+    )lua",
+        {"indirect"});
+    add("indirect", "function on_resource_event() console.info('unexpected delivery') end");
+    add("emitter", R"lua(
+        function on_start()
+            if events.emit("receiver", "flag", false)
+                and events.emit("receiver", "number", 123.5)
+                and events.emit("receiver", "text", "quay")
+                and not events.emit("indirect", "text", "quay")
+                and not events.emit("emitter", "text", "quay")
+                and not events.emit("receiver", "flag", {})
+                and not events.emit("receiver", "number", 1 / 0)
+                and not events.emit("receiver", "text", nil)
+                and not events.emit("receiver", "not valid", 1)
+                and not events.emit("receiver", "number", 123.5) then
+                console.info("validated")
+            end
+        end
+    )lua",
+        {"receiver"});
+    std::vector<std::string> logs;
+    vimp::ResourceManager resources(world, [&](std::string_view name, std::string_view message) {
+        logs.emplace_back(std::string(name) + ": " + std::string(message));
+    });
+    resources.start(root);
+    EXPECT_EQ(logs, (std::vector<std::string>{"emitter: validated"}));
+    EXPECT_TRUE(resources.tick(0.01).empty());
+    EXPECT_EQ(logs,
+              (std::vector<std::string>{"emitter: validated", "receiver: flag received",
+                                        "receiver: number received", "receiver: text received"}));
+}
 } // namespace
 // ROCLIC

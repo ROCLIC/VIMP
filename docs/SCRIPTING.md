@@ -59,6 +59,45 @@ function on_players_changed(count)
 end
 ```
 
+## Eventos individuales de sesión
+
+La rama de desarrollo llama a `on_player_joined(session, name)` tras aceptar una sesión
+y a `on_player_left(session, name)` tras cerrarla. Ambos argumentos son texto. El
+identificador permite distinguir dos visitas con el mismo nombre y conserva todos sus dígitos.
+El dedicado registra ambos eventos aunque una entrada y una salida ocurran entre dos ticks.
+
+Cada VM procesa hasta ocho cambios por tick, en el orden en que los registró el servidor.
+El historial conserva los 256 cambios más recientes. Si una VM queda más retrasada, retoma
+el historial disponible. `players.get` siempre consulta la lista activa del tick actual,
+incluido cuando un callback entrega un evento de un tick anterior.
+Al apagar el dedicado, los cambios que sigan pendientes se descartan.
+
+## Mensajes entre recursos
+
+En los recursos de la rama de desarrollo, `events.emit(target, topic, value)` encola un
+mensaje para una dependencia directa del manifiesto. El nombre del destinatario y el tema
+usan la sintaxis de los nombres de recursos. El valor admite un booleano, un número finito
+o hasta 128 bytes de texto. El remitente lo asigna el dedicado.
+
+```lua
+-- En el recurso que declara "harbor-layout" como dependencia.
+local queued = events.emit("harbor-layout", "signal-active", true)
+
+-- En harbor-layout.
+function on_resource_event(sender, topic, active)
+    if sender == "harbor-beacon" and topic == "signal-active" then
+        console.info(active and "Señal activada" or "Señal apagada")
+    end
+end
+```
+
+El resultado indica si el dedicado aceptó encolar el mensaje. La ejecución se difiere
+al siguiente tick del gestor de recursos. Cada recurso tiene una cola de 16 entradas,
+procesa hasta cuatro mensajes por tick y puede intentar hasta ocho envíos con nombres
+válidos por fase de ejecución. Los mensajes comparten el presupuesto de Lua con el
+resto de callbacks del tick y viajan dentro del servidor. Con `--script` aislado,
+`events.emit` devuelve `false`.
+
 ## Opciones de cada recurso
 
 El operador configura `resourceSettings` en el JSON del servidor. Cada recurso carga al

@@ -100,6 +100,13 @@ void Server::connection_changed(const SteamNetConnectionStatusChangedCallback_t 
         close(connection, "Transport closed", false);
     }
 }
+void Server::record_player_change(PlayerChangeKind kind, PlayerSession session) {
+    playerChanges_.push_back({kind, std::move(session)});
+    if (playerChanges_.size() > player_history_limit)
+        playerChanges_.pop_front();
+    ++rosterRevision_;
+}
+
 void Server::close(HSteamNetConnection connection, const char *reason, bool linger,
                    int reasonCode) {
     const auto it = peers_.find(connection);
@@ -112,8 +119,8 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
             // Accepted sessions are appended in ID order and removed here.
             const auto session =
                 std::ranges::lower_bound(sessions_, it->second.session, {}, &PlayerSession::id);
+            record_player_change(PlayerChangeKind::Left, std::move(*session));
             sessions_.erase(session);
-            ++rosterRevision_;
             ++stats_.disconnections;
             logger_->info("[PLAYER] Client {} disconnected: {}", it->second.session, reason);
         }
@@ -224,7 +231,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         sessions_.push_back({session, std::move(hello->name)});
-        ++rosterRevision_;
+        record_player_change(PlayerChangeKind::Joined, sessions_.back());
         peer.session = session;
         peer.capabilities = capabilities;
         peer.lastActivity = now;

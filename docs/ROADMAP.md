@@ -29,6 +29,16 @@ Cada recurso de VIMP lee su propio grupo de opciones y puede programar una acci�
 aplazada. El puerto usa ambas funciones para activar su baliza cuando hay visitantes.
 [Configuración de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/scripting.md#convars) · [API de VIMP](SCRIPTING.md).
 
+| Función revisada en SixM 0.4.0 | Estado en VIMP |
+|---|---|
+| Dedicado, protocolo, cliente de pruebas y directorio | VIMP tiene dedicado UDP, cliente de consola, directorio y panel de operador. El adaptador simulado replica jugadores, vehículos y objetos |
+| Recursos Lua, sesiones y temporizadores | VIMP carga recursos con dependencias y opciones propias. La rama de desarrollo agrega eventos por jugador y mensajes entre recursos |
+| Launcher con búsqueda, favoritos e historial | VIMP tiene conexión directa y directorio. La búsqueda se incorpora en la rama de desarrollo. Quedan pendientes favoritos e historial |
+| Lua en el cliente, comandos, eventos de red, exportaciones y SQLite para recursos | Quedan pendientes. Requieren permisos, versiones de API, validación de mensajes y almacenamiento con alcance por recurso |
+| Integración en GTA VI | SixM publicó una pre-alpha de infraestructura y documenta que su código aún no se ha ejecutado dentro de GTA VI. VIMP valida su infraestructura con un adaptador simulado |
+
+[Publicación de SixM](https://github.com/DerpyLeader/SixM/releases/tag/v0.4.0) · [Estado de integración de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/game-integration.md).
+
 | Versión | Alcance | Criterio de salida |
 |---|---|---|
 | 0.0.1 | Núcleo y servidor dedicado | Compilar, handshake real con dos clientes, RTT, límites y cierre probado |

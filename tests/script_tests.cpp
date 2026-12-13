@@ -82,6 +82,56 @@ TEST(ScriptRuntime, DeliversRosterChangesAndLooksUpNamesByIndex) {
     EXPECT_EQ(logs, (std::vector<std::string>{"1: One", "2: Two", "Empty"}));
 }
 
+TEST(ScriptRuntime, DeliversOrderedPlayerChangesEvenWhenTheRosterEndsEmpty) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](std::string_view text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        function on_player_joined(id, name)
+            console.info("join " .. id .. " " .. name .. " " .. players.count())
+        end
+        function on_player_left(id, name)
+            console.info("left " .. id .. " " .. name .. " " .. players.count())
+        end
+    )lua");
+    const vimp::PlayerSession player{9007199254740993ULL, "Visitor"};
+    const vimp::PlayerChanges changes{{vimp::PlayerChangeKind::Joined, player},
+                                      {vimp::PlayerChangeKind::Left, player}};
+    script.tick(0.01, {{}, 2, &changes});
+    script.tick(0.01, {{}, 2, &changes});
+    EXPECT_EQ(logs, (std::vector<std::string>{"join 9007199254740993 Visitor 0",
+                                              "left 9007199254740993 Visitor 0"}));
+}
+
+TEST(ScriptRuntime, DefersIncomingEventsAndBoundsQueueAndDispatch) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    vimp::ScriptRuntime script(world);
+    script.start(R"lua(
+        local object = world.spawn_object(0, 0, 0)
+        local total = 0
+        function on_resource_event(sender, topic, value)
+            if sender == "sender" and topic == "topic" then
+                total = total + value
+                world.set_position(object, total, 0, 0)
+            end
+        end
+    )lua");
+    script.begin_event_batch();
+    for (int i = 0; i < 16; ++i)
+        ASSERT_TRUE(script.enqueue_event({"sender", "topic", 1.0}));
+    EXPECT_FALSE(script.enqueue_event({"sender", "topic", 100.0}));
+    script.tick(0.01);
+    EXPECT_EQ(world.position(2), vimp::Position{});
+    script.begin_event_batch();
+    script.tick(0.01);
+    EXPECT_EQ(world.position(2), (vimp::Position{4, 0, 0}));
+    script.begin_event_batch();
+    script.tick(0.01);
+    EXPECT_EQ(world.position(2), (vimp::Position{8, 0, 0}));
+}
+
 TEST(ScriptRuntime, BoundsAndSanitizesConsoleMessages) {
     vimp::MockGameAdapter world;
     world.initialize();

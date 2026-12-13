@@ -6,6 +6,10 @@ introduce los datos y tu nombre, elige el modo y pulsa **Conectar**. Para descub
 servidores, introduce la URL de un [directorio](DIRECTORY.md), pulsa **Consultar** y
 selecciona un servidor activo. El launcher rellena su dirección y su puerto.
 
+En la rama de desarrollo, **Buscar servidor** filtra la última lista descargada por
+nombre, IPv4 o puerto. La búsqueda admite mayúsculas y tildes. Borra el filtro para
+volver a ver todas las entradas. Los campos de conexión directa siguen disponibles.
+
 **Observar** sigue el estado del mundo. **Caminar** controla un personaje y
 **Conducir** solicita el vehículo de prueba. El cliente se abre en una consola
 con los controles descritos en la [partida de prueba](ALPHA.md).
@@ -15,7 +19,7 @@ archivos en la carpeta `bin`. Puedes cerrar el launcher mientras el cliente
 está abierto. Si el cliente se cierra, el botón permite abrir una nueva sesión.
 
 La prueba de Windows abre la ventana, comprueba que el puerto cero se rechaza,
-selecciona un servidor publicado en un directorio real y conecta mediante el
+filtra un directorio real, selecciona una entrada y conecta mediante el
 cliente incluido. Comprueba también que el botón vuelve a habilitarse al terminar
 el servidor de prueba.
 

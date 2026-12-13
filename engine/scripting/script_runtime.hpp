@@ -12,16 +12,25 @@
 namespace vimp {
 inline constexpr std::size_t max_script_bytes = 64 * 1024;
 
+struct ScriptEvent {
+    std::string sender;
+    std::string name;
+    ResourceSetting value;
+};
+
 // ROCLIC
 class ScriptRuntime {
   public:
     using LogSink = std::function<void(std::string_view)>;
-    explicit ScriptRuntime(IGameAdapter &world, LogSink log = {});
+    using EventSink = std::function<bool(std::string_view, std::string_view, ResourceSetting)>;
+    explicit ScriptRuntime(IGameAdapter &world, LogSink log = {}, EventSink send = {});
     ~ScriptRuntime();
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
     void start(std::string_view source, ResourceSettings settings = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
+    bool enqueue_event(ScriptEvent event);
+    void begin_event_batch();
     void stop() noexcept;
     bool active() const noexcept;
 
@@ -29,6 +38,7 @@ class ScriptRuntime {
     struct Context;
     IGameAdapter &world_;
     LogSink log_;
+    EventSink send_;
     std::unique_ptr<Context> context_;
 };
 

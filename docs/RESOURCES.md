@@ -72,6 +72,10 @@ Este perfil coloca la baliza a tres unidades de altura y espera medio segundo al
 `start-delay` la espera tras el primer visitante en segundos y `announce` los mensajes del
 puerto en el registro. Reinicia el dedicado para aplicar cambios. [API Lua](SCRIPTING.md).
 
+En la rama de desarrollo, el registro también muestra la entrada y salida de cada sesión
+si `announce` está activado. Al encenderse la baliza, `harbor-beacon` indica a su dependencia
+`harbor-layout` que levante el marcador de atraque. El marcador baja cuando el puerto queda vacío.
+
 En Ubuntu 24.04 x64, ejecuta estos comandos desde el paquete extraído, en dos terminales.
 
 ```bash

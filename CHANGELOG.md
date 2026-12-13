@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## En desarrollo
+
+- Lua emite eventos individuales de entrada y salida con el identificador y el nombre de cada sesión.
+- Los recursos Lua envían mensajes tipados a dependencias directas de su manifiesto.
+- En el puerto, la baliza indica al recurso del muelle cuándo levantar o bajar el marcador de atraque.
+- El launcher de Windows filtra los servidores descargados por nombre o dirección, con o sin tildes.
+
 ## 0.1.9 Alpha — 13 de diciembre de 2026
 
 - Los recursos Lua pueden reaccionar a cambios en las sesiones y consultar la lista de jugadores conectados.

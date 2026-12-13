@@ -14,6 +14,14 @@ function on_start()
     beacon = world.spawn_object(0, 0, height)
 end
 
+function on_player_joined(id, name)
+    if announce then console.info("Guest arrived: " .. name .. " (session " .. id .. ")") end
+end
+
+function on_player_left(id, name)
+    if announce then console.info("Guest departed: " .. name .. " (session " .. id .. ")") end
+end
+
 -- ROCLIC
 function on_players_changed(count)
     local previouslyOccupied = occupied
@@ -25,6 +33,7 @@ function on_players_changed(count)
         end
         moving = false
         phase = 0
+        events.emit("harbor-layout", "signal-active", false)
         if beacon then
             world.set_position(beacon, 0, 0, height)
         end
@@ -33,6 +42,7 @@ function on_players_changed(count)
         pendingStart = timers.after(startDelay, function()
             pendingStart = nil
             moving = true
+            events.emit("harbor-layout", "signal-active", true)
         end)
     end
     if occupied and announce then console.info("Harbor occupied: " .. count) end

@@ -106,7 +106,8 @@ def main():
             eventually(lambda: "Waiting for connections" in log.read_text(encoding="utf-8"))
             registry = [sys.executable, args.services / "directory_server.py", "--database", folder / "directory.sqlite"]
             token = subprocess.check_output(
-                registry + ["enroll", "local", "VIMP test", "127.0.0.1", str(port)], text=True, timeout=5,
+                registry + ["enroll", "local", "VIMP test Élite", "127.0.0.1", str(port)],
+                text=True, timeout=5,
             ).strip()
             registry_log = folder / "directory.log"
             with registry_log.open("w", encoding="utf-8") as output:
@@ -139,9 +140,16 @@ def main():
 
             directory_field = user32.GetDlgItem(window, 107)
             server_list = user32.GetDlgItem(window, 108)
+            search_field = user32.GetDlgItem(window, 110)
+            assert search_field
             set_text(directory_field, origin)
+            set_text(search_field, "no hay servidor")
             send(window, 0x0111, 106, user32.GetDlgItem(window, 106))
-            eventually(lambda: user32.IsWindowEnabled(server_list))
+            eventually(lambda: user32.IsWindowEnabled(user32.GetDlgItem(window, 106)))
+            assert send(server_list, 0x0146) == 0 and not user32.IsWindowEnabled(server_list)
+            for query in ("ELITE", f"127.0.0.1:{port}", ""):
+                set_text(search_field, query)
+                assert send(server_list, 0x0146) == 1 and user32.IsWindowEnabled(server_list)
             assert send(server_list, 0x0146) == 1
             assert send(server_list, 0x014E, 0) == 0
             send(window, 0x0111, (1 << 16) | 108, server_list)

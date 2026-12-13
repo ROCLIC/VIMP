@@ -31,7 +31,7 @@ class Server {
     std::size_t connection_count() const { return peers_.size(); }
     std::size_t player_count() const { return sessions_.size(); }
     // The view is valid until the next server poll or stop.
-    PlayerRoster player_roster() const { return {sessions_, rosterRevision_}; }
+    PlayerRoster player_roster() const { return {sessions_, rosterRevision_, &playerChanges_}; }
     const ServerStats &stats() const { return stats_; }
     double last_rtt_ms() const { return lastRttMs_; }
     // ROCLIC
@@ -69,6 +69,7 @@ class Server {
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
     void close(HSteamNetConnection connection, const char *reason, bool linger,
                int reasonCode = 1000);
+    void record_player_change(PlayerChangeKind kind, PlayerSession session);
     NetworkRuntime &network_;
     ServerConfig config_;
     std::shared_ptr<spdlog::logger> logger_;
@@ -84,6 +85,7 @@ class Server {
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
     std::unordered_map<HSteamNetConnection, Peer> peers_;
     std::vector<PlayerSession> sessions_;
+    PlayerChanges playerChanges_;
     std::uint64_t rosterRevision_ = 0;
     std::uint64_t nextSession_ = 1;
     std::uint64_t snapshotSequence_ = 0;

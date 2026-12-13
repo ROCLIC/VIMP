@@ -19,6 +19,7 @@ constexpr wchar_t class_name[] = L"VimpLauncherWindow";
 constexpr int connect_button_id = IDOK;
 constexpr int refresh_button_id = 106;
 constexpr int directory_list_id = 108;
+constexpr int directory_filter_id = 110;
 constexpr UINT_PTR client_timer = 1;
 constexpr auto window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 constexpr int layout_width = 488;
@@ -27,7 +28,7 @@ constexpr int layout_height = 531;
 struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
-    HWND directory{}, refresh{}, servers{}, invitation{};
+    HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     std::future<std::vector<vimp::DirectoryEntry>> pending{};
     std::vector<vimp::DirectoryEntry> entries{};
     HANDLE client{};
@@ -204,30 +205,55 @@ void refresh_directory(Launcher &launcher) {
     SetWindowTextW(launcher.status, L"Consultando el directorio…");
 }
 
+void filter_servers(const Launcher &launcher) {
+    const auto query = field_text(launcher.filter);
+    SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
+    for (std::size_t i = 0; i < launcher.entries.size(); ++i) {
+        const auto &entry = launcher.entries[i];
+        if (!query.empty() &&
+            FindNLSStringEx(LOCALE_NAME_INVARIANT, NORM_IGNORECASE | NORM_IGNORENONSPACE,
+                            entry.label.c_str(), -1, query.c_str(), -1, nullptr, nullptr, nullptr,
+                            0) < 0)
+            continue;
+        const auto row = SendMessageW(launcher.servers, CB_ADDSTRING, 0,
+                                      reinterpret_cast<LPARAM>(entry.label.c_str()));
+        if (row < 0)
+            continue;
+        const auto rowIndex = static_cast<WPARAM>(row);
+        if (SendMessageW(launcher.servers, CB_SETITEMDATA, rowIndex, static_cast<LPARAM>(i)) ==
+            CB_ERR)
+            SendMessageW(launcher.servers, CB_DELETESTRING, rowIndex, 0);
+    }
+    const auto matched = SendMessageW(launcher.servers, CB_GETCOUNT, 0, 0) > 0;
+    EnableWindow(launcher.servers, matched);
+    if (!launcher.client && !launcher.pending.valid()) {
+        SetWindowTextW(launcher.status, matched ? L"Selecciona un servidor de la lista."
+                                        : launcher.entries.empty() ? L"No hay servidores activos."
+                                                                   : L"No hay coincidencias.");
+    }
+}
+
 void finish_refresh(Launcher &launcher) {
     if (!launcher.pending.valid() ||
         launcher.pending.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
         return;
     EnableWindow(launcher.refresh, TRUE);
-    SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
-    launcher.entries.clear();
     try {
-        for (auto &entry : launcher.pending.get()) {
-            if (SendMessageW(launcher.servers, CB_ADDSTRING, 0,
-                             reinterpret_cast<LPARAM>(entry.label.c_str())) >= 0)
-                launcher.entries.push_back(std::move(entry));
-        }
-        SetWindowTextW(launcher.status, launcher.entries.empty()
-                                            ? L"No hay servidores activos."
-                                            : L"Selecciona un servidor de la lista.");
+        launcher.entries = launcher.pending.get();
+        filter_servers(launcher);
     } catch (const std::exception &) {
+        launcher.entries.clear();
+        SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
+        EnableWindow(launcher.servers, FALSE);
         SetWindowTextW(launcher.status, L"No se pudo consultar el directorio.");
     }
-    EnableWindow(launcher.servers, !launcher.entries.empty());
 }
 
 void select_server(const Launcher &launcher) {
-    const auto index = SendMessageW(launcher.servers, CB_GETCURSEL, 0, 0);
+    const auto row = SendMessageW(launcher.servers, CB_GETCURSEL, 0, 0);
+    if (row == CB_ERR)
+        return;
+    const auto index = SendMessageW(launcher.servers, CB_GETITEMDATA, static_cast<WPARAM>(row), 0);
     if (index < 0 || static_cast<std::size_t>(index) >= launcher.entries.size())
         return;
     const auto &selected = launcher.entries[static_cast<std::size_t>(index)];
@@ -251,9 +277,12 @@ void initialize_controls(Launcher &launcher) {
     SendMessageW(launcher.directory, EM_SETLIMITTEXT, 512, 0);
     launcher.refresh = add_control(launcher, L"BUTTON", L"Consultar", WS_TABSTOP, 336, 94, 128, 28,
                                    refresh_button_id);
-    add_control(launcher, L"STATIC", L"Servidores activos", 0, 24, 136, 286, 23);
+    add_control(launcher, L"STATIC", L"Buscar servidor", 0, 24, 136, 160, 23);
+    launcher.filter = add_control(launcher, L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, 184, 132,
+                                  280, 28, directory_filter_id, WS_EX_CLIENTEDGE);
+    SendMessageW(launcher.filter, EM_SETLIMITTEXT, 80, 0);
     launcher.servers = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST, 24,
-                                   161, 440, 170, directory_list_id);
+                                   168, 440, 170, directory_list_id);
     EnableWindow(launcher.servers, FALSE);
     add_control(launcher, L"STATIC", L"Dirección del servidor", 0, 24, 215, 286, 23);
     add_control(launcher, L"STATIC", L"Puerto", 0, 336, 215, 126, 23);
@@ -325,6 +354,15 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         }
         if (LOWORD(wparam) == directory_list_id && HIWORD(wparam) == CBN_SELCHANGE) {
             select_server(*launcher);
+            return 0;
+        }
+        if (LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE &&
+            launcher->servers) {
+            try {
+                filter_servers(*launcher);
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"No se pudo filtrar el directorio.");
+            }
             return 0;
         }
         break;

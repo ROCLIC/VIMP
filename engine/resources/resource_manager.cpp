@@ -146,9 +146,23 @@ void ResourceManager::start(const std::filesystem::path &root,
             ScriptRuntime::LogSink output;
             if (log_)
                 output = [this, name](std::string_view message) { log_(name, message); };
-            Resource resource{name, {}, std::make_unique<ScriptRuntime>(world_, std::move(output))};
+            const auto index = resources_.size();
+            auto &resource = resources_.emplace_back(name, std::vector<std::size_t>{}, nullptr);
             for (const auto &dependency : manifest.dependencies)
                 resource.dependencies.push_back(indices.at(dependency));
+            auto send = [this, index](std::string_view target, std::string_view topic,
+                                      ResourceSetting value) {
+                const auto &source = resources_[index];
+                for (const auto dependency : source.dependencies) {
+                    auto &destination = resources_[dependency];
+                    if (destination.name == target && destination.runtime)
+                        return destination.runtime->enqueue_event(
+                            {source.name, std::string(topic), std::move(value)});
+                }
+                return false;
+            };
+            resource.runtime =
+                std::make_unique<ScriptRuntime>(world_, std::move(output), std::move(send));
             try {
                 const auto profile = profiles_.find(name);
                 resource.runtime->start(manifest.source, profile == profiles_.end()
@@ -157,8 +171,7 @@ void ResourceManager::start(const std::filesystem::path &root,
             } catch (const std::exception &error) {
                 throw std::runtime_error("Resource " + name + " failed: " + error.what());
             }
-            indices.emplace(name, resources_.size());
-            resources_.push_back(std::move(resource));
+            indices.emplace(name, index);
         }
     } catch (...) {
         stop();
@@ -172,8 +185,10 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
         return failures;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5);
     for (auto &resource : resources_) {
-        if (resource.runtime)
+        if (resource.runtime) {
             resource.pendingTime = std::min(resource.pendingTime + elapsedSeconds, 0.25);
+            resource.runtime->begin_event_batch();
+        }
     }
     for (std::size_t remaining = resources_.size(); remaining > 0; --remaining) {
         if (std::chrono::steady_clock::now() >= deadline)

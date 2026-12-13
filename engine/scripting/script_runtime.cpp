@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/scripting/script_runtime.hpp"
+#include "engine/core/resource_names.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -23,6 +24,11 @@ constexpr unsigned max_log_messages = 8;
 constexpr std::size_t max_log_bytes = 240;
 constexpr std::size_t max_timers = 16;
 constexpr std::size_t max_due_timers = 4;
+constexpr std::size_t max_pending_events = 16;
+constexpr unsigned max_events_sent = 8;
+constexpr unsigned max_events_per_tick = 4;
+constexpr unsigned max_player_changes_per_tick = 8;
+constexpr std::size_t max_event_text_bytes = 128;
 using ScriptClock = std::chrono::steady_clock;
 struct LuaCloser {
     void operator()(lua_State *state) const noexcept { lua_close(state); }
@@ -30,8 +36,9 @@ struct LuaCloser {
 } // namespace
 
 struct ScriptRuntime::Context {
-    explicit Context(IGameAdapter &adapter, const LogSink &output, ResourceSettings config)
-        : world(adapter), log(output), settings(std::move(config)) {
+    explicit Context(IGameAdapter &adapter, const LogSink &output, const EventSink &events,
+                     ResourceSettings config)
+        : world(adapter), log(output), send(events), settings(std::move(config)) {
 #if LUA_VERSION_NUM >= 505
         vm.reset(lua_newstate(allocate, this, luaL_makeseed(nullptr)));
 #else
@@ -98,6 +105,10 @@ struct ScriptRuntime::Context {
             timers.erase(timer);
             return true;
         });
+        auto eventApi = lua.create_named_table("events");
+        eventApi.set_function(
+            "emit", [this](std::string_view target, std::string_view name,
+                           const sol::object &value) { return emit_event(target, name, value); });
     }
 
     ~Context() {
@@ -138,6 +149,7 @@ struct ScriptRuntime::Context {
     void reset_budget() {
         hookCalls = 0;
         operations = 0;
+        eventsSent = 0;
         deadline = ScriptClock::now() + std::chrono::milliseconds(5);
     }
 
@@ -174,6 +186,88 @@ struct ScriptRuntime::Context {
         if (type != LUA_TNIL)
             throw std::invalid_argument(std::string(name) + " must be a function");
         return false;
+    }
+
+    void dispatch(const char *callback, std::string_view first, std::string_view second,
+                  const ResourceSetting *payload = nullptr) {
+        struct Arguments {
+            const char *callback;
+            std::string_view first;
+            std::string_view second;
+            const ResourceSetting *payload;
+        } arguments{callback, first, second, payload};
+        auto *lua = vm.get();
+        // Build string arguments inside the protected call so hitting the Lua memory limit
+        // can stop just this resource.
+        lua_pushcfunction(lua, [](lua_State *state) {
+            const auto &args = *static_cast<const Arguments *>(lua_touserdata(state, 1));
+            const auto type = lua_getglobal(state, args.callback);
+            if (type == LUA_TNIL)
+                return 0;
+            if (type != LUA_TFUNCTION)
+                return luaL_error(state, "%s must be a function", args.callback);
+            lua_pushlstring(state, args.first.data(), args.first.size());
+            lua_pushlstring(state, args.second.data(), args.second.size());
+            if (args.payload) {
+                if (const auto *text = std::get_if<std::string>(args.payload))
+                    lua_pushlstring(state, text->data(), text->size());
+                else if (const auto *number = std::get_if<double>(args.payload))
+                    lua_pushnumber(state, *number);
+                else
+                    lua_pushboolean(state, std::get<bool>(*args.payload));
+            }
+            lua_call(state, args.payload ? 3 : 2, 0);
+            return 0;
+        });
+        lua_pushlightuserdata(lua, &arguments);
+        call(1);
+    }
+
+    bool emit_event(std::string_view target, std::string_view name, const sol::object &value) {
+        if (!send || eventsSent >= max_events_sent || !valid_resource_name(target) ||
+            !valid_resource_name(name))
+            return false;
+        ++eventsSent;
+        switch (value.get_type()) {
+        case sol::type::boolean:
+            return send(target, name, value.as<bool>());
+        case sol::type::number: {
+            const auto number = value.as<double>();
+            return std::isfinite(number) && send(target, name, number);
+        }
+        case sol::type::string: {
+            const auto text = value.as<std::string_view>();
+            return text.size() <= max_event_text_bytes && send(target, name, std::string(text));
+        }
+        default:
+            return false;
+        }
+    }
+
+    void deliver_events() {
+        for (unsigned i = 0;
+             i < max_events_per_tick && readyEvents > 0 && ScriptClock::now() < deadline; ++i) {
+            const auto &event = pendingEvents.front();
+            dispatch("on_resource_event", event.sender, event.name, &event.value);
+            pendingEvents.pop_front();
+            --readyEvents;
+        }
+    }
+
+    void deliver_player_changes(PlayerRoster roster) {
+        if (!roster.changes)
+            return;
+        const auto oldest = roster.revision - static_cast<std::uint64_t>(roster.changes->size());
+        deliveredRevision = std::max(deliveredRevision, oldest);
+        for (unsigned i = 0; i < max_player_changes_per_tick &&
+                             deliveredRevision < roster.revision && ScriptClock::now() < deadline;
+             ++i) {
+            const auto &change = (*roster.changes)[deliveredRevision - oldest];
+            dispatch(change.kind == PlayerChangeKind::Joined ? "on_player_joined"
+                                                             : "on_player_left",
+                     std::to_string(change.session.id), change.session.name);
+            ++deliveredRevision;
+        }
     }
 
     std::optional<lua_Integer> spawn(Position position) {
@@ -265,24 +359,29 @@ struct ScriptRuntime::Context {
     };
     IGameAdapter &world;
     const LogSink &log;
+    const EventSink &send;
     const ResourceSettings settings;
     std::span<const PlayerSession> sessions{};
     std::uint64_t rosterRevision = 0;
+    std::uint64_t deliveredRevision = 0;
     ScriptClock::time_point logWindow{};
     unsigned logMessages = 0;
     std::size_t allocated = 0;
     std::unique_ptr<lua_State, LuaCloser> vm;
     std::vector<Timer> timers;
+    std::deque<ScriptEvent> pendingEvents;
+    std::size_t readyEvents = 0;
     std::array<OwnedEntity, 4> owned{};
     lua_Integer nextHandle = 1;
     lua_Integer nextTimer = 1;
     unsigned operations = 0;
+    unsigned eventsSent = 0;
     unsigned hookCalls = 0;
     ScriptClock::time_point deadline{};
 };
 
-ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log)
-    : world_(world), log_(std::move(log)) {}
+ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log, EventSink send)
+    : world_(world), log_(std::move(log)), send_(std::move(send)) {}
 ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings) {
@@ -290,7 +389,7 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings) {
         throw std::logic_error("Script already running");
     if (source.empty() || source.size() > max_script_bytes)
         throw std::invalid_argument("Script must have 1..65536 bytes");
-    auto staging = std::make_unique<Context>(world_, log_, std::move(settings));
+    auto staging = std::make_unique<Context>(world_, log_, send_, std::move(settings));
     if (luaL_loadbufferx(staging->vm.get(), source.data(), source.size(), "@resource", "t") !=
         LUA_OK)
         throw std::runtime_error(staging->take_error());
@@ -325,11 +424,25 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
             context_->call(1);
         }
         context_->run_due_timers();
+        context_->deliver_player_changes(roster);
+        context_->deliver_events();
         context_->sessions = {};
     } catch (...) {
         stop();
         throw;
     }
+}
+
+bool ScriptRuntime::enqueue_event(ScriptEvent event) {
+    if (!context_ || context_->pendingEvents.size() >= max_pending_events)
+        return false;
+    context_->pendingEvents.push_back(std::move(event));
+    return true;
+}
+
+void ScriptRuntime::begin_event_batch() {
+    if (context_)
+        context_->readyEvents = context_->pendingEvents.size();
 }
 
 void ScriptRuntime::stop() noexcept { context_.reset(); }
