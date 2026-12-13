@@ -1,13 +1,13 @@
-Start testing: Dec 13 07:15 UTC
+Start testing: Dec 13 07:46 UTC
 ----------------------------------------------------------
-1/8 Testing: vimp-tests
-1/8 Test: vimp-tests
+1/9 Testing: vimp-tests
+1/9 Test: vimp-tests
 Command: "./build/linux/bin/vimp-tests" "--gtest_output=xml:./build/linux/test-results.xml"
 Directory: ./build/linux
-"vimp-tests" start time: Dec 13 07:15 UTC
+"vimp-tests" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
-[==========] Running 86 tests from 16 test suites.
+[==========] Running 89 tests from 16 test suites.
 [----------] Global test environment set-up.
 [----------] 2 tests from Core
 [ RUN      ] Core.InitializationLoopAndShutdown
@@ -16,16 +16,18 @@ Output:
 [       OK ] Core.InvalidTickRate (0 ms)
 [----------] 2 tests from Core (12 ms total)
 
-[----------] 4 tests from Config
+[----------] 5 tests from Config
 [ RUN      ] Config.LoadsExampleAndDefaults
 [       OK ] Config.LoadsExampleAndDefaults (0 ms)
 [ RUN      ] Config.RejectsBadValuesAndTypes
 [       OK ] Config.RejectsBadValuesAndTypes (0 ms)
+[ RUN      ] Config.ValidatesAnOptionalResourceStartupList
+[       OK ] Config.ValidatesAnOptionalResourceStartupList (0 ms)
 [ RUN      ] Config.RejectsOversizedAndMissingFiles
 [       OK ] Config.RejectsOversizedAndMissingFiles (0 ms)
 [ RUN      ] Config.ValidatesCanonicalIpv4
 [       OK ] Config.ValidatesCanonicalIpv4 (0 ms)
-[----------] 4 tests from Config (0 ms total)
+[----------] 5 tests from Config (0 ms total)
 
 [----------] 1 test from Adapter
 [ RUN      ] Adapter.EntityUpdatesAndEventsAreReal
@@ -81,17 +83,17 @@ Output:
 [ RUN      ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions
 [       OK ] NetworkTest.TwoSimultaneousClientsReceiveDistinctSessions (14 ms)
 [ RUN      ] NetworkTest.PingPongMeasuresBothDirections
-[       OK ] NetworkTest.PingPongMeasuresBothDirections (117 ms)
+[       OK ] NetworkTest.PingPongMeasuresBothDirections (116 ms)
 [ RUN      ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot
 [       OK ] NetworkTest.ExplicitDisconnectIsAcknowledgedAndFreesSlot (13 ms)
 [ RUN      ] NetworkTest.ShutdownClosesClientsAndReleasesListener
-[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (61 ms)
+[       OK ] NetworkTest.ShutdownClosesClientsAndReleasesListener (59 ms)
 [ RUN      ] NetworkTest.PendingConnectionsAlsoConsumeCapacity
-[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (14 ms)
+[       OK ] NetworkTest.PendingConnectionsAlsoConsumeCapacity (13 ms)
 [ RUN      ] NetworkTest.HandshakeTimeoutReleasesPendingConnection
-[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (254 ms)
+[       OK ] NetworkTest.HandshakeTimeoutReleasesPendingConnection (253 ms)
 [ RUN      ] NetworkTest.HeartbeatTimeoutReleasesSilentSession
-[       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (607 ms)
+[       OK ] NetworkTest.HeartbeatTimeoutReleasesSilentSession (606 ms)
 [ RUN      ] NetworkTest.RejectsMalformedNetworkPacket
 [       OK ] NetworkTest.RejectsMalformedNetworkPacket (10 ms)
 [ RUN      ] NetworkTest.RejectsWrongSessionAndDirection
@@ -99,49 +101,49 @@ Output:
 [ RUN      ] NetworkTest.RejectsMessageBeforeHandshake
 [       OK ] NetworkTest.RejectsMessageBeforeHandshake (6 ms)
 [ RUN      ] NetworkTest.RejectsUnreliableHello
-[       OK ] NetworkTest.RejectsUnreliableHello (8 ms)
+[       OK ] NetworkTest.RejectsUnreliableHello (10 ms)
 [ RUN      ] NetworkTest.EnforcesTrafficLimit
 [       OK ] NetworkTest.EnforcesTrafficLimit (8 ms)
 [ RUN      ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect
-[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (26 ms)
+[       OK ] NetworkTest.DoesNotReuseSessionIdentifiersAfterDisconnect (24 ms)
 [ RUN      ] NetworkTest.RejectsAdditionalClientAtActiveCapacity
 [       OK ] NetworkTest.RejectsAdditionalClientAtActiveCapacity (18 ms)
 [ RUN      ] NetworkTest.RejectsDuplicateHandshake
 [       OK ] NetworkTest.RejectsDuplicateHandshake (8 ms)
 [ RUN      ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit
-[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (6 ms)
+[       OK ] NetworkTest.EnforcesByteLimitIndependentlyOfMessageLimit (8 ms)
 [ RUN      ] NetworkTest.MissingDisconnectAcknowledgementIsFailure
-[       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2012 ms)
+[       OK ] NetworkTest.MissingDisconnectAcknowledgementIsFailure (2009 ms)
 [ RUN      ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits
-[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (14 ms)
+[       OK ] NetworkTest.NegotiatesOptionalCapabilitiesAndIgnoresUnknownOptionalBits (11 ms)
 [ RUN      ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry
 [       OK ] NetworkTest.RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry (22 ms)
 [ RUN      ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics
-[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (31 ms)
+[       OK ] NetworkTest.ReconnectsSameClientWithFreshSessionAndMetrics (30 ms)
 [ RUN      ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated
-[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (9 ms)
+[       OK ] NetworkTest.TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated (10 ms)
 [ RUN      ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats
-[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (250 ms)
+[       OK ] NetworkTest.RetainsOlderPingSamplesAcrossSubsequentHeartbeats (248 ms)
 [ RUN      ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals
-[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (276 ms)
+[       OK ] NetworkTest.MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals (270 ms)
 [ RUN      ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout
-[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (610 ms)
+[       OK ] NetworkTest.CompleteTransportPacketLossTriggersApplicationTimeout (608 ms)
 [ RUN      ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates
-[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (315 ms)
+[       OK ] NetworkTest.TwoClientsReceiveTheSameAuthoritativeUpdates (210 ms)
 [ RUN      ] NetworkTest.StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients
-[       OK ] NetworkTest.StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients (1227 ms)
+[       OK ] NetworkTest.StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients (1119 ms)
 [ RUN      ] NetworkTest.LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick
-[       OK ] NetworkTest.LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick (114 ms)
+[       OK ] NetworkTest.LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick (108 ms)
 [ RUN      ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots
-[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (520 ms)
+[       OK ] NetworkTest.LegacyCapabilitiesConnectWithoutReceivingSnapshots (512 ms)
 [ RUN      ] NetworkTest.ClientCannotPublishWorldPositions
-[       OK ] NetworkTest.ClientCannotPublishWorldPositions (8 ms)
+[       OK ] NetworkTest.ClientCannotPublishWorldPositions (6 ms)
 [ RUN      ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate
-[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (618 ms)
+[       OK ] NetworkTest.ResolvesSnapshotLossWithTheNextFullUpdate (614 ms)
 [ RUN      ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse
-[       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (216 ms)
+[       OK ] NetworkTest.ClientsFollowEntityCreationDestructionAndSlotReuse (208 ms)
 [ RUN      ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition
-[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (220 ms)
+[       OK ] NetworkTest.PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition (213 ms)
 [ RUN      ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment
 [       OK ] NetworkTest.ObserverCannotSendMovementWithoutAPlayerAssignment (8 ms)
 [ RUN      ] NetworkTest.VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
@@ -149,8 +151,8 @@ Output:
 [ RUN      ] NetworkTest.ObserversReceiveObjectAndVehicleTypes
 [       OK ] NetworkTest.ObserversReceiveObjectAndVehicleTypes (13 ms)
 [ RUN      ] NetworkTest.ReplicatesLargeWorldAndKeepsLegacyObserverConnected
-[       OK ] NetworkTest.ReplicatesLargeWorldAndKeepsLegacyObserverConnected (111 ms)
-[----------] 37 tests from NetworkTest (7931 ms total)
+[       OK ] NetworkTest.ReplicatesLargeWorldAndKeepsLegacyObserverConnected (109 ms)
+[----------] 37 tests from NetworkTest (7662 ms total)
 
 [----------] 2 tests from PositionProtocol
 [ RUN      ] PositionProtocol.EncodesSignedCoordinatesInNetworkByteOrder
@@ -206,19 +208,23 @@ Output:
 [ RUN      ] ScriptRuntime.StopsAnInfiniteTickAndRemovesItsObjects
 [       OK ] ScriptRuntime.StopsAnInfiniteTickAndRemovesItsObjects (0 ms)
 [ RUN      ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion
-[       OK ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion (0 ms)
+[       OK ] ScriptRuntime.RejectsBytecodeMalformedScriptsAndMemoryExhaustion (1 ms)
 [----------] 4 tests from ScriptRuntime (1 ms total)
 
-[----------] 4 tests from ResourceTest
+[----------] 6 tests from ResourceTest
 [ RUN      ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects
 [       OK ] ResourceTest.StartsInDependencyOrderAndUnloadsOwnedObjects (0 ms)
 [ RUN      ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart
-[       OK ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart (0 ms)
+[       OK ] ResourceTest.RejectsCyclesAndRollsBackAFailedStart (1 ms)
 [ RUN      ] ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources
 [       OK ] ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources (0 ms)
 [ RUN      ] ResourceTest.RejectsScriptsOutsideTheDeclaredFolder
 [       OK ] ResourceTest.RejectsScriptsOutsideTheDeclaredFolder (0 ms)
-[----------] 4 tests from ResourceTest (1 ms total)
+[ RUN      ] ResourceTest.StartsOnlySelectedResourcesAndTheirTransitiveDependencies
+[       OK ] ResourceTest.StartsOnlySelectedResourcesAndTheirTransitiveDependencies (0 ms)
+[ RUN      ] ResourceTest.RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript
+[       OK ] ResourceTest.RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript (1 ms)
+[----------] 6 tests from ResourceTest (5 ms total)
 
 [----------] 3 tests from WorldAssembly
 [ RUN      ] WorldAssembly.AcceptsReorderingAndPublishesOnlyACompleteFrame
@@ -230,21 +236,21 @@ Output:
 [----------] 3 tests from WorldAssembly (0 ms total)
 
 [----------] Global test environment tear-down
-[==========] 86 tests from 16 test suites ran. (7950 ms total)
-[  PASSED  ] 86 tests.
+[==========] 89 tests from 16 test suites ran. (7685 ms total)
+[  PASSED  ] 89 tests.
 <end of output>
-Test time =   7.98 sec
+Test time =   7.71 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-tests" end time: Dec 13 07:15 UTC
+"vimp-tests" end time: Dec 13 07:46 UTC
 "vimp-tests" time elapsed: 00:00:07
 ----------------------------------------------------------
 
-2/8 Testing: vimp-cli-smoke
-2/8 Test: vimp-cli-smoke
+2/9 Testing: vimp-cli-smoke
+2/9 Test: vimp-cli-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/cli_smoke.py" "--bin-dir" "./build/linux/bin" "--config" "./configs/server.json" "--resources" "./examples/resources" "--interactive"
 Directory: ./build/linux
-"vimp-cli-smoke" start time: Dec 13 07:15 UTC
+"vimp-cli-smoke" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
 PASS: independent server + two simultaneous clients; sessions=['1', '2']; movement and entity lifecycle; ping/pong; disconnect; shutdown
@@ -252,15 +258,15 @@ PASS: independent server + two simultaneous clients; sessions=['1', '2']; moveme
 Test time =   8.07 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-cli-smoke" end time: Dec 13 07:16 UTC
+"vimp-cli-smoke" end time: Dec 13 07:46 UTC
 "vimp-cli-smoke" time elapsed: 00:00:08
 ----------------------------------------------------------
 
-3/8 Testing: vimp-sdk-smoke
-3/8 Test: vimp-sdk-smoke
-Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/sdk_smoke.py" "--tool" "./build/linux/bin/vimp-resource" "--schema" "./sdk/resource.schema.json" "--version" "0.1.7"
+3/9 Testing: vimp-sdk-smoke
+3/9 Test: vimp-sdk-smoke
+Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/sdk_smoke.py" "--tool" "./build/linux/bin/vimp-resource" "--schema" "./sdk/resource.schema.json" "--version" "0.1.8"
 Directory: ./build/linux
-"vimp-sdk-smoke" start time: Dec 13 07:16 UTC
+"vimp-sdk-smoke" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
 SDK scaffold, existing-resource protection and runtime validation passed
@@ -268,88 +274,104 @@ SDK scaffold, existing-resource protection and runtime validation passed
 Test time =   0.03 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-sdk-smoke" end time: Dec 13 07:16 UTC
+"vimp-sdk-smoke" end time: Dec 13 07:46 UTC
 "vimp-sdk-smoke" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-4/8 Testing: vimp-load-smoke
-4/8 Test: vimp-load-smoke
+4/9 Testing: vimp-resource-profile-smoke
+4/9 Test: vimp-resource-profile-smoke
+Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/resource_profile_smoke.py" "--bin-dir" "./build/linux/bin" "--scenario" "./examples/scenarios/harbor"
+Directory: ./build/linux
+"vimp-resource-profile-smoke" start time: Dec 13 07:46 UTC
+Output:
+----------------------------------------------------------
+Selected resource, dependency order, observed beacon movement and clean disconnect
+<end of output>
+Test time =   4.06 sec
+----------------------------------------------------------
+Test Passed.
+"vimp-resource-profile-smoke" end time: Dec 13 07:46 UTC
+"vimp-resource-profile-smoke" time elapsed: 00:00:04
+----------------------------------------------------------
+
+5/9 Testing: vimp-load-smoke
+5/9 Test: vimp-load-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/load_smoke.py" "--bin-dir" "./build/linux/bin" "--config" "./configs/server.json"
 Directory: ./build/linux
-"vimp-load-smoke" start time: Dec 13 07:16 UTC
+"vimp-load-smoke" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
 16 concurrent sessions, 8 moving players, clean disconnects. RTT range 29.98..34.99 ms
 <end of output>
-Test time =   6.56 sec
+Test time =   6.58 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-load-smoke" end time: Dec 13 07:16 UTC
+"vimp-load-smoke" end time: Dec 13 07:46 UTC
 "vimp-load-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-5/8 Testing: vimp-directory-smoke
-5/8 Test: vimp-directory-smoke
+6/9 Testing: vimp-directory-smoke
+6/9 Test: vimp-directory-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/directory_smoke.py" "--bin-dir" "./build/linux/bin" "--services" "./services" "--config" "./configs/server.json"
 Directory: ./build/linux
-"vimp-directory-smoke" start time: Dec 13 07:16 UTC
+"vimp-directory-smoke" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
 Directory enrolled a live dedicated server, listed its player count, and removed its presence on shutdown
 <end of output>
-Test time =   5.98 sec
+Test time =   6.12 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-directory-smoke" end time: Dec 13 07:16 UTC
-"vimp-directory-smoke" time elapsed: 00:00:05
+"vimp-directory-smoke" end time: Dec 13 07:46 UTC
+"vimp-directory-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-6/8 Testing: vimp-panel-smoke
-6/8 Test: vimp-panel-smoke
+7/9 Testing: vimp-panel-smoke
+7/9 Test: vimp-panel-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/panel_smoke.py" "--services" "./services"
 Directory: ./build/linux
-"vimp-panel-smoke" start time: Dec 13 07:16 UTC
+"vimp-panel-smoke" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
 Panel authenticated operators, migrated existing entries, edited visibility, rotated tokens and recorded activity
 <end of output>
-Test time =   1.08 sec
+Test time =   1.07 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-panel-smoke" end time: Dec 13 07:16 UTC
+"vimp-panel-smoke" end time: Dec 13 07:46 UTC
 "vimp-panel-smoke" time elapsed: 00:00:01
 ----------------------------------------------------------
 
-7/8 Testing: vimp-managed-smoke
-7/8 Test: vimp-managed-smoke
+8/9 Testing: vimp-managed-smoke
+8/9 Test: vimp-managed-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/managed_smoke.py" "--services" "./services" "--bin-dir" "./build/linux/bin" "--config" "./configs/server.json"
 Directory: ./build/linux
-"vimp-managed-smoke" start time: Dec 13 07:16 UTC
+"vimp-managed-smoke" start time: Dec 13 07:46 UTC
 Output:
 ----------------------------------------------------------
 Managed server accepted a private player, restarted, recovered from invalid configuration and stopped gracefully
 <end of output>
-Test time =   4.58 sec
+Test time =   6.96 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-managed-smoke" end time: Dec 13 07:16 UTC
-"vimp-managed-smoke" time elapsed: 00:00:04
+"vimp-managed-smoke" end time: Dec 13 07:47 UTC
+"vimp-managed-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-8/8 Testing: vimp-invite-smoke
-8/8 Test: vimp-invite-smoke
+9/9 Testing: vimp-invite-smoke
+9/9 Test: vimp-invite-smoke
 Command: "/opt/hostedtoolcache/Python/3.13.18/x64/bin/python3.13" "./tests/invite_smoke.py" "--bin-dir" "./build/linux/bin" "--services" "./services" "--config" "./configs/server.json"
 Directory: ./build/linux
-"vimp-invite-smoke" start time: Dec 13 07:16 UTC
+"vimp-invite-smoke" start time: Dec 13 07:47 UTC
 Output:
 ----------------------------------------------------------
 Join invitations verified name, expiry, runtime identity and single use over actual UDP
 <end of output>
-Test time =   6.65 sec
+Test time =   6.64 sec
 ----------------------------------------------------------
 Test Passed.
-"vimp-invite-smoke" end time: Dec 13 07:16 UTC
+"vimp-invite-smoke" end time: Dec 13 07:47 UTC
 "vimp-invite-smoke" time elapsed: 00:00:06
 ----------------------------------------------------------
 
-End testing: Dec 13 07:16 UTC
+End testing: Dec 13 07:47 UTC

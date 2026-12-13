@@ -91,6 +91,17 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; overflow
 .milestones li { padding: 1.15rem 1.25rem; border: 1px solid var(--line); border-top: 2px solid #986c62; border-radius: .32rem; background: #17161e; }
 .milestones li:first-child { border-top-color: var(--accent); }
 .milestones strong { display: block; margin-bottom: .3rem; color: #ffd1bc; }
+.document { max-width: 61rem; }
+.document h1 { font-size: clamp(2.7rem, 7vw, 5.4rem); margin: 1.15rem 0 1rem; }
+.document h2 { font-size: clamp(1.85rem, 4vw, 2.75rem); }
+.document section { margin-top: 3rem; }
+.document section > p + p { margin-top: .65rem; }
+.document section > p, .document li, .document dd { color: var(--muted); }
+.document .terminal { margin-top: .9rem; }
+.document .terminal + p { margin-top: .95rem; }
+.document-list { margin: 1rem 0 0; }
+.document-list dt { margin-top: 1rem; color: var(--accent); font-weight: 720; }
+.document-list dd { margin: .25rem 0 0; line-height: 1.65; }
 .community { display: flex; gap: 1.25rem; justify-content: space-between; align-items: center; }
 .community .actions { margin: 0; flex-shrink: 0; }
 footer { padding-block: 1.85rem; border-top: 1px solid var(--line); }

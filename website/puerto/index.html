@@ -1,0 +1,62 @@
+<!-- ROCLIC -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Probar el puerto de VIMP 0.1.8 Alpha | Windows y Ubuntu</title>
+  <meta name="description" content="Descarga VIMP 0.1.8 Alpha y abre el escenario simulado del puerto. Pasos para iniciar el servidor, conectar un cliente y editar los recursos Lua.">
+  <meta name="author" content="ROCLIC">
+  <meta name="theme-color" content="#121218">
+  <link rel="canonical" href="https://roclic.github.io/VIMP/puerto/">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Ir al contenido</a>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" href="../" aria-label="VIMP, inicio"><span class="brand-mark" aria-hidden="true"></span>VIMP</a>
+      <nav aria-label="Navegación principal"><a href="../#gta-vi">GTA VI</a><a href="../desarrollo/">Avances</a></nav>
+      <a class="repo-link" href="https://github.com/ROCLIC/VIMP">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="contenido" class="frame section document">
+    <p class="release"><span aria-hidden="true"></span> VIMP 0.1.8 Alpha</p>
+    <h1>Prueba el puerto de VIMP</h1>
+    <p class="section-intro">El servidor levanta tres puntos de referencia y una baliza móvil. Conecta dos clientes para ver el mismo escenario y moverte en el mundo simulado.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.8-alpha/VIMP-0.1.8-windows-x64.zip">Windows x64 <span aria-hidden="true">↓</span></a>
+      <a class="button secondary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.8-alpha/VIMP-0.1.8-linux-x64.tar.gz">Ubuntu 24.04 x64 <span aria-hidden="true">↓</span></a>
+    </div>
+    <p class="hero-links"><a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.8-alpha/VIMP-0.1.8-SHA256SUMS.txt">Sumas SHA-256</a><a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.8-alpha">Notas de la versión</a></p>
+
+    <section id="windows">
+      <h2>Arrancar en Windows</h2>
+      <ol class="steps">
+        <li>Extrae todo el ZIP, abre <code>Start-Puerto.cmd</code> y deja la consola abierta.</li>
+        <li>Cuando el servidor indique <code>Waiting for connections</code>, abre <code>bin\vimp-launcher.exe</code> desde la misma carpeta.</li>
+        <li>Introduce <code>127.0.0.1</code> y el puerto <code>30120</code>. Elige Observar o Caminar, escribe un nombre y pulsa Conectar.</li>
+        <li>Para compartir la prueba, abre otro cliente con un nombre distinto. Si pruebas el modo Caminar, usa W, A, S y D en la consola del cliente.</li>
+      </ol>
+    </section>
+
+    <!-- ROCLIC -->
+    <section id="ubuntu">
+      <h2>Arrancar en Ubuntu 24.04</h2>
+      <p>Abre dos terminales desde la carpeta extraída y ejecuta un comando en cada una.</p>
+      <figure class="terminal"><figcaption>Terminal del servidor</figcaption><pre><code>./bin/vimp-server --world empty --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources</code></pre></figure>
+      <figure class="terminal"><figcaption>Terminal del cliente</figcaption><pre><code>./bin/vimp-client --host 127.0.0.1 --port 30120 --name HarborGuest</code></pre></figure>
+    </section>
+
+    <section id="recursos">
+      <h2>Personaliza el escenario</h2>
+      <p>El archivo <code>examples/scenarios/harbor/server.json</code> selecciona <code>harbor-beacon</code> en <code>startResources</code>. Su manifiesto declara <code>harbor-layout</code> como dependencia. VIMP inicia primero el diseño del puerto y después la baliza.</p>
+      <p>Para probar tus cambios, ajusta las coordenadas del diseño en su archivo <code>main.lua</code> y reinicia el servidor. Puedes comprobar la posición de cada objeto en las líneas <code>[WORLD]</code> del cliente.</p>
+      <p><a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/RESOURCES.md">Documentación de recursos Lua <span aria-hidden="true">↗</span></a></p>
+    </section>
+  </main>
+  <footer><div class="frame footer-inner"><p>VIMP · Proyecto independiente de ROCLIC</p><nav aria-label="Enlaces del proyecto"><a href="../">Inicio</a><a href="https://github.com/ROCLIC/VIMP/discussions">Comunidad</a></nav></div></footer>
+</body>
+</html>
+<!-- ROCLIC -->
