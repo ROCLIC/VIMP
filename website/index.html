@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VIMP | VI Multiplayer Platform de ROCLIC para GTA VI</title>
-  <meta name="description" content="VIMP (VI Multiplayer Platform) prepara servidores de roleplay para GTA VI en PC. Descarga gratis VIMP 0.1.9 Alpha y prueba el puerto configurable en Windows o Ubuntu.">
+  <meta name="description" content="VIMP (VI Multiplayer Platform) prepara servidores de roleplay para GTA VI en PC. Descarga VIMP 0.1.10 Alpha y prueba el puerto con eventos Lua y la búsqueda de servidores en Windows.">
   <meta name="author" content="ROCLIC">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="google-site-verification" content="7i21DsxId21p4pseEyx1fFTpadaTZ4wqwCCNo1JSw2U">
@@ -43,14 +43,14 @@
       </picture>
       <div class="frame hero-inner">
         <div class="hero-copy">
-          <p class="release"><span aria-hidden="true"></span> 0.1.9 Alpha</p>
+          <p class="release"><span aria-hidden="true"></span> 0.1.10 Alpha</p>
           <h1 id="hero-title">VIMP<br><em>Tu servidor.</em></h1>
           <p class="hero-summary">VI Multiplayer Platform es el proyecto independiente de ROCLIC para preparar servidores de roleplay para GTA VI en PC. Prueba el escenario del puerto en el mundo simulado de la Alpha.</p>
           <div class="actions">
-            <a class="button primary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.9-alpha/VIMP-0.1.9-windows-x64.zip">Descargar para Windows <span aria-hidden="true">↓</span></a>
+            <a class="button primary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.10-alpha/VIMP-0.1.10-windows-x64.zip">Descargar para Windows <span aria-hidden="true">↓</span></a>
             <a class="button secondary" href="puerto/">Probar el puerto <span aria-hidden="true">↗</span></a>
           </div>
-          <p class="hero-links"><a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.9-alpha/VIMP-0.1.9-linux-x64.tar.gz">Ubuntu 24.04 x64</a><a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.9-alpha">Detalles de la Alpha</a></p>
+          <p class="hero-links"><a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.10-alpha/VIMP-0.1.10-linux-x64.tar.gz">Ubuntu 24.04 x64</a><a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha">Detalles de la Alpha</a></p>
         </div>
       </div>
     </section>
@@ -83,8 +83,8 @@
     <section id="plataforma" class="platform" aria-label="Capacidades disponibles">
       <div class="frame platform-grid">
         <article><h2>Servidor dedicado</h2><p>Mundo autoritativo, sesiones por UDP y acceso por invitación.</p></article>
-        <article><h2>Comunidad</h2><p>Launcher de Windows, directorio de servidores y panel de administración.</p></article>
-        <article><h2>Recursos Lua</h2><p>Añade comportamiento al mundo con recursos, dependencias y un SDK.</p></article>
+        <article><h2>Launcher de Windows</h2><p>Busca servidores por nombre, dirección o puerto y conecta al que elijas.</p></article>
+        <article><h2>Recursos Lua</h2><p>Responde a entradas y salidas de jugadores y envía mensajes entre recursos.</p></article>
       </div>
     </section>
 
@@ -111,7 +111,7 @@
         <h2>De la Alpha a GTA VI</h2>
         <p class="section-intro">VIMP desarrolla y prueba el servidor, el cliente y las herramientas sobre su propio mundo simulado. GTA VI para PC es el objetivo de la futura integración.</p>
         <ol class="milestones">
-          <li><strong>Disponible</strong><p>Los recursos Lua reaccionan a los jugadores conectados. La baliza del puerto usa opciones de servidor y un temporizador para iniciar su movimiento.</p></li>
+          <li><strong>Disponible</strong><p>El puerto registra las visitas y coordina la baliza y el marcador de atraque mediante mensajes entre recursos Lua.</p></li>
           <li><strong>Próximos pasos</strong><p>Dar a los creadores ejemplos de modos de juego e incorporar pruebas con comunidades que administren sus propios servidores.</p></li>
           <li><strong>Integración futura</strong><p>Cuando estén disponibles la versión de PC y una vía autorizada, se probará el adaptador con el juego y se validarán sus capacidades.</p></li>
         </ol>

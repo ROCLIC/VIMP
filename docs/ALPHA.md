@@ -37,10 +37,11 @@ Admite hasta 64 sesiones en esta prueba corta. La capacidad de una partida en re
 depende del equipo, la latencia, los recursos Lua y el número de entidades. La replicación
 negociada admite hasta 64 entidades por estado completo.
 
-En la ejecución local de Windows con VIMP 0.1.9 y `--clients 64 --moving 24 --stagger-ms 25`,
+En la ejecución local de Windows con VIMP 0.1.10 y `--clients 64 --moving 61 --stagger-ms 25`,
 las 64 sesiones coincidieron y cerraron limpiamente. Las 384 muestras de RTT dieron una mediana
-de 20,04 ms y un percentil 95 de 34,99 ms. En el puerto se verificó la secuencia de
-ocupación `0 → 1 → 2 → 1 → 0` con dos clientes en procesos independientes.
+de 20,03 ms y un percentil 95 de 34,99 ms. La prueba del puerto comprueba eventos de
+entrada y salida, el movimiento de la baliza y la elevación del marcador de atraque
+cuando se activa la señal.
 
 Las instrucciones del [SDK](SDK.md) permiten modificar el recurso y repetir la partida
 con tus propios objetos. El [informe de validación](VALIDATION.md) conserva los resultados

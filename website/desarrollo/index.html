@@ -23,11 +23,11 @@
   </header>
   <main id="contenido" class="frame section document">
     <h1>Avances de VIMP</h1>
-    <p class="section-intro">VIMP 0.1.9 Alpha permite configurar un escenario, reaccionar a los cambios de jugadores y programar acciones en Lua. El puerto reúne ese flujo en un paquete para Windows y Ubuntu.</p>
+    <p class="section-intro">VIMP 0.1.10 Alpha añade eventos individuales de jugador, mensajes entre recursos Lua y búsqueda en el launcher de Windows. El puerto permite probar los cambios con dos clientes.</p>
     <section id="lua">
-      <h2>Recursos Lua en la Alpha 0.1.9</h2>
-      <p>Los recursos consultan las sesiones activas y ejecutan un callback cuando cambia la ocupación. El servidor lee las opciones de cada recurso desde su perfil JSON. La baliza del puerto programa su arranque al llegar visitantes y vuelve a su altura de reposo al quedar vacío.</p>
-      <p>La prueba local ampliada verificó 64 conexiones simultáneas y 24 jugadores en movimiento. <a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/ALPHA.md">Prueba de carga y resultados <span aria-hidden="true">↗</span></a></p>
+      <h2>Eventos Lua en el puerto</h2>
+      <p>Los recursos reciben el identificador y el nombre cuando una sesión entra o sale. Después del retardo configurado, la baliza avisa a su dependencia para que eleve el marcador de atraque. El dedicado sincroniza ambos objetos con los clientes.</p>
+      <p><a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/VALIDATION.md">Pruebas de la Alpha <span aria-hidden="true">↗</span></a></p>
     </section>
     <section id="plataforma">
       <h2>Servidor, cliente y herramientas</h2>
@@ -35,7 +35,7 @@
         <dt>Servidor dedicado</dt>
         <dd>El servidor se ejecuta en Windows y Ubuntu. Sincroniza jugadores, vehículos y objetos en el mundo simulado y permite elegir los recursos de cada escenario.</dd>
         <dt>Launcher de Windows</dt>
-        <dd>El launcher permite conectarse por dirección y puerto o elegir una entrada del directorio. Admite invitaciones para servidores privados.</dd>
+        <dd>El launcher permite filtrar por nombre, dirección o puerto. Conserva la selección al filtrar y al consultar de nuevo si el servidor sigue visible. Admite invitaciones para servidores privados.</dd>
         <dt>Herramientas para creadores</dt>
         <dd>El SDK incluye una herramienta para crear recursos Lua. El panel web permite administrar el directorio y supervisar el dedicado local. <a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/SDK.md">Guía del SDK <span aria-hidden="true">↗</span></a></dd>
       </dl>
