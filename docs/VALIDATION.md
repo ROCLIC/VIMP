@@ -1,6 +1,6 @@
-# Validación de VIMP 0.1.6
+# Validación de VIMP 0.1.7
 
-Fecha de ejecución: **6 de diciembre de 2026**. Plataforma: Windows 10 Pro x64.
+Fecha de ejecución **13 de diciembre de 2026** en Windows 10 Pro x64.
 Compilación Release con LLVM-MinGW UCRT x64 release 20261202 / Clang 23.1.7 y CMake 4.5.1.
 Dependencias instaladas y comprobadas mediante el manifest y baseline fijado de vcpkg.
 
@@ -19,10 +19,12 @@ vimp-launcher-smoke Passed
 100% tests passed, 0 tests failed out of 9
 ```
 
-`vimp-tests` contiene **81 casos de GoogleTest**, con 0 fallos y 0 errores.
+`vimp-tests` contiene **86 casos de GoogleTest**, con 0 fallos y 0 errores.
 `vimp-cli-smoke` añade una prueba con procesos independientes. La última ejecución completa
-local duró 49,18 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
+local duró 53,20 segundos según CTest. El código se compiló con `-Wall -Wextra -Wpedantic
 -Wconversion`. La compilación final terminó sin advertencias del proyecto.
+La prueba interactiva del servidor y dos clientes también pasó desde una instalación de Windows
+en un directorio vacío.
 
 ## Cobertura comprobada
 
@@ -68,6 +70,7 @@ local duró 49,18 segundos según CTest. El código se compiló con `-Wall -Wext
 | Recursos | Orden de dependencias, ciclos, reversión al fallar la carga y continuidad de recursos independientes |
 | SDK | Crea y carga un recurso, conserva uno existente y devuelve un error si falla un tick |
 | Carga en loopback | 16 sesiones simultáneas, ocho entidades de jugador en movimiento y cierre ordenado |
+| Carga local ampliada | 32 sesiones simultáneas en Windows, 16 jugadores en movimiento y desconexión limpia en todos los clientes. Cada sesión duró 5,5 segundos |
 | Launcher de Windows | Rechaza un puerto inválido, abre el cliente del paquete y recupera el botón al cerrar la sesión |
 | Directorio | Autentica anuncios, muestra un servidor con un jugador activo y borra su presencia al cerrar |
 | Selección desde el launcher | Consulta el directorio, selecciona una entrada y conecta al servidor anunciado |
@@ -78,8 +81,27 @@ local duró 49,18 segundos según CTest. El código se compiló con `-Wall -Wext
 | Mundo ampliado | Hasta 64 entidades por UDP mientras un cliente con el formato anterior recibe 11 |
 | Fragmentos | Orden de llegada, pérdidas, duplicados, IDs repetidos y recuperación con la siguiente secuencia |
 | Compatibilidad pública | Los ejecutables 0.1.3 y 0.1.4 completaron conexión, RTT, recepción de snapshots y cierre en ambos sentidos |
-| Compatibilidad del mundo fragmentado | Los ejecutables 0.1.5 y 0.1.6 completaron conexión, RTT, snapshots y cierre en ambos sentidos |
+| Compatibilidad del mundo fragmentado | Los ejecutables 0.1.6 y 0.1.7 completaron conexión, RTT, snapshots y cierre en ambos sentidos |
+| Mundo inmóvil | Un cliente con la capacidad nueva recibe de 1 a 3 estados mientras uno anterior recibe diez. Ambos reciben el cambio posterior en el mismo ciclo |
+| Primer estado y recuperación | Un cliente que entra más tarde recibe el mundo vacío antes del próximo reenvío general. El estado completo se recupera después de perder el primer envío de un cambio |
+| Serialización compartida | Se comparan los bytes de un fragmento preparado con la codificación normal para tres IDs de sesión distintos |
+| Movimiento tras una pausa | La interpolación conserva la posición durante la pausa y limita la transición a 150 ms |
 | Autoría de código | La CI verifica las marcas ROCLIC. En una copia de prueba, el verificador rechazó la ausencia de la marca intermedia |
+
+## Medición de tráfico con el mundo quieto
+
+En Windows y por loopback, el servidor 0.1.7 mantuvo 32 entidades inmóviles en dos
+sesiones separadas de seis segundos, con un observador a la vez y `snapshotRateHz` en 10.
+Se midieron los bytes VIMP de los fragmentos encolados. La cifra excluye cabeceras de
+transporte, heartbeat y otros mensajes.
+
+| Cliente | Estados | Fragmentos | Bytes de sincronización |
+|---|---:|---:|---:|
+| 0.1.6 | 51 | 204 | 40 596 |
+| 0.1.7 | 11 | 44 | 8 756 |
+
+La reducción observada fue del **78,4 %** en ese escenario. El tráfico con entidades en
+movimiento depende de la frecuencia de cambios y de la configuración del servidor.
 
 ## Evidencia guardada
 
@@ -101,12 +123,13 @@ conserva commit, ejecución, jobs, timestamps y artifacts asociados.
 
 ## Validación de Windows/MSVC y Linux/GCC
 
-La [ejecución 47671249326](https://github.com/ROCLIC/VIMP/actions/runs/47671249326) corresponde
-al commit de código `82a332d`. Ambos entornos incluyen arranque supervisado y recuperación.
+El commit de código `0d36042` corresponde a la ejecución de CI enlazada abajo. Ambos
+entornos incluyen arranque supervisado y recuperación.
 La prueba del launcher se ejecuta en Windows. El paquete de Linux también ejecuta desde el
 árbol instalado el servidor, dos clientes, la supervisión desde el panel y la prueba del SDK.
 La ejecución nativa con AddressSanitizer y UndefinedBehaviorSanitizer guarda sus resultados
 en `docs/validation/linux-sanitizers/test-results.xml`.
+[Ejecución 49079643743](https://github.com/ROCLIC/VIMP/actions/runs/49079643743).
 
 La prueba manual del panel usó una cuenta y una base de datos desechables en loopback.
 Se comprobó el acceso en el navegador, el registro desde el formulario y el cierre de sesión.

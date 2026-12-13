@@ -43,8 +43,8 @@ Desde esa carpeta, abre dos terminales PowerShell:
 Puedes ejecutar el cliente en una tercera terminal con `--name PlayerTwo`.
 Usa `--world empty` en el servidor para iniciar un mundo sin los objetos de demostración.
 Añade `--world-capacity 64` para usar hasta 64 entidades con clientes 0.1.6 o posteriores.
-Los clientes 0.1.7 reciben menos actualizaciones cuando el mundo está quieto y vuelven
-a la cadencia configurada cuando cambia.
+Con la frecuencia predeterminada de 10 Hz, los clientes 0.1.7 reciben menos actualizaciones
+cuando el mundo está quieto y vuelven a la cadencia configurada cuando cambia.
 Cada conexión que completa el handshake recibe un identificador diferente.
 El cliente registra el RTT medido mediante PING/PONG. Es un tiempo de ida y vuelta observado
 por la aplicación e incluye la espera del ciclo de ejecución.
