@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Avances de VIMP y comparación con los inicios de FiveM</title>
-  <meta name="description" content="Qué tiene hoy VIMP Alpha y cómo se compara con FiveM y FiveReborn en 2015 y 2016. Servidor dedicado, recursos Lua, comunidad y futura integración con GTA VI.">
+  <title>Avances de VIMP | Plataforma de roleplay para GTA VI</title>
+  <meta name="description" content="Consulta los avances de VIMP Alpha. Servidor dedicado, recursos Lua, launcher de Windows y hoja de ruta hacia GTA VI en PC.">
   <meta name="author" content="ROCLIC">
   <meta name="theme-color" content="#121218">
   <link rel="canonical" href="https://roclic.github.io/VIMP/desarrollo/">
@@ -29,15 +29,15 @@
       <p>Los recursos consultan las sesiones activas y ejecutan un callback cuando cambia la ocupación. El servidor lee las opciones de cada recurso desde su perfil JSON. La baliza del puerto programa su arranque al llegar visitantes y vuelve a su altura de reposo al quedar vacío.</p>
       <p>La prueba local ampliada verificó 64 conexiones simultáneas y 24 jugadores en movimiento. <a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/ALPHA.md">Prueba de carga y resultados <span aria-hidden="true">↗</span></a></p>
     </section>
-    <section id="comparacion">
-      <h2>VIMP y los primeros años de FiveM</h2>
+    <section id="plataforma">
+      <h2>Servidor, cliente y herramientas</h2>
       <dl class="document-list">
-        <dt>2014 y 2015 · Framework e integración</dt>
-        <dd>Según la presentación de FiveM, el framework Cfx empezó a tomar forma en 2014. GTA V llegó a PC en abril de 2015, y en agosto de ese año FiveM ya se documentaba como un proyecto multijugador sobre el juego de PC. VIMP tiene un cliente y un servidor propios con conexiones reales y prueba su infraestructura en un mundo simulado. La integración con GTA VI en PC queda pendiente. <a class="text-link" href="https://fivem.net/">FiveM</a> · <a class="text-link" href="https://www.rockstargames.com/newswire/article/25o2411812a31k/grand-theft-auto-v-is-now-available-for-pc">Rockstar Games</a> · <a class="text-link" href="https://arstechnica.com/gaming/2015/08/gta-v-modders-report-bans-for-creating-alternate-online-space/">Ars Technica, agosto de 2015</a>.</dd>
-        <dt>2016 · Servidores y recursos instalables</dt>
-        <dd>La guía de FiveReborn de junio de 2016 ya explicaba la instalación de servidor en Windows y Linux y la selección de recursos en la configuración. VIMP cubre ese flujo básico con paquetes para Windows y Ubuntu, perfiles de arranque, dependencias y scripts Lua acotados al servidor simulado. <a class="text-link" href="https://forum.cfx.re/t/lanzamiento-fivereborn-v1-0-0/97">Guía del foro Cfx, junio de 2016</a>.</dd>
-        <dt>2017 · Distribución de recursos al cliente</dt>
-        <dd>En marzo de 2017, FiveM ya corregía problemas que podían ocurrir mientras el cliente descargaba recursos al entrar. VIMP distribuye estados del mundo simulado a los clientes, y sus recursos Lua se ejecutan en el dedicado. Los recursos del lado cliente y el contenido del juego quedan por desarrollar junto con el adaptador. <a class="text-link" href="https://forum.cfx.re/t/fivem-update-march-5th-2017/7628">Notas de FiveM, marzo de 2017</a>.</dd>
+        <dt>Servidor dedicado</dt>
+        <dd>El servidor se ejecuta en Windows y Ubuntu. Sincroniza jugadores, vehículos y objetos en el mundo simulado y permite elegir los recursos de cada escenario.</dd>
+        <dt>Launcher de Windows</dt>
+        <dd>El launcher permite conectarse por dirección y puerto o elegir una entrada del directorio. Admite invitaciones para servidores privados.</dd>
+        <dt>Herramientas para creadores</dt>
+        <dd>El SDK incluye una herramienta para crear recursos Lua. El panel web permite administrar el directorio y supervisar el dedicado local. <a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/SDK.md">Guía del SDK <span aria-hidden="true">↗</span></a></dd>
       </dl>
     </section>
 

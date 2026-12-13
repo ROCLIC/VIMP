@@ -4,40 +4,24 @@ VIMP tiene como destino servidores personalizados y comunidades de roleplay para
 La Alpha independiente comprueba el núcleo con un mundo simulado. Cada versión requiere
 pruebas y documentación. La capacidad de jugadores se determinará mediante medición.
 
-## Qué toma VIMP de los orígenes de FiveM
+## Estado de la plataforma
 
-FiveM creció a partir de un framework que tuvo varias formas desde 2014. Su experiencia
-orienta el orden de VIMP. Primero se construyen y prueban el núcleo, el servidor dedicado
-y las herramientas para operadores. Después se prueba el adaptador con interfaces
-permitidas para GTA VI en PC. [Presentación de FiveM](https://fivem.net/).
+El dedicado UDP sincroniza jugadores, vehículos y objetos en el mundo simulado.
+El paquete público incluye cliente de consola y launcher de Windows con conexión directa
+y directorio. El panel de operador supervisa servidores locales y administra invitaciones.
+[Arquitectura](ARCHITECTURE.md) · [Panel](PANEL.md).
 
-El servidor configurable y la comunidad de creadores se desarrollan juntos. VIMP usa
-manifiestos propios, selección de recursos al arrancar, dependencias y ejemplos Lua que
-se pueden copiar y adaptar al mundo simulado. El sitio y GitHub Discussions ofrecen
-un lugar para probar la Alpha, compartir propuestas y reportar errores. [Recursos en FiveM](https://docs.fivem.net/docs/scripting-manual/introduction/introduction-to-resources/) · [Recursos en VIMP](RESOURCES.md).
+El puerto demuestra cómo cargar recursos Lua con dependencias, leer opciones por recurso
+y programar acciones a partir de la ocupación. La rama de desarrollo incorpora eventos
+por jugador, mensajes entre recursos y búsqueda en el launcher.
+[Recursos](RESOURCES.md) · [API Lua](SCRIPTING.md) · [Launcher](LAUNCHER.md).
 
-## Referencia técnica de SixM
+Los siguientes incrementos contemplan favoritos e historial en el launcher, comandos y
+persistencia para recursos. El Lua de cliente y los eventos de red requieren definir
+sus permisos y validar su protocolo. El adaptador de GTA VI deberá comprobarse con
+interfaces autorizadas y pruebas en el juego. [Contrato del adaptador](ADAPTER.md).
 
-Los eventos de scripts, las consultas de jugadores y el cliente de pruebas de SixM
-inspiraron dos cambios en VIMP. Los recursos del dedicado reciben el estado de las
-sesiones tras el saludo y pueden publicar mensajes en el registro de su recurso. La
-prueba de carga mide RTT con clientes propios que se conectan a un dedicado iniciado en
-la misma máquina. [Documentación Lua de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/scripting.md) · [Proyecto SixM](https://github.com/DerpyLeader/SixM/tree/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f).
-
-Las opciones de scripts y los temporizadores de SixM también inspiran la Alpha 0.1.9.
-Cada recurso de VIMP lee su propio grupo de opciones y puede programar una acción
-aplazada. El puerto usa ambas funciones para activar su baliza cuando hay visitantes.
-[Configuración de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/scripting.md#convars) · [API de VIMP](SCRIPTING.md).
-
-| Función revisada en SixM 0.4.0 | Estado en VIMP |
-|---|---|
-| Dedicado, protocolo, cliente de pruebas y directorio | VIMP tiene dedicado UDP, cliente de consola, directorio y panel de operador. El adaptador simulado replica jugadores, vehículos y objetos |
-| Recursos Lua, sesiones y temporizadores | VIMP carga recursos con dependencias y opciones propias. La rama de desarrollo agrega eventos por jugador y mensajes entre recursos |
-| Launcher con búsqueda, favoritos e historial | VIMP tiene conexión directa y directorio. La búsqueda se incorpora en la rama de desarrollo. Quedan pendientes favoritos e historial |
-| Lua en el cliente, comandos, eventos de red, exportaciones y SQLite para recursos | Quedan pendientes. Requieren permisos, versiones de API, validación de mensajes y almacenamiento con alcance por recurso |
-| Integración en GTA VI | SixM publicó una pre-alpha de infraestructura y documenta que su código aún no se ha ejecutado dentro de GTA VI. VIMP valida su infraestructura con un adaptador simulado |
-
-[Publicación de SixM](https://github.com/DerpyLeader/SixM/releases/tag/v0.4.0) · [Estado de integración de SixM](https://github.com/DerpyLeader/SixM/blob/da49cccbb4694f13e1fe96fe83b6a276d5f2cb7f/docs/game-integration.md).
+## Hitos
 
 | Versión | Alcance | Criterio de salida |
 |---|---|---|

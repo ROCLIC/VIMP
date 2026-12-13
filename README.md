@@ -6,10 +6,9 @@ Prototipo **0.1.9 Alpha** de una plataforma multijugador independiente, escrito 
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
-VIMP se desarrolla con GTA VI como único destino de integración comercial. El producto aspira
-a ofrecer servidores dedicados personalizados, recursos y herramientas para comunidades de
-roleplay, siguiendo el modelo de uso de FiveM. El mundo simulado permite construir y verificar
-la infraestructura mientras se define una vía técnica y legal autorizada de integración con GTA VI.
+VIMP desarrolla servidores dedicados personalizados, recursos y herramientas para
+comunidades de roleplay de GTA VI en PC. El mundo simulado permite construir y verificar
+la infraestructura mientras se define una vía autorizada de integración con el juego.
 Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](docs/ROADMAP.md).
 
 ## Probar los ejecutables ya compilados
