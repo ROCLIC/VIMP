@@ -53,7 +53,7 @@ extraída del paquete:
 .\bin\vimp-server.exe --world empty --config .\examples\scenarios\harbor\server.json --resources .\examples\scenarios\harbor\resources
 ```
 
-En 0.1.9, la baliza empieza a moverse al entrar el primer visitante y se estaciona cuando
+La baliza empieza a moverse al entrar el primer visitante y se estaciona cuando
 el puerto queda vacío. El registro del dedicado muestra estos cambios. Edita
 `examples/scenarios/harbor/server.json` antes de iniciar el servidor para ajustar el recurso.
 Este perfil coloca la baliza a tres unidades de altura y espera medio segundo al entrar.
@@ -72,7 +72,7 @@ Este perfil coloca la baliza a tres unidades de altura y espera medio segundo al
 `start-delay` la espera tras el primer visitante en segundos y `announce` los mensajes del
 puerto en el registro. Reinicia el dedicado para aplicar cambios. [API Lua](SCRIPTING.md).
 
-En la rama de desarrollo, el registro también muestra la entrada y salida de cada sesión
+El registro muestra la entrada y salida de cada sesión
 si `announce` está activado. Al encenderse la baliza, `harbor-beacon` indica a su dependencia
 `harbor-layout` que levante el marcador de atraque. El marcador baja cuando el puerto queda vacío.
 

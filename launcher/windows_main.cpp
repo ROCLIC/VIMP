@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <future>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vimp/version.hpp>
@@ -205,9 +206,20 @@ void refresh_directory(Launcher &launcher) {
     SetWindowTextW(launcher.status, L"Consultando el directorio…");
 }
 
-void filter_servers(const Launcher &launcher) {
+const vimp::DirectoryEntry *selected_server(const Launcher &launcher) {
+    const auto row = SendMessageW(launcher.servers, CB_GETCURSEL, 0, 0);
+    if (row == CB_ERR)
+        return nullptr;
+    const auto index = SendMessageW(launcher.servers, CB_GETITEMDATA, static_cast<WPARAM>(row), 0);
+    if (index < 0 || static_cast<std::size_t>(index) >= launcher.entries.size())
+        return nullptr;
+    return &launcher.entries[static_cast<std::size_t>(index)];
+}
+
+void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *selected) {
     const auto query = field_text(launcher.filter);
     SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
+    LRESULT selectedRow = CB_ERR;
     for (std::size_t i = 0; i < launcher.entries.size(); ++i) {
         const auto &entry = launcher.entries[i];
         if (!query.empty() &&
@@ -221,15 +233,26 @@ void filter_servers(const Launcher &launcher) {
             continue;
         const auto rowIndex = static_cast<WPARAM>(row);
         if (SendMessageW(launcher.servers, CB_SETITEMDATA, rowIndex, static_cast<LPARAM>(i)) ==
-            CB_ERR)
+            CB_ERR) {
             SendMessageW(launcher.servers, CB_DELETESTRING, rowIndex, 0);
+            continue;
+        }
+        if (selected && selectedRow == CB_ERR && entry.host == selected->host &&
+            entry.port == selected->port)
+            selectedRow = row;
     }
+    if (selectedRow != CB_ERR)
+        SendMessageW(launcher.servers, CB_SETCURSEL, static_cast<WPARAM>(selectedRow), 0);
     const auto matched = SendMessageW(launcher.servers, CB_GETCOUNT, 0, 0) > 0;
     EnableWindow(launcher.servers, matched);
     if (!launcher.client && !launcher.pending.valid()) {
-        SetWindowTextW(launcher.status, matched ? L"Selecciona un servidor de la lista."
-                                        : launcher.entries.empty() ? L"No hay servidores activos."
-                                                                   : L"No hay coincidencias.");
+        if (selectedRow != CB_ERR)
+            SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
+        else if (matched)
+            SetWindowTextW(launcher.status, L"Selecciona un servidor de la lista.");
+        else
+            SetWindowTextW(launcher.status, launcher.entries.empty() ? L"No hay servidores activos."
+                                                                     : L"No hay coincidencias.");
     }
 }
 
@@ -239,8 +262,12 @@ void finish_refresh(Launcher &launcher) {
         return;
     EnableWindow(launcher.refresh, TRUE);
     try {
-        launcher.entries = launcher.pending.get();
-        filter_servers(launcher);
+        auto entries = launcher.pending.get();
+        std::optional<vimp::DirectoryEntry> previous;
+        if (const auto *selected = selected_server(launcher))
+            previous = *selected;
+        launcher.entries = std::move(entries);
+        filter_servers(launcher, previous ? &*previous : nullptr);
     } catch (const std::exception &) {
         launcher.entries.clear();
         SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
@@ -250,15 +277,12 @@ void finish_refresh(Launcher &launcher) {
 }
 
 void select_server(const Launcher &launcher) {
-    const auto row = SendMessageW(launcher.servers, CB_GETCURSEL, 0, 0);
-    if (row == CB_ERR)
-        return;
-    const auto index = SendMessageW(launcher.servers, CB_GETITEMDATA, static_cast<WPARAM>(row), 0);
-    if (index < 0 || static_cast<std::size_t>(index) >= launcher.entries.size())
-        return;
-    const auto &selected = launcher.entries[static_cast<std::size_t>(index)];
-    SetWindowTextW(launcher.host, selected.host.c_str());
-    SetWindowTextW(launcher.port, selected.port.c_str());
+    if (const auto *selected = selected_server(launcher)) {
+        SetWindowTextW(launcher.host, selected->host.c_str());
+        SetWindowTextW(launcher.port, selected->port.c_str());
+        if (!launcher.client && !launcher.pending.valid())
+            SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
+    }
 }
 
 void initialize_controls(Launcher &launcher) {
@@ -359,7 +383,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         if (LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE &&
             launcher->servers) {
             try {
-                filter_servers(*launcher);
+                filter_servers(*launcher, selected_server(*launcher));
             } catch (const std::exception &) {
                 SetWindowTextW(launcher->status, L"No se pudo filtrar el directorio.");
             }

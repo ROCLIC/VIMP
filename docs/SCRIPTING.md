@@ -61,7 +61,7 @@ end
 
 ## Eventos individuales de sesión
 
-La rama de desarrollo llama a `on_player_joined(session, name)` tras aceptar una sesión
+El dedicado llama a `on_player_joined(session, name)` tras aceptar una sesión
 y a `on_player_left(session, name)` tras cerrarla. Ambos argumentos son texto. El
 identificador permite distinguir dos visitas con el mismo nombre y conserva todos sus dígitos.
 El dedicado registra ambos eventos aunque una entrada y una salida ocurran entre dos ticks.
@@ -74,7 +74,7 @@ Al apagar el dedicado, los cambios que sigan pendientes se descartan.
 
 ## Mensajes entre recursos
 
-En los recursos de la rama de desarrollo, `events.emit(target, topic, value)` encola un
+En un recurso, `events.emit(target, topic, value)` encola un
 mensaje para una dependencia directa del manifiesto. El nombre del destinatario y el tema
 usan la sintaxis de los nombres de recursos. El valor admite un booleano, un número finito
 o hasta 128 bytes de texto. El remitente lo asigna el dedicado.

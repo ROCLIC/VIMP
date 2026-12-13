@@ -153,6 +153,12 @@ def main():
             assert send(server_list, 0x0146) == 1
             assert send(server_list, 0x014E, 0) == 0
             send(window, 0x0111, (1 << 16) | 108, server_list)
+            set_text(search_field, "ELITE")
+            assert send(server_list, 0x0147) == 0, "Filtering lost a visible server selection"
+            refresh = user32.GetDlgItem(window, 106)
+            send(window, 0x0111, 106, refresh)
+            eventually(lambda: user32.IsWindowEnabled(refresh))
+            assert send(server_list, 0x0147) == 0, "Refreshing lost the selected endpoint"
             name = 'Launch "test"\\'
             set_text(name_field, name)
             invitation = subprocess.check_output(

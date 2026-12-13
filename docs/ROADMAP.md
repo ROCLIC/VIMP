@@ -12,7 +12,7 @@ y directorio. El panel de operador supervisa servidores locales y administra inv
 [Arquitectura](ARCHITECTURE.md) · [Panel](PANEL.md).
 
 El puerto demuestra cómo cargar recursos Lua con dependencias, leer opciones por recurso
-y programar acciones a partir de la ocupación. La rama de desarrollo incorpora eventos
+y programar acciones a partir de la ocupación. La Alpha 0.1.10 incorpora eventos
 por jugador, mensajes entre recursos y búsqueda en el launcher.
 [Recursos](RESOURCES.md) · [API Lua](SCRIPTING.md) · [Launcher](LAUNCHER.md).
 
@@ -44,6 +44,7 @@ interfaces autorizadas y pruebas en el juego. [Contrato del adaptador](ADAPTER.m
 | 0.1.7 | Tráfico de sincronización | Menos envíos en reposo, codificación compartida y recuperación tras pérdida con clientes de distintas versiones |
 | 0.1.8 | Primer escenario por perfil | Selección de recursos y dependencias, puerto simulado, paquetes con guía de arranque y prueba real del cliente |
 | 0.1.9 | Reglas de escenario configurables | Sesiones de jugador en Lua, opciones por recurso y temporizadores comprobados en el puerto |
+| 0.1.10 | Eventos de sesión y búsqueda de servidores | Entrega ordenada de entradas y salidas, mensajes entre recursos del puerto y selección estable en el launcher |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos
