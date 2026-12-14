@@ -4,6 +4,7 @@
 #include "server/server.hpp"
 #include "tests/test_support.hpp"
 #include <algorithm>
+#include <array>
 #include <gtest/gtest.h>
 #include <thread>
 
@@ -23,7 +24,8 @@ class NetworkTest : public ::testing::Test {
     std::unique_ptr<vimp::Server> server;
     std::vector<vimp::Client *> clients;
     void start(std::uint32_t maxPlayers = 32, vimp::IGameAdapter *world = nullptr,
-               std::optional<vimp::EntityId> vehicle = {}) {
+               std::optional<vimp::EntityId> vehicle = {},
+               std::span<const vimp::EntityId> fleet = {}) {
         config.maxPlayers = maxPlayers;
         config.heartbeatIntervalMs = 100;
         config.clientTimeoutMs = 600;
@@ -32,6 +34,8 @@ class NetworkTest : public ::testing::Test {
         for (int attempt = 0; attempt < 32; ++attempt) {
             config.port = port++;
             server = std::make_unique<vimp::Server>(network, config, logger, world, vehicle);
+            if (!fleet.empty())
+                server->set_drivable_vehicles(fleet);
             try {
                 server->start();
                 return;
@@ -701,6 +705,40 @@ TEST_F(NetworkTest, VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers
     EXPECT_EQ(other.prediction()->authoritative(), (vimp::MotionPoint{-3500, 3000, 0}));
     other.disconnect();
     ASSERT_TRUE(until([&] { return other.state() == vimp::ClientState::Closed; }));
+}
+
+TEST_F(NetworkTest, VehicleFleetKeepsDriversIndependentAndReassignsAnOpenSeat) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto first = world.spawn_entity({-4, 3, 0}, vimp::EntityKind::Vehicle);
+    const auto second = world.spawn_entity({8, 5, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(first && second);
+    const std::array fleet{*first, *second};
+    start(8, &world, {}, fleet);
+    vimp::Client one(network, logger), two(network, logger), waiting(network, logger);
+    constexpr auto drive = p::world_capabilities;
+    connect(one, "First", {drive, drive});
+    ASSERT_TRUE(until([&] { return one.player_entity() == first; }));
+    connect(two, "Second", {drive, drive});
+    ASSERT_TRUE(until([&] { return two.player_entity() == second; }));
+    connect(waiting, "Waiting", {drive, drive});
+    ASSERT_TRUE(until([&] { return waiting.state() == vimp::ClientState::Failed; }));
+    EXPECT_EQ(waiting.error_code(), p::ErrorCode::ServerFull);
+
+    ASSERT_TRUE(one.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(two.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(until([&] {
+        return one.prediction()->acknowledged() == 1 && two.prediction()->acknowledged() == 1;
+    }));
+    EXPECT_EQ(world.position(*first), (vimp::Position{-3.5, 3, 0}));
+    EXPECT_EQ(world.position(*second), (vimp::Position{8, 5.5, 0}));
+    one.disconnect();
+    ASSERT_TRUE(until([&] { return one.state() == vimp::ClientState::Closed; }));
+    waiting.connect("127.0.0.1", config.port, "Waiting", {drive, drive});
+    ASSERT_TRUE(until([&] { return waiting.player_entity() == first; }));
+    EXPECT_EQ(waiting.prediction()->authoritative(), (vimp::MotionPoint{-3500, 3000, 0}));
+    EXPECT_EQ(two.player_entity(), second);
 }
 
 TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {

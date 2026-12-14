@@ -8,6 +8,7 @@
 #include "server/join_tickets.hpp"
 #include "server/server.hpp"
 #include "server/status_file.hpp"
+#include <algorithm>
 #include <csignal>
 #include <iostream>
 // ROCLIC
@@ -30,12 +31,13 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
-                              "--world-capacity", "--command", "--command-arg", "--resource-db"});
+                              "--world-capacity", "--demo-vehicles", "--command", "--command-arg", "--resource-db"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
+                         "            [--demo-vehicles 1..32]\n"
                          "            [--command resource:name [--command-arg text]]\n"
                          "            [--resource-db path.sqlite]\n"
                          "Ctrl+C stops the server.\n";
@@ -62,12 +64,18 @@ int main(int argc, char **argv) {
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
             throw std::invalid_argument("--world must be demo or empty");
+        const auto vehicleCount = args.number("--demo-vehicles", 1, vimp::max_demo_vehicles);
+        if (!vehicleCount || (worldMode != "demo" && args.has("--demo-vehicles")))
+            throw std::invalid_argument("--demo-vehicles requires 1..32 vehicles in the demo world");
         const auto maxWorld = config.interestRadius ? vimp::max_simulated_entities
                                                     : vimp::protocol::max_world_entities;
+        const auto minimumCapacity = worldMode == "demo" ? vehicleCount + 1 : 1;
+        const auto defaultCapacity =
+            std::max(static_cast<std::uint32_t>(vimp::protocol::max_snapshot_entities),
+                     minimumCapacity + 1);
         const auto worldCapacity =
-            args.number("--world-capacity", vimp::protocol::max_snapshot_entities,
-                        static_cast<std::uint32_t>(maxWorld));
-        if (!worldCapacity || (worldMode == "demo" && worldCapacity < 2))
+            args.number("--world-capacity", defaultCapacity, static_cast<std::uint32_t>(maxWorld));
+        if (worldCapacity < minimumCapacity)
             throw std::invalid_argument("World capacity must fit the selected scenario");
         const std::filesystem::path supervisorLease = args.get("--supervisor-lease", "");
         if (args.has("--supervisor-lease") && !lease_active(supervisorLease))
@@ -84,8 +92,7 @@ int main(int argc, char **argv) {
         adapter.initialize();
         std::optional<vimp::MockScenario> scenario;
         if (worldMode == "demo")
-            scenario.emplace(adapter);
-        const auto vehicle = scenario ? scenario->vehicle() : std::nullopt;
+            scenario.emplace(adapter, vehicleCount);
         vimp::ScriptRuntime script(
             adapter, [&logger](std::string_view message) { logger->info("[SCRIPT] {}", message); });
         std::optional<vimp::ResourceDatabase> resourceDatabase;
@@ -147,8 +154,9 @@ int main(int argc, char **argv) {
                 std::filesystem::equivalent(keyPath, statusPath))
                 throw std::invalid_argument("The join key and the status file must differ");
         }
-        vimp::Server server(network, config, logger, &adapter, vehicle,
-                            tickets ? &*tickets : nullptr);
+        vimp::Server server(network, config, logger, &adapter, {}, tickets ? &*tickets : nullptr);
+        if (scenario)
+            server.set_drivable_vehicles(scenario->vehicles());
         if (args.has("--resources")) {
             resources.set_network_sender([&server](std::uint64_t session, std::string_view resource,
                                                    std::string_view topic,

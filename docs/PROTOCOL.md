@@ -204,10 +204,12 @@ un catálogo completo de hasta 11 entradas con IDs distintos de cero y orden asc
 Los tipos 1, 2 y 3 corresponden a objeto, jugador y vehículo. Se envía al conectar y cuando
 cambia el catálogo. Las posiciones del mundo siguen usando POSITION_SNAPSHOT.
 
-El cliente puede solicitar el bit 5 mediante `--drive`. Si el vehículo está libre, el
-servidor lo asigna usando PLAYER_ASSIGNED y aplica los mismos comandos con pasos de 500 mm.
-Si ya tiene conductor, responde con ERROR 3 cuando el bit es obligatorio. El servidor
-libera el control al cerrar la sesión y conserva el vehículo con la última posición aplicada.
+El cliente puede solicitar el bit 5 mediante `--drive`. El servidor asigna el primer
+vehículo libre de la flota configurada mediante PLAYER_ASSIGNED y aplica los comandos
+de movimiento con pasos de 500 mm. Cada vehículo tiene un asiento de conducción exclusivo.
+Cuando la flota está ocupada, el servidor responde con ERROR 3 si el bit es obligatorio.
+Una solicitud opcional puede recibir control a pie si negocia el bit 3. Al cerrar la sesión,
+el asiento vuelve a estar disponible desde la última posición aplicada en el servidor.
 
 ## Estados y direcciones
 

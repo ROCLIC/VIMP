@@ -62,4 +62,16 @@ TEST(Entities, DemoScenarioIsOptionalAndKeepsItsOwnEntities) {
     EXPECT_EQ(world.position(*walker), (vimp::Position{}));
     EXPECT_EQ(world.position(*demo.vehicle()), (vimp::Position{-4, -4, 0}));
 }
+
+TEST(Entities, DemoFleetUsesRestoredPositionsAndClearsPartialSpawnsOnFailure) {
+    vimp::MockGameAdapter world(false, 3);
+    world.initialize();
+    EXPECT_THROW((void)vimp::MockScenario(world, 3), std::runtime_error);
+    ASSERT_TRUE(world.entities().empty());
+    const std::optional<vimp::Position> restored[]{vimp::Position{7, 5, 1}, std::nullopt};
+    const vimp::MockScenario scenario(world, 2, restored);
+    ASSERT_EQ(scenario.vehicles().size(), 2U);
+    EXPECT_EQ(world.position(scenario.vehicles()[0]), restored[0]);
+    EXPECT_EQ(world.position(scenario.vehicles()[1]), (vimp::Position{2, -4, 0}));
+}
 // ROCLIC

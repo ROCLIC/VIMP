@@ -66,8 +66,10 @@ Un marcador aparece y desaparece cada dos segundos para mostrar el ciclo de vida
 Usa `--move east`, `north`, `south` o `west` para mover a un personaje simulado en
 esa dirección durante la sesión. Los observadores interpolan el movimiento confirmado por
 el servidor, mientras el jugador ve una predicción local.
-Usa `--drive east` para conducir el vehículo de la demo. El servidor concede el control a
-una sesión a la vez y conserva su última posición cuando la sesión se desconecta.
+Usa `--drive east` para conducir un vehículo de la demo. El servidor concede el control de
+cada vehículo a una sesión a la vez y conserva su última posición al desconectarse.
+En la rama principal, `--demo-vehicles 2` inicia dos vehículos. Cada conductor recibe
+un asiento disponible de la flota simulada. [Protocolo de conducción](docs/PROTOCOL.md#catálogo-y-vehículos).
 Para cargar los recursos de demostración, añade `--resources examples/resources` al comando
 del servidor. El recurso de ejemplo mueve un objeto alrededor del origen y ambos clientes
 reciben su posición. Para ejecutar un archivo suelto usa `--script examples/scripts/orbit.lua`.

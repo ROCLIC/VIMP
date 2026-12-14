@@ -54,21 +54,38 @@ LegacyWorld legacy_world(std::span<const p::WorldEntity> visible, std::uint64_t 
 Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
                IGameAdapter *world, std::optional<EntityId> vehicle, JoinTickets *tickets)
     : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world),
-      vehicle_(vehicle), tickets_(tickets) {
+      tickets_(tickets) {
     config_.validate();
     if (world_ && config_.interestRadius)
         interest_.emplace(config_.interestRadius);
     sessions_.reserve(config_.maxPlayers);
     if (!logger_)
         throw std::invalid_argument("Server requires a logger");
-    if (vehicle_) {
-        if (!world_)
-            throw std::invalid_argument("Vehicle control requires a world");
-        const auto entities = world_->entities();
-        const auto vehicleIt = std::ranges::find(entities, *vehicle_, &Entity::id);
-        if (vehicleIt == entities.end() || vehicleIt->kind != EntityKind::Vehicle)
-            throw std::invalid_argument("Vehicle control requires a vehicle entity");
+    if (vehicle)
+        set_drivable_vehicles(std::span(&*vehicle, 1));
+}
+void Server::set_drivable_vehicles(std::span<const EntityId> vehicles) {
+    if (running())
+        throw std::logic_error("Cannot reconfigure vehicle seats while the server is running");
+    if (vehicles.empty()) {
+        vehicleSeats_.clear();
+        return;
     }
+    if (!world_)
+        throw std::invalid_argument("Vehicle control requires a world");
+    const auto entities = world_->entities();
+    if (vehicles.size() > entities.size())
+        throw std::invalid_argument("Vehicle seats exceed the available entities");
+    std::vector<VehicleSeat> seats;
+    seats.reserve(vehicles.size());
+    for (const auto id : vehicles) {
+        const auto entity = std::ranges::find(entities, id, &Entity::id);
+        if (entity == entities.end() || entity->kind != EntityKind::Vehicle ||
+            std::ranges::find(seats, id, &VehicleSeat::entity) != seats.end())
+            throw std::invalid_argument("Each vehicle seat requires a distinct vehicle entity");
+        seats.push_back({id});
+    }
+    vehicleSeats_ = std::move(seats);
 }
 Server::~Server() {
     try {
@@ -150,10 +167,15 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
                    int reasonCode) {
     const auto it = peers_.find(connection);
     if (it != peers_.end()) {
-        if (driver_ == connection)
-            driver_ = k_HSteamNetConnection_Invalid;
-        else if (it->second.player)
-            world_->despawn_entity(it->second.player->entity);
+        if (const auto &player = it->second.player) {
+            if (player->mode == MoveMode::Drive) {
+                auto seat = std::ranges::find(vehicleSeats_, player->entity, &VehicleSeat::entity);
+                if (seat != vehicleSeats_.end() && seat->driver == connection)
+                    seat->driver = k_HSteamNetConnection_Invalid;
+            } else {
+                world_->despawn_entity(player->entity);
+            }
+        }
         if (it->second.session) {
             // Accepted sessions are appended in ID order and removed here.
             const auto session =
@@ -214,7 +236,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         auto supported = world_ ? p::world_capabilities : p::base_capabilities;
         if (resourceEventSink_)
             supported |= p::resource_events_capability;
-        if (!vehicle_)
+        if (vehicleSeats_.empty())
             supported &= ~p::vehicle_control_capability;
         if (tickets_)
             supported |= p::join_ticket_capability;
@@ -237,9 +259,13 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         if (capabilities & p::vehicle_control_capability) {
-            const auto position = world_->position(*vehicle_);
-            if (position && driver_ == k_HSteamNetConnection_Invalid) {
-                const Entity controlled{*vehicle_, *position, EntityKind::Vehicle};
+            for (auto &seat : vehicleSeats_) {
+                if (seat.driver != k_HSteamNetConnection_Invalid)
+                    continue;
+                const auto position = world_->position(seat.entity);
+                if (!position)
+                    continue;
+                const Entity controlled{seat.entity, *position, EntityKind::Vehicle};
                 const auto captured = capture_positions({&controlled, 1});
                 if (!captured) {
                     drop(connection, p::ErrorCode::InternalError, "Invalid vehicle position");
@@ -247,13 +273,16 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                 }
                 const auto &start = captured->front();
                 peer.player.emplace(Player{
-                    *vehicle_, {start.xMm, start.yMm, start.zMm}, 0, 0, now, {}, MoveMode::Drive});
-                driver_ = connection;
-            } else if (hello->requiredCapabilities & p::vehicle_control_capability) {
-                ++stats_.handshakeRejected;
-                drop(connection, p::ErrorCode::ServerFull, "Vehicle is unavailable");
-                return;
-            } else {
+                    seat.entity, {start.xMm, start.yMm, start.zMm}, 0, 0, now, {}, MoveMode::Drive});
+                seat.driver = connection;
+                break;
+            }
+            if (!peer.player) {
+                if (hello->requiredCapabilities & p::vehicle_control_capability) {
+                    ++stats_.handshakeRejected;
+                    drop(connection, p::ErrorCode::ServerFull, "Vehicle is unavailable");
+                    return;
+                }
                 capabilities &= ~p::vehicle_control_capability;
             }
         }

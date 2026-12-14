@@ -2,6 +2,7 @@
 
 ## En desarrollo
 
+- La demo admite una flota configurable con control exclusivo por vehículo y reasignación al desconectarse el conductor.
 - El dedicado recibe paquetes en lotes acotados y conserva el presupuesto por ciclo.
 - La relevancia por distancia limita las entidades visibles por observador en mundos simulados más amplios.
 - El dedicado comparte la codificación del estado entre observadores con la misma vista.

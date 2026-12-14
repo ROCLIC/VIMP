@@ -29,6 +29,7 @@ class Server {
     void start();
     void poll();
     void stop();
+    void set_drivable_vehicles(std::span<const EntityId> vehicles);
     using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
     void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
     bool send_resource_event(const protocol::ResourceEvent &event);
@@ -42,6 +43,10 @@ class Server {
     // ROCLIC
 
   private:
+    struct VehicleSeat {
+        EntityId entity;
+        HSteamNetConnection driver = k_HSteamNetConnection_Invalid;
+    };
     struct Player {
         EntityId entity;
         MotionPoint position{};
@@ -89,10 +94,9 @@ class Server {
     ServerConfig config_;
     std::shared_ptr<spdlog::logger> logger_;
     IGameAdapter *world_;
-    std::optional<EntityId> vehicle_;
     JoinTickets *tickets_;
     ResourceEventSink resourceEventSink_;
-    HSteamNetConnection driver_ = k_HSteamNetConnection_Invalid;
+    std::vector<VehicleSeat> vehicleSeats_;
     std::vector<protocol::CatalogEntity> catalog_;
     std::uint64_t catalogRevision_ = 1;
     std::vector<protocol::WorldEntity> lastWorld_;
