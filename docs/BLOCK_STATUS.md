@@ -1,10 +1,15 @@
 # Estado de VIMP por bloques
 
-**Bloque activo** 1
+**Bloque activo** 2
 
-**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`. El bloque 1 cerró el 14 de
-diciembre de 2026 con 60 requisitos y 12 controles verificados sobre la revisión `427b39a`.
-La siguiente etapa es la revisión de entrada del bloque 2.
+**Resultado del bloque activo** `BLOCK INCOMPLETE`. La revisión de entrada del bloque 2
+abarca 178 requisitos en los apartados 6 a 10. El primer apartado de ejecución es
+`S06`, arquitectura central. [Lista activa](BLOCK_02_CHECKLIST.md).
+
+**Cierre archivado del bloque 01** `9ee85a3ef946c976924a16af344f43e184b3c2ef`
+
+El bloque 1 cerró el 14 de diciembre de 2026 con 60 requisitos y 12 controles verificados
+sobre la revisión `427b39a`.
 [Informe de verificación](VERIFICATION_REPORT.md) · [Orden de reanudación](NEXT_ACTIONS.md).
 
 **Revisión del bloque 1 · 13 de diciembre de 2026.** La línea base del inventario es

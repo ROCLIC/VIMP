@@ -3,10 +3,15 @@
 **Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Reanudación** revisar la [lista de entrada del bloque 2](BLOCK_02_CHECKLIST.md),
-registrar los controles de esa etapa y referenciar el commit documental donde se cerró
-el bloque 1 como cierre archivado antes de activar el siguiente. La revisión técnica
-aprobada y comprobada en CI para el bloque 1 es `427b39a765d7e38fdf8383f74e0fcf1a1347e2fa`.
+**Bloque activo** 2. La [revisión de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
+registra los 178 requisitos y los 12 controles de esta etapa. El cierre archivado del
+bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
+
+El primer criterio en curso es `S06-03`, aislar las pruebas de protocolo y ensamblado
+en una entrada sin transporte. Después se comprueba la sustitución del adaptador y
+el ciclo de vida de sus recursos, y se revisa la reentrada en el almacenamiento.
+El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
+[Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
 

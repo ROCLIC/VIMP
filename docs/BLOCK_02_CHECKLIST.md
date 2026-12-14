@@ -1,26 +1,28 @@
 # VIMP · Lista de comprobación del bloque 02
 
-Secciones 6 a 10 de la directiva por bloques. Todos los criterios quedan pendientes de la auditoría de entrada.
+Secciones 6 a 10 de la directiva por bloques. La [revisión de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
+establece la línea base y las dependencias. Los criterios de los apartados siguientes se
+revisan en el orden del plan, después del apartado de arquitectura.
 
 ## 6. Arquitectura central de VIMP
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S06-01 | Conservar la arquitectura existente y registrar las mejoras incrementales verificadas frente a la línea base. | PENDING | Inventario de módulos, decisiones y regresión |
-| S06-02 | Compilar los componentes del motor con C++23 en las plataformas soportadas. | PENDING | CMakeLists.txt y compilaciones de CI |
-| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | PENDING | Mapa de módulos y pruebas de componentes |
+| S06-01 | Conservar la arquitectura existente y registrar las mejoras incrementales verificadas frente a la línea base. | VERIFIED | [Línea base y orden](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada) · [Historial de incrementos](DEVELOPMENT_PROGRESS.md) |
+| S06-02 | Compilar los componentes del motor con C++23 en las plataformas soportadas. | VERIFIED | [Estándar C++23](../CMakeLists.txt) · [Compilación de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
+| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | IN_PROGRESS | [Mapa de módulos y brecha de aislamiento de pruebas](VERIFICATION_REPORT.md#arquitectura-en-la-revisión-de-entrada) |
 | S06-04 | Probar que una implementación concreta puede sustituirse mediante una interfaz desacoplada. | PENDING | ARCHITECTURE.md y pruebas de adaptadores |
 | S06-05 | Verificar que RAII libera los recursos al salir normalmente y durante excepciones. | PENDING | Pruebas de ciclo de vida y manejo de errores |
-| S06-06 | Ejecutar las pruebas del núcleo con comprobaciones de seguridad de memoria. | PENDING | CI con ASan y UBSan |
+| S06-06 | Ejecutar las pruebas del núcleo con comprobaciones de seguridad de memoria. | VERIFIED | [Suite nativa con ASan y UBSan del punto de partida](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-07 | Perfilar el uso de recursos del motor y comprobar que se respetan los presupuestos definidos. | PENDING | Perfiles de CPU, E/S y asignaciones |
 | S06-08 | Verificar que el trabajo asíncrono completa o cancela operaciones sin detener el bucle central. | PENDING | Pruebas de finalización, cancelación y tiempos de tick |
 | S06-09 | Comprobar que las operaciones concurrentes conservan el orden y la consistencia de los datos compartidos. | PENDING | Pruebas de concurrencia y revisión de sincronización |
 | S06-10 | Medir la latencia del bucle y de las operaciones críticas frente al presupuesto publicado. | PENDING | BENCHMARK_RESULTS.md |
-| S06-11 | Comprobar que la misma arquitectura compila y ejecuta las pruebas en las plataformas soportadas. | PENDING | CI Windows y Ubuntu |
+| S06-11 | Comprobar que la misma arquitectura compila y ejecuta las pruebas en las plataformas soportadas. | VERIFIED | [Windows MSVC y Ubuntu del punto de partida](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-12 | Verificar que las responsabilidades e interfaces permiten localizar y corregir cambios sin modificar módulos ajenos. | PENDING | Revisión de cambios representativos y ARCHITECTURE.md |
 | S06-13 | Añadir una implementación de prueba por un punto de extensión y comprobar que el núcleo conserva su comportamiento. | PENDING | Pruebas de interfaces y adaptadores |
-| S06-14 | Exigir una justificación técnica verificable para sustituir toda la arquitectura. | PENDING | Registro de decisiones y comparación con la evolución incremental |
-| S06-15 | Preservar las funciones existentes mediante pruebas de regresión en sus puntos de entrada habituales. | PENDING | Suite CTest y pruebas de CLI |
+| S06-14 | Exigir una justificación técnica verificable para sustituir toda la arquitectura. | VERIFIED | [Decisión de evolución incremental](VERIFICATION_REPORT.md#arquitectura-en-la-revisión-de-entrada) · [Contratos actuales](ARCHITECTURE.md) |
+| S06-15 | Preservar las funciones existentes mediante pruebas de regresión en sus puntos de entrada habituales. | VERIFIED | [CTest y recorridos de integración de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-16 | Comprobar las dependencias y ejecutar sus pruebas antes de retirar código obsoleto. | PENDING | Inventario de consumidores y regresión |
 | S06-17 | Medir y reducir el acoplamiento innecesario entre módulos. | PENDING | Grafo de dependencias y revisión de interfaces |
 | S06-18 | Identificar duplicaciones de lógica y verificar que su consolidación preserve los contratos de los consumidores. | PENDING | Inventario de duplicaciones y regresión |
@@ -204,3 +206,20 @@ Secciones 6 a 10 de la directiva por bloques. Todos los criterios quedan pendien
 | S10-48 | Definir contratos de entrada, salida y error para las APIs que dependerán del videojuego. | PENDING | Interfaces del adaptador y contratos de APIs |
 | S10-49 | Validar los contratos de las APIs dependientes del videojuego con adaptadores simulados. | PENDING | ADAPTER.md y pruebas de contratos |
 | S10-50 | Vincular cualquier afirmación de compatibilidad completa con resultados reproducibles para todo el alcance que declare. | PENDING | Matriz de compatibilidad y pruebas de recursos |
+
+## Controles de cierre
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Alcance y secuencia del bloque 2](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada) |
+| G02 | Revisar archivos modificados, archivos nuevos y dependencias | PENDING | Diferencia y revisión del SHA de cierre |
+| G03 | Comprobar compatibilidad de licencias y procedencia | PENDING | Manifiestos, avisos del material y revisión del incremento |
+| G04 | Compilar las configuraciones aplicables en el SHA de cierre | PENDING | Windows y Ubuntu en el mismo SHA |
+| G05 | Pasar todas las pruebas aplicables a la revisión de cierre | PENDING | CTest y pruebas de los apartados 6 a 10 |
+| G06 | Verificar integración, estabilidad y regresiones | PENDING | Resultados de clientes, dedicado, Lua y simulación |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Validación de entradas, ciclos de vida y presupuestos de recursos |
+| G08 | Medir rendimiento cuando corresponda en escenarios reproducibles | PENDING | Mediciones de build, transporte, réplica y scripting según el criterio |
+| G09 | Actualizar documentación de arquitectura, protocolos, simulación y API | PENDING | Documentación y correspondencia con las pruebas |
+| G10 | Registrar evidencia rastreable por tarea y revisión | PENDING | Informe y enlaces a archivos, pruebas y resultados de CI |
+| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Sección de auditoría del bloque 2 e historial de Git |
+| G12 | Consolidar y cotejar el acta de cierre | PENDING | Informe del bloque 2 con criterios y controles completos |

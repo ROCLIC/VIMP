@@ -243,3 +243,41 @@ quedan registrados por separado en las evidencias de compilación e integración
 La receta incorporada con anterioridad a esta ronda conserva su licencia y su contenido.
 El empaquetado corrige la instalación de ese material. El catálogo, el lector temporal,
 el control de cierre y sus regresiones son trabajo de VIMP. [Registro de procedencia](../THIRD_PARTY.md).
+
+## Bloque 2 revisión de entrada
+
+**Estado** `BLOCK INCOMPLETE`. El punto de partida es el cierre documental
+[`9ee85a3`](https://github.com/ROCLIC/VIMP/commit/9ee85a3ef946c976924a16af344f43e184b3c2ef),
+que archiva el bloque 1 sobre el código probado de `427b39a`. La comprobación de Git
+valida ese archivo antes de activar el bloque 2. [Estado](BLOCK_STATUS.md) · [Lista de entrada](BLOCK_02_CHECKLIST.md).
+
+| Orden | Apartado | Criterios | Condición de entrada |
+|---|---|---:|---|
+| 1 | `S06` Arquitectura | 24 | Reusar la línea base comprobada y verificar aislamiento, ciclo de vida, almacenamiento y coste del bucle |
+| 2 | `S07` Networking | 33 | Contratos de módulos y ciclo del dedicado comprobados. Medir transporte en clientes propios |
+| 3 | `S08` Sincronización del mundo | 40 | Acordar límites de protocolo, autoridad y transporte. Probar snapshots y entidades con el adaptador simulado |
+| 4 | `S09` Vehículos | 31 | Contratos del mundo, relevancia y propiedad definidos. Verificar estado completo, asientos y persistencia en simulación |
+| 5 | `S10` Scripting Lua | 50 | Contratos del motor y de las entidades definidos. Probar cliente, servidor, aislamiento y equivalencias demostrables |
+
+### Arquitectura en la revisión de entrada
+
+El motor usa C++23, bibliotecas con responsabilidades distintas y una aplicación autoritativa
+con el adaptador simulado. La línea base pasó compilación y CTest en Windows y Ubuntu,
+con ASan y UBSan en la suite nativa de Ubuntu. Se continuará con mejoras incrementales
+sobre esos contratos. [Arquitectura](ARCHITECTURE.md) · [Suite de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49221566738).
+
+La revisión de `S06` detectó que las pruebas de protocolo y ensamblado forman parte de
+`vimp-tests`, que inicializa el runtime de red incluso al filtrar un caso de códec.
+El primer incremento separará una entrada ejecutable para esos casos y mantendrá su
+recorrido integrado. El aislamiento se comprueba construyendo y ejecutando la suite
+sin enlazar el transporte. [Targets actuales](../CMakeLists.txt) · [Inicialización](../tests/main.cpp).
+
+Los casos de ciclo de vida cubren apagados y fallos de carga. El apartado aún requiere
+una sustitución comprobada del adaptador, pruebas de reentrada del almacenamiento,
+un presupuesto reproducible para el bucle completo y revisión de concurrencia y recursos.
+[Estado por criterio](BLOCK_02_CHECKLIST.md#6-arquitectura-central-de-vimp).
+
+## Auditoría independiente del bloque 02
+
+La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
+de cierre del bloque 2.

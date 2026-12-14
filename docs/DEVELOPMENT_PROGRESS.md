@@ -21,6 +21,9 @@ El bloque 1 cerró con 60 requisitos y 12 controles verificados después de la a
 independiente y de la CI satisfactoria del mismo SHA. La puerta de VIMP registra el cierre
 en el historial antes de permitir el avance. [Acta de cierre](VERIFICATION_REPORT.md).
 
+El bloque 2 comienza por la arquitectura de VIMP. El [informe de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
+fija los cinco apartados, la línea base de pruebas y el primer criterio de aislamiento.
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
