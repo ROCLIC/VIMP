@@ -763,6 +763,17 @@ otro agente. Pasaron cinco repeticiones con otras seis pruebas de regresión
 en Windows MinGW.
 [Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#agentes-por-zona).
 
+## Animales simulados
+
+En `AnimalsReplicateMovementAndIndependentActivities` dos clientes UDP
+observaron al mismo animal pastando, caminando hasta (1,5, 0, 0), corriendo
+hasta (4, 1, 0,25) y deteniéndose sin cambiar de posición. El segundo animal
+se mantuvo en reposo y rechazó el estado de conducción. El cliente estándar
+y el de fragmentos sin compresión coincidieron en los cuatro pasos. Pasaron
+cinco repeticiones de los ocho casos de animales, agentes, tráfico, NPC y
+peatones en Windows MinGW.
+[Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#animales-simulados).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

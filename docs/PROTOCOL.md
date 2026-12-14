@@ -76,6 +76,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 16 | `0x00010000` | Actividades independientes de NPC. Requiere el bit 7 |
 | 17 | `0x00020000` | Entidades de tráfico. Requiere el bit 7 |
 | 18 | `0x00040000` | Agentes policiales simulados. Requiere el bit 7 |
+| 19 | `0x00080000` | Actividad animal. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -239,6 +240,12 @@ Estas entidades quedan fuera de la flota de vehículos conducibles.
 El bit 18 habilita los estados en reposo (`0x07`), patrulla (`0x57`)
 y asistencia (`0x67`). Cada observador recibe solo los agentes de su área.
 La salida de una vista no modifica la actividad del agente en el servidor.
+
+### Animales simulados
+
+Con el bit 19, el tipo 8 admite reposo (`0x08`), marcha (`0x18`),
+pastoreo (`0x78`) y carrera (`0x88`). La posición y la actividad
+viajan en la misma actualización.
 
 ### Actualizaciones delta de la vista
 

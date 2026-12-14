@@ -157,6 +157,10 @@ El dedicado conserva la actividad de cada agente policial durante el traspaso
 entre dos zonas de interés.
 [Agentes según la zona de cada observador](VERIFICATION_REPORT.md#agentes-por-zona).
 
+Los animales simulados cambian de actividad al caminar, pastar, correr y
+detenerse. Cada ID mantiene una actividad independiente.
+[Movimiento y actividad de animales](VERIFICATION_REPORT.md#animales-simulados).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

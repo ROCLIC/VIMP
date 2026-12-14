@@ -81,7 +81,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-04 | Distinguir y replicar NPC con estados propios en un escenario de prueba. | VERIFIED | [Estados independientes para NPC](VERIFICATION_REPORT.md#actividades-de-npc) |
 | S08-05 | Replicar generación, movimiento y retirada de entidades de tráfico. | VERIFIED | [Ciclo de vida del tráfico simulado](VERIFICATION_REPORT.md#tráfico-simulado) |
 | S08-06 | Replicar el estado de agentes policiales simulados según la relevancia de cada observador. | VERIFIED | [Agentes según la zona de cada observador](VERIFICATION_REPORT.md#agentes-por-zona) |
-| S08-07 | Replicar estados y movimiento de animales simulados. | PENDING | Escenario de animales en adaptador simulado |
+| S08-07 | Replicar estados y movimiento de animales simulados. | VERIFIED | [Movimiento y actividad de animales](VERIFICATION_REPORT.md#animales-simulados) |
 | S08-08 | Sincronizar posición y estado de objetos genéricos entre observadores relevantes. | PENDING | Pruebas de entidades y replicación |
 | S08-09 | Replicar props identificables e interacciones con ellos en el escenario simulado. | PENDING | Pruebas de catálogo y props |
 | S08-10 | Verificar que las entidades dinámicas actualizan su estado durante el movimiento. | PENDING | Pruebas de transformaciones dinámicas |

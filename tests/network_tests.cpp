@@ -1994,6 +1994,43 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, AnimalsReplicateMovementAndIndependentActivities) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto moving = world.spawn_entity({1, 0, 0}, Animal);
+    const auto resting = world.spawn_entity({0, -1, 0}, Animal);
+    ASSERT_TRUE(moving && resting);
+    ASSERT_TRUE(world.set_state(*moving, Grazing));
+    EXPECT_FALSE(world.set_state(*resting, Driving));
+    start(2, &world);
+    vimp::Client a(network, logger), b(network, logger);
+    connect(a, "First");
+    constexpr auto plain = p::observation_capabilities | p::animal_state_capability;
+    connect(b, "Second", {plain, plain});
+    const auto both = [&](vimp::EntityState state, vimp::Position position) {
+        for (const auto *viewer : {&a, &b}) {
+            const auto actor = rendered_entity(*viewer, *moving);
+            if (!actor || actor->kind != Animal || actor->state != state ||
+                actor->position != position || !has_state(*viewer, *resting, Animal, Idle))
+                return false;
+        }
+        return true;
+    };
+    ASSERT_TRUE(until([&] { return both(Grazing, {1, 0, 0}); }));
+    ASSERT_TRUE(world.set_state(*moving, Walking));
+    ASSERT_TRUE(world.update_entity(*moving, {1.5, 0, 0}));
+    ASSERT_TRUE(until([&] { return both(Walking, {1.5, 0, 0}); }));
+    ASSERT_TRUE(world.set_state(*moving, Running));
+    ASSERT_TRUE(world.update_entity(*moving, {4, 1, 0.25}));
+    ASSERT_TRUE(until([&] { return both(Running, {4, 1, 0.25}); }));
+    ASSERT_TRUE(world.set_state(*moving, Idle));
+    ASSERT_TRUE(until([&] { return both(Idle, {4, 1, 0.25}); }));
+}
+
 TEST_F(NetworkTest, OfficersFollowEachObserversAreaOfInterest) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;
