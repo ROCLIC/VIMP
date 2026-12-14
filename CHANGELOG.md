@@ -4,6 +4,7 @@
 
 - La demo admite una flota configurable con control exclusivo por vehículo y reasignación al desconectarse el conductor.
 - El dedicado puede guardar las posiciones de la flota en SQLite y recuperarlas al arrancar.
+- El panel puede supervisar el inicio y el reinicio de una flota persistente.
 - El dedicado recibe paquetes en lotes acotados y conserva el presupuesto por ciclo.
 - La relevancia por distancia limita las entidades visibles por observador en mundos simulados más amplios.
 - El dedicado comparte la codificación del estado entre observadores con la misma vista.

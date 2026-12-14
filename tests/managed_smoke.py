@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 from directory_smoke import until
 from load_smoke import stop
+from vehicle_fleet_smoke import VEHICLE_POSITION
 
 
 def main():
@@ -81,6 +82,7 @@ def main():
                     action("start")
                     initial = until(lambda: (value := state())["state"] == "running" and value)
                     assert initial["world"] == "empty" and initial["world_capacity"] == 1024
+                    assert initial["demo_vehicles"] is None and not initial["vehicle_persistence"]
                     assert initial["players"] == 0 and initial["pid"]
                     assert store.list_servers()[0]["id"] == "local"
                     forged_presence = Request(origin + "/v1/heartbeat",
@@ -122,12 +124,36 @@ def main():
                     assert invite["token"] not in str(stopped)
                     history, _ = request("overview")
                     assert history["activity"][0]["action"] == "stop_requested"
+
+                    vehicle_db = root / "managed-fleet.sqlite"
+                    with ManagedServer(args.bin_dir, config, demo_vehicles=2, vehicle_db=vehicle_db) as fleet:
+                        service.panel.managed = fleet
+                        action("start")
+                        running = until(lambda: (value := state())["state"] == "running" and value)
+                        assert running["demo_vehicles"] == 2 and running["vehicle_persistence"], running
+                        assert vehicle_db.name not in json.dumps(running), running
+                        observer = subprocess.run(
+                            [exe, "--port", str(port), "--name", "FleetObserver", "--run-for-ms", "900"],
+                            capture_output=True, text=True, encoding="utf-8", timeout=5,
+                            env={name: value for name, value in os.environ.items()
+                                 if name.upper() != "VIMP_JOIN_TICKET"},
+                        )
+                        assert observer.returncode == 0, observer.stdout + observer.stderr
+                        vehicle_ids = {entity for entity, *_ in VEHICLE_POSITION.findall(observer.stdout)}
+                        assert len(vehicle_ids) == 2, observer.stdout
+                        action("restart")
+                        resumed = until(lambda: (value := state())["state"] == "running"
+                                        and value["run"] == 2 and value)
+                        assert resumed["demo_vehicles"] == 2 and resumed["vehicle_persistence"], resumed
+                        assert vehicle_db.is_file() and vehicle_db.stat().st_size > 0
+                        action("stop")
+                        until(lambda: state()["state"] == "stopped")
                 finally:
                     if client is not None:
                         stop(client)
                     service.shutdown()
                     thread.join(timeout=5)
-    print("Managed server accepted a private player, restarted, recovered from invalid configuration and stopped gracefully")
+    print("Managed server verified private play, recovery, fleet persistence and graceful restart")
 
 
 if __name__ == "__main__":

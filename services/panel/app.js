@@ -172,6 +172,8 @@ function renderManaged(server) {
   get("runtime-state").textContent = stateLabels[server.state] + (server.restart_pending ? " · reinicio en curso" : "");
   get("runtime-config").textContent = server.config + (server.world === "empty" ? " · Mundo vacío" : " · Demostración")
     + (server.world_capacity ? " · Capacidad del mundo " + server.world_capacity : "")
+    + (server.demo_vehicles ? " · " + server.demo_vehicles + (server.demo_vehicles === 1 ? " vehículo" : " vehículos") : "")
+    + (server.vehicle_persistence ? " · Persistencia SQLite" : "")
     + (server.entry ? " · Directorio: " + server.entry : "");
   get("runtime-pid").textContent = server.pid ? "PID " + server.pid + " · " + formatTime(server.started_at) : "—";
   get("runtime-players").textContent = server.players === null ? "—" : server.players + "/" + server.capacity;

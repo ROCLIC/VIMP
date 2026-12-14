@@ -16,7 +16,7 @@ from game_invite import issue, read_key
 
 class ManagedServer:
     def __init__(self, bin_dir, config, resources=None, join_key=None, world="demo", *,
-                 store=None, entry=None, world_capacity=None):
+                 store=None, entry=None, world_capacity=None, demo_vehicles=None, vehicle_db=None):
         suffix = ".exe" if os.name == "nt" else ""
         self.executable = pathlib.Path(bin_dir).resolve() / ("vimp-server" + suffix)
         self.config = pathlib.Path(config).resolve()
@@ -24,9 +24,18 @@ class ManagedServer:
         self.join_key = pathlib.Path(join_key).resolve() if join_key else None
         self.world = world
         self.world_capacity = world_capacity
+        if world != "demo" and (demo_vehicles is not None or vehicle_db is not None):
+            raise ValueError("Vehicle options require the demo world")
+        if demo_vehicles is not None and (type(demo_vehicles) is not int or not 1 <= demo_vehicles <= 32):
+            raise ValueError("Demo vehicles must be an integer in 1..32")
+        self.demo_vehicles = demo_vehicles
+        self.vehicle_db = pathlib.Path(vehicle_db).resolve() if vehicle_db is not None else None
+        if self.vehicle_db is not None and self.vehicle_db.is_dir():
+            raise ValueError("Expected a file path for the vehicle database")
+        minimum_capacity = (demo_vehicles or 1) + 1 if world == "demo" else 1
         # The dedicated server enforces the lower limit when spatial interest is off.
         if world_capacity is not None and (
-            type(world_capacity) is not int or not (2 if world == "demo" else 1) <= world_capacity <= 1024
+            type(world_capacity) is not int or not minimum_capacity <= world_capacity <= 1024
         ):
             raise ValueError("World capacity must fit the selected scenario")
         self.store = store
@@ -84,6 +93,8 @@ class ManagedServer:
                 "state": self.state, "run": self.run, "started_at": self.started_at,
                 "pid": self.process.pid if self.process else None, "config": self.config.name, "world": self.world,
                 "world_capacity": self.world_capacity,
+                "demo_vehicles": (self.demo_vehicles or 1) if self.world == "demo" else None,
+                "vehicle_persistence": self.vehicle_db is not None,
                 "players": status["players"] if status else None,
                 "capacity": status["capacity"] if status else None,
                 "sampled_at": status["sampled_at"] if status else None,
@@ -121,6 +132,10 @@ class ManagedServer:
                        "--supervisor-lease", lease]
             if self.world_capacity is not None:
                 command += ["--world-capacity", str(self.world_capacity)]
+            if self.demo_vehicles is not None:
+                command += ["--demo-vehicles", str(self.demo_vehicles)]
+            if self.vehicle_db is not None:
+                command += ["--vehicle-db", self.vehicle_db]
             if self.resources is not None:
                 command += ["--resources", self.resources]
             if self.join_key is not None:

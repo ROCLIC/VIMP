@@ -173,6 +173,8 @@ def main():
     serve.add_argument("--manage-join-key")
     serve.add_argument("--manage-world", choices=("demo", "empty"), default="demo")
     serve.add_argument("--manage-world-capacity", type=int)
+    serve.add_argument("--manage-demo-vehicles", type=int, metavar="1..32")
+    serve.add_argument("--manage-vehicle-db", type=pathlib.Path, metavar="PATH")
     serve.add_argument("--manage-entry")
     enroll = operations.add_parser("enroll")
     enroll.add_argument("id")
@@ -186,6 +188,13 @@ def main():
     operator.add_argument("name")
     args = parser.parse_args()
     try:
+        if args.operation == "serve" and args.manage_vehicle_db is not None:
+            directory_db = pathlib.Path(args.database).resolve()
+            vehicle_db = args.manage_vehicle_db.resolve()
+            if directory_db == vehicle_db or (
+                directory_db.exists() and vehicle_db.exists() and directory_db.samefile(vehicle_db)
+            ):
+                raise ValueError("The vehicle database must be separate from the directory database")
         store = DirectoryStore(args.database)
         if args.operation == "enroll":
             print(store.enroll(args.id, args.name, args.host, args.port))
@@ -213,16 +222,18 @@ def main():
                 raise ValueError("Management requires an authenticated panel")
             if not args.manage_config and (
                 args.manage_resources or args.manage_join_key or args.manage_entry or args.manage_world != "demo"
-                or args.manage_world_capacity is not None
+                or args.manage_world_capacity is not None or args.manage_demo_vehicles is not None
+                or args.manage_vehicle_db is not None
             ):
-                raise ValueError("Management resources and invitations require a managed configuration")
+                raise ValueError("Management options require a managed configuration")
             with ExitStack() as stack:
                 managed = None
                 if args.manage_config:
                     managed = stack.enter_context(ManagedServer(
                         args.manage_bin, args.manage_config, args.manage_resources, args.manage_join_key,
                         args.manage_world, store=store, entry=args.manage_entry,
-                        world_capacity=args.manage_world_capacity,
+                        world_capacity=args.manage_world_capacity, demo_vehicles=args.manage_demo_vehicles,
+                        vehicle_db=args.manage_vehicle_db,
                     ))
                 panel = PanelRoutes(args.admin_origin, store, managed) if args.admin_origin else None
                 if panel and tls is not None and not panel.secure:

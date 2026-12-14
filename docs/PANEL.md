@@ -48,6 +48,12 @@ Las mediciones Lua periódicas aparecen en el registro del mismo panel si el ded
 carga recursos con `--manage-resources` y su JSON configura `resourceProfileIntervalMs`.
 [Perfilado durante una sesión](RESOURCES.md#medir-recursos-durante-una-sesión).
 
+Con el mundo `demo`, añade `--manage-demo-vehicles 2 --manage-vehicle-db flota.sqlite`
+al comando de arranque del panel. Los controles de inicio y reinicio mantienen la
+cantidad configurada y reutilizan el mismo almacenamiento. El panel muestra cuántos
+vehículos tiene la demo y si la persistencia está habilitada.
+[Flota de prueba y recuperación](ADAPTER.md#flota-de-prueba-y-recuperación).
+
 En Linux, ejecuta el mismo servicio con rutas Unix desde la raíz del paquete. Para desarrollar
 desde el repositorio, añade `--manage-bin <directorio-de-binarios>`. Las rutas de la configuración,
 recursos y clave se eligen al arrancar el servicio.

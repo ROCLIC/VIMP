@@ -16,6 +16,7 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Rendimiento Lua | Perfil local por recurso para servidor y cliente con tiempo por tick, memoria y fallos. El dedicado puede publicar las métricas periódicamente en su registro | Un recurso detenido sin afectar a otro, 120 ticks del puerto en ambos modos del SDK y una sesión del puerto con métricas periódicas. [Comandos del SDK](SDK.md#perfil-de-ejecución-lua) |
 | Flota simulada | Hasta 32 vehículos de demo con asientos exclusivos, movimiento autoritativo y reasignación al desconectarse | Dos conductores simultáneos en vehículos distintos y reasignación desde la última posición |
 | Persistencia de la flota | Coordenadas por vehículo en SQLite, con guardado transaccional en segundo plano y recuperación al arrancar | Dos vehículos circulan, el dedicado se reinicia y un observador comprueba las tres coordenadas antes de volver a conducir. [Flota de prueba](ADAPTER.md#flota-de-prueba-y-recuperación) |
+| Operación de la flota | El panel supervisa la demo con una flota configurada y su archivo SQLite | Inicio, observación de dos vehículos, reinicio y cierre mediante el panel autenticado. [Configuración del panel](PANEL.md) |
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).
@@ -27,5 +28,7 @@ Linux. [Ejecución de CI](https://github.com/ROCLIC/VIMP/actions/runs/4915873008
 La siguiente medición de escala requiere dos máquinas y tráfico en cuatro zonas durante
 al menos 30 segundos. Los datos de interés son la tasa de pérdida y el tiempo de recuperación
 de la vista tras una interrupción. En el escenario de cierre simultáneo, queda medir las
-llamadas al transporte con dedicado y clientes en máquinas distintas. La persistencia de
-entidades completas, las interfaces de juego y la voz siguen abiertas.
+llamadas al transporte con dedicado y clientes en máquinas distintas. El siguiente bloque
+de vehículos debe permitir entrar y salir con una sesión ya activa y comprobar la reasignación
+del asiento en ese flujo. La persistencia de entidades completas, las interfaces de juego y
+la voz siguen abiertas.
