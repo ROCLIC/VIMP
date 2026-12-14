@@ -8,6 +8,7 @@
 #include <cctype>
 #include <csignal>
 #include <cstdlib>
+#include <fmt/format.h>
 #include <iostream>
 // ROCLIC
 
@@ -60,12 +61,13 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
                               "--drive", "--interactive", "--resources", "--command",
-                              "--command-arg", "--reconnect-attempts"});
+                              "--command-arg", "--reconnect-attempts", "--network-stats-ms"});
         if (args.has("--help")) {
             std::cout
                 << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
                    "            [--run-for-ms 0..86400000] [--log-level info]\n"
                    "            [--reconnect-attempts 0..5]\n"
+                   "            [--network-stats-ms 0|100..60000]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
                    "            [--resources local-resource-directory]\n"
                    "            [--command resource:name [--command-arg text]]\n"
@@ -86,6 +88,10 @@ int main(int argc, char **argv) {
                 "--command requires --resources and --command-arg requires --command");
         const auto port = args.number("--port", 30120, 65535);
         const auto duration = args.number("--run-for-ms", 0, 86400000);
+        const auto networkStatsMs = args.number("--network-stats-ms", 0, 60000);
+        if (networkStatsMs && networkStatsMs < 100)
+            throw std::invalid_argument("--network-stats-ms must be 0 or between 100 and 60000");
+        const auto networkStatsPeriod = std::chrono::milliseconds(networkStatsMs);
         std::optional<vimp::MoveDirection> direction;
         vimp::ConnectOptions connection;
         connection.reconnectAttempts = args.number("--reconnect-attempts", 0, 5);
@@ -148,6 +154,7 @@ int main(int argc, char **argv) {
         }
         std::optional<vimp::Clock::time_point> activeSince;
         vimp::Clock::time_point nextPositionLog{};
+        vimp::Clock::time_point nextNetworkStats{};
         vimp::Clock::time_point nextMove{};
         vimp::Clock::time_point lastResourceTick{};
         std::uint64_t loggedSnapshot = 0;
@@ -163,10 +170,27 @@ int main(int argc, char **argv) {
                         activeSince = now;
                     lastResourceTick = now;
                     nextPositionLog = now;
+                    nextNetworkStats = now + networkStatsPeriod;
                     loggedSnapshot = 0;
                     client.ping();
                 }
                 wasActive = active;
+                if (active && networkStatsMs && now >= nextNetworkStats) {
+                    if (const auto stats = client.network_statistics()) {
+                        const auto rtt = stats->applicationRttMs
+                                             ? fmt::format("{:.1f}", *stats->applicationRttMs)
+                                             : "-";
+                        logger->info(
+                            "[NET-STATS] session={} pongs={} snapshot={} app_rtt_ms={} "
+                            "transport_rtt_ms={} sent_bytes_per_s={:.0f} received_bytes_per_s={:.0f} "
+                            "pending_reliable={} pending_unreliable={}",
+                            stats->session, stats->pongs, stats->snapshotSequence, rtt,
+                            stats->transportRttMs, stats->sentBytesPerSecond,
+                            stats->receivedBytesPerSecond, stats->pendingReliableBytes,
+                            stats->pendingUnreliableBytes);
+                    }
+                    nextNetworkStats = now + networkStatsPeriod;
+                }
                 if (loadResources && client.state() == vimp::ClientState::Active &&
                     now - lastResourceTick >= std::chrono::milliseconds(33)) {
                     for (const auto &failure : resources.tick(

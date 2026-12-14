@@ -174,6 +174,17 @@ publicaciones de posiciones desde un cliente.
 - `build/<preset>/storage-test-results.xml`: concurrencia, orden, cuotas y reapertura
   de SQLite en un ejecutable de prueba independiente del transporte.
 
+### Estadísticas de red del cliente
+
+Usa `--network-stats-ms 1000` para ver una muestra por segundo mientras la
+sesión está activa. El intervalo admite 100 a 60.000 ms y `0` desactiva la
+publicación. Cada línea `[NET-STATS]` incluye la sesión, las respuestas PONG
+aceptadas, la última secuencia de mundo, el RTT de VIMP y el del transporte,
+las tasas de datos y los bytes pendientes en cada clase de entrega.
+
+El RTT de VIMP aparece tras la primera respuesta aceptada. Las tasas de
+transporte se actualizan al completar su ventana de medición.
+
 ### Perfil del tick del dedicado
 
 Ejecuta el dedicado con `--tick-profile 1` para obtener una línea JSON con el prefijo

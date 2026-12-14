@@ -42,7 +42,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-27` verifica la [entrega selectiva a observadores con vistas distintas](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
 `S07-28` verifica el [presupuesto de réplica por conexión con tráfico crítico activo](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico).
 `S07-29` verifica los [diagnósticos de rechazos, cortes y congestión](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión).
-El primer criterio abierto es `S07-30`, estadísticas de red actualizadas durante la sesión.
+`S07-30` verifica las [estadísticas de red en sesión y su correspondencia con los contadores](VERIFICATION_REPORT.md#estadísticas-de-red-durante-la-sesión).
+El primer criterio abierto es `S07-31`, comparación interna de protocolos y algoritmos bajo condiciones equivalentes.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

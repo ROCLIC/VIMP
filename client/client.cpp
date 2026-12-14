@@ -266,6 +266,17 @@ std::optional<InterpolatedWorld> Client::render_buffered_world(Clock::time_point
     return render_world(interpolation_.playback_time(now));
 }
 
+std::optional<ClientNetworkStatistics> Client::network_statistics() const {
+    if (state_ != ClientState::Active)
+        return std::nullopt;
+    SteamNetConnectionRealTimeStatus_t status{};
+    if (network_.sockets().GetConnectionRealTimeStatus(connection_, &status, 0, nullptr) != k_EResultOK)
+        return std::nullopt;
+    return ClientNetworkStatistics{session_, pongs_, snapshot_ ? snapshot_->sequence : 0, rttMs_,
+                                   status.m_nPing, status.m_flOutBytesPerSec, status.m_flInBytesPerSec,
+                                   status.m_cbPendingReliable, status.m_cbPendingUnreliable};
+}
+
 void Client::disconnect() {
     if (state_ == ClientState::Closed || state_ == ClientState::Failed ||
         state_ == ClientState::Disconnecting)

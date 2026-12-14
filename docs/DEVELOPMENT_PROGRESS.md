@@ -126,6 +126,10 @@ Los rechazos y cierres conservan el motivo y los códigos que entrega el
 dedicado. El cliente identifica el vencimiento local y el dedicado registra
 los aplazamientos de la réplica.
 [Diagnósticos verificados](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión).
+El cliente de consola muestra estadísticas periódicas durante la sesión.
+Las pruebas contrastaron el RTT, los contadores y la última vista con los
+mensajes observados por el cliente y el dedicado.
+[Verificación de estadísticas](VERIFICATION_REPORT.md#estadísticas-de-red-durante-la-sesión).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

@@ -58,7 +58,7 @@ def main():
                 for name in ("One", "Two"):
                     duration = "6500" if args.interactive else "5500"
                     command = [client_exe, "--host", "127.0.0.1", "--port", str(port),
-                               "--name", name, "--run-for-ms", duration]
+                               "--name", name, "--run-for-ms", duration, "--network-stats-ms", "1000"]
                     manual_driver = args.interactive and name == "Two"
                     if name == "Two":
                         command += ["--interactive", "drive"] if manual_driver else ["--drive", "east"]
@@ -82,6 +82,12 @@ def main():
                     assert "Handshake complete; session" in output, output
                     assert "RTT " in output, output
                     assert "Disconnected cleanly" in output, output
+                    stats = re.findall(r"\[NET-STATS\] session=(\d+) pongs=(\d+) snapshot=(\d+)", output)
+                    assert len(stats) >= 3, output
+                    session = re.search(r"Handshake complete; session (\d+)", output).group(1)
+                    assert {reported for reported, _, _ in stats} == {session}, output
+                    assert int(stats[-1][1]) > int(stats[0][1]), output
+                    assert int(stats[-1][2]) > int(stats[0][2]), output
                     snapshots = re.findall(r"\[WORLD\] Snapshot (\d+) \((\d+) entities\)", output)
                     positions = set(re.findall(r"\[WORLD\] Entity 1 position (.*)", output))
                     assert len({sequence for sequence, _ in snapshots}) >= 3 and len(positions) >= 2, output

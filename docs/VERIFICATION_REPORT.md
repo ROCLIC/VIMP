@@ -662,6 +662,21 @@ sus contadores y conservaron el tráfico crítico. El conjunto dirigido de
 seis casos pasó ocho repeticiones en Windows MinGW.
 [Códigos y motivos](PROTOCOL.md#errores) · [Pruebas UDP](../tests/network_tests.cpp).
 
+### Estadísticas de red durante la sesión
+
+La consola publica muestras periódicas con la sesión, las respuestas confirmadas
+y la última vista. La prueba UDP añadió 35 ms de retardo por sentido y verificó
+un RTT de aplicación de al menos 50 ms. Las respuestas y la secuencia publicadas
+coincidieron con los contadores del cliente. El dedicado registró al menos
+tantos mensajes recibidos como nuevas respuestas y el transporte informó
+tasas positivas en ambos sentidos al completar su primera ventana.
+
+El caso UDP pasó cuatro repeticiones en Windows MinGW. En la última prueba
+de consola, dos sesiones simultáneas registraron cinco y seis muestras.
+En ambas avanzaron las respuestas y las secuencias de mundo.
+[Uso en consola](DEVELOPMENT.md#estadísticas-de-red-del-cliente) ·
+[Prueba UDP](../tests/network_tests.cpp) · [Prueba de consola](../tests/cli_smoke.py).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -957,6 +957,41 @@ TEST_F(NetworkTest, AdjustsInterpolationDelayUnderSustainedLatency) {
                    std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(recovered).count()));
 }
 
+TEST_F(NetworkTest, ReportsLiveNetworkStatisticsAlongsideServerCounters) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    start(2, &world);
+    vimp::Client client(network, logger);
+    EXPECT_FALSE(client.network_statistics());
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.pong_count() > 0 && client.latest_snapshot(); }));
+    const auto initial = client.network_statistics();
+    ASSERT_TRUE(initial);
+    const auto serverReceived = server->stats().receivedMessages;
+    {
+        const NetworkImpairment delay(0, 35);
+        ASSERT_TRUE(until([&] { return client.pong_count() >= initial->pongs + 6; }));
+    }
+    const auto stats = client.network_statistics();
+    ASSERT_TRUE(stats && stats->applicationRttMs);
+    EXPECT_EQ(stats->session, initial->session);
+    EXPECT_EQ(stats->pongs, client.pong_count());
+    EXPECT_EQ(stats->snapshotSequence, client.latest_snapshot()->sequence);
+    EXPECT_GT(stats->snapshotSequence, initial->snapshotSequence);
+    EXPECT_GE(server->stats().receivedMessages - serverReceived, stats->pongs - initial->pongs);
+    EXPECT_GE(*stats->applicationRttMs, 50.0);
+    EXPECT_GE(stats->transportRttMs, 0);
+    EXPECT_GE(stats->pendingReliableBytes, 0);
+    EXPECT_GE(stats->pendingUnreliableBytes, 0);
+    ASSERT_TRUE(until([&] {
+        const auto traffic = client.network_statistics();
+        return traffic && traffic->sentBytesPerSecond > 0.0f && traffic->receivedBytesPerSecond > 0.0f;
+    }, 6500ms));
+    client.disconnect();
+    EXPECT_FALSE(client.network_statistics());
+}
+
 TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
     start();
     vimp::Client client(network, logger);

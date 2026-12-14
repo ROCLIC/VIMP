@@ -20,6 +20,14 @@ struct ConnectOptions {
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;
 };
+struct ClientNetworkStatistics {
+    std::uint64_t session, pongs, snapshotSequence;
+    std::optional<double> applicationRttMs;
+    int transportRttMs;
+    float sentBytesPerSecond, receivedBytesPerSecond;
+    int pendingReliableBytes, pendingUnreliableBytes;
+};
+
 class Client {
   public:
     Client(NetworkRuntime &network, std::shared_ptr<spdlog::logger> logger);
@@ -51,6 +59,7 @@ class Client {
     std::optional<InterpolatedWorld> render_buffered_world(Clock::time_point now);
     Clock::duration interpolation_delay() const { return interpolation_.playback_delay(); }
     std::uint64_t missing_world_baselines() const { return worldAssembly_.missing_baselines(); }
+    std::optional<ClientNetworkStatistics> network_statistics() const;
     std::optional<EntityId> player_entity() const { return playerEntity_; }
     std::optional<EntityId> vehicle() const { return vehicle_; }
     std::uint8_t vehicle_seat() const { return vehicleSeat_; }
