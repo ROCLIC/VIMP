@@ -64,6 +64,18 @@ std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::World
     }
 }
 
+bool project_legacy(std::span<p::WorldEntity> world) {
+    bool changed = false;
+    for (auto &entity : world) {
+        if (entity.kind > EntityKind::Vehicle) {
+            entity.kind = EntityKind::Object;
+            entity.state = EntityState::Idle;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 struct LegacyWorld {
     p::PositionSnapshot snapshot;
     std::vector<p::CatalogEntity> catalog;
@@ -82,7 +94,8 @@ LegacyWorld legacy_world(std::span<const p::WorldEntity> visible, std::uint64_t 
     for (const auto &entity : visible) {
         result.snapshot.entities.push_back(entity.position);
         if (entity.kind != EntityKind::Unknown)
-            result.catalog.push_back({entity.position.id, entity.kind});
+            result.catalog.push_back({entity.position.id, entity.kind > EntityKind::Vehicle
+                                                              ? EntityKind::Object : entity.kind});
     }
     return result;
 }
@@ -386,7 +399,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         auto supported = world_ ? p::world_capabilities | p::compressed_world_capability |
-                                      p::world_delta_capability
+                                      p::world_delta_capability | p::pedestrian_state_capability
                                 : p::base_capabilities;
         supported |= p::resume_session_capability | p::clock_sync_capability;
         if (resourceEventSink_)
@@ -763,13 +776,27 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
     if (std::ranges::none_of(peers_, due))
         return;
 
-    auto fragments = prepare_fragments(lastWorld_, sequence);
-    stats_.worldFragmentsEncoded += fragments.size();
+    const bool extended = std::ranges::any_of(lastWorld_, [](const auto &entity) {
+        return entity.kind > EntityKind::Vehicle;
+    });
+    std::vector<p::WorldEntity> compatible;
+    std::array<std::vector<p::PreparedWorldFragment>, 2> variants;
     for (auto &entry : peers_) {
         if (!due(entry))
             continue;
         auto &[connection, peer] = entry;
-        send_world_view(connection, peer, lastWorld_, fragments, now, sequence);
+        const bool project = extended && !(peer.capabilities & p::pedestrian_state_capability);
+        if (project && compatible.empty()) {
+            compatible = lastWorld_;
+            project_legacy(compatible);
+        }
+        const auto &visible = project ? compatible : lastWorld_;
+        auto &fragments = variants[project];
+        if (fragments.empty()) {
+            fragments = prepare_fragments(visible, sequence);
+            stats_.worldFragmentsEncoded += fragments.size();
+        }
+        send_world_view(connection, peer, visible, fragments, now, sequence);
     }
 }
 bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
@@ -842,8 +869,9 @@ bool Server::reserve_world_bytes(Peer &peer, std::size_t bytes, Clock::time_poin
 }
 
 void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t sequence) {
-    // Within this snapshot the sorted IDs identify the complete view, including its positions.
-    std::map<std::vector<EntityId>, std::vector<p::PreparedWorldFragment>> encodedViews;
+    // Equal IDs can carry different metadata for clients with different capabilities.
+    using Views = std::map<std::vector<EntityId>, std::vector<p::PreparedWorldFragment>>;
+    std::array<Views, 2> encodedViews;
     std::vector<EntityId> ids;
     for (auto &[connection, peer] : peers_) {
         if (!(peer.capabilities & p::position_snapshot_capability))
@@ -861,6 +889,8 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
                               fragmented ? p::max_world_entities : p::max_snapshot_entities,
                               vehicle);
         if (fragmented) {
+            const bool projected = !(peer.capabilities & p::pedestrian_state_capability) &&
+                                   project_legacy(visible);
             if (maySkip && visible == peer.interestWorld) {
                 peer.worldRevisionSent = worldRevision_;
                 continue;
@@ -868,7 +898,7 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
             ids.clear();
             for (const auto &entity : visible)
                 ids.push_back(entity.position.id);
-            const auto [view, added] = encodedViews.try_emplace(ids);
+            const auto [view, added] = encodedViews[projected].try_emplace(ids);
             if (added) {
                 view->second = prepare_fragments(visible, sequence);
                 stats_.worldFragmentsEncoded += view->second.size();

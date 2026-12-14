@@ -72,6 +72,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 12 | `0x00001000` | Reanudación de la sesión. Requiere el bit 1 |
 | 13 | `0x00002000` | Marcas de reloj del dedicado en PONG |
 | 14 | `0x00004000` | Actualizaciones delta de la vista autoritativa. Requiere el bit 8 |
+| 15 | `0x00008000` | Estado de peatones simulados. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -166,7 +167,7 @@ través de sus límites. Solo publica el estado tras completarlo. Al recibir una
 nueva abandona la incompleta anterior y mantiene visible el último estado completo.
 
 Si también se negocia el bit 8, el servidor ofrece el primer estado y los cambios de
-posiciones cuantizadas, tipos o entidades en el siguiente ciclo de sincronización.
+posiciones cuantizadas, estados, tipos o entidades en el siguiente ciclo de sincronización.
 Con el mundo en reposo, ofrece un estado completo en el primer ciclo que llegue al menos
 500 ms después de haber encolado todos los fragmentos del estado anterior. El reenvío
 tiene una secuencia nueva y permite recuperar paquetes perdidos sin pedir una retransmisión.
@@ -201,6 +202,20 @@ La prueba compara ambos formatos por UDP y conserva la misma vista.
 Con clientes que no negocian el bit 7, el servidor envía POSITION_SNAPSHOT y WORLD_CATALOG
 según sus capacidades. En la vista común, si el mundo supera once entidades, contiene
 las once con menor ID. La confirmación autoritativa de movimiento conserva su propio mensaje.
+
+### Estado de peatones
+
+En WORLD_FRAGMENT y en las altas y cambios de WORLD_DELTA, el byte de tipo
+reserva los cuatro bits bajos para la categoría y los cuatro superiores para el estado.
+Con el bit 15 negociado, `0x04` es un peatón quieto y `0x14` uno que camina.
+Una actualización sigue ocupando 21 bytes. El valor `0xff` solo indica una baja
+en un delta. Se rechazan estados inválidos y etiquetas sin negociar, también
+después de descomprimir.
+
+El dedicado proyecta el peatón como objeto con el mismo ID y posición para
+clientes sin el bit 15. WORLD_CATALOG conserva el formato anterior. Cada cliente
+usa la referencia completa que le corresponde para reconstruir deltas. Las vistas
+con los mismos IDs pueden compartir codificación si sus etiquetas coinciden.
 
 ### Actualizaciones delta de la vista
 

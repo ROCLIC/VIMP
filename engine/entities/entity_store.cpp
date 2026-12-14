@@ -31,7 +31,7 @@ EntityStore::Handle EntityStore::handle_from_id(EntityId id) {
 
 std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     validate_position(position);
-    if (kind < EntityKind::Object || kind > EntityKind::Vehicle)
+    if (kind < EntityKind::Object || kind > EntityKind::Pedestrian)
         throw std::invalid_argument("Invalid entity kind");
     if (size_ >= capacity_)
         return std::nullopt;
@@ -39,6 +39,8 @@ std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     try {
         registry_.emplace<Position>(handle, position);
         registry_.emplace<EntityKind>(handle, kind);
+        if (kind == EntityKind::Pedestrian)
+            registry_.emplace<EntityState>(handle, EntityState::Idle);
     } catch (...) {
         recycle(handle);
         throw;
@@ -53,6 +55,7 @@ void EntityStore::recycle(Handle handle) {
         // Retire this slot before its generation could wrap back to the first ID.
         registry_.remove<Position>(handle);
         registry_.remove<EntityKind>(handle);
+        registry_.remove<EntityState>(handle);
     } else {
         registry_.destroy(handle);
     }
@@ -64,6 +67,15 @@ bool EntityStore::despawn(EntityId id) {
         return false;
     recycle(handle);
     --size_;
+    return true;
+}
+
+bool EntityStore::set_state(EntityId id, EntityState state) {
+    const auto handle = handle_from_id(id);
+    if (!registry_.valid(handle) || !registry_.all_of<EntityState>(handle) ||
+        !valid_state(registry_.get<EntityKind>(handle), state))
+        return false;
+    registry_.replace<EntityState>(handle, state);
     return true;
 }
 
@@ -92,9 +104,12 @@ std::vector<Entity> EntityStore::entities() const {
     const auto view = registry_.view<const Position, const EntityKind>();
     std::vector<Entity> result;
     result.reserve(size_);
-    for (const auto handle : view)
-        result.push_back({external_id(handle), view.get<const Position>(handle),
-                          view.get<const EntityKind>(handle)});
+    for (const auto handle : view) {
+        const auto kind = view.get<const EntityKind>(handle);
+        const auto state = kind == EntityKind::Pedestrian ? registry_.get<EntityState>(handle)
+                                                         : EntityState::Idle;
+        result.push_back({external_id(handle), view.get<const Position>(handle), kind, state});
+    }
     return result;
 }
 

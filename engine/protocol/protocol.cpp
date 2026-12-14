@@ -20,7 +20,7 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & idle_world_capability) ||
             (capabilities & fragmented_world_capability)) &&
-           (!(capabilities & compressed_world_capability) ||
+           (!(capabilities & (compressed_world_capability | pedestrian_state_capability)) ||
             (capabilities & fragmented_world_capability)) &&
            (!(capabilities & world_delta_capability) ||
             (capabilities & idle_world_capability)) &&
@@ -91,7 +91,8 @@ std::vector<std::uint8_t> compress_world(std::span<const std::uint8_t> input) {
     return output;
 }
 
-std::expected<Packet, std::string> decode_compressed_world(std::span<const std::uint8_t> input) {
+std::expected<Packet, std::string> decode_compressed_world(
+    std::span<const std::uint8_t> input, std::uint32_t capabilities) {
     if (input.size() <= world_prefix_size)
         return std::unexpected("Missing compressed world fragment body");
     std::array<std::uint8_t, max_packet_size> expanded;
@@ -117,7 +118,7 @@ std::expected<Packet, std::string> decode_compressed_world(std::span<const std::
         return std::unexpected("Compressed world fragment did not shrink");
     expanded[flags_offset] = 0;
     overwrite_integer(std::span(expanded).subspan(header_size - 4, 4), size - header_size);
-    return decode(std::span(expanded).first(size));
+    return decode(std::span(expanded).first(size), false, capabilities);
 }
 
 struct Reader {
@@ -168,7 +169,22 @@ struct Reader {
 enum class EventValueType : std::uint8_t { False = 1, True, Number, Text };
 constexpr std::uint8_t deltaRemoval = 0xff;
 
-WorldDelta read_world_delta(Reader &reader) {
+std::uint8_t entity_tag(EntityKind kind, EntityState state) {
+    if (kind > EntityKind::Pedestrian || !valid_state(kind, state))
+        throw std::invalid_argument("Invalid entity type or state");
+    return static_cast<std::uint8_t>(static_cast<unsigned>(kind) | (static_cast<unsigned>(state) << 4));
+}
+
+std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t capabilities) {
+    const auto kind = static_cast<EntityKind>(tag & 15);
+    const auto state = static_cast<EntityState>(tag >> 4);
+    if (kind > EntityKind::Pedestrian || !valid_state(kind, state) ||
+        (kind == EntityKind::Pedestrian && !(capabilities & pedestrian_state_capability)))
+        throw std::invalid_argument("Invalid or unnegotiated entity tag");
+    return {kind, state};
+}
+
+WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {
     WorldDelta delta{reader.integer(8), reader.integer(8), reader.integer(8), {}};
     const auto count = reader.integer(1);
     if (!delta.session || !delta.baseline || delta.sequence <= delta.baseline ||
@@ -179,12 +195,14 @@ WorldDelta read_world_delta(Reader &reader) {
     for (std::size_t index = 0; index < count; ++index) {
         const auto id = reader.integer(8);
         const auto kind = reader.integer(1);
-        if (id <= previous || (kind != deltaRemoval && kind > static_cast<std::uint8_t>(EntityKind::Vehicle)))
+        if (id <= previous)
             throw std::invalid_argument("Invalid world delta entity");
         if (kind == deltaRemoval)
             delta.changes.push_back({id, std::nullopt});
-        else
-            delta.changes.push_back({id, reader.point(), static_cast<EntityKind>(kind)});
+        else {
+            const auto [type, state] = read_tag(kind, capabilities);
+            delta.changes.push_back({id, reader.point(), type, state});
+        }
         previous = id;
     }
     return delta;
@@ -200,12 +218,10 @@ void write_world_delta(Writer &writer, const WorldDelta &delta) {
     for (const auto &change : delta.changes) {
         writer.integer(change.id, 8);
         if (change.position) {
-            if (change.kind > EntityKind::Vehicle)
-                throw std::invalid_argument("Invalid world delta kind");
-            writer.integer(static_cast<std::uint8_t>(change.kind), 1);
+            writer.integer(entity_tag(change.kind, change.state), 1);
             writer.point(*change.position);
         } else {
-            if (change.kind != EntityKind::Unknown)
+            if (change.kind != EntityKind::Unknown || change.state != EntityState::Idle)
                 throw std::invalid_argument("Invalid kind for a removed entity");
             writer.integer(deltaRemoval, 1);
         }
@@ -262,7 +278,7 @@ bool valid_resource_event(const ResourceEvent &event) {
 }
 
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
-                                        bool allowCompressedWorld) {
+                                        bool allowCompressedWorld, std::uint32_t entityCapabilities) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
         return std::unexpected("Packet length outside bounds");
     try {
@@ -279,7 +295,7 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
         if (reader.integer(4) != bytes.size() - header_size)
             return std::unexpected("Payload length mismatch");
         if (flags)
-            return decode_compressed_world(bytes);
+            return decode_compressed_world(bytes, entityCapabilities);
         Packet packet;
         switch (kind) {
         case Type::ClientHello: {
@@ -451,18 +467,18 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             for (std::size_t index = 0; index < count; ++index) {
                 const auto id = reader.integer(8);
                 const auto point = reader.point();
-                const auto kind = reader.integer(1);
-                if (id <= previous || kind > static_cast<std::uint8_t>(EntityKind::Vehicle))
+                const auto [type, state] = read_tag(reader.integer(1), entityCapabilities);
+                if (id <= previous)
                     return std::unexpected("Invalid world fragment entity");
                 fragment.entities.push_back(
-                    {{id, point.xMm, point.yMm, point.zMm}, static_cast<EntityKind>(kind)});
+                    {{id, point.xMm, point.yMm, point.zMm}, type, state});
                 previous = id;
             }
             packet = std::move(fragment);
             break;
         }
         case Type::WorldDelta:
-            packet = read_world_delta(reader);
+            packet = read_world_delta(reader, entityCapabilities);
             break;
         case Type::ResourceEvent: {
             ResourceEvent event{reader.integer(8), reader.text(32), reader.text(32),
@@ -602,6 +618,8 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.entries.size(), 1);
                 for (const auto &entry : value.entries) {
                     payload.integer(entry.id, 8);
+                    if (entry.state != EntityState::Idle)
+                        throw std::invalid_argument("Legacy catalog cannot carry state");
                     payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
                 }
             } else if constexpr (std::is_same_v<T, WorldFragment>) {
@@ -616,7 +634,7 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                     const auto &entity = entry.position;
                     payload.integer(entity.id, 8);
                     payload.point({entity.xMm, entity.yMm, entity.zMm});
-                    payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
+                    payload.integer(entity_tag(entry.kind, entry.state), 1);
                 }
             } else if constexpr (std::is_same_v<T, ResourceEvent>) {
                 if (!valid_resource_event(value))
@@ -650,7 +668,7 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
         packet);
     auto bytes = std::span(payload.bytes);
     overwrite_integer(bytes.subspan(header_size - 4, 4), bytes.size() - header_size);
-    const auto validation = decode(bytes);
+    const auto validation = decode(bytes, false, supported_capabilities);
     if (!validation)
         throw std::invalid_argument(validation.error());
     return std::move(payload.bytes);

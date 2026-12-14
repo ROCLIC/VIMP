@@ -31,6 +31,7 @@ inline constexpr std::uint32_t compressed_world_capability = 1U << 11;
 inline constexpr std::uint32_t resume_session_capability = 1U << 12;
 inline constexpr std::uint32_t clock_sync_capability = 1U << 13;
 inline constexpr std::uint32_t world_delta_capability = 1U << 14;
+inline constexpr std::uint32_t pedestrian_state_capability = 1U << 15;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
@@ -41,7 +42,7 @@ inline constexpr std::uint32_t world_capabilities =
 inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
     vehicle_seating_capability | compressed_world_capability | resume_session_capability |
-    clock_sync_capability | world_delta_capability;
+    clock_sync_capability | world_delta_capability | pedestrian_state_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -176,6 +177,7 @@ struct PlayerState {
 struct CatalogEntity {
     std::uint64_t id;
     EntityKind kind;
+    EntityState state = EntityState::Idle;
     bool operator==(const CatalogEntity &) const = default;
 };
 struct WorldCatalog {
@@ -194,6 +196,7 @@ inline constexpr std::size_t world_fragment_capacity =
 struct WorldEntity {
     EntityPosition position;
     EntityKind kind = EntityKind::Unknown;
+    EntityState state = EntityState::Idle;
     bool operator==(const WorldEntity &) const = default;
 };
 struct WorldFragment {
@@ -213,6 +216,7 @@ struct WorldDeltaEntry {
     std::uint64_t id;
     std::optional<MotionPoint> position;
     EntityKind kind = EntityKind::Unknown;
+    EntityState state = EntityState::Idle;
     bool operator==(const WorldDeltaEntry &) const = default;
 };
 struct WorldDelta {
@@ -271,7 +275,8 @@ bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);
 std::vector<std::uint8_t> encode(const Packet &packet);
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
-                                        bool allowCompressedWorld = false);
+                                        bool allowCompressedWorld = false,
+                                        std::uint32_t entityCapabilities = 0);
 
 class PreparedWorldFragment {
   public:

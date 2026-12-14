@@ -46,7 +46,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-31` a `S07-33` verifican el [perfil UDP comparable y la reproducción de las mediciones del motor de red](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles).
 `S08-01` y `S08-02` verifican el [ciclo de vida de jugadores](VERIFICATION_REPORT.md#alta-movimiento-y-retirada-de-jugadores)
 y el [estado de vehículos visto por un observador independiente](VERIFICATION_REPORT.md#estado-de-vehículos-con-conductor-pasajero-y-observador).
-El primer criterio abierto es `S08-03`, peatones simulados y continuidad de su estado al cambiar de zona.
+`S08-03` · [Continuidad del peatón al cambiar de zona](VERIFICATION_REPORT.md#peatones-entre-zonas).
+El primer criterio abierto es `S08-04`, NPC con estados propios.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

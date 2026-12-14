@@ -303,6 +303,33 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, NegotiatesPedestrianStateForFragmentsAndDeltas) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    constexpr auto cap = p::pedestrian_state_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Walk", cap, cap}), std::invalid_argument);
+    const p::WorldFragment fragment{4, 2, 1, 0, {{{1, 0, 0, 0}, Pedestrian, Walking}}};
+    auto bytes = p::encode(fragment);
+    EXPECT_EQ(bytes.back(), 0x14);
+    EXPECT_FALSE(p::decode(bytes));
+    ASSERT_EQ(p::decode(bytes, false, cap).value(), p::Packet{fragment});
+    for (const auto invalid : {0x13, 0x24, 0xff}) {
+        bytes.back() = static_cast<std::uint8_t>(invalid);
+        EXPECT_FALSE(p::decode(bytes, false, cap));
+    }
+    p::PreparedWorldFragment prepared(fragment);
+    const auto compressed = prepared.for_session(4, true);
+    ASSERT_LT(compressed.size(), bytes.size());
+    EXPECT_FALSE(p::decode(compressed, true));
+    EXPECT_EQ(p::decode(compressed, true, cap).value(), p::Packet{fragment});
+    p::WorldDelta delta{4, 3, 2, {{1, vimp::MotionPoint{}, Pedestrian, Walking}}};
+    bytes = p::encode(delta);
+    EXPECT_FALSE(p::decode(bytes));
+    EXPECT_EQ(p::decode(bytes, false, cap).value(), p::Packet{delta});
+    delta.changes.front().position.reset();
+    EXPECT_THROW(p::encode(delta), std::invalid_argument);
+}
+
 TEST(Protocol, RejectsInvalidCompressedWorldRunsAndPacketTypes) {
     const p::WorldFragment fragment{4, 2, 1, 0, {{{1, 0, 0, 0}, vimp::EntityKind::Object}}};
     auto bytes = p::encode(fragment);

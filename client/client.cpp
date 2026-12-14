@@ -253,8 +253,10 @@ std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt
         for (auto &entity : rendered->entities) {
             const auto entry =
                 std::ranges::lower_bound(catalog_, entity.id, {}, &p::CatalogEntity::id);
-            if (entry != catalog_.end() && entry->id == entity.id)
+            if (entry != catalog_.end() && entry->id == entity.id) {
                 entity.kind = entry->kind;
+                entity.state = entry->state;
+            }
             if (prediction_ && entity.id == playerEntity_)
                 entity.position = world_units(prediction_->predicted());
         }
@@ -319,7 +321,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     const auto capabilities = awaitingWelcome ? options_.requestedCapabilities : capabilities_;
     auto packet = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
                              static_cast<std::size_t>(message.m_cbSize)},
-                            (capabilities & p::compressed_world_capability) != 0);
+                            (capabilities & p::compressed_world_capability) != 0, capabilities);
     if (!packet ||
         (p::reliable(p::type(*packet)) && !(message.m_nFlags & k_nSteamNetworkingSend_Reliable))) {
         finish(ClientState::Failed, "Invalid server packet");

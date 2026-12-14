@@ -705,6 +705,24 @@ abarca el tipo y la posición replicados.
 [Integración UDP de vehículos](../tests/network_tests.cpp) ·
 [Contrato de asientos](PROTOCOL.md#entrada-salida-y-pasajeros).
 
+## Peatones entre zonas
+
+En `PedestrianKeepsIdentityAndCurrentStateAcrossZones` tres clientes UDP
+observaron una zona de 6 m. El peatón pasó de reposo a marcha en x = 2 m,
+se desplazó a 3 m y desapareció de las tres vistas a 40 m. El servidor lo
+detuvo fuera del área. Reapareció en x = −3 m con el mismo ID y en reposo.
+Los clientes con fragmentos anteriores y catálogo compacto lo vieron como
+objeto. La retirada llegó a los tres. Se rechazó modificar el ID retirado
+y asignar marcha al objeto de reemplazo.
+
+`GlobalPedestrianStateDeltaKeepsLegacyViewCompatible` comprobó los cambios
+sin desplazamiento con dos observadores y envío de delta en la vista global.
+`NegotiatesPedestrianStateForFragmentsAndDeltas` cubrió la negociación, las
+etiquetas inválidas y las rutas con y sin compresión. Los tres casos y la
+regresión de jugadores pasaron cinco veces en Windows MinGW. La conexión con
+la Alpha 0.1.10 se probó en ambas direcciones en el escenario de compatibilidad.
+[Pruebas UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#estado-de-peatones).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -12,6 +12,7 @@ class EntityStore {
     explicit EntityStore(std::size_t capacity) : capacity_(capacity) {}
     std::optional<EntityId> spawn(Position position, EntityKind kind = EntityKind::Object);
     bool despawn(EntityId id);
+    bool set_state(EntityId id, EntityState state);
     bool update(EntityId id, Position position);
     std::optional<Position> position(EntityId id) const;
     std::vector<Entity> entities() const;

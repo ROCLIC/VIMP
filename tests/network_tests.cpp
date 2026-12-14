@@ -1977,6 +1977,102 @@ TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
     ASSERT_TRUE(until([&] { return sees(walker, *near) && sees(legacy, *near); }));
 }
 
+auto rendered_entity(const vimp::Client &viewer, vimp::EntityId id) -> std::optional<vimp::Entity> {
+    const auto scene = viewer.render_world(vimp::Clock::now());
+    if (!scene)
+        return std::nullopt;
+    const auto entity = std::ranges::find(scene->entities, id, &vimp::Entity::id);
+    if (entity == scene->entities.end())
+        return std::nullopt;
+    return *entity;
+}
+
+TEST_F(NetworkTest, GlobalPedestrianStateDeltaKeepsLegacyViewCompatible) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto id = world.spawn_entity({}, Pedestrian);
+    ASSERT_TRUE(id);
+    for (int i = 0; i < 8; ++i)
+        ASSERT_TRUE(world.spawn_entity({0, 1, 0}, Object));
+    start(2, &world);
+    vimp::Client current(network, logger), previous(network, logger);
+    constexpr auto old = p::observation_capabilities | p::world_delta_capability;
+    connect(previous, "Previous", {old, old});
+    connect(current, "Current", {old | p::pedestrian_state_capability, old});
+    const auto visible = [&](vimp::EntityState state) {
+        const auto actor = rendered_entity(current, *id);
+        const auto compatible = rendered_entity(previous, *id);
+        return actor && actor->kind == Pedestrian && actor->state == state &&
+               compatible && compatible->kind == Object && compatible->state == Idle;
+    };
+    ASSERT_TRUE(until([&] { return visible(Idle); }));
+    ASSERT_TRUE(world.set_state(*id, Walking));
+    ASSERT_TRUE(until([&] { return visible(Walking); }));
+    EXPECT_GT(server->stats().worldDeltasSent, 0U);
+    ASSERT_TRUE(world.set_state(*id, Idle));
+    ASSERT_TRUE(until([&] { return visible(Idle); }));
+}
+
+TEST_F(NetworkTest, PedestrianKeepsIdentityAndCurrentStateAcrossZones) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto id = world.spawn_entity({2, 0, 0}, Pedestrian);
+    ASSERT_TRUE(id);
+    for (int i = 0; i < 8; ++i)
+        ASSERT_TRUE(world.spawn_entity({0, 1, 0}, Object));
+    start(3, &world);
+    vimp::Client current(network, logger), previous(network, logger), compact(network, logger);
+    constexpr auto old = p::observation_capabilities | p::world_delta_capability;
+    constexpr auto narrow = p::base_capabilities | p::position_snapshot_capability |
+                            p::world_catalog_capability;
+    connect(current, "Current");
+    connect(previous, "Previous", {old, old});
+    connect(compact, "Compact", {narrow, narrow});
+    const auto visible = [&](double x, vimp::EntityState state) {
+        for (const auto *viewer : {&current, &previous, &compact}) {
+            const auto entity = rendered_entity(*viewer, *id);
+            if (!entity || entity->position.x != x ||
+                entity->kind != (viewer == &current ? Pedestrian : Object) ||
+                entity->state != (viewer == &current ? state : Idle))
+                return false;
+        }
+        return true;
+    };
+    ASSERT_TRUE(until([&] { return visible(2, Idle); }));
+    EXPECT_FALSE(world.set_state(*id, static_cast<vimp::EntityState>(255)));
+    ASSERT_TRUE(world.set_state(*id, Walking));
+    ASSERT_TRUE(until([&] { return visible(2, Walking); }));
+    ASSERT_TRUE(world.update_entity(*id, {3, 0, 0}));
+    ASSERT_TRUE(until([&] { return visible(3, Walking); }));
+    ASSERT_TRUE(world.update_entity(*id, {40, 0, 0}));
+    const auto hidden = [&] {
+        return !rendered_entity(current, *id) && !rendered_entity(previous, *id) &&
+               !rendered_entity(compact, *id);
+    };
+    ASSERT_TRUE(until(hidden));
+    ASSERT_TRUE(world.set_state(*id, Idle));
+    ASSERT_TRUE(world.update_entity(*id, {-3, 0, 0}));
+    ASSERT_TRUE(until([&] { return visible(-3, Idle); }));
+    ASSERT_TRUE(world.despawn_entity(*id));
+    ASSERT_TRUE(until(hidden));
+    const auto replacement = world.spawn_entity({}, Object);
+    ASSERT_TRUE(replacement);
+    EXPECT_NE(*id, *replacement);
+    EXPECT_FALSE(world.set_state(*id, Walking));
+    EXPECT_FALSE(world.set_state(*replacement, Walking));
+    for (const auto *viewer : {&current, &previous, &compact})
+        EXPECT_EQ(viewer->state(), vimp::ClientState::Active);
+}
+
 TEST_F(NetworkTest, ReplicatesPlayerLifecycleOnlyToRelevantObservers) {
     config.interestRadius = 6;
     config.snapshotRateHz = 20;
@@ -1995,36 +2091,26 @@ TEST_F(NetworkTest, ReplicatesPlayerLifecycleOnlyToRelevantObservers) {
         return observer.latest_snapshot() && distant.latest_snapshot() &&
                distant.player_entity() == distantVehicle;
     }));
-    const auto viewOf = [](const vimp::Client &viewer, vimp::EntityId id) -> std::optional<vimp::Entity> {
-        const auto scene = viewer.render_world(vimp::Clock::now());
-        if (!scene)
-            return std::nullopt;
-        const auto entity = std::ranges::find(scene->entities, id, &vimp::Entity::id);
-        if (entity == scene->entities.end())
-            return std::nullopt;
-        return *entity;
-    };
-
     connect(player, "Player", {walking, walking});
-    ASSERT_TRUE(until([&] { return player.player_entity() && viewOf(observer, *player.player_entity()); }));
+    ASSERT_TRUE(until([&] { return player.player_entity() && rendered_entity(observer, *player.player_entity()); }));
     const auto avatar = *player.player_entity();
-    EXPECT_EQ(viewOf(observer, avatar)->kind, vimp::EntityKind::Player);
-    EXPECT_EQ(viewOf(observer, avatar)->position, vimp::Position{});
-    EXPECT_FALSE(viewOf(distant, avatar));
+    EXPECT_EQ(rendered_entity(observer, avatar)->kind, vimp::EntityKind::Player);
+    EXPECT_EQ(rendered_entity(observer, avatar)->position, vimp::Position{});
+    EXPECT_FALSE(rendered_entity(distant, avatar));
 
     ASSERT_TRUE(player.move(vimp::MoveDirection::East));
     ASSERT_TRUE(player.move(vimp::MoveDirection::North));
     ASSERT_TRUE(until([&] {
-        const auto entity = viewOf(observer, avatar);
+        const auto entity = rendered_entity(observer, avatar);
         return entity && entity->position == vimp::Position{0.25, 0.25, 0};
     }));
-    EXPECT_FALSE(viewOf(distant, avatar));
+    EXPECT_FALSE(rendered_entity(distant, avatar));
     player.disconnect();
     ASSERT_TRUE(until([&] {
-        return player.state() == vimp::ClientState::Closed && !viewOf(observer, avatar);
+        return player.state() == vimp::ClientState::Closed && !rendered_entity(observer, avatar);
     }));
     EXPECT_FALSE(world.position(avatar));
-    EXPECT_FALSE(viewOf(distant, avatar));
+    EXPECT_FALSE(rendered_entity(distant, avatar));
     EXPECT_EQ(observer.state(), vimp::ClientState::Active);
     EXPECT_EQ(distant.state(), vimp::ClientState::Active);
 }

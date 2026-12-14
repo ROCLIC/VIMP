@@ -17,6 +17,10 @@ class MockGameAdapter final : public IGameAdapter {
     void shutdown() noexcept override;
     std::optional<EntityId> spawn_entity(Position position,
                                          EntityKind kind = EntityKind::Object) override;
+    bool set_state(EntityId id, EntityState state) {
+        require_initialized();
+        return entities_.set_state(id, state);
+    }
     bool despawn_entity(EntityId id) override;
     // ROCLIC
 
