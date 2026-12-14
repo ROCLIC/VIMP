@@ -4,13 +4,11 @@
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
 from scripts import check_blocks as gate
-
-
-REVIEW_SHA = "a" * 40
 
 
 class BlockGateTest(unittest.TestCase):
@@ -18,17 +16,27 @@ class BlockGateTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
+        self.git("init", "-q")
+        self.source = self.root / "source.txt"
+        self.source.write_text("Reviewed baseline\n", encoding="utf-8")
+        self.git("add", "source.txt")
+        self.git("-c", "user.name=VIMP test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "Reviewed baseline")
+        self.revision = self.git("rev-parse", "HEAD").strip()
         self.docs = self.root / "docs"
         self.docs.mkdir()
         self.report = self.docs / "VERIFICATION_REPORT.md"
         self.report.write_text(
-            f"# Example proof\n\n**Auditoría independiente bloque 01** `APPROVED` `{REVIEW_SHA}`\n",
+            f"# Auditoría independiente\n\n**Auditoría independiente bloque 01** `APPROVED` `{self.revision}`\n",
             encoding="utf-8",
         )
         self.status(1, gate.INCOMPLETE)
         self.write_block(1, "PENDING", "PENDING")
         for number in range(2, len(gate.REQUIREMENT_COUNTS) + 1):
             self.write_block(number, "PENDING")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.root, text=True)
 
     def status(self, active, result):
         (self.docs / "BLOCK_STATUS.md").write_text(
@@ -40,7 +48,8 @@ class BlockGateTest(unittest.TestCase):
         rows = [f"| {key} | Criterion | {requirement_state} | [Proof](VERIFICATION_REPORT.md) |"
                 for key in gate.requirement_ids(number)]
         if gate_state is not None:
-            rows.extend(f"| {key} | Control | {gate_state} | `{REVIEW_SHA}` [Proof](VERIFICATION_REPORT.md) |"
+            rows.extend(f"| {key} | Control | {gate_state} | `{self.revision}` "
+                        "[Proof](VERIFICATION_REPORT.md#auditoría-independiente) |"
                         for key in gate.GATE_IDS)
         path.write_text("\n".join(rows) + "\n", encoding="utf-8")
         return path
@@ -105,11 +114,47 @@ class BlockGateTest(unittest.TestCase):
         self.write_block(1, "VERIFIED", "VERIFIED")
         self.status(1, gate.COMPLETED)
         approved = self.report.read_text(encoding="utf-8")
-        for invalid in ("# Proof only", approved.replace(REVIEW_SHA, "b" * 40)):
+        for invalid in ("# Auditoría independiente", approved.replace(self.revision, "b" * 40)):
             self.report.write_text(invalid, encoding="utf-8")
             self.assertIn("independent audit requires an approved report", self.run_gate()[1])
         self.report.write_text(approved, encoding="utf-8")
         self.assertEqual(self.run_gate("--close", "1")[0], 0)
+
+    def test_rejects_approved_hash_outside_history_or_unreviewed_source(self):
+        path = self.write_block(1, "VERIFIED", "VERIFIED")
+        self.status(1, gate.COMPLETED)
+        approved = self.report.read_text(encoding="utf-8")
+        entries = path.read_text(encoding="utf-8")
+        unknown = "b" * 40
+        path.write_text(entries.replace(self.revision, unknown), encoding="utf-8")
+        self.report.write_text(approved.replace(self.revision, unknown), encoding="utf-8")
+        self.assertIn("must be in the Git history", self.run_gate()[1])
+
+        self.report.write_text(approved, encoding="utf-8")
+        path.write_text(entries, encoding="utf-8")
+        self.source.write_text("Unreviewed change\n", encoding="utf-8")
+        self.assertIn("unreviewed changes outside docs", self.run_gate()[1])
+
+        self.source.write_text("Reviewed baseline\n", encoding="utf-8")
+        (self.root / "new-source.txt").write_text("Unreviewed source\n", encoding="utf-8")
+        self.assertIn("unreviewed changes outside docs", self.run_gate()[1])
+
+    def test_archived_audit_allows_source_work_in_the_next_block(self):
+        self.write_block(1, "VERIFIED", "VERIFIED")
+        self.write_block(2, "PENDING", "PENDING")
+        self.status(2, gate.INCOMPLETE)
+        self.source.write_text("Work on the active block\n", encoding="utf-8")
+        self.assertEqual(self.run_gate()[0], 0)
+
+    def test_requires_independent_report_link(self):
+        path = self.write_block(1, "VERIFIED", "VERIFIED")
+        self.status(1, gate.COMPLETED)
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        path.write_text(
+            "".join(line.replace("VERIFICATION_REPORT.md#auditoría-independiente", "BLOCK_STATUS.md")
+                    if line.startswith("| G11 ") else line for line in lines), encoding="utf-8"
+        )
+        self.assertIn("independent audit requires an approved report", self.run_gate()[1])
 
 
 if __name__ == "__main__":

@@ -63,4 +63,7 @@ un código distinto de cero si falta un requisito, un control de cierre o un blo
 La segunda auditoría determina si la evidencia demuestra el criterio. Para verificar
 `G11`, registra el SHA completo revisado en su evidencia y una línea con el formato
 ``**Auditoría independiente bloque 01** `APPROVED` `<SHA>` `` en el informe de verificación
-tras la aprobación independiente. El control comprueba que el bloque y la revisión coincidan.
+tras la aprobación independiente. La fila de `G11` debe enlazar la sección del informe.
+El control exige que el SHA aprobado esté en el historial de Git. Para cerrar el bloque
+activo, también comprueba que los archivos fuera de `docs/` coincidan con la revisión
+auditada.

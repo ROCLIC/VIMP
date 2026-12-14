@@ -6,6 +6,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -73,10 +74,30 @@ def has_evidence(detail, checklist, root):
     return False
 
 
-def audit_matches(root, number, detail):
-    report = (root / "docs" / "VERIFICATION_REPORT.md").read_text(encoding="utf-8")
-    accepted = [revision for block, revision in REVIEW.findall(report) if int(block) == number]
-    return len(accepted) == 1 and accepted == REVISION.findall(detail)
+def check_independent_audit(root, number, active, detail, location):
+    report = root / "docs" / "VERIFICATION_REPORT.md"
+    approvals = [revision for block, revision in REVIEW.findall(report.read_text(encoding="utf-8"))
+                 if int(block) == number]
+    links = (urlsplit(target) for target in LINK.findall(detail))
+    links_to_report = any(not link.scheme and not link.netloc and bool(link.fragment)
+                          and (report.parent / unquote(link.path)).resolve() == report
+                          for link in links)
+    if len(approvals) != 1 or approvals != REVISION.findall(detail) or not links_to_report:
+        raise ValueError(f"{location}: the independent audit requires an approved report for the same revision")
+
+    revision = approvals[0]
+    history = subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"],
+                             cwd=root, capture_output=True)
+    if history.returncode != 0:
+        raise ValueError(f"{location}: the approved revision must be in the Git history")
+    if number == active:
+        source_scope = (".", ":(exclude)docs/**")
+        changed = subprocess.run(["git", "diff", "--quiet", "--no-ext-diff", revision, "--", *source_scope],
+                                 cwd=root, capture_output=True)
+        untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z",
+                                             "--", *source_scope], cwd=root)
+        if changed.returncode != 0 or untracked:
+            raise ValueError(f"{location}: the active block has unreviewed changes outside docs")
 
 
 def read_block(root, number, active):
@@ -97,8 +118,8 @@ def read_block(root, number, active):
             raise ValueError(f"{location}: invalid state {state}")
         if state == "VERIFIED" and not has_evidence(detail, checklist, root):
             raise ValueError(f"{location}: {identifier} requires a local or HTTPS evidence link")
-        if identifier == "G11" and state == "VERIFIED" and not audit_matches(root, number, detail):
-            raise ValueError(f"{location}: the independent audit requires an approved report for the same revision")
+        if identifier == "G11" and state == "VERIFIED":
+            check_independent_audit(root, number, active, detail, location)
         entries[identifier] = state
 
     expected = requirement_ids(number)
@@ -163,7 +184,7 @@ def main(argv=None, root=None):
     root = Path(root or Path(__file__).resolve().parent.parent).resolve()
     try:
         active, blocks = read_ledgers(root)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Invalid block ledger: {error}", file=sys.stderr)
         return 2
     if args.close is not None:

@@ -2,19 +2,25 @@
 
 **Bloque activo** 1. [Lista vigente](BLOCK_01_CHECKLIST.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-1. Completar la tarea empezada de inventario `S04-19`. Desglosar cada módulo de las
+**Reanudación actual** confirmar las compilaciones y las pruebas de la revisión de
+cierre, cotejar la evidencia de los controles pendientes y pedir la auditoría independiente
+de ese SHA. El control de avance mantiene el bloque 1 activo mientras quede una condición abierta.
+
+## Secuencia de la auditoría
+
+1. Inventario `S04-19`, registrado en el [cruce de módulos](VERIFICATION_REPORT.md#cruce-de-módulos-y-evidencia). Desglosa cada módulo de las
    revisiones fijadas con fuente, arquitectura, dependencias, protocolo, red, algoritmos,
    pruebas, mediciones, compilación, historial, documentación, hoja de ruta, configuración
    y experimentos. Registrar la procedencia y el alcance de cada evidencia en el informe
    interno y mantener el resumen de VIMP en el repositorio.
-2. Aplicar las siete clases funcionales de `S04-20` y los mismos criterios a VIMP en
-   `S04-21`. Volcar las brechas comprobables en la matriz `S04-23` y vincular las mejoras
-   propias y las mediciones a esas brechas.
-3. Completar las fichas de candidatos `S05-01` a `S05-11` con análisis de calidad y
+2. Las siete clases funcionales de `S04-20` y los mismos criterios a VIMP en
+   `S04-21` se registran en el [catálogo](BLOCK_01_CATALOG.md). La matriz `S04-23`
+   vincula las [brechas de VIMP](VERIFICATION_REPORT.md#brechas-priorizadas-de-vimp)
+   con criterios de prueba, mejoras propias y mediciones.
+3. Las fichas de candidatos `S05-01` a `S05-11` documentan el análisis de calidad y
    seguridad, revisión por archivo y dependencia, alternativa propia, test y medición.
-   La declaración de licencia general de VIMP es una dependencia para `S05-04` al
-   evaluar incorporaciones directas. Las fichas y las implementaciones propias de
-   conceptos generales pueden avanzar en paralelo dentro del bloque 1.
+   Las decisiones de `S05-04` registran por separado la receta ya incorporada con su
+   aviso y las implementaciones propias de conceptos generales.
 4. Mantener la [ficha de benchmarks](VERIFICATION_REPORT.md#auditoría-de-benchmarks)
    de `S04-11` al ampliar el catálogo. La ejecución sostenida y los resultados
    comparativos se verifican en los requisitos posteriores `S25`, `S32` y `S34`.
