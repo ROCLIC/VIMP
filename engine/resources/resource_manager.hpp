@@ -14,6 +14,19 @@ struct ResourceFailure {
     std::string reason;
 };
 
+struct ResourceTickMetrics {
+    std::uint64_t count = 0;
+    std::uint64_t wallNanoseconds = 0;
+    std::uint64_t maxWallNanoseconds = 0;
+};
+
+struct ResourceMetrics {
+    std::string name;
+    bool active;
+    ResourceTickMetrics ticks;
+    ScriptHeapUsage heap;
+};
+
 // ROCLIC
 class ResourceManager {
   public:
@@ -30,6 +43,8 @@ class ResourceManager {
     std::vector<ResourceFailure> tick(double elapsedSeconds, PlayerRoster roster = {});
     void stop() noexcept;
     std::vector<std::string> active_resources() const;
+    void enable_tick_profiling() { profileTicks_ = true; }
+    std::vector<ResourceMetrics> resource_metrics() const;
     void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
     void set_storage(ResourceStorage &storage) { storage_ = &storage; }
     bool receive_network_event(std::uint64_t sender, std::string_view resource,
@@ -42,6 +57,13 @@ class ResourceManager {
         std::vector<std::size_t> dependencies;
         std::unique_ptr<ScriptRuntime> runtime;
         double pendingTime = 0.0;
+        ResourceTickMetrics ticks{};
+        ScriptHeapUsage stoppedHeap{};
+        void stop() noexcept {
+            runtime->stop();
+            stoppedHeap = runtime->heap_usage();
+            runtime.reset();
+        }
     };
     IGameAdapter *world_;
     LogSink log_;
@@ -51,6 +73,7 @@ class ResourceManager {
     std::uint64_t generation_ = 0;
     std::vector<Resource> resources_;
     std::size_t nextResource_ = 0;
+    bool profileTicks_ = false;
 };
 } // namespace vimp
 // ROCLIC

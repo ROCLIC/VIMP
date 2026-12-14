@@ -36,6 +36,37 @@ y la [API Lua](SCRIPTING.md). La versión del SDK se consulta con `vimp-resource
 Los recursos válidos de 0.0.8 conservan el mismo manifiesto y API en 0.0.9. La interfaz
 interna de C++ se reserva al motor durante la Alpha.
 
+## Perfil de ejecución Lua
+
+`profile` mide los recursos de servidor con el adaptador simulado. `profile-client`
+mide los recursos con los puntos de entrada y los límites del cliente. Ambos ejecutan
+10 ticks de forma predeterminada y aceptan `--ticks` entre 1 y 300.
+
+```powershell
+.\bin\vimp-resource.exe profile .\resources --ticks 120
+.\bin\vimp-resource.exe profile-client .\resources
+```
+
+El comando emite un informe JSON por la salida estándar. El campo `ticks` indica
+los ticks solicitados al gestor. Cada entrada de `resources` contiene el nombre,
+el estado `active` y su propio recuento `ticks` de llamadas al runtime. El reparto
+del presupuesto entre recursos puede producir recuentos distintos.
+
+| Campo por recurso | Medición |
+|---|---|
+| `tick_wall_ns` | Tiempo transcurrido acumulado en las llamadas al runtime, en nanosegundos |
+| `max_tick_wall_ns` | Mayor duración observada de una llamada, en nanosegundos |
+| `lua_heap_bytes` | Memoria viva registrada por el asignador de Lua, en bytes |
+| `lua_peak_heap_bytes` | Pico de memoria registrado por ese asignador, en bytes |
+
+El tiempo incluye callbacks y operaciones del anfitrión, medidos con un reloj
+monotónico. Si el watchdog detiene un recurso, el gestor sigue ejecutando los
+recursos sanos. La entrada detenida conserva las mediciones y el pico de memoria,
+queda con `active: false` y reporta cero bytes vivos. La lista `failures` recoge
+el nombre y el motivo. El código de salida es `0` al completar el perfil sin fallos
+y `1` si se registra un fallo. Un error de carga o de argumentos puede aparecer
+como `[FATAL]` por la salida de error.
+
 ## Inventario estático para migraciones
 
 Usa `vimp-resource audit` para revisar un manifiesto Lua local antes de preparar su

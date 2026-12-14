@@ -7,7 +7,10 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <nlohmann/json.hpp>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 #include <vimp/version.hpp>
 
 namespace {
@@ -82,6 +85,46 @@ int check_server(const std::filesystem::path &root, std::size_t capacity) {
     vimp::ResourceManager resources(world);
     return check(resources, root);
 }
+
+int profile(const std::filesystem::path &root, std::size_t ticks, bool server) {
+    std::optional<vimp::MockGameAdapter> world;
+    if (server) {
+        world.emplace(true, vimp::protocol::max_snapshot_entities);
+        world->initialize();
+    }
+    vimp::ResourceManager resources(world ? &*world : nullptr);
+    resources.enable_tick_profiling();
+    resources.start(root);
+    auto failures = nlohmann::json::array();
+    for (std::size_t tick = 0; tick < ticks; ++tick)
+        for (const auto &failure : resources.tick(1.0 / 30.0))
+            failures.push_back({{"name", failure.name}, {"reason", failure.reason}});
+
+    auto samples = nlohmann::json::array();
+    for (const auto &sample : resources.resource_metrics()) {
+        samples.push_back({{"name", sample.name},
+                           {"active", sample.active},
+                           {"ticks", sample.ticks.count},
+                           {"tick_wall_ns", sample.ticks.wallNanoseconds},
+                           {"max_tick_wall_ns", sample.ticks.maxWallNanoseconds},
+                           {"lua_heap_bytes", sample.heap.bytes},
+                           {"lua_peak_heap_bytes", sample.heap.peakBytes}});
+    }
+    const auto status = failures.empty() ? 0 : 1;
+    const nlohmann::json report{{"ticks", ticks}, {"resources", std::move(samples)},
+                                {"failures", std::move(failures)}};
+    std::cout << report.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) << '\n';
+    return status;
+}
+
+std::size_t read_count(std::string_view text, std::size_t max, std::string_view label) {
+    std::size_t value{};
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (error != std::errc{} || end != text.data() + text.size() || value == 0 || value > max)
+        throw std::invalid_argument("Expected " + std::string(label) + " from 1 to " +
+                                    std::to_string(max));
+    return value;
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -94,6 +137,8 @@ int main(int argc, char **argv) {
                       << vimp::max_simulated_entities
                       << "]\n"
                          "vimp-resource check-client <root>\n"
+                         "vimp-resource profile <root> [--ticks 1..300]\n"
+                         "vimp-resource profile-client <root> [--ticks 1..300]\n"
                          "vimp-resource --version\n";
             return 0;
         }
@@ -113,16 +158,15 @@ int main(int argc, char **argv) {
         }
         if (operation == "check" && argc == 3)
             return check_server(argv[2], vimp::protocol::max_snapshot_entities);
-        if (operation == "check" && argc == 5 && std::string_view(argv[3]) == "--world-capacity") {
-            const std::string_view text = argv[4];
-            std::size_t capacity{};
-            const auto [end, error] =
-                std::from_chars(text.data(), text.data() + text.size(), capacity);
-            if (error != std::errc{} || end != text.data() + text.size() || capacity == 0 ||
-                capacity > vimp::max_simulated_entities)
-                throw std::invalid_argument("Expected a world capacity from 1 to " +
-                                            std::to_string(vimp::max_simulated_entities));
-            return check_server(argv[2], capacity);
+        if (operation == "check" && argc == 5 && std::string_view(argv[3]) == "--world-capacity")
+            return check_server(argv[2], read_count(argv[4], vimp::max_simulated_entities,
+                                                   "a world capacity"));
+        if (operation == "profile" || operation == "profile-client") {
+            if (argc == 3)
+                return profile(argv[2], 10, operation == "profile");
+            if (argc == 5 && std::string_view(argv[3]) == "--ticks")
+                return profile(argv[2], read_count(argv[4], 300, "a tick count"),
+                               operation == "profile");
         }
         throw std::invalid_argument("Run vimp-resource --help");
     } catch (const std::exception &error) {

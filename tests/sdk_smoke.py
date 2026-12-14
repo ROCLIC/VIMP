@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 
-def run(tool, *args, success=True, expected_code=None):
+def invoke(tool, *args, success=True, expected_code=None):
     result = subprocess.run(
         [tool, *args], capture_output=True, encoding="utf-8", errors="replace",
         timeout=5, check=False,
@@ -17,10 +17,65 @@ def run(tool, *args, success=True, expected_code=None):
         matched = result.returncode == expected_code
     if not matched:
         raise AssertionError((args, result.returncode, result.stdout, result.stderr))
+    return result
+
+
+def run(tool, *args, success=True, expected_code=None):
+    result = invoke(tool, *args, success=success, expected_code=expected_code)
     return result.stdout + result.stderr
 
 
 # ROCLIC
+def read_profile(tool, command, root, *options, ticks, expected_code=0):
+    result = invoke(tool, command, root, *options, expected_code=expected_code)
+    report = json.loads(result.stdout)
+    assert report["ticks"] == ticks, report
+    resources = {resource["name"]: resource for resource in report["resources"]}
+    assert len(resources) == len(report["resources"]), report
+    for resource in resources.values():
+        assert type(resource["active"]) is bool, resource
+        for field in ("ticks", "tick_wall_ns", "max_tick_wall_ns", "lua_heap_bytes", "lua_peak_heap_bytes"):
+            assert type(resource[field]) is int and resource[field] >= 0, (field, resource)
+        assert 1 <= resource["ticks"] <= ticks, resource
+        assert 0 <= resource["max_tick_wall_ns"] <= resource["tick_wall_ns"], resource
+        assert resource["tick_wall_ns"] > 0, resource
+        assert resource["lua_peak_heap_bytes"] > 0, resource
+        assert resource["lua_peak_heap_bytes"] >= resource["lua_heap_bytes"], resource
+    return resources, report["failures"]
+
+
+def verify_runtime_profiles(tool, root):
+    for command, options, ticks in (
+        ("profile", (), 10),
+        ("profile-client", ("--ticks", "7"), 7),
+    ):
+        resources, failures = read_profile(tool, command, root, *options, ticks=ticks)
+        assert not failures and set(resources) == {"orbit"}, (resources, failures)
+        assert resources["orbit"]["active"] and resources["orbit"]["lua_heap_bytes"] > 0, resources
+    for command, ticks in (("profile", "0"), ("profile-client", "301")):
+        result = invoke(tool, command, root, "--ticks", ticks, expected_code=1)
+        assert "[FATAL]" in result.stderr, result
+
+
+def verify_watchdog_profile(tool, root):
+    run(tool, "init", root, "watchdog")
+    (root / "watchdog" / "main.lua").write_text(
+        "function on_tick() while true do end end\n", encoding="utf-8"
+    )
+    resources, failures = read_profile(
+        tool, "profile", root, "--ticks", "12", ticks=12, expected_code=1
+    )
+    assert set(resources) == {"orbit", "watchdog"}, resources
+    assert len(failures) == 1 and failures[0]["name"] == "watchdog", failures
+    assert "execution budget" in failures[0]["reason"], failures
+    stopped = resources["watchdog"]
+    healthy = resources["orbit"]
+    assert not stopped["active"] and stopped["ticks"] == 1, stopped
+    assert stopped["lua_heap_bytes"] == 0 and stopped["lua_peak_heap_bytes"] > 0, stopped
+    assert healthy["active"] and healthy["lua_heap_bytes"] > 0, healthy
+    assert healthy["ticks"] > stopped["ticks"], (stopped, healthy)
+
+
 def verify_manifest_audit(tool, root):
     resource = root / "migration"
     dependency = root / "provided"
@@ -102,13 +157,16 @@ def main():
             encoding="utf-8",
         )
         assert "[RESOURCE] Passed orbit" in run(args.tool, "check-client", root)
+        verify_runtime_profiles(args.tool, root)
         client.write_text("function on_tick() while true do end end\n", encoding="utf-8")
         assert "execution budget" in run(args.tool, "check-client", root, success=False)
         assert "[RESOURCE] Passed orbit" in run(args.tool, "check", root)
         script.write_text("function on_tick() error('stopped') end\n", encoding="utf-8")
         assert "[RESOURCE] orbit" in run(args.tool, "check", root, success=False)
+        script.write_text(source, encoding="utf-8")
+        verify_watchdog_profile(args.tool, root)
         verify_manifest_audit(args.tool, root)
-    print("SDK scaffold, runtime checks on both sides and static manifest audit passed")
+    print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 
 if __name__ == "__main__":

@@ -275,23 +275,38 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
         auto &resource = resources_[index];
         if (!resource.runtime)
             continue;
+        using Clock = std::chrono::steady_clock;
+        const auto tickStarted = profileTicks_ ? Clock::now() : Clock::time_point{};
+        const auto recordTick = [&] {
+            if (!profileTicks_)
+                return;
+            const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                     Clock::now() - tickStarted).count();
+            const auto ns = static_cast<std::uint64_t>(elapsed);
+            ++resource.ticks.count;
+            resource.ticks.wallNanoseconds += ns;
+            resource.ticks.maxWallNanoseconds = std::max(resource.ticks.maxWallNanoseconds, ns);
+        };
         try {
             resource.runtime->tick(resource.pendingTime, roster);
             resource.pendingTime = 0.0;
         } catch (const std::exception &error) {
+            recordTick();
             failures.push_back({resource.name, error.what()});
-            resource.runtime.reset();
+            resource.stop();
             for (auto dependent = index + 1; dependent < resources_.size(); ++dependent) {
                 auto &candidate = resources_[dependent];
                 const auto isStopped = [&](std::size_t dependency) {
                     return !resources_[dependency].runtime;
                 };
                 if (candidate.runtime && std::ranges::any_of(candidate.dependencies, isStopped)) {
-                    candidate.runtime.reset();
+                    candidate.stop();
                     failures.push_back({candidate.name, "Dependency stopped"});
                 }
             }
+            continue;
         }
+        recordTick();
     }
     return failures;
 }
@@ -309,6 +324,15 @@ std::vector<std::string> ResourceManager::active_resources() const {
             names.push_back(resource.name);
     }
     return names;
+}
+
+std::vector<ResourceMetrics> ResourceManager::resource_metrics() const {
+    std::vector<ResourceMetrics> samples;
+    samples.reserve(resources_.size());
+    for (const auto &resource : resources_)
+        samples.push_back({resource.name, static_cast<bool>(resource.runtime), resource.ticks,
+                           resource.runtime ? resource.runtime->heap_usage() : resource.stoppedHeap});
+    return samples;
 }
 } // namespace vimp
 // ROCLIC

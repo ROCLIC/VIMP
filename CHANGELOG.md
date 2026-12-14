@@ -8,6 +8,7 @@
 - El banco de carga mide el movimiento simultáneo en cuatro zonas y verifica la vista de cada cliente.
 - La prueba de carga con dedicado separado contrasta los cierres de los clientes con el registro del servidor.
 - El SDK analiza declaraciones de manifiestos Lua de forma estática y señala qué requiere revisión.
+- El SDK informa el tiempo por recurso Lua, su memoria y los fallos del watchdog en servidor y cliente.
 - Los manifiestos admiten Lua local de servidor, cliente y un archivo común evaluado en máquinas virtuales separadas.
 - El protocolo 2 negocia eventos fiables de recursos con temas registrados y cuotas por sesión.
 - El puerto prueba una consulta Lua de cliente y una respuesta de servidor con el estado de la baliza.

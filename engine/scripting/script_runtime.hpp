@@ -15,6 +15,11 @@
 namespace vimp {
 inline constexpr std::size_t max_script_bytes = 64 * 1024;
 
+struct ScriptHeapUsage {
+    std::size_t bytes = 0;
+    std::size_t peakBytes = 0;
+};
+
 enum class ScriptEventKind { Local, Network, Command, ExportCall, ExportResult, StorageResult };
 
 struct ScriptEvent {
@@ -47,6 +52,7 @@ class ScriptRuntime {
     void begin_event_batch();
     void stop() noexcept;
     bool active() const noexcept;
+    ScriptHeapUsage heap_usage() const noexcept;
 
   private:
     struct Context;
@@ -56,6 +62,7 @@ class ScriptRuntime {
     NetworkSink sendNetwork_;
     StorageSink storage_;
     std::unique_ptr<Context> context_;
+    std::size_t stoppedPeakBytes_ = 0;
 };
 
 std::string read_script_source(const std::filesystem::path &path);

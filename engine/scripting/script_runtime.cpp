@@ -197,8 +197,10 @@ struct ScriptRuntime::Context {
         if (newSize > memory_limit - (context.allocated - current))
             return nullptr;
         auto *resized = std::realloc(pointer, newSize);
-        if (resized)
+        if (resized) {
             context.allocated = context.allocated - current + newSize;
+            context.peakAllocated = std::max(context.peakAllocated, context.allocated);
+        }
         return resized;
     }
 
@@ -525,7 +527,7 @@ struct ScriptRuntime::Context {
     std::uint64_t deliveredRevision = 0;
     ScriptClock::time_point logWindow{};
     unsigned logMessages = 0;
-    std::size_t allocated = 0;
+    std::size_t allocated = 0, peakAllocated = 0;
     std::unique_ptr<lua_State, LuaCloser> vm;
     std::vector<Timer> timers;
     std::deque<ScriptEvent> pendingEvents;
@@ -613,8 +615,17 @@ void ScriptRuntime::begin_event_batch() {
         context_->readyEvents = context_->pendingEvents.size();
 }
 
-void ScriptRuntime::stop() noexcept { context_.reset(); }
+void ScriptRuntime::stop() noexcept {
+    if (context_)
+        stoppedPeakBytes_ = context_->peakAllocated;
+    context_.reset();
+}
 bool ScriptRuntime::active() const noexcept { return context_ != nullptr; }
+ScriptHeapUsage ScriptRuntime::heap_usage() const noexcept {
+    if (context_)
+        return {context_->allocated, context_->peakAllocated};
+    return {0, stoppedPeakBytes_};
+}
 
 std::string read_script_source(const std::filesystem::path &path) {
     if (path.extension() != ".lua" || !std::filesystem::is_regular_file(path))
