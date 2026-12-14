@@ -4,6 +4,7 @@
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <csignal>
 #include <cstdlib>
@@ -11,8 +12,8 @@
 // ROCLIC
 
 namespace {
-volatile std::sig_atomic_t stopRequested = 0;
-extern "C" void handle_signal(int) { stopRequested = 1; }
+constinit std::atomic_flag stopRequested{};
+extern "C" void handle_signal(int) { stopRequested.test_and_set(std::memory_order_relaxed); }
 vimp::MoveDirection parse_direction(const std::string &direction) {
     if (direction == "north")
         return vimp::MoveDirection::North;
@@ -172,7 +173,7 @@ int main(int argc, char **argv) {
                         const auto key =
                             static_cast<char>(std::tolower(static_cast<unsigned char>(pressed)));
                         if (key == 'q')
-                            stopRequested = 1;
+                            stopRequested.test_and_set(std::memory_order_relaxed);
                         else if (key == 'x')
                             direction.reset();
                         else if (const auto action = vehicle_action_for_key(key)) {
@@ -183,9 +184,10 @@ int main(int argc, char **argv) {
                             direction = *selected;
                     }
                     if (input->closed())
-                        stopRequested = 1;
+                        stopRequested.test_and_set(std::memory_order_relaxed);
                 }
-                if (!stopRequested && direction && now >= nextMove && client.move(*direction))
+                if (!stopRequested.test(std::memory_order_relaxed) &&
+                    direction && now >= nextMove && client.move(*direction))
                     nextMove = now + vimp::movement_interval;
                 if (client.state() == vimp::ClientState::Active && now >= nextPositionLog) {
                     const auto world = client.render_world(now - std::chrono::milliseconds(150));
@@ -200,8 +202,9 @@ int main(int argc, char **argv) {
                         nextPositionLog = now + std::chrono::seconds(1);
                     }
                 }
-                if (stopRequested || (activeSince && duration &&
-                                      now - *activeSince >= std::chrono::milliseconds(duration)))
+                if (stopRequested.test(std::memory_order_relaxed) ||
+                    (activeSince && duration &&
+                     now - *activeSince >= std::chrono::milliseconds(duration)))
                     client.disconnect();
             },
             [&] {

@@ -50,6 +50,9 @@ bajó 432 KiB y se cumplieron los plazos de los 2.240 ticks medidos.
 [Perfil de asignaciones y comparación](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después).
 El dedicado mantuvo sus sesiones y recuperó la publicación de estado tras
 un bloqueo temporal de lectura en Windows. [Perfil durante la contención](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente).
+El dedicado y la consola cliente comunican la solicitud de cierre mediante
+una bandera atómica sin bloqueo. Se comprobó el cierre con Ctrl+C en dos
+consolas aisladas de Windows. [Revisión de concurrencia](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

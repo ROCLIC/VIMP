@@ -10,14 +10,15 @@
 #include "server/status_file.hpp"
 #include "server/vehicle_position_store.hpp"
 #include <algorithm>
+#include <atomic>
 #include <csignal>
 #include <iostream>
 // ROCLIC
 
 namespace {
 static_assert(vimp::max_demo_vehicles == vimp::VehiclePositionStore::max_slots);
-volatile std::sig_atomic_t stopRequested = 0;
-extern "C" void handle_signal(int) { stopRequested = 1; }
+constinit std::atomic_flag stopRequested{};
+extern "C" void handle_signal(int) { stopRequested.test_and_set(std::memory_order_relaxed); }
 
 bool lease_active(const std::filesystem::path &file) {
     std::error_code error;
@@ -333,7 +334,7 @@ int main(int argc, char **argv) {
                         return true;
                     }
                 }
-                return stopRequested != 0 ||
+                return stopRequested.test(std::memory_order_relaxed) ||
                        (duration && now - started >= std::chrono::milliseconds(duration));
             }, observeTick);
         server.stop();

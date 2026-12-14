@@ -396,6 +396,31 @@ justo en el límite y asociadas a un índice que el historial ya reutilizó.
 [Datos de las ejecuciones](BENCHMARK_RESULTS.md#resultados-en-windows-mingw) ·
 [Casos de ping](../tests/core_tests.cpp).
 
+### Cierre por señal y rutas concurrentes
+
+La solicitud de cierre usaba `volatile sig_atomic_t`. En Windows, Ctrl+C
+puede ejecutarse en un hilo distinto del que consulta la bandera. Tanto el
+dedicado como el cliente usan ahora `atomic_flag` con inicialización estática
+y operaciones sin bloqueo, adecuadas para el manejador de señales. El
+manejador activa la bandera y el bucle habitual drena la sesión.
+[Comportamiento de Ctrl+C en Windows](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/signal?view=msvc-170) ·
+[Operaciones atómicas en manejadores de C++](https://eel.is/c++draft/support.signal).
+
+En la prueba local de Windows, los dos ejecutables se lanzaron en consolas
+privadas. Se envió Ctrl+C al cliente después de la negociación y se
+confirmaron su desconexión ordenada y código de salida 0. Después se envió
+Ctrl+C al dedicado y se confirmó el código de salida 0, el cierre limpio
+y el archivo de estado fuera de línea. El proceso de prueba comprobó los
+participantes de cada consola antes de emitir la señal.
+
+La revisión de trabajadores confirmó que SQLite de recursos protege las
+colas con un mutex y entrega las respuestas fuera de él. El almacén de
+vehículos serializa el cierre con un segundo mutex y consulta el fallo
+final después de esperar al trabajador. La prueba de entrega incluye un
+productor concurrente y la de flota induce contención y comprueba reintento.
+[Recursos SQLite](../tests/resource_database_tests.cpp) ·
+[Almacén de flota](../tests/vehicle_position_store_tests.cpp).
+
 ### Grafo de dependencias interno
 
 La revisión generó el grafo con `cmake --graphviz=<salida> -S . -B build/windows-mingw`.

@@ -17,8 +17,10 @@ la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-e
 entre la vista global y la vista espacial. `S06-19` atribuye el consumo y
 verifica la [reducción de memoria con 500 observadores](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después).
 `S06-20` verifica la [publicación de estado bajo contención de lectura](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente)
-y la reducción de esperas en SQLite. El primer criterio pendiente es
-`S06-21`, revisión de condiciones de carrera en trabajadores y ciclos de cierre.
+y la reducción de esperas en SQLite. `S06-21` verifica el
+[cierre por señal y las rutas concurrentes revisadas](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes).
+El primer criterio pendiente es `S06-22`. Queda medir ciclos repetidos de
+conexión y limpieza dentro de un mismo proceso dedicado.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
