@@ -37,6 +37,9 @@ En Linux usa los mismos scripts de Python con rutas de tu entorno y `./bin/vimp-
 El agente envía el estado cada diez segundos y el directorio retira la entrada pública
 40 segundos después del último anuncio. Si recibe el estado de cierre, la retira de
 inmediato. Un archivo de estado con más de 20 segundos se considera antiguo.
+El dedicado reintenta el reemplazo del estado final durante un máximo de 300 ms
+si el sistema informa un bloqueo o un error de acceso. Esto permite que una lectura
+breve del archivo en Windows termine antes de publicar el cierre.
 
 El directorio acepta HTTP local por defecto y HTTPS para conexiones remotas. Para enlazar
 en una IPv4 no local, indica `serve --host <IPv4> --tls-cert <certificado.pem> --tls-key <clave.pem>`.

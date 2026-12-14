@@ -3,6 +3,7 @@
 VIMP utiliza bibliotecas con sus propios titulares y licencias. Las dependencias se obtienen
 mediante vcpkg; no se incluyen sus fuentes en el repositorio. Los paquetes binarios conservan
 los textos de licencia correspondientes en `licenses/`.
+[Registro de procedencia de archivos incorporados](THIRD_PARTY.md).
 
 | Componente | Versión del baseline | Licencia declarada por vcpkg |
 |---|---|---|

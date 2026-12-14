@@ -1,0 +1,35 @@
+# Estado de VIMP por bloques
+
+**Revisión del bloque 1 · 13 de diciembre de 2026.** La línea base del inventario es
+[`041270c`](https://github.com/ROCLIC/VIMP/tree/041270c9679bd4dc6beeeaa35d6bd294bea9bcbe).
+La versión descargable revisada es [VIMP 0.1.10 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha).
+La rama principal contiene incrementos posteriores. Las comprobaciones de juego usan el
+adaptador simulado, el dedicado y los clientes propios de VIMP.
+
+| Bloque | Lo que ya se puede comprobar | Trabajo pendiente dentro del bloque |
+|---|---|---|
+| **1. Auditoría y procedencia** | Inventario de la Alpha y de la rama principal, revisiones fijadas y contraste de fuentes, pruebas y compilación. Hay un registro de procedencia de código incorporado y un primer fallo operativo reproducido y corregido | Actualizar la auditoría a partir de cada incremento y usar escenarios equivalentes para cualquier comparación de rendimiento |
+| **2. Arquitectura, red, sincronización, vehículos y Lua** | Dedicado UDP autoritativo, negociación de capacidades, RTT, instantáneas fragmentadas, relevancia espacial, interpolación y predicción. Flota simulada, entrada y salida durante la misma sesión con conductor y tres pasajeros. Lua de servidor, cliente y compartido con eventos, comandos, exports y watchdog | Probar el transporte bajo latencia y pérdida reproducibles en escenarios de movimiento. Ampliar la replicación con orientación y velocidad de vehículos. Medir recuperación y conservar la compatibilidad del protocolo |
+| **3. Migración Lua, gestor de recursos, natives, NUI y voz** | Manifiestos nativos, dependencias, aislamiento por recurso, análisis estático de manifiestos Lua y API del mundo simulado | Recarga individual y permisos de recursos, registro versionado de natives, puente NUI con el cliente y voz de proximidad |
+| **4. Persistencia, roleplay, seguridad, launcher y directorio** | SQLite por recurso Lua y para las posiciones de la flota. Puerto simulado con scripts. Cuotas, invitaciones, conexión directa, búsqueda, favoritos, historial y presencia en el directorio | Persistencia de personajes y economía, módulos de roleplay, políticas de confianza y moderación, versiones verificadas en el launcher y despliegue remoto del directorio |
+| **5. Panel, SDK, distribución, pruebas y escalabilidad** | Panel autenticado, control del dedicado y gestión de presencia. SDK con creación, validación y perfil de recursos. Paquetes Alpha con SHA-256. CI en Windows y Ubuntu y bancos de carga por escenario | Roles y acciones de moderación, catálogo verificable de recursos con actualización y retirada, y pruebas sostenidas entre máquinas con tráfico y movimiento |
+| **6. Optimización, funciones nuevas, calidad y documentación** | Recepción por lotes, reducción de tráfico en reposo, relevancia espacial y codificación compartida. Métricas por recurso y documentación del protocolo, operación y SDK | Medir latencia y consumo en escenarios repetibles de mayor variedad. Validar las funciones nuevas conforme se incorporen |
+| **7. Secuencia, evaluación y cierre** | Historial de incrementos, criterios de validación y resultados con alcance registrado | Repetir la auditoría con las capacidades implementadas y los escenarios de aceptación completos |
+
+## Evidencia de la rama principal
+
+- En Windows y Ubuntu pasaron las pruebas de la revisión de asientos. Ubuntu incluyó
+  ASan y UBSan. Las pruebas verifican entrada, salida, pasajero en movimiento y
+  reasignación del asiento del conductor durante una sesión. [CI de asientos](https://github.com/ROCLIC/VIMP/actions/runs/49212140817) · [Protocolo](PROTOCOL.md#entrada-salida-y-pasajeros).
+- El banco de carga informa por separado las sesiones y el movimiento. Los ensayos
+  locales incluyen 1.000 sesiones con el dedicado en otro proceso y 256 personajes en
+  movimiento durante 30 segundos en cuatro grupos. Ambos se ejecutaron en el mismo
+  equipo. [Resultados y configuración](BENCHMARK_RESULTS.md).
+- Los recursos del puerto ejercitan el runtime Lua y el movimiento de entidades.
+  Las pruebas de persistencia y perfil cubren el disco, el reinicio y el aislamiento
+  del recurso. [API Lua](SCRIPTING.md) · [SDK](SDK.md) · [Progreso de ingeniería](DEVELOPMENT_PROGRESS.md).
+- Las ubicaciones del panel, del directorio y del launcher se validan por sus recorridos
+  de integración. [Panel](PANEL.md) · [Directorio](DIRECTORY.md) · [Launcher](LAUNCHER.md).
+
+La revisión de procedencia conserva el baseline de las dependencias y el aviso del
+material de terceros que sí vive en el repositorio. [Registro de procedencia](../THIRD_PARTY.md).

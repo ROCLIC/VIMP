@@ -1,6 +1,6 @@
 # ROCLIC
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import json
 import os
 import pathlib
@@ -71,11 +71,14 @@ def main():
             assert error.code == 401
 
         config = json.loads(args.config.read_text(encoding="utf-8"))
-        config.update(port=port, maxPlayers=16)
+        config.update(port=port, maxPlayers=16, logLevel="info")
         config_path, status = root / "server.json", root / "status.json"
         config_path.write_text(json.dumps(config), encoding="utf-8")
-        dedicated, _ = spawn(
-            [server, "--config", config_path, "--run-for-ms", "5500", "--status-file", status], "server.log",
+        lease = root / "supervisor.lease"
+        lease.touch()
+        dedicated, dedicated_log = spawn(
+            [server, "--config", config_path, "--run-for-ms", "15000", "--status-file", status,
+             "--supervisor-lease", lease], "server.log",
         )
         until(status.is_file)
         guest, _ = spawn([client, "--name", "Probe", "--port", str(port), "--run-for-ms", "3500"], "client.log")
@@ -96,7 +99,17 @@ def main():
             "id": "local", "name": "Local VIMP", "host": "127.0.0.1", "port": port,
             "players": 1, "capacity": 16, "online": True,
         }]
-        assert guest.wait(timeout=6) == dedicated.wait(timeout=6) == 0
+        assert guest.wait(timeout=6) == 0
+        # On Windows the open status reader temporarily prevents atomic replacement.
+        with status.open("rb") if os.name == "nt" else nullcontext():
+            lease.unlink()
+            if os.name == "nt":
+                until(lambda: "[SERVER] Stopped cleanly" in dedicated_log.read_text(encoding="utf-8"))
+                time.sleep(0.075)
+        assert dedicated.wait(timeout=6) == 0
+        assert json.loads(status.read_text(encoding="utf-8"))["online"] is False, dedicated_log.read_text(
+            encoding="utf-8"
+        )
         subprocess.run(agent, env=environment, check=True, timeout=6)
         assert not entries()
         subprocess.run(registry + ["remove", "local"], check=True, timeout=5)

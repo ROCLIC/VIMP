@@ -4,6 +4,10 @@ Base revisada `6c49a27`. La auditoría de referencia contrastó código, revisio
 pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus límites.
 [Auditoría técnica](TECHNICAL-AUDIT.md) · [Hoja de ruta](ROADMAP.md).
 
+El [inventario por bloques](BLOCK_STATUS.md) fija la línea base y distingue las
+capacidades comprobadas de las pendientes. El [registro de procedencia](../THIRD_PARTY.md)
+identifica el material incorporado y los avisos aplicables.
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
@@ -18,6 +22,7 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Persistencia de la flota | Coordenadas por vehículo en SQLite, con guardado transaccional en segundo plano y recuperación al arrancar | Un observador comprobó las tres coordenadas de dos vehículos tras un reinicio normal y tras interrumpir el dedicado de prueba. La prueba de reinicio normal también pasó con el cliente público 0.1.10 Alpha. [Flota de prueba](ADAPTER.md#flota-de-prueba-y-recuperación) |
 | Operación de la flota | El panel supervisa la demo con una flota configurada y su archivo SQLite | Inicio, observación de dos vehículos, reinicio y cierre mediante el panel autenticado. [Configuración del panel](PANEL.md) |
 | Asientos durante una sesión | Entrada y salida fiables con conductor exclusivo y tres pasajeros. El avatar se conserva al volver a pie | Dos consolas reales comprueban teclado, viaje conjunto y reingreso. Las pruebas nativas comprueban cupo, distancia, reasignación y continuidad de los movimientos. [Protocolo de asientos](PROTOCOL.md#entrada-salida-y-pasajeros) |
+| Cierre del dedicado en Windows | El estado final se vuelve a publicar si una lectura en curso bloquea brevemente el reemplazo atómico. Los reintentos ocurren al terminar el bucle del servidor | La prueba abre el archivo durante el cierre y comprueba que el dedicado marque el estado como fuera de línea y que el directorio retire el servidor |
 
 La conducción al conectar pasó en ambas direcciones entre los binarios de `main` y los
 de la Alpha pública 0.1.10. Los asientos de la sesión usan la capacidad negociada del protocolo 2.

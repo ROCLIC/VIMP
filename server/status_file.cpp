@@ -3,6 +3,8 @@
 #include <chrono>
 #include <fstream>
 #include <stdexcept>
+#include <system_error>
+#include <thread>
 
 namespace vimp {
 StatusFile::StatusFile(std::filesystem::path destination, std::string inviteEpoch)
@@ -32,7 +34,19 @@ void StatusFile::publish(std::size_t players, std::size_t capacity, bool online)
         output << ",\"invite_epoch\":\"" << inviteEpoch_ << '"';
     output << "}\n";
     output.close();
-    std::filesystem::rename(staging_, destination_);
+    std::error_code error;
+    std::filesystem::rename(staging_, destination_, error);
+    if (!online) {
+        // An open reader can block replacement on Windows. The tick loop has already stopped.
+        for (int retry = 0; retry < 12 && (error == std::errc::permission_denied ||
+                                           error == std::errc::device_or_resource_busy);
+             ++retry) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::filesystem::rename(staging_, destination_, error);
+        }
+    }
+    if (error)
+        throw std::filesystem::filesystem_error("Could not replace server status", staging_, destination_, error);
 }
 } // namespace vimp
 // ROCLIC
