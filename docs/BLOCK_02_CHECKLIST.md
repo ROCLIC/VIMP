@@ -62,7 +62,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S07-23 | Probar las reglas de relevancia de red para distintas posiciones, estados y tipos de entidad. | VERIFIED | [Distancia, retención y prioridad por relación con el observador](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área) |
 | S07-24 | Verificar que la gestión de interés actualiza la suscripción al cambiar la relación entre cliente y entidad. | VERIFIED | [Cambio de entidad prioritaria al ocupar un asiento con el mundo inmóvil](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área) |
 | S07-25 | Comprobar entrada y salida de entidades en el área de interés del cliente. | VERIFIED | [Cruce, histéresis y recuperación de una salida perdida](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área) |
-| S07-26 | Medir el coste de consultar la partición espacial frente a una búsqueda completa en condiciones equivalentes. | PENDING | Pruebas de índice espacial y mediciones |
+| S07-26 | Medir el coste de consultar la partición espacial frente a una búsqueda completa en condiciones equivalentes. | VERIFIED | [Consultas equivalentes con 64 y 1.024 entidades y coste de reconstrucción](BENCHMARK_RESULTS.md#coste-de-consultar-la-partición-espacial) |
 | S07-27 | Comprobar que cada cliente recibe únicamente las actualizaciones seleccionadas por la política de replicación. | PENDING | Pruebas con múltiples observadores |
 | S07-28 | Verificar que la política de ancho de banda respeta su presupuesto y mantiene el tráfico crítico. | PENDING | Banco de carga y contadores por conexión |
 | S07-29 | Diagnosticar rechazos, cortes y congestión mediante mensajes y códigos de estado identificables. | PENDING | Pruebas de diagnóstico y PROTOCOL.md |

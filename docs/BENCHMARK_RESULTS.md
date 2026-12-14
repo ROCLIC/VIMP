@@ -560,3 +560,30 @@ python tests/load_dedicated.py --server build/windows-mingw/bin/vimp-server.exe 
 ```
 
 [Banco de carga del dedicado](../tests/load_dedicated.py) · [Configuración y métricas](DEVELOPMENT.md#perfil-del-tick-del-dedicado).
+
+### Coste de consultar la partición espacial
+
+El banco compara el índice del dedicado con una búsqueda lineal de referencia
+sobre el mismo mundo ordenado por ID. Antes de medir comprueba igualdad de
+posiciones, tipos, prioridades, límite de 64 entidades y vista previa para las
+500 consultas de cada conjunto. Se alternó el orden de medición en nueve lotes
+y se repitió el proceso cinco veces en Windows MinGW en modo Release. La tabla
+usa la mediana de los cinco resultados.
+
+| Mundo | Entidades | Separación de la cuadrícula | Construir el índice | Consulta indexada | Búsqueda completa |
+|---|---:|---:|---:|---:|---:|
+| Pequeño | 64 | 8 m | 10,8 µs | 0,758 µs | 0,573 µs |
+| Disperso | 1.024 | 8 m | 160,3 µs | 1,161 µs | 1,679 µs |
+| Denso | 1.024 | 0,75 m | 11,2 µs | 16,801 µs | 14,216 µs |
+
+En el mundo disperso, el índice redujo el coste de consulta un 30,9 %.
+Una construcción y 500 consultas sumaron aproximadamente 0,741 ms con el
+índice y 0,840 ms con la búsqueda lineal. En los mundos pequeño y denso,
+la búsqueda lineal consumió menos tiempo por consulta.
+
+```powershell
+cmake --build --preset windows-mingw --target vimp-interest-bench
+build/windows-mingw/bin/vimp-interest-bench.exe
+```
+
+[Banco de consultas espaciales](../tests/interest_bench.cpp) · [Índice del dedicado](../engine/synchronization/interest.cpp).

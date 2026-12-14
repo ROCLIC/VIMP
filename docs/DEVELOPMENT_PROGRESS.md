@@ -112,6 +112,9 @@ al ocupar un asiento con el mundo inmóvil. Los latidos ahora toleran una cola d
 envío llena y mantienen el plazo de inactividad.
 [Cambios de suscripción](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área) ·
 [Congestión en latidos](VERIFICATION_REPORT.md#latidos-con-la-cola-de-transporte-llena).
+El banco de relevancia comprobó las mismas vistas con índice y búsqueda completa.
+El índice redujo el coste por consulta en el mundo disperso de 1.024 entidades.
+[Resultados por tamaño y densidad](BENCHMARK_RESULTS.md#coste-de-consultar-la-partición-espacial).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

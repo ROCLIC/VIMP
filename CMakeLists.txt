@@ -112,6 +112,8 @@ if(VIMP_BUILD_TESTS)
   set_tests_properties(vimp-protocol-tests PROPERTIES TIMEOUT 20)
   add_executable(vimp-protocol-bench tests/protocol_bench.cpp)
   target_link_libraries(vimp-protocol-bench PRIVATE vimp_protocol)
+  add_executable(vimp-interest-bench tests/interest_bench.cpp)
+  target_link_libraries(vimp-interest-bench PRIVATE vimp_synchronization)
 
   add_executable(vimp-storage-tests tests/resource_database_tests.cpp)
   target_link_libraries(vimp-storage-tests PRIVATE vimp_resource_database GTest::gtest_main)
