@@ -4,10 +4,12 @@ from contextlib import ExitStack
 import json
 import os
 import pathlib
+import select
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 from directory_smoke import until
@@ -69,12 +71,13 @@ def main():
         assert subprocess.run(tool + ["keygen", key], capture_output=True, timeout=5).returncode == 1
         config = json.loads(args.config.read_text(encoding="utf-8"))
 
-        def launch(tag):
+        def launch(tag, *, heartbeat=1000, timeout=10000):
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
                 probe.bind(("127.0.0.1", 0))
                 port = probe.getsockname()[1]
             config_path = root / f"{tag}.json"
-            config_path.write_text(json.dumps(dict(config, port=port, logLevel="info")), encoding="utf-8")
+            config_path.write_text(json.dumps(dict(config, port=port, logLevel="info",
+                heartbeatIntervalMs=heartbeat, clientTimeoutMs=timeout)), encoding="utf-8")
             status = root / f"{tag}-status.json"
             log = root / f"{tag}.log"
             with log.open("w", encoding="utf-8") as output:
@@ -92,8 +95,8 @@ def main():
         assert record["invite_epoch"] != json.loads(read_status(other_status))["invite_epoch"]
 
         # ROCLIC
-        def issue(seconds):
-            command = tool + ["issue", "--key", key, "--status-file", status, "--name",
+        def issue(seconds, status_file=status):
+            command = tool + ["issue", "--key", key, "--status-file", status_file, "--name",
                               "Invited", "--seconds", str(seconds)]
             return subprocess.check_output(command, text=True, timeout=5).strip()
 
@@ -124,6 +127,62 @@ def main():
         connect(first_port, "Invited", ticket)
         assert "[AUTH] Session 1 verified for Invited" in log.read_text(encoding="utf-8")
         assert first.wait(timeout=8) == second.wait(timeout=8) == 0
+
+        private, private_port, private_status, private_log = launch("resume", heartbeat=100, timeout=600)
+        ticket = issue(60, private_status)
+        proxy = cleanup.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
+        proxy.bind(("127.0.0.1", 0))
+        backends = [cleanup.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
+                    for _ in range(2)]
+        for backend in backends:
+            backend.bind(("127.0.0.1", 0))
+        dedicated = ("127.0.0.1", private_port)
+        cut, done, switched = threading.Event(), threading.Event(), threading.Event()
+
+        def forward():
+            player = None
+            while not done.is_set():
+                backend = backends[int(switched.is_set())]
+                ready, _, _ = select.select([proxy, backend], [], [], 0.05)
+                for source_socket in ready:
+                    packet, source = source_socket.recvfrom(65535)
+                    if cut.is_set():
+                        continue
+                    if source_socket is proxy:
+                        player = source
+                        backend.sendto(packet, dedicated)
+                    elif player and source == dedicated:
+                        proxy.sendto(packet, player)
+
+        relay = threading.Thread(target=forward)
+        relay.start()
+
+        def stop_relay():
+            done.set()
+            relay.join(timeout=1)
+
+        cleanup.callback(stop_relay)
+        client_log = root / "resuming-client.log"
+        with client_log.open("w", encoding="utf-8") as output:
+            reconnecting = subprocess.Popen([client, "--port", str(proxy.getsockname()[1]),
+                "--name", "Invited", "--reconnect-attempts", "2", "--run-for-ms", "2800"],
+                env=dict(os.environ, VIMP_JOIN_TICKET=ticket), stdout=output, stderr=subprocess.STDOUT)
+        cleanup.callback(stop, reconnecting)
+        until(lambda: "Handshake complete; session 1" in client_log.read_text(encoding="utf-8"))
+        cut.set()
+        until(lambda: "Session 1 waiting for reconnect" in private_log.read_text(encoding="utf-8"))
+        switched.set()
+        cut.clear()
+        try:
+            until(lambda: "Session 1 resumed" in private_log.read_text(encoding="utf-8"))
+        except AssertionError as error:
+            raise AssertionError(private_log.read_text(encoding="utf-8") +
+                                 client_log.read_text(encoding="utf-8")) from error
+        assert reconnecting.wait(timeout=6) == 0, client_log.read_text(encoding="utf-8")
+        assert "Disconnected cleanly" in client_log.read_text(encoding="utf-8")
+        assert private_log.read_text(encoding="utf-8").count("[AUTH] Session 1 verified for Invited") == 1
+        connect(private_port, "Invited", ticket)
+        assert private.wait(timeout=8) == 0
     print("Join invitations verified name, expiry, runtime identity and single use over actual UDP")
 
 

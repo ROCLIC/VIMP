@@ -30,7 +30,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-10` verifica la [recuperación de vista en la misma sesión tras congestión](BENCHMARK_RESULTS.md#recuperación-al-restablecer-el-ancho-de-banda).
 `S07-11` registra [pérdida y recuperación por clase de mensaje](BENCHMARK_RESULTS.md#recuperación-por-clase-con-pérdida-controlada).
 `S07-12` verifica [reintento automático opcional después de un corte](VERIFICATION_REPORT.md#reconexión-automática-del-cliente).
-El primer criterio abierto es `S07-13`, restauración autorizada de una sesión.
+`S07-13` verifica la [restauración de la sesión y del estado autorizado](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión).
+El primer criterio abierto es `S07-14`, mantenimiento y detección de pérdida de contacto por heartbeat.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

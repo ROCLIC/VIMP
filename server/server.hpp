@@ -48,9 +48,14 @@ class Server {
     // ROCLIC
 
   private:
+    struct Seat {
+        std::uint64_t session = 0;
+        HSteamNetConnection connection = k_HSteamNetConnection_Invalid;
+        bool available() const { return session == 0; }
+    };
     struct Vehicle {
         EntityId entity;
-        std::array<HSteamNetConnection, 1 + protocol::max_passenger_seats> occupants{};
+        std::array<Seat, 1 + protocol::max_passenger_seats> occupants{};
     };
     struct Player {
         EntityId character = 0;
@@ -76,6 +81,8 @@ class Server {
         TrafficLimiter resourceOutput{
             protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
         std::optional<Player> player;
+        std::optional<protocol::ResumeToken> resumeToken;
+        std::optional<protocol::ResumeToken> previousResumeToken;
         std::uint64_t lastVehicleRequest = 0;
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
@@ -90,9 +97,20 @@ class Server {
               connected(now), lastActivity(now), lastPing(now),
               traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
     };
+    struct SuspendedSession {
+        std::uint32_t capabilities;
+        std::optional<Player> player;
+        protocol::ResumeToken token;
+        std::optional<protocol::ResumeToken> previousToken;
+        TrafficLimiter resourceInput;
+        TrafficLimiter resourceOutput;
+        Clock::time_point expiry;
+    };
     static void connection_callback(SteamNetConnectionStatusChangedCallback_t *info);
     void connection_changed(const SteamNetConnectionStatusChangedCallback_t &info);
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
+    void resume(HSteamNetConnection connection, Peer &peer, const protocol::ClientResume &request,
+                Clock::time_point now);
     void broadcast_positions(Clock::time_point now);
     void broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence);
     void broadcast_legacy_world(std::uint64_t sequence);
@@ -102,10 +120,17 @@ class Server {
     bool send_fragments(HSteamNetConnection connection, Peer &peer,
                         std::span<protocol::PreparedWorldFragment> fragments, Clock::time_point now);
     bool process_movement(Player &player, Clock::time_point now);
+    Seat *find_seat(const Player &player);
     void release_seat(const Player &player, HSteamNetConnection connection);
     void update_seated_characters();
     protocol::VehicleActionStatus change_seat(Player &player, HSteamNetConnection connection,
                                                const protocol::VehicleAction &action);
+    void retire_session(std::uint64_t session, const char *reason);
+    void expire_suspended(Clock::time_point now);
+    void close_transport(HSteamNetConnection connection, const char *reason, bool linger,
+                         int reasonCode);
+    void suspend_or_close(HSteamNetConnection connection, const char *reason, bool linger,
+                          int reasonCode = 1000);
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
     void close(HSteamNetConnection connection, const char *reason, bool linger,
                int reasonCode = 1000);
@@ -125,6 +150,7 @@ class Server {
     HSteamListenSocket listener_ = k_HSteamListenSocket_Invalid;
     HSteamNetPollGroup pollGroup_ = k_HSteamNetPollGroup_Invalid;
     std::unordered_map<HSteamNetConnection, Peer> peers_;
+    std::unordered_map<std::uint64_t, SuspendedSession> suspended_;
     std::vector<PlayerSession> sessions_;
     PlayerChanges playerChanges_;
     std::uint64_t rosterRevision_ = 0;

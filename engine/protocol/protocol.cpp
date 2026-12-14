@@ -20,10 +20,12 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
            (!(capabilities & idle_world_capability) ||
             (capabilities & fragmented_world_capability)) &&
            (!(capabilities & compressed_world_capability) ||
-            (capabilities & fragmented_world_capability));
+            (capabilities & fragmented_world_capability)) &&
+           (!(capabilities & resume_session_capability) ||
+            (capabilities & graceful_disconnect_capability));
 }
 
-bool valid_vehicle_role(const VehicleActionResult &result) {
+bool valid_vehicle_role(const auto &result) {
     if (!result.entity)
         return false;
     if (!result.vehicle)
@@ -151,6 +153,14 @@ struct Reader {
         };
         return {coordinate(), coordinate(), coordinate()};
     }
+    ResumeToken token() {
+        ResumeToken value{};
+        for (auto &byte : value)
+            byte = static_cast<std::uint8_t>(integer(1));
+        if (std::ranges::all_of(value, [](auto byte) { return byte == 0; }))
+            throw std::invalid_argument("Invalid resume credential");
+        return value;
+    }
 };
 enum class EventValueType : std::uint8_t { False = 1, True, Number, Text };
 
@@ -254,7 +264,26 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
                 (capabilities & ~supported_capabilities) ||
                 !valid_capability_dependencies(capabilities))
                 return std::unexpected("Invalid welcome parameters");
-            packet = ServerWelcome{session, nonce, heartbeat, timeout, capabilities};
+            ServerWelcome welcome{session, nonce, heartbeat, timeout, capabilities};
+            if (capabilities & resume_session_capability) {
+                welcome.resumeToken = reader.token();
+                const auto hasPlayer = reader.integer(1);
+                if (hasPlayer > 1)
+                    return std::unexpected("Invalid restored player flag");
+                if (hasPlayer) {
+                    const ResumePlayerState state{reader.integer(8), reader.integer(8),
+                                                  static_cast<std::uint8_t>(reader.integer(1)),
+                                                  reader.point()};
+                    if (!(capabilities & player_movement_capability) || !valid_vehicle_role(state) ||
+                        (state.vehicle && !(capabilities & (vehicle_control_capability |
+                                                           vehicle_seating_capability))) ||
+                        (state.vehicle && state.seat != driver_seat &&
+                         !(capabilities & vehicle_seating_capability)))
+                        return std::unexpected("Invalid restored player state");
+                    welcome.restoredPlayer = state;
+                }
+            }
+            packet = welcome;
             break;
         }
         case Type::ClientDisconnect: {
@@ -279,7 +308,7 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
         }
         case Type::Error: {
             const auto code = reader.integer(2);
-            if (code < 1 || code > static_cast<std::uint16_t>(ErrorCode::AuthenticationFailed))
+            if (code < 1 || code > static_cast<std::uint16_t>(ErrorCode::ResumePending))
                 return std::unexpected("Unknown error code");
             packet = Error{static_cast<ErrorCode>(code), reader.text(128)};
             break;
@@ -406,6 +435,13 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = result;
             break;
         }
+        case Type::ClientResume: {
+            const ClientResume resume{reader.integer(8), reader.integer(8), reader.token()};
+            if (!resume.session || !resume.nonce)
+                return std::unexpected("Invalid resume identifiers");
+            packet = resume;
+            break;
+        }
         default:
             return std::unexpected("Unknown message type");
         }
@@ -446,6 +482,20 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.heartbeatMs, 4);
                 payload.integer(value.timeoutMs, 4);
                 payload.integer(value.capabilities, 4);
+                if (value.resumeToken.has_value() != ((value.capabilities & resume_session_capability) != 0) ||
+                    (value.restoredPlayer && !value.resumeToken))
+                    throw std::invalid_argument("Invalid resume capability payload");
+                if (value.resumeToken) {
+                    payload.bytes.insert(payload.bytes.end(), value.resumeToken->begin(),
+                                         value.resumeToken->end());
+                    payload.integer(value.restoredPlayer.has_value(), 1);
+                    if (const auto &state = value.restoredPlayer) {
+                        payload.integer(state->entity, 8);
+                        payload.integer(state->vehicle, 8);
+                        payload.integer(state->seat, 1);
+                        payload.point(state->position);
+                    }
+                }
             } else if constexpr (std::is_same_v<T, ClientDisconnect>) {
                 payload.integer(value.session, 8);
                 payload.integer(value.reason, 2);
@@ -523,6 +573,10 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.vehicle, 8);
                 payload.integer(value.seat, 1);
                 payload.point(value.position);
+            } else if constexpr (std::is_same_v<T, ClientResume>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.nonce, 8);
+                payload.bytes.insert(payload.bytes.end(), value.token.begin(), value.token.end());
             }
         },
         packet);

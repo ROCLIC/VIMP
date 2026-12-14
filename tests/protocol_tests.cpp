@@ -110,6 +110,29 @@ TEST(Protocol, ValidatesCapabilityRequirements) {
     const auto error = p::Error{p::ErrorCode::UnsupportedCapabilities, "Unavailable"};
     EXPECT_EQ(*p::decode(p::encode(error)), p::Packet{error});
 }
+
+TEST(Protocol, EncodesResumeCredentialsAndPreservesLegacyWelcome) {
+    const p::ServerWelcome legacy{1, 2, 1000, 10000, p::base_capabilities};
+    EXPECT_EQ(p::encode(legacy).size(), 40U);
+    p::ResumeToken token{};
+    token.front() = 0x80;
+    token.back() = 0xff;
+    const p::ClientResume request{1, 3, token};
+    auto data = p::encode(request);
+    EXPECT_EQ(data.size(), 60U);
+    EXPECT_EQ(p::decode(data), p::Packet(request));
+    EXPECT_TRUE(p::reliable(p::Type::ClientResume));
+    for (std::size_t size = 0; size < data.size(); ++size)
+        EXPECT_FALSE(p::decode(std::span(data).first(size)));
+    EXPECT_THROW(p::encode(p::ClientResume{1, 3, {}}), std::invalid_argument);
+    const auto caps = p::world_capabilities | p::resume_session_capability;
+    const p::ResumePlayerState driver{2, 2, p::driver_seat, {1000, 0, 0}};
+    const p::ServerWelcome resumed{1, 3, 1000, 10000, caps, token, driver};
+    EXPECT_EQ(p::decode(p::encode(resumed)), p::Packet(resumed));
+    EXPECT_THROW(p::encode(p::ServerWelcome{1, 3, 1000, 10000, caps}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ServerWelcome{1, 3, 1000, 10000, p::base_capabilities, token}),
+                 std::invalid_argument);
+}
 TEST(Protocol, RejectsLegacyWireVersion) {
     auto bytes = p::encode(p::Ping{1, 2});
     bytes[5] = 1;

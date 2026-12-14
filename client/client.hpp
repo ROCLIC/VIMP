@@ -71,6 +71,8 @@ class Client {
     std::uint16_t port_ = 0;
     std::uint32_t reconnectRemaining_ = 0;
     bool reconnecting_ = false;
+    std::uint64_t resumeSession_ = 0;
+    std::optional<protocol::ResumeToken> resumeToken_;
     Clock::time_point nextReconnect_{};
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;

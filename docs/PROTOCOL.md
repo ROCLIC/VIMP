@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..15 |
+| 6 | 1 | Message type | 1..16 |
 | 7 | 1 | Flags | 0. El valor 1 identifica un WORLD_FRAGMENT comprimido cuando se negoció el bit 11 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -27,7 +27,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | ID | Nombre | Payload en orden | Tamaño total | Transporte |
 |---|---|---|---|---|
 | 1 | CLIENT_HELLO | `u64 nonce`, `u32 requestedCapabilities`, `u32 requiredCapabilities`, `string name` (1..32), `string invitation` (112) si se exige el bit 6 | 30..61 o 143..174 | Fiable |
-| 2 | SERVER_WELCOME | `u64 session`, `u64 echoedNonce`, `u32 heartbeatMs`, `u32 timeoutMs`, `u32 capabilities` | 40 | Fiable |
+| 2 | SERVER_WELCOME | `u64 session`, `u64 echoedNonce`, `u32 heartbeatMs`, `u32 timeoutMs`, `u32 capabilities`, extensión de reanudación si se negocia el bit 12 | 40, 73 o 102 | Fiable |
 | 3 | CLIENT_DISCONNECT | `u64 session`, `u16 reason` | 22 | Fiable |
 | 4 | PING | `u64 session`, `u64 sequence` | 28 | No fiable |
 | 5 | PONG | `u64 session`, `u64 sequence` | 28 | No fiable |
@@ -41,6 +41,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 13 | RESOURCE_EVENT | `u64 session`, `string resource`, `string topic`, `u8 valueType`, valor tipado | 25..216 | Fiable |
 | 14 | VEHICLE_ACTION | `u64 session`, `u64 request`, `u8 action`, `u64 vehicle` | 37 | Fiable |
 | 15 | VEHICLE_ACTION_RESULT | `u64 session`, `u64 request`, `u8 status`, `u64 acknowledged`, `u64 entity`, `u64 vehicle`, `u8 seat`, `i32 xMm, i32 yMm, i32 zMm` | 66 | Fiable |
+| 16 | CLIENT_RESUME | `u64 session`, `u64 nonce`, 32 bytes de credencial | 60 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -67,6 +68,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 9 | `0x00000200` | Eventos de recursos. El dedicado lo ofrece con el gestor de recursos conectado |
 | 10 | `0x00000400` | Asientos durante la sesión activa. Requiere los bits 2 y 3 y una flota en el servidor |
 | 11 | `0x00000800` | Compresión adaptativa de WORLD_FRAGMENT. Requiere el bit 7 |
+| 12 | `0x00001000` | Reanudación de la sesión. Requiere el bit 1 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -296,17 +298,36 @@ jugadores se registran después de aceptar el saludo y encolar correctamente la 
 Una bienvenida encolada no demuestra que el cliente la haya procesado; su siguiente mensaje
 válido con la sesión confirma actividad de aplicación.
 
-`Client::connect` puede llamarse desde Idle, Closed o Failed. Una reconexión crea una
-sesión nueva y limpia muestras RTT, contadores, errores y capacidades. Invocar
-`connect` mientras hay una conexión o un reintento activo produce un error de lógica.
+`Client::connect` inicia una sesión desde Idle, Closed o Failed y limpia las
+muestras RTT, contadores, errores y capacidades anteriores. Invocar `connect`
+mientras hay una conexión o un reintento activo produce un error de lógica.
 
-La consola acepta `--reconnect-attempts 0..5`, con cero como valor inicial.
-Con reintentos habilitados, tras perder una sesión pública por un fallo
-recuperable del transporte o del heartbeat, el cliente espera 500 ms y
-vuelve a negociar. La desconexión solicitada cancela los reintentos. Los
-rechazos del protocolo, el cierre anunciado del servidor y las sesiones
-con invitación quedan fuera de este mecanismo. `--run-for-ms` conserva el
-plazo establecido en la primera negociación.
+### Reanudación de una sesión
+
+La consola acepta `--reconnect-attempts 0..5`, con cero como valor inicial. Si
+se habilita, el cliente solicita el bit 12 y espera 500 ms antes de reintentar un
+corte recuperable. La desconexión solicitada cancela el reintento. Un cierre
+anunciado o un rechazo del protocolo se trata como cierre definitivo.
+
+Con el bit 12, SERVER_WELCOME añade 32 bytes de credencial y un `u8` que
+indica si sigue un estado restaurado. Cuando vale 1, siguen `u64 entity`,
+`u64 vehicle`, `u8 seat` y tres `i32` de posición. Tras perder el transporte,
+el servidor puede reservar la sesión y su entidad durante ocho segundos. El
+cliente presenta la credencial en CLIENT_RESUME y el servidor comprueba su
+vigencia antes de reasignar el transporte. La credencial se rota y la anterior
+se invalida al recibir un heartbeat válido en el nuevo transporte.
+La credencial es un permiso de posesión emitido por el dedicado para esa sesión.
+Se transmite mediante el transporte de la conexión y no autentica por sí sola
+la identidad del servidor.
+
+Se conservan el identificador de sesión, las capacidades, la entidad y el
+asiento autorizados. Las entradas pendientes del transporte anterior se
+descartan y se reinicia su secuencia de movimiento. Una desconexión confirmada
+o el vencimiento de la reserva libera la entidad y su asiento. Un saludo
+nuevo en un servidor privado sigue sujeto a invitación. En un servidor
+público, si la reserva ya no es válida, el cliente puede abrir una sesión
+nueva. Una invitación usada se mantiene consumida, incluso tras reanudar.
+`--run-for-ms` conserva el plazo establecido en la primera negociación.
 
 ## Heartbeat y RTT
 
@@ -328,7 +349,7 @@ una muestra puede ser sustituida tras 6,4 segundos aunque el timeout configurado
 |---|---|---|
 | 1 | InvalidPacket | Paquete, cabecera o fiabilidad inválidos |
 | 2 | UnexpectedMessage | Dirección, estado o sesión incorrectos |
-| 3 | ServerFull | Reservado para mensaje de aplicación; capacidad se rechaza antes de aceptar |
+| 3 | ServerFull | Capacidad de transporte o plazas de sesión agotadas |
 | 4 | HandshakeTimeout | No se completó el saludo |
 | 5 | Timeout | Sin actividad válida en el tiempo permitido |
 | 6 | RateLimit | Exceso de mensajes o bytes |
@@ -336,6 +357,8 @@ una muestra puede ser sustituida tras 6,4 segundos aunque el timeout configurado
 | 8 | InternalError | Fallo al enviar heartbeat o agotamiento de IDs |
 | 9 | UnsupportedCapabilities | No se satisfacen las capacidades requeridas |
 | 10 | AuthenticationFailed | Falta una invitación válida para el servidor protegido |
+| 11 | ResumeUnavailable | Credencial o estado de reanudación no disponible |
+| 12 | ResumePending | El transporte anterior de la sesión autenticada sigue activo |
 
 El transporte puede rechazar antes de que exista un canal apto para enviar ERROR. Por
 capacidad, se usa el motivo GNS 1003. Los cierres ordinarios usan 1000; los errores de aplicación

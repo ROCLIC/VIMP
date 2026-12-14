@@ -53,11 +53,15 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
         options.requestedCapabilities |= p::join_ticket_capability;
         options.requiredCapabilities |= p::join_ticket_capability;
     }
+    if (options.reconnectAttempts)
+        options.requestedCapabilities |= p::resume_session_capability;
     host_ = host;
     port_ = port;
     name_ = std::move(name);
     reconnectRemaining_ = 0;
     reconnecting_ = false;
+    resumeToken_.reset();
+    resumeSession_ = 0;
     open_connection(std::move(options));
 }
 
@@ -67,8 +71,9 @@ void Client::open_connection(ConnectOptions options) {
     nonce_ = generator();
     if (!nonce_)
         nonce_ = 1;
-    (void)p::encode(p::ClientHello{nonce_, name_, options.requestedCapabilities,
-                                   options.requiredCapabilities, options.joinTicket});
+    if (!reconnecting_ || !resumeToken_)
+        (void)p::encode(p::ClientHello{nonce_, name_, options.requestedCapabilities,
+                                       options.requiredCapabilities, options.joinTicket});
     SteamNetworkingIPAddr address{};
     if (!address.ParseString(host_.c_str()))
         throw std::invalid_argument("Invalid server address");
@@ -119,6 +124,8 @@ void Client::finish(ClientState state, std::string reason, bool retryable) {
         return;
     }
     reconnecting_ = false;
+    resumeToken_.reset();
+    resumeSession_ = 0;
     state_ = state;
     if (state == ClientState::Failed) {
         error_ = std::move(reason);
@@ -312,9 +319,20 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (const auto *error = std::get_if<p::Error>(&*packet)) {
         errorCode_ = error->code;
+        const bool attemptedResume = state_ == ClientState::Handshaking && reconnecting_ && resumeToken_;
+        if (attemptedResume && error->code == p::ErrorCode::ResumeUnavailable &&
+            !(options_.requiredCapabilities & (p::join_ticket_capability | p::resume_session_capability))) {
+            // The original server may have restarted. A public client may negotiate a new session.
+            resumeToken_.reset();
+            resumeSession_ = 0;
+            ++reconnectRemaining_;
+            finish(ClientState::Failed, error->message, true);
+            return;
+        }
         finish(error->code == p::ErrorCode::ServerShutdown ? ClientState::Closed
                                                            : ClientState::Failed,
-               error->message, error->code == p::ErrorCode::Timeout);
+               error->message, error->code == p::ErrorCode::Timeout ||
+                               (attemptedResume && error->code == p::ErrorCode::ResumePending));
         return;
     }
     if (state_ == ClientState::Handshaking) {
@@ -323,10 +341,13 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             std::holds_alternative<p::PlayerState>(*packet))
             return;
         const auto *welcome = std::get_if<p::ServerWelcome>(&*packet);
+        const bool attemptedResume = reconnecting_ && resumeToken_;
         if (!welcome || welcome->nonce != nonce_ ||
             (welcome->capabilities & ~options_.requestedCapabilities) ||
             (welcome->capabilities & options_.requiredCapabilities) !=
-                options_.requiredCapabilities) {
+                options_.requiredCapabilities ||
+            (attemptedResume && (!welcome->resumeToken || welcome->session != resumeSession_)) ||
+            (!attemptedResume && welcome->restoredPlayer)) {
             finish(ClientState::Failed, "Invalid handshake response");
             return;
         }
@@ -335,9 +356,19 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         timeoutMs_ = welcome->timeoutMs;
         capabilities_ = welcome->capabilities;
         reconnecting_ = false;
-        reconnectRemaining_ = options_.requestedCapabilities & p::join_ticket_capability
-                                  ? 0
-                                  : options_.reconnectAttempts;
+        resumeToken_ = welcome->resumeToken;
+        resumeSession_ = resumeToken_ ? session_ : 0;
+        reconnectRemaining_ = !resumeToken_ && (options_.requestedCapabilities & p::join_ticket_capability)
+                                  ? 0 : options_.reconnectAttempts;
+        if (const auto &restored = welcome->restoredPlayer) {
+            playerEntity_ = restored->entity;
+            vehicleSeat_ = restored->seat;
+            if (restored->vehicle)
+                vehicle_ = restored->vehicle;
+            if (!restored->vehicle || restored->seat == p::driver_seat)
+                prediction_.emplace(restored->position,
+                                    restored->vehicle ? MoveMode::Drive : MoveMode::Walk);
+        }
         lastActivity_ = lastPing_ = Clock::now();
         state_ = ClientState::Active;
         logger_->info("[CLIENT] Handshake complete; session {}", session_);
@@ -448,11 +479,12 @@ void Client::poll() {
     }
     if (state_ == ClientState::Connecting &&
         info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
-        if (!network_.send(connection_,
-                           p::ClientHello{nonce_, name_, options_.requestedCapabilities,
-                                          options_.requiredCapabilities,
-                                          std::move(options_.joinTicket)})) {
-            finish(ClientState::Failed, "Hello send failed");
+        const p::Packet request = reconnecting_ && resumeToken_
+            ? p::Packet{p::ClientResume{resumeSession_, nonce_, *resumeToken_}}
+            : p::Packet{p::ClientHello{nonce_, name_, options_.requestedCapabilities,
+                                       options_.requiredCapabilities, std::move(options_.joinTicket)}};
+        if (!network_.send(connection_, request)) {
+            finish(ClientState::Failed, "Handshake send failed", true);
             return;
         }
         state_ = ClientState::Handshaking;
@@ -477,7 +509,7 @@ void Client::poll() {
                                   info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer &&
                                   info.m_eEndReason == 1000;
         const auto remoteCode = info.m_eEndReason - 1000;
-        if (remoteCode >= 1 && remoteCode <= static_cast<int>(p::ErrorCode::AuthenticationFailed))
+        if (remoteCode >= 1 && remoteCode <= static_cast<int>(p::ErrorCode::ResumePending))
             errorCode_ = static_cast<p::ErrorCode>(remoteCode);
         const bool retryable = errorCode_ ? *errorCode_ == p::ErrorCode::Timeout
                                          : info.m_eState ==

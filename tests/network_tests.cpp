@@ -727,13 +727,14 @@ TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {
         const NetworkImpairment loss(100, 0);
         ASSERT_TRUE(until([&] {
             return client.state() == vimp::ClientState::WaitingToReconnect &&
-                   server->player_count() == 0;
+                   server->connection_count() == 0;
         }));
     }
+    EXPECT_EQ(server->player_count(), 1);
     ASSERT_TRUE(until([&] {
-        return client.state() == vimp::ClientState::Active && client.session() != before;
+        return client.state() == vimp::ClientState::Active;
     }));
-    EXPECT_NE(client.session(), 0U);
+    EXPECT_EQ(client.session(), before);
     EXPECT_EQ(server->player_count(), 1);
     ASSERT_TRUE(client.ping());
     EXPECT_TRUE(until([&] { return client.pong_count() > 0; }));
@@ -748,7 +749,128 @@ TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {
     const auto end = vimp::Clock::now() + 550ms;
     ASSERT_TRUE(until([&] { return vimp::Clock::now() >= end; }));
     EXPECT_EQ(client.state(), vimp::ClientState::Closed);
-    EXPECT_EQ(server->player_count(), 0);
+    EXPECT_EQ(server->connection_count(), 0);
+}
+
+TEST_F(NetworkTest, ResumePreservesTheAuthoritativeDriverAndRestartsInputSequencing) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto vehicle = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(1, &world, vehicle);
+    vimp::Client driver(network, logger);
+    const auto capabilities = p::world_capabilities | p::vehicle_seating_capability;
+    connect(driver, "Driver", {capabilities, capabilities, {}, 2});
+    ASSERT_TRUE(until([&] { return driver.player_entity() == vehicle; }));
+    const auto session = driver.session();
+    const auto rosterRevision = server->player_roster().revision;
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] {
+        return driver.prediction() && driver.prediction()->acknowledged() == 1;
+    }));
+    const auto position = world.position(*vehicle);
+    ASSERT_TRUE(position);
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(until([&] {
+            return driver.state() == vimp::ClientState::WaitingToReconnect &&
+                   server->connection_count() == 0;
+        }));
+    }
+    ASSERT_TRUE(until([&] { return driver.state() == vimp::ClientState::Active; }));
+    EXPECT_EQ(driver.session(), session);
+    EXPECT_EQ(server->stats().sessions, 1U);
+    EXPECT_EQ(server->player_roster().revision, rosterRevision);
+    EXPECT_EQ(driver.vehicle(), vehicle);
+    EXPECT_EQ(driver.vehicle_seat(), p::driver_seat);
+    EXPECT_EQ(world.position(*vehicle), position);
+    ASSERT_TRUE(driver.prediction());
+    EXPECT_EQ(driver.prediction()->acknowledged(), 0U);
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] { return driver.prediction()->acknowledged() == 1; }));
+    EXPECT_NE(world.position(*vehicle), position);
+    EXPECT_EQ(world.entities().size(), 2U);
+    driver.disconnect();
+    ASSERT_TRUE(until([&] { return driver.state() == vimp::ClientState::Closed; }));
+    EXPECT_EQ(server->player_count(), 0U);
+    EXPECT_EQ(world.entities().size(), 1U);
+}
+
+TEST_F(NetworkTest, ResumeRejectsWrongAndReplayedCredentialsAndExpiresReservations) {
+    start(1);
+    const auto answer = [&](Raw &connection) -> std::optional<p::Packet> {
+        std::optional<p::Packet> result;
+        EXPECT_TRUE(until([&] {
+            SteamNetworkingMessage_t *rawMessage = nullptr;
+            while (network.sockets().ReceiveMessagesOnConnection(connection.handle, &rawMessage, 1) >
+                   0) {
+                const vimp::MessagePtr message(rawMessage);
+                const auto packet = p::decode({static_cast<const std::uint8_t *>(message->m_pData),
+                                               static_cast<std::size_t>(message->m_cbSize)});
+                if (packet && (std::holds_alternative<p::ServerWelcome>(*packet) ||
+                               std::holds_alternative<p::Error>(*packet))) {
+                    result = *packet;
+                    return true;
+                }
+            }
+            return false;
+        }));
+        return result;
+    };
+    auto original = raw();
+    raw_ready(*original);
+    constexpr auto caps = p::base_capabilities | p::resume_session_capability;
+    ASSERT_TRUE(network.send(original->handle, p::ClientHello{1, "Resume", caps, caps}));
+    const auto initial = answer(*original);
+    ASSERT_TRUE(initial && std::holds_alternative<p::ServerWelcome>(*initial));
+    const auto welcome = std::get<p::ServerWelcome>(*initial);
+    ASSERT_TRUE(welcome.resumeToken);
+    original.reset();
+    ASSERT_TRUE(until([&] { return server->connection_count() == 0; }));
+    EXPECT_EQ(server->player_count(), 1U);
+
+    const auto denied = [&](const p::ResumeToken &token, std::uint64_t nonce) {
+        auto candidate = raw();
+        raw_ready(*candidate);
+        EXPECT_TRUE(network.send(candidate->handle, p::ClientResume{welcome.session, nonce, token}));
+        const auto result = answer(*candidate);
+        ASSERT_TRUE(result && std::holds_alternative<p::Error>(*result));
+        EXPECT_EQ(std::get<p::Error>(*result).code, p::ErrorCode::ResumeUnavailable);
+        EXPECT_EQ(server->connection_count(), 0U);
+        EXPECT_EQ(server->player_count(), 1U);
+    };
+    auto wrong = *welcome.resumeToken;
+    wrong.front() ^= 1;
+    denied(wrong, 2);
+
+    auto replacement = raw();
+    raw_ready(*replacement);
+    ASSERT_TRUE(network.send(replacement->handle, p::ClientResume{welcome.session, 3, *welcome.resumeToken}));
+    const auto resumed = answer(*replacement);
+    ASSERT_TRUE(resumed && std::holds_alternative<p::ServerWelcome>(*resumed));
+    const auto renewed = std::get<p::ServerWelcome>(*resumed);
+    EXPECT_EQ(renewed.session, welcome.session);
+    EXPECT_EQ(renewed.nonce, 3U);
+    ASSERT_TRUE(renewed.resumeToken);
+    EXPECT_TRUE(renewed.resumeToken != welcome.resumeToken);
+    replacement.reset();
+    ASSERT_TRUE(until([&] { return server->connection_count() == 0; }));
+
+    // The previous credential still works if the replacement welcome was never confirmed.
+    replacement = raw();
+    raw_ready(*replacement);
+    ASSERT_TRUE(network.send(replacement->handle, p::ClientResume{welcome.session, 4, *welcome.resumeToken}));
+    const auto recovered = answer(*replacement);
+    ASSERT_TRUE(recovered && std::holds_alternative<p::ServerWelcome>(*recovered));
+    const auto messages = server->stats().receivedMessages;
+    ASSERT_TRUE(network.send(replacement->handle, p::Ping{welcome.session, 1}));
+    ASSERT_TRUE(until([&] { return server->stats().receivedMessages > messages; }));
+    replacement.reset();
+    ASSERT_TRUE(until([&] { return server->connection_count() == 0; }));
+    denied(*welcome.resumeToken, 5);
+    ASSERT_TRUE(until([&] { return server->player_count() == 0; }, 9s));
+    EXPECT_EQ(server->stats().disconnections, 1U);
 }
 TEST_F(NetworkTest, VehicleSeatsAndMovementRecoverAfterABriefTransportOutage) {
     vimp::MockGameAdapter world(false);

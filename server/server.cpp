@@ -7,6 +7,8 @@
 #include <array>
 #include <limits>
 #include <map>
+#include <openssl/crypto.h>
+#include <openssl/rand.h>
 #include <stdexcept>
 #include <thread>
 // ROCLIC
@@ -15,7 +17,19 @@ namespace vimp {
 namespace p = protocol;
 namespace {
 constexpr auto idleWorldRefreshInterval = std::chrono::milliseconds(500);
+constexpr auto sessionResumeWindow = std::chrono::seconds(8);
 constexpr std::int64_t boardingRadiusMm = 6000;
+std::optional<p::ResumeToken> issue_resume_token() {
+    p::ResumeToken token{};
+    if (RAND_bytes(token.data(), static_cast<int>(token.size())) != 1 ||
+        std::ranges::all_of(token, [](auto byte) { return byte == 0; }))
+        return std::nullopt;
+    return token;
+}
+
+bool matches_token(const p::ResumeToken &offered, const p::ResumeToken &stored) {
+    return CRYPTO_memcmp(offered.data(), stored.data(), offered.size()) == 0;
+}
 EntityId world_entity_id(const p::WorldEntity &entity) { return entity.position.id; }
 
 std::optional<std::int64_t> boarding_distance(MotionPoint from, MotionPoint to) {
@@ -168,7 +182,7 @@ void Server::connection_changed(const SteamNetConnectionStatusChangedCallback_t 
         peers_.try_emplace(connection, config_, Clock::now());
     } else if (info.m_info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer ||
                info.m_info.m_eState == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
-        close(connection, "Transport closed", false);
+        suspend_or_close(connection, "Transport closed", false);
     }
 }
 void Server::record_player_change(PlayerChangeKind kind, PlayerSession session) {
@@ -187,25 +201,139 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
             if (player->character)
                 world_->despawn_entity(player->character);
         }
-        if (it->second.session) {
-            // Accepted sessions are appended in ID order and removed here.
-            const auto session =
-                std::ranges::lower_bound(sessions_, it->second.session, {}, &PlayerSession::id);
-            record_player_change(PlayerChangeKind::Left, std::move(*session));
-            sessions_.erase(session);
-            ++stats_.disconnections;
-            logger_->info("[PLAYER] Client {} disconnected: {}", it->second.session, reason);
-        }
+        if (it->second.session)
+            retire_session(it->second.session, reason);
         peers_.erase(it);
     }
+    close_transport(connection, reason, linger, reasonCode);
+}
+
+void Server::retire_session(std::uint64_t id, const char *reason) {
+    // Resuming preserves the original position in the sorted roster.
+    const auto session = std::ranges::lower_bound(sessions_, id, {}, &PlayerSession::id);
+    record_player_change(PlayerChangeKind::Left, std::move(*session));
+    sessions_.erase(session);
+    ++stats_.disconnections;
+    logger_->info("[PLAYER] Client {} disconnected: {}", id, reason);
+}
+
+void Server::close_transport(HSteamNetConnection connection, const char *reason, bool linger,
+                             int reasonCode) {
     network_.sockets().SetConnectionUserData(connection, -1);
     network_.sockets().CloseConnection(connection, reasonCode, reason, linger);
+}
+
+void Server::suspend_or_close(HSteamNetConnection connection, const char *reason, bool linger,
+                              int reasonCode) {
+    const auto found = peers_.find(connection);
+    if (found == peers_.end() || !found->second.resumeToken || stopping_) {
+        close(connection, reason, linger, reasonCode);
+        return;
+    }
+    auto &peer = found->second;
+    if (peer.player) {
+        peer.player->pending.clear();
+        if (auto *seat = find_seat(*peer.player))
+            seat->connection = k_HSteamNetConnection_Invalid;
+    }
+    suspended_.emplace(peer.session, SuspendedSession{peer.capabilities, std::move(peer.player),
+                        *peer.resumeToken, peer.previousResumeToken, peer.resourceInput,
+                        peer.resourceOutput, Clock::now() + sessionResumeWindow});
+    logger_->info("[PLAYER] Session {} waiting for reconnect", peer.session);
+    peers_.erase(found);
+    close_transport(connection, reason, linger, reasonCode);
+}
+
+void Server::expire_suspended(Clock::time_point now) {
+    for (auto it = suspended_.begin(); it != suspended_.end();) {
+        if (it->second.expiry > now) {
+            ++it;
+            continue;
+        }
+        if (const auto &player = it->second.player) {
+            if (auto *seat = find_seat(*player); seat && seat->session == it->first)
+                *seat = {};
+            if (player->character)
+                world_->despawn_entity(player->character);
+        }
+        retire_session(it->first, "Reconnect window ended");
+        it = suspended_.erase(it);
+    }
 }
 void Server::drop(HSteamNetConnection connection, p::ErrorCode code, const char *reason) {
     network_.send(connection, p::Error{code, reason});
     network_.sockets().FlushMessagesOnConnection(connection);
     close(connection, reason, true, 1000 + static_cast<int>(code));
 }
+
+void Server::resume(HSteamNetConnection connection, Peer &peer, const p::ClientResume &request,
+                    Clock::time_point now) {
+    const auto found = suspended_.find(request.session);
+    if (found == suspended_.end() &&
+        std::ranges::binary_search(sessions_, request.session, {}, &PlayerSession::id)) {
+        const auto active = std::ranges::find_if(peers_, [&](const auto &entry) {
+            const auto &owner = entry.second;
+            return owner.session == request.session && owner.resumeToken &&
+                   (matches_token(request.token, *owner.resumeToken) ||
+                    (owner.previousResumeToken && matches_token(request.token, *owner.previousResumeToken)));
+        });
+        if (active != peers_.end()) {
+            drop(connection, p::ErrorCode::ResumePending, "Session transport is still active");
+            return;
+        }
+    }
+    if (found == suspended_.end() || now >= found->second.expiry ||
+        (!matches_token(request.token, found->second.token) &&
+         (!found->second.previousToken || !matches_token(request.token, *found->second.previousToken)))) {
+        ++stats_.handshakeRejected;
+        drop(connection, p::ErrorCode::ResumeUnavailable, "Session cannot be resumed");
+        return;
+    }
+    auto &saved = found->second;
+    const auto token = issue_resume_token();
+    if (!token || ((saved.capabilities & p::fragmented_world_capability) &&
+                   !network_.prioritize_control(connection))) {
+        drop(connection, p::ErrorCode::InternalError, "Cannot prepare the replacement transport");
+        return;
+    }
+
+    std::optional<p::ResumePlayerState> state;
+    Seat *seat = nullptr;
+    if (auto &player = saved.player) {
+        const auto position = world_->position(player->vehicle ? player->vehicle : player->character);
+        const auto point = position ? quantize_position(*position) : std::nullopt;
+        seat = find_seat(*player);
+        if (!point || (player->vehicle && (!seat || seat->session != request.session)) ||
+            (player->character && player->vehicle && !world_->update_entity(player->character, *position))) {
+            drop(connection, p::ErrorCode::ResumeUnavailable, "Session state is unavailable");
+            return;
+        }
+        player->position = *point;
+        player->lastReceived = player->acknowledged = 0;
+        player->nextMove = now;
+        state = p::ResumePlayerState{player->controlled_entity(), player->vehicle, player->seat, *point};
+    }
+    if (!network_.send(connection, p::ServerWelcome{request.session, request.nonce,
+                        config_.heartbeatIntervalMs, config_.clientTimeoutMs,
+                        saved.capabilities, token, state})) {
+        close(connection, "Resume welcome send failed", false);
+        return;
+    }
+    if (seat)
+        seat->connection = connection;
+    peer.session = request.session;
+    peer.capabilities = saved.capabilities;
+    peer.player = std::move(saved.player);
+    peer.resourceInput = saved.resourceInput;
+    peer.resourceOutput = saved.resourceOutput;
+    peer.resumeToken = token;
+    // Keep the presented credential until the replacement client confirms receipt of welcome.
+    peer.previousResumeToken = request.token;
+    peer.lastActivity = peer.lastPing = now;
+    suspended_.erase(found);
+    logger_->info("[PLAYER] Session {} resumed", peer.session);
+}
+
 bool Server::send_resource_event(const p::ResourceEvent &event) {
     if (!p::valid_resource_event(event))
         return false;
@@ -238,6 +366,10 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         return;
     }
     if (!peer.session) {
+        if (const auto *request = std::get_if<p::ClientResume>(&*decoded)) {
+            resume(connection, peer, *request, now);
+            return;
+        }
         auto *hello = std::get_if<p::ClientHello>(&*decoded);
         if (!hello) {
             ++stats_.invalidPackets;
@@ -246,6 +378,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         }
         auto supported = world_ ? p::world_capabilities | p::compressed_world_capability
                                 : p::base_capabilities;
+        supported |= p::resume_session_capability;
         if (resourceEventSink_)
             supported |= p::resource_events_capability;
         if (vehicles_.empty())
@@ -263,6 +396,10 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         auto capabilities = hello->requestedCapabilities & supported;
+        if (sessions_.size() >= config_.maxPlayers) {
+            drop(connection, p::ErrorCode::ServerFull, "Server full");
+            return;
+        }
         if (nextSession_ == std::numeric_limits<std::uint64_t>::max()) {
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
@@ -277,9 +414,15 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::InternalError, "Cannot configure snapshot priority");
             return;
         }
+        const auto token = (capabilities & p::resume_session_capability) ? issue_resume_token()
+                                                                          : std::nullopt;
+        if ((capabilities & p::resume_session_capability) && !token) {
+            drop(connection, p::ErrorCode::InternalError, "Cannot issue a resume credential");
+            return;
+        }
         if (capabilities & p::vehicle_control_capability) {
             for (auto &car : vehicles_) {
-                if (car.occupants[p::driver_seat] != k_HSteamNetConnection_Invalid)
+                if (!car.occupants[p::driver_seat].available())
                     continue;
                 const auto position = world_->position(car.entity);
                 if (!position)
@@ -302,7 +445,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                     }
                 }
                 peer.player.emplace(Player{character, *point, 0, 0, now, {}, car.entity, p::driver_seat});
-                car.occupants[p::driver_seat] = connection;
+                car.occupants[p::driver_seat] = {nextSession_, connection};
                 break;
             }
             if (!peer.player) {
@@ -329,7 +472,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         const auto session = nextSession_++;
         if (!network_.send(connection,
                            p::ServerWelcome{session, hello->nonce, config_.heartbeatIntervalMs,
-                                            config_.clientTimeoutMs, capabilities})) {
+                                            config_.clientTimeoutMs, capabilities, token})) {
             close(connection, "Welcome send failed", false);
             return;
         }
@@ -343,6 +486,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         record_player_change(PlayerChangeKind::Joined, sessions_.back());
         peer.session = session;
         peer.capabilities = capabilities;
+        peer.resumeToken = token;
         peer.lastActivity = now;
         peer.lastPing = now;
         ++stats_.sessions;
@@ -352,8 +496,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         return;
     }
     if (const auto *ping = std::get_if<p::Ping>(&*decoded); ping && ping->session == peer.session) {
+        peer.previousResumeToken.reset();
         if (!network_.send(connection, p::Pong{peer.session, ping->sequence})) {
-            close(connection, "Pong send failed", false);
+            suspend_or_close(connection, "Pong send failed", false);
             return;
         }
         peer.lastActivity = now;
@@ -361,6 +506,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                pong && pong->session == peer.session) {
         if (const auto rtt = peer.pings.acknowledge(
                 pong->sequence, now, std::chrono::milliseconds(config_.clientTimeoutMs))) {
+            peer.previousResumeToken.reset();
             peer.lastActivity = now;
             lastRttMs_ = *rtt;
             ++stats_.pongs;
@@ -421,12 +567,16 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
     }
 }
-void Server::release_seat(const Player &player, HSteamNetConnection connection) {
+Server::Seat *Server::find_seat(const Player &player) {
     if (!player.vehicle)
-        return;
+        return nullptr;
     auto car = std::ranges::find(vehicles_, player.vehicle, &Vehicle::entity);
-    if (car != vehicles_.end() && car->occupants[player.seat] == connection)
-        car->occupants[player.seat] = k_HSteamNetConnection_Invalid;
+    return car != vehicles_.end() ? &car->occupants[player.seat] : nullptr;
+}
+
+void Server::release_seat(const Player &player, HSteamNetConnection connection) {
+    if (auto *seat = find_seat(player); seat && seat->connection == connection)
+        *seat = {};
 }
 
 p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection connection,
@@ -474,7 +624,7 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
         failure = Status::Occupied;
         const auto begin = driving ? car.occupants.begin() : car.occupants.begin() + 1;
         const auto end = driving ? begin + 1 : car.occupants.end();
-        const auto free = std::find(begin, end, k_HSteamNetConnection_Invalid);
+        const auto free = std::find_if(begin, end, [](const auto &seat) { return seat.available(); });
         if (free == end || *distance >= bestDistance)
             continue;
         chosen = &car;
@@ -486,7 +636,7 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
         return failure;
     if (!world_->update_entity(player.character, world_units(chosenPosition)))
         return Status::Unavailable;
-    chosen->occupants[chosenSeat] = connection;
+    chosen->occupants[chosenSeat] = {peers_.at(connection).session, connection};
     player.vehicle = chosen->entity;
     player.seat = chosenSeat;
     player.position = chosenPosition;
@@ -495,15 +645,22 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
 
 void Server::update_seated_characters() {
     for (const auto &car : vehicles_) {
-        if (std::ranges::all_of(car.occupants, [](auto connection) {
-                return connection == k_HSteamNetConnection_Invalid;
-            }))
+        if (std::ranges::all_of(car.occupants, &Seat::available))
             continue;
         const auto position = world_->position(car.entity);
         const auto point = position ? quantize_position(*position) : std::nullopt;
-        for (const auto connection : car.occupants) {
-            if (connection == k_HSteamNetConnection_Invalid)
+        for (const auto &seat : car.occupants) {
+            if (seat.available())
                 continue;
+            if (seat.connection == k_HSteamNetConnection_Invalid) {
+                const auto parked = suspended_.find(seat.session);
+                if (point && parked != suspended_.end() && parked->second.player &&
+                    parked->second.player->character &&
+                    world_->update_entity(parked->second.player->character, *position))
+                    parked->second.player->position = *point;
+                continue;
+            }
+            const auto connection = seat.connection;
             const auto peer = peers_.find(connection);
             if (peer == peers_.end() || !peer->second.player || !peer->second.player->character)
                 continue;
@@ -741,6 +898,7 @@ void Server::poll(ServerPollTiming *timing) {
         remaining -= count;
     }
     const auto now = Clock::now();
+    expire_suspended(now);
     std::vector<std::pair<HSteamNetConnection, p::ErrorCode>> expired;
     for (auto &[connection, peer] : peers_) {
         if (!peer.session) {
@@ -761,6 +919,12 @@ void Server::poll(ServerPollTiming *timing) {
     for (const auto &[connection, code] : expired) {
         if (code != p::ErrorCode::InternalError)
             ++stats_.timeouts;
+        if (code == p::ErrorCode::Timeout) {
+            network_.send(connection, p::Error{code, "Heartbeat timeout"});
+            network_.sockets().FlushMessagesOnConnection(connection);
+            suspend_or_close(connection, "Heartbeat timeout", true, 1000 + static_cast<int>(code));
+            continue;
+        }
         drop(connection, code,
              code == p::ErrorCode::HandshakeTimeout ? "Handshake timeout"
              : code == p::ErrorCode::Timeout        ? "Heartbeat timeout"
@@ -801,6 +965,7 @@ void Server::stop() {
     }
     while (!peers_.empty())
         close(peers_.begin()->first, "Server shutdown", false);
+    expire_suspended(Clock::time_point::max());
     network_.sockets().CloseListenSocket(listener_);
     listener_ = k_HSteamListenSocket_Invalid;
     network_.sockets().DestroyPollGroup(pollGroup_);

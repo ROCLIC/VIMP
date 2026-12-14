@@ -87,6 +87,9 @@ El cliente incorpora reintentos opcionales después de un corte en una
 sesión pública. Las pruebas verificaron la nueva sesión, la cancelación
 y la reconexión de la consola a otro proceso dedicado.
 [Evidencia de reconexión](VERIFICATION_REPORT.md#reconexión-automática-del-cliente).
+El dedicado puede restaurar la sesión pública o privada, junto con la
+entidad y el asiento autorizados, mediante una credencial temporal que
+se rota al reanudar. [Pruebas de restauración](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

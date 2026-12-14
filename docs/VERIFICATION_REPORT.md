@@ -498,8 +498,28 @@ En Windows MinGW se lanzó también la consola con
 `--reconnect-attempts 2`. El ensayo interrumpió el primer dedicado de
 prueba y arrancó otro en el mismo puerto. La consola negoció con el
 segundo proceso y se desconectó de forma ordenada con código de salida 0.
-La restauración de una sesión y su estado autorizado corresponde a S07-13.
+Aquel recorrido comprobó una negociación nueva. La restauración en el
+mismo dedicado se verifica por separado.
 [Configuración del cliente](PROTOCOL.md#negociación-de-capacidades) · [Prueba UDP](../tests/network_tests.cpp).
+
+### Restauración autorizada de la sesión
+
+El dedicado conserva durante ocho segundos la sesión, la entidad y el
+asiento ante un corte recuperable cuando se negoció el bit 12. Valida
+la credencial de 32 bytes con OpenSSL y comprueba que la plaza reservada
+corresponda a la sesión antes de reasignar el transporte. Los costes
+de eventos ya consumidos se conservan y las entradas de movimiento
+pendientes del transporte anterior se descartan.
+[Generación aleatoria](https://docs.openssl.org/3.5/man3/RAND_bytes/) ·
+[Comparación de credenciales](https://docs.openssl.org/3.5/man3/CRYPTO_memcmp/).
+
+Las pruebas comprueban que la misma sesión recupere el vehículo, la
+posición autorizada y la capacidad de conducir. También rechazan una
+credencial incorrecta y la credencial anterior tras confirmar la nueva,
+y verifican que la plaza reservada se libere al vencer. Una prueba UDP
+con el dedicado privado y la consola en procesos independientes corta
+el enlace y comprueba la restauración sin consumir una segunda invitación.
+[Casos nativos](../tests/network_tests.cpp) · [Caso privado por UDP](../tests/invite_smoke.py).
 
 ## Auditoría independiente del bloque 02
 
