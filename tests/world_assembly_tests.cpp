@@ -52,5 +52,24 @@ TEST(WorldAssembly, RejectsConflictingDuplicatesAndCrossFragmentIds) {
     EXPECT_EQ(assembly.accept(fragment).value(), std::nullopt);
     EXPECT_FALSE(assembly.accept(first(2)));
 }
+
+TEST(WorldAssembly, RejectsInvalidBoundsWithoutReplacingPendingWorld) {
+    vimp::WorldAssembly assembly;
+    EXPECT_EQ(assembly.accept(last(1)).value(), std::nullopt);
+    auto oversized = first(2);
+    oversized.total = static_cast<std::uint8_t>(p::max_world_entities + 1);
+    EXPECT_FALSE(assembly.accept(oversized));
+    auto invalidOffset = last(2);
+    invalidOffset.start = 11;
+    EXPECT_FALSE(assembly.accept(invalidOffset));
+    auto differentSession = first(1);
+    differentSession.session = 2;
+    EXPECT_FALSE(assembly.accept(differentSession));
+
+    const auto complete = assembly.accept(first(1));
+    ASSERT_TRUE(complete && *complete);
+    EXPECT_EQ((**complete).positions.session, 1U);
+    EXPECT_EQ((**complete).positions.entities.size(), 11);
+}
 } // namespace
 // ROCLIC

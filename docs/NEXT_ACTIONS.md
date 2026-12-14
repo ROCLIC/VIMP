@@ -26,7 +26,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-06` verifica [compresión negociada y expansión acotada](BENCHMARK_RESULTS.md#compresión-negociada-por-udp).
 `S07-07` verifica [entrega fiable y no fiable con pérdida y reordenamiento](VERIFICATION_REPORT.md#transporte-fiable-y-no-fiable-bajo-pérdida-y-retardo).
 `S07-08` verifica [prioridad del tráfico crítico bajo saturación](BENCHMARK_RESULTS.md#prioridad-bajo-saturación-de-fragmentos).
-El primer criterio abierto es `S07-09`, fragmentación y reensamblado con límites.
+`S07-09` verifica [fragmentación y reensamblado con límites](VERIFICATION_REPORT.md#límites-del-reensamblado-de-mundo).
+El primer criterio abierto es `S07-10`, recuperación tras congestión con ancho de banda limitado.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

@@ -71,6 +71,8 @@ la llegada invertida de datagramas con retardo inducido. [Casos de transporte](V
 Los fragmentos de mundo usan una prioridad de transporte inferior a la de
 los mensajes de control. La prueba verificó el evento fiable y el ping
 mientras se aplazaban fragmentos. [Resultado bajo saturación](BENCHMARK_RESULTS.md#prioridad-bajo-saturación-de-fragmentos).
+El reensamblado descarta rangos y sesiones incompatibles sin perder una
+vista válida que se está reuniendo. [Pruebas de límites](VERIFICATION_REPORT.md#límites-del-reensamblado-de-mundo).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

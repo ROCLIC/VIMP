@@ -467,6 +467,18 @@ conjunto nativo también comprobó que un estado de mundo no recibido se
 recupera a través de la siguiente actualización completa.
 [Pruebas UDP](../tests/network_tests.cpp).
 
+### Límites del reensamblado de mundo
+
+Pasaron seis casos nativos de encuadre y reensamblado en Windows MinGW.
+El ensamblador conserva un único estado parcial, reúne fragmentos fuera
+de orden y rechaza duplicados conflictivos, IDs cruzados y posiciones de
+fragmento fuera de los límites. Se comprobó que un total superior a 64,
+un desplazamiento inválido y un fragmento de otra sesión dejan intacto el
+estado que se estaba reuniendo. Otras tres pruebas por UDP verificaron un
+mundo grande con un observador anterior, la compresión y la recuperación
+tras perder una instantánea.
+[Reensamblado](../tests/world_assembly_tests.cpp) · [Pruebas UDP](../tests/network_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
