@@ -211,4 +211,25 @@ TEST(PingTracker, ExpiresRepliesAndBoundsMemoryAfterLoss) {
     tracker.reset();
     EXPECT_FALSE(tracker.acknowledge(newest, now, std::chrono::seconds(1)));
 }
+
+TEST(PingTracker, RetainsTheTimeoutBoundaryAndRejectsOverwrittenSequences) {
+    using namespace std::chrono_literals;
+    vimp::PingTracker tracker(4);
+    const auto now = vimp::Clock::now();
+    const auto first = tracker.issue(now);
+    const auto second = tracker.issue(now + 100ms);
+    const auto third = tracker.issue(now + 200ms);
+    const auto fourth = tracker.issue(now + 300ms);
+    EXPECT_FALSE(tracker.acknowledge(fourth + 1, now + 300ms, 300ms));
+    EXPECT_EQ(tracker.acknowledge(fourth, now + 300ms, 300ms), 0.0);
+    EXPECT_EQ(tracker.acknowledge(first, now + 300ms, 300ms), 300.0);
+    tracker.issue(now + 400ms);
+    tracker.issue(now + 500ms);
+    EXPECT_FALSE(tracker.acknowledge(second, now + 500ms, 500ms));
+    EXPECT_EQ(tracker.acknowledge(third, now + 500ms, 300ms), 300.0);
+    tracker.reset();
+    EXPECT_FALSE(tracker.acknowledge(first, now + 600ms, 300ms));
+    EXPECT_EQ(tracker.issue(now + 600ms), first);
+    EXPECT_EQ(tracker.acknowledge(first, now + 601ms, 300ms), 1.0);
+}
 // ROCLIC

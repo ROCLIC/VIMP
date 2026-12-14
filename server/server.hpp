@@ -6,6 +6,7 @@
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interest.hpp"
 #include "engine/synchronization/motion.hpp"
+#include <algorithm>
 #include <array>
 #include <unordered_map>
 
@@ -79,8 +80,11 @@ class Server {
         std::vector<protocol::WorldEntity> interestWorld;
         std::vector<protocol::CatalogEntity> interestCatalog;
         bool interestSent = false;
+        // Include the first ping until the exact timeout boundary.
         Peer(const ServerConfig &config, Clock::time_point now)
-            : connected(now), lastActivity(now), lastPing(now),
+            : pings(std::min(PingTracker::capacity,
+                             std::size_t{1} + config.clientTimeoutMs / config.heartbeatIntervalMs)),
+              connected(now), lastActivity(now), lastPing(now),
               traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
     };
     static void connection_callback(SteamNetConnectionStatusChangedCallback_t *info);

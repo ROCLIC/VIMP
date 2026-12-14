@@ -1,52 +1,57 @@
 // ROCLIC
 #pragma once
 #include "engine/core/core.hpp"
-#include <array>
+#include <bitset>
 #include <optional>
 #include <stdexcept>
+#include <vector>
 
 namespace vimp {
 class PingTracker {
   public:
     static constexpr std::size_t capacity = 64;
+    explicit PingTracker(std::size_t retained = capacity) : retained_(retained) {
+        if (retained_ == 0 || retained_ > capacity)
+            throw std::invalid_argument("Invalid ping history size");
+    }
+
     std::uint64_t issue(Clock::time_point now) {
         if (next_ == 0)
             throw std::overflow_error("Ping sequence exhausted");
+        if (sentAt_.empty())
+            sentAt_.resize(retained_);
         const auto sequence = next_++;
-        samples_[cursor_] = {sequence, now};
-        cursor_ = (cursor_ + 1) % capacity;
+        const auto slot = index(sequence);
+        sentAt_[slot] = now;
+        pending_.set(slot);
         return sequence;
     }
     std::optional<double> acknowledge(std::uint64_t sequence, Clock::time_point now,
                                       std::chrono::milliseconds timeout) {
-        if (!sequence)
+        const auto newest = next_ - 1;
+        if (!sequence || sequence > newest || newest - sequence >= retained_ || sentAt_.empty())
             return std::nullopt;
-        for (auto &sample : samples_) {
-            if (sample.sequence != sequence)
-                continue;
-            if (now < sample.sentAt)
-                return std::nullopt;
-            sample.sequence = 0;
-            if (now - sample.sentAt > timeout)
-                return std::nullopt;
-            return std::chrono::duration<double, std::milli>(now - sample.sentAt).count();
-        }
-        return std::nullopt;
+        const auto slot = index(sequence);
+        if (!pending_.test(slot) || now < sentAt_[slot])
+            return std::nullopt;
+        pending_.reset(slot);
+        const auto elapsed = now - sentAt_[slot];
+        if (elapsed > timeout)
+            return std::nullopt;
+        return std::chrono::duration<double, std::milli>(elapsed).count();
     }
     void reset() noexcept {
-        samples_ = {};
-        cursor_ = 0;
+        pending_.reset();
         next_ = 1;
     }
     // ROCLIC
 
   private:
-    struct Sample {
-        std::uint64_t sequence = 0;
-        Clock::time_point sentAt{};
-    };
-    std::array<Sample, capacity> samples_{};
-    std::size_t cursor_ = 0;
+    std::size_t index(std::uint64_t sequence) const { return (sequence - 1) % retained_; }
+
+    std::vector<Clock::time_point> sentAt_;
+    std::bitset<capacity> pending_;
+    std::size_t retained_;
     std::uint64_t next_ = 1;
 };
 } // namespace vimp
