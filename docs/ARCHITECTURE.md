@@ -109,9 +109,11 @@ información en un catálogo fiable separado de las posiciones. Envía un catál
 observador y otro cuando cambia el conjunto de entidades. Los clientes asocian tipo e ID
 cuando presentan los snapshots.
 
-El servidor asigna el vehículo de demostración a un conductor por sesión. El vehículo
-permanece en el mundo cuando se libera el control y el próximo conductor parte de su
-posición confirmada. Para la simulación de conducción se usa un paso cardinal de 500 mm.
+El servidor mantiene un conductor exclusivo y tres asientos de pasajero por vehículo.
+Las solicitudes de entrada y salida cambian el rol con la misma sesión activa. El
+servidor actualiza las posiciones de los ocupantes antes de construir los snapshots.
+El siguiente conductor parte de la posición confirmada del vehículo y avanza en
+pasos cardinales de 500 mm. [Negociación y asientos](PROTOCOL.md#entrada-salida-y-pasajeros).
 
 ## Dependencias y decisiones
 

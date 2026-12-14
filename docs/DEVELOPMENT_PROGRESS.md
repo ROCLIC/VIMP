@@ -21,6 +21,10 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 
 La conducción al conectar pasó en ambas direcciones entre los binarios de `main` y los
 de la Alpha pública 0.1.10. Los asientos de la sesión usan la capacidad negociada del protocolo 2.
+Una prueba de loopback con cinco consolas ocupó los cuatro asientos de un coche, comprobó
+el rechazo de la quinta solicitud y cambió el conductor durante la sesión. Un pasajero
+que seguía sentado recibió el movimiento posterior y los cinco clientes confirmaron su desconexión.
+[Pruebas de asientos en Windows y Ubuntu](https://github.com/ROCLIC/VIMP/actions/runs/49212140817).
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).
