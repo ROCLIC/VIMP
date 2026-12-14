@@ -523,10 +523,14 @@ TEST_F(NetworkTest, ReliableEventsKeepTheirOrderAfterPacketLoss) {
         ASSERT_TRUE(until([&] { return vimp::Clock::now() >= finish; }));
         EXPECT_TRUE(received.empty());
     }
+    const auto restored = vimp::Clock::now();
     ASSERT_TRUE(client.send_resource_event("harbor", "second", true));
     ASSERT_TRUE(until([&] { return received.size() >= 2; }));
     EXPECT_EQ(received, (std::vector<std::string>{"first", "second"}));
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    RecordProperty("recovered_reliable_events", static_cast<int>(received.size()));
+    RecordProperty("reliable_recovery_ms", std::to_string(
+        std::chrono::duration<double, std::milli>(vimp::Clock::now() - restored).count()));
 }
 
 TEST_F(NetworkTest, DelayedDatagramArrivesAfterNewerOneWhileEventsStayOrdered) {
@@ -587,6 +591,33 @@ TEST_F(NetworkTest, DelayedDatagramArrivesAfterNewerOneWhileEventsStayOrdered) {
     EXPECT_EQ(pongs, (std::vector<std::uint64_t>{2, 1}));
     EXPECT_EQ(events, (std::vector<std::string>{"first", "second"}));
     EXPECT_EQ(server->player_count(), 1);
+
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(network.send(connection->handle, p::Ping{session, 3}));
+        network.sockets().FlushMessagesOnConnection(connection->handle);
+        const auto finish = vimp::Clock::now() + 60ms;
+        ASSERT_TRUE(until([&] {
+            receive();
+            return vimp::Clock::now() >= finish;
+        }));
+    }
+    const auto restored = vimp::Clock::now();
+    ASSERT_TRUE(network.send(connection->handle, p::Ping{session, 4}));
+    ASSERT_TRUE(until([&] {
+        receive();
+        return std::ranges::find(pongs, 4) != pongs.end();
+    }));
+    RecordProperty("unreliable_recovery_ms", std::to_string(
+        std::chrono::duration<double, std::milli>(vimp::Clock::now() - restored).count()));
+    const auto settle = vimp::Clock::now() + 180ms;
+    ASSERT_TRUE(until([&] {
+        receive();
+        return vimp::Clock::now() >= settle;
+    }));
+    EXPECT_EQ(pongs, (std::vector<std::uint64_t>{2, 1, 4}));
+    EXPECT_EQ(server->player_count(), 1);
+    RecordProperty("unreliable_probes_missing_after_recovery", 1);
 }
 
 TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
@@ -909,7 +940,10 @@ TEST_F(NetworkTest, ResolvesSnapshotLossWithTheNextFullUpdate) {
         ASSERT_TRUE(until([&] { return vimp::Clock::now() >= resume; }));
         EXPECT_EQ(client.latest_snapshot()->entities.front().xMm, 0);
     }
+    const auto restored = vimp::Clock::now();
     ASSERT_TRUE(until([&] { return client.latest_snapshot()->entities.front().xMm == 7500; }));
+    RecordProperty("world_recovery_ms", std::to_string(
+        std::chrono::duration<double, std::milli>(vimp::Clock::now() - restored).count()));
     EXPECT_GT(client.latest_snapshot()->sequence, initial + 1);
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
 }

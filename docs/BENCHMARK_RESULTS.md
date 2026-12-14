@@ -517,3 +517,19 @@ entidad del mundo. Al restaurar el límite de envío, el cliente reunió las
 El identificador de sesión se conservó y el servidor mantuvo un cliente.
 [Configuración de transporte](../engine/networking/runtime.cpp) ·
 [Prueba de recuperación](../tests/network_tests.cpp).
+
+### Recuperación por clase con pérdida controlada
+
+En Windows MinGW se repitieron ocho veces tres escenarios de UDP
+en loopback. Se indujo pérdida de envío del 100 % durante 60 ms para
+eventos fiables y sondas de ping, y durante 260 ms para la réplica de
+mundo. Cada tiempo se mide desde el restablecimiento del enlace.
+
+| Clase | Resultado observado | Mediana de recuperación |
+|---|---|---:|
+| Evento fiable | Se entregaron en orden el evento enviado durante el corte y el enviado después | 42,07 ms |
+| Ping no fiable | La sonda enviada durante el corte quedó sin respuesta durante la observación. La nueva sonda recibió respuesta | 6,00 ms |
+| Estado de mundo | Se conservó la última vista durante el corte. La siguiente actualización completa incorporó la posición nueva | 346,13 ms |
+
+[Mediciones por ejecución](validation/s07-11-loss-recovery.csv) ·
+[Escenarios de pérdida](../tests/network_tests.cpp).

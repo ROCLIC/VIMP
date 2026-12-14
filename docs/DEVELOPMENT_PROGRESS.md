@@ -80,6 +80,9 @@ terminar el trabajador. [Evidencia de la revisión](BENCHMARK_RESULTS.md#publica
 Al restablecer el ancho de banda tras saturar la réplica, el cliente reunió
 la vista actualizada de 64 entidades en la misma sesión.
 [Prueba de recuperación](BENCHMARK_RESULTS.md#recuperación-al-restablecer-el-ancho-de-banda).
+Se midió la recuperación diferenciada de eventos fiables, sondas no
+fiables e instantáneas completas tras pérdida de envío controlada.
+[Mediciones por clase](BENCHMARK_RESULTS.md#recuperación-por-clase-con-pérdida-controlada).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

@@ -47,7 +47,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S07-08 | Demostrar que la prioridad de paquetes protege el tráfico crítico bajo saturación. | VERIFIED | [Evento fiable y ping mientras se aplazan fragmentos bajo un límite de 6.000 bytes/s](BENCHMARK_RESULTS.md#prioridad-bajo-saturación-de-fragmentos) |
 | S07-09 | Verificar la fragmentación y el reensamblado con límites de recursos y rechazo seguro de fragmentos inválidos. | VERIFIED | [Reensamblado, límites y conservación de una vista válida en curso](VERIFICATION_REPORT.md#límites-del-reensamblado-de-mundo) |
 | S07-10 | Comprobar que el control de congestión limita las colas y se recupera al restablecerse la capacidad. | VERIFIED | [Capacidad acotada, fragmentos aplazados y recuperación de una vista actualizada](BENCHMARK_RESULTS.md#recuperación-al-restablecer-el-ancho-de-banda) |
-| S07-11 | Medir la pérdida de paquetes y verificar la recuperación según la clase de mensaje. | PENDING | Banco de pérdida con clientes propios |
+| S07-11 | Medir la pérdida de paquetes y verificar la recuperación según la clase de mensaje. | VERIFIED | [Ocho mediciones por clase con pérdida controlada en UDP](BENCHMARK_RESULTS.md#recuperación-por-clase-con-pérdida-controlada) |
 | S07-12 | Comprobar que el cliente intenta reconectar automáticamente tras un corte recuperable. | PENDING | Prueba de reconexión en procesos propios |
 | S07-13 | Restaurar la sesión válida y el estado autorizado después de reconectar. | PENDING | Prueba de recuperación de sesión |
 | S07-14 | Comprobar que los heartbeats mantienen vivas las sesiones válidas y permiten detectar la pérdida de contacto. | PENDING | Pruebas de heartbeat |

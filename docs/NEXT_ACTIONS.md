@@ -28,7 +28,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-08` verifica [prioridad del tráfico crítico bajo saturación](BENCHMARK_RESULTS.md#prioridad-bajo-saturación-de-fragmentos).
 `S07-09` verifica [fragmentación y reensamblado con límites](VERIFICATION_REPORT.md#límites-del-reensamblado-de-mundo).
 `S07-10` verifica la [recuperación de vista en la misma sesión tras congestión](BENCHMARK_RESULTS.md#recuperación-al-restablecer-el-ancho-de-banda).
-El primer criterio abierto es `S07-11`, medición de pérdida y recuperación por clase de mensaje.
+`S07-11` registra [pérdida y recuperación por clase de mensaje](BENCHMARK_RESULTS.md#recuperación-por-clase-con-pérdida-controlada).
+El primer criterio abierto es `S07-12`, reconexión automática tras un corte recuperable.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
