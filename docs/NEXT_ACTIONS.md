@@ -31,7 +31,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-11` registra [pérdida y recuperación por clase de mensaje](BENCHMARK_RESULTS.md#recuperación-por-clase-con-pérdida-controlada).
 `S07-12` verifica [reintento automático opcional después de un corte](VERIFICATION_REPORT.md#reconexión-automática-del-cliente).
 `S07-13` verifica la [restauración de la sesión y del estado autorizado](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión).
-El primer criterio abierto es `S07-14`, mantenimiento y detección de pérdida de contacto por heartbeat.
+`S07-14` y `S07-15` verifican [latidos, vencimientos y liberación de recursos](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos).
+El primer criterio abierto es `S07-16`, estimación del desfase de reloj bajo retardo.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

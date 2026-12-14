@@ -521,6 +521,22 @@ con el dedicado privado y la consola en procesos independientes corta
 el enlace y comprueba la restauración sin consumir una segunda invitación.
 [Casos nativos](../tests/network_tests.cpp) · [Caso privado por UDP](../tests/invite_smoke.py).
 
+### Latidos, vencimientos y liberación de recursos
+
+Se repitieron tres veces once casos nativos en Windows MinGW. Una sesión
+UDP sin movimiento permaneció activa durante dos ventanas consecutivas de
+600 ms, con al menos cinco respuestas de heartbeat en cada extremo. Los
+casos de red comprobaron también respuestas retrasadas más de un periodo,
+reordenamiento, pérdida completa y cierre con un heartbeat pendiente.
+
+Un conductor que dejó de contestar ocupaba la única plaza del servidor.
+Tras vencer, se liberaron su transporte, plaza, avatar y asiento. Un
+segundo cliente entró y recibió el mismo vehículo en su posición
+autorizada. La suite completa comprueba además un transporte que reserva
+una plaza pero deja vencer el plazo del saludo, mientras la prueba de
+reanudación comprueba la liberación al terminar la reserva temporal.
+[Casos UDP](../tests/network_tests.cpp) · [Historial de ping](../tests/core_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

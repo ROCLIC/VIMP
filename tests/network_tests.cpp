@@ -196,6 +196,23 @@ TEST_F(NetworkTest, PingPongMeasuresBothDirections) {
     EXPECT_GE(*client.rtt_ms(), 0);
     EXPECT_GE(server->last_rtt_ms(), 0);
 }
+
+TEST_F(NetworkTest, HeartbeatsMaintainAnIdleSessionAcrossTimeoutWindows) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    const auto session = client.session();
+    const auto end = vimp::Clock::now() + std::chrono::milliseconds(2 * config.clientTimeoutMs);
+    ASSERT_TRUE(until([&] { return vimp::Clock::now() >= end; }));
+    EXPECT_GE(client.pong_count(), 5U);
+    EXPECT_GE(server->stats().pongs, 5U);
+    EXPECT_EQ(server->stats().timeouts, 0U);
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    EXPECT_EQ(client.session(), session);
+    EXPECT_EQ(server->player_count(), 1U);
+}
+
 TEST_F(NetworkTest, ExplicitDisconnectIsAcknowledgedAndFreesSlot) {
     start();
     vimp::Client client(network, logger);
@@ -254,6 +271,35 @@ TEST_F(NetworkTest, HeartbeatTimeoutReleasesSilentSession) {
     ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
     ASSERT_TRUE(until([&] { return server->stats().timeouts > 0; }));
     EXPECT_EQ(server->player_count(), 0);
+}
+
+TEST_F(NetworkTest, SilentDriverTimeoutReleasesAvatarSeatAndCapacity) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const vimp::Position origin{4, 0, 0};
+    const auto vehicle = world.spawn_entity(origin, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(1, &world, vehicle);
+    {
+        auto silent = raw();
+        raw_ready(*silent);
+        constexpr auto caps = p::world_capabilities | p::vehicle_seating_capability;
+        ASSERT_TRUE(network.send(silent->handle, p::ClientHello{1, "SilentDriver", caps, caps}));
+        ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+        ASSERT_EQ(world.entities().size(), 2U);
+        ASSERT_TRUE(until([&] { return server->stats().timeouts == 1; }));
+        EXPECT_EQ(server->connection_count(), 0U);
+        EXPECT_EQ(server->player_count(), 0U);
+        EXPECT_EQ(world.entities().size(), 1U);
+        EXPECT_EQ(world.position(*vehicle), origin);
+    }
+    vimp::Client replacement(network, logger);
+    constexpr auto caps = p::world_capabilities | p::vehicle_seating_capability;
+    connect(replacement, "Replacement", {caps, caps});
+    ASSERT_TRUE(until([&] { return replacement.player_entity() == vehicle; }));
+    EXPECT_EQ(replacement.vehicle_seat(), p::driver_seat);
+    EXPECT_EQ(server->player_count(), 1U);
 }
 TEST_F(NetworkTest, RejectsMalformedNetworkPacket) {
     start();
