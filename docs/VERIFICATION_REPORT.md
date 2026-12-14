@@ -537,6 +537,23 @@ una plaza pero deja vencer el plazo del saludo, mientras la prueba de
 reanudación comprueba la liberación al terminar la reserva temporal.
 [Casos UDP](../tests/network_tests.cpp) · [Historial de ping](../tests/core_tests.cpp).
 
+### Desfase de reloj bajo retardo
+
+La prueba unitaria introduce un desfase conocido de seis segundos. Una
+primera muestra asimétrica estima 6,020 s con un margen de 30 ms. Al
+recibir una muestra con menor demora, la estimación converge a 6,000 s
+y el margen baja a 2 ms. También se comprueban el rechazo de marcas
+inválidas y la sustitución de muestras antiguas tras ocho mediciones.
+
+En UDP, cliente y dedicado compartieron el reloj del mismo equipo y se
+añadieron 35 ms de retardo de envío en cada sentido. Tras al menos seis
+respuestas, el margen contenía el desfase esperado de cero. En una
+ejecución registrada en Windows MinGW, la estimación fue de 1,471 ms
+y el margen de 37,508 ms. Pasaron cuatro repeticiones del conjunto
+dirigido. Se verificaron el reinicio de la estimación al conectar y
+el formato de 28 bytes del PONG para clientes sin la capacidad.
+[Protocolo de reloj](PROTOCOL.md#desfase-de-reloj) · [Pruebas UDP](../tests/network_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

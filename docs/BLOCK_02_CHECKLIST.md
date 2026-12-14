@@ -52,7 +52,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S07-13 | Restaurar la sesión válida y el estado autorizado después de reconectar. | VERIFIED | [Misma sesión, estado autoritativo, renovación y rechazo de credenciales, expiración y prueba privada UDP](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión) |
 | S07-14 | Comprobar que los heartbeats mantienen vivas las sesiones válidas y permiten detectar la pérdida de contacto. | VERIFIED | [Latidos en ambos sentidos, sesión inactiva, respuestas retrasadas y pérdida total](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos) |
 | S07-15 | Verificar los timeouts de conexión y de sesión y la liberación de sus recursos. | VERIFIED | [Saludo vencido, sesión silenciosa, plaza, avatar y asiento recuperados](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos) |
-| S07-16 | Estimar el desfase temporal en clientes y servidor y comprobar su convergencia bajo retardo. | PENDING | Pruebas de relojes y mediciones RTT |
+| S07-16 | Estimar el desfase temporal en clientes y servidor y comprobar su convergencia bajo retardo. | VERIFIED | [Pruebas con desfase conocido, muestras caducadas y latencia UDP controlada](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo) |
 | S07-17 | Medir cómo el cliente ajusta su margen de interpolación ante variaciones sostenidas de latencia. | PENDING | Pruebas con perfiles de retardo |
 | S07-18 | Comprobar que el cliente interpola instantáneas válidas y mantiene continuidad ante irregularidades de llegada. | PENDING | Pruebas de interpolación |
 | S07-19 | Comprobar que el cliente predice el movimiento antes de su confirmación. | PENDING | Pruebas de predicción local |

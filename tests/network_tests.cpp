@@ -748,6 +748,31 @@ TEST_F(NetworkTest, MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals) {
     EXPECT_GE(*client.rtt_ms(), 120.0);
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
 }
+
+TEST_F(NetworkTest, EstimatesClockOffsetWithNegotiatedHeartbeatsUnderDelay) {
+    start();
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    ASSERT_NE(client.capabilities() & p::clock_sync_capability, 0U);
+    EXPECT_FALSE(client.clock_offset());
+    {
+        const NetworkImpairment delay(0, 35);
+        ASSERT_TRUE(until([&] { return client.pong_count() >= 6; }));
+    }
+    const auto estimate = client.clock_offset();
+    ASSERT_TRUE(estimate);
+    EXPECT_GE(estimate->roundTripUs, 50'000U);
+    EXPECT_LE(std::abs(estimate->offsetUs), static_cast<std::int64_t>(estimate->uncertaintyUs));
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    client.disconnect();
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Closed; }));
+    client.connect("127.0.0.1", config.port, "NewClock");
+    EXPECT_FALSE(client.clock_offset());
+    RecordProperty("offset_us", std::to_string(estimate->offsetUs));
+    RecordProperty("uncertainty_us", std::to_string(estimate->uncertaintyUs));
+}
+
 TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
     start();
     vimp::Client client(network, logger);

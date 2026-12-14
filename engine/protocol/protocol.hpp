@@ -29,6 +29,7 @@ inline constexpr std::uint32_t resource_events_capability = 1U << 9;
 inline constexpr std::uint32_t vehicle_seating_capability = 1U << 10;
 inline constexpr std::uint32_t compressed_world_capability = 1U << 11;
 inline constexpr std::uint32_t resume_session_capability = 1U << 12;
+inline constexpr std::uint32_t clock_sync_capability = 1U << 13;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
@@ -38,7 +39,8 @@ inline constexpr std::uint32_t world_capabilities =
     observation_capabilities | player_movement_capability | vehicle_control_capability;
 inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
-    vehicle_seating_capability | compressed_world_capability | resume_session_capability;
+    vehicle_seating_capability | compressed_world_capability | resume_session_capability |
+    clock_sync_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -120,9 +122,14 @@ struct Ping {
     std::uint64_t sequence;
     bool operator==(const Ping &) const = default;
 };
+struct PongStamps {
+    std::uint64_t receivedUs, sentUs;
+    bool operator==(const PongStamps &) const = default;
+};
 struct Pong {
     std::uint64_t session;
     std::uint64_t sequence;
+    std::optional<PongStamps> clock{};
     bool operator==(const Pong &) const = default;
 };
 struct Error {

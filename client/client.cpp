@@ -104,6 +104,7 @@ void Client::open_connection(ConnectOptions options) {
     pendingVehicleAction_.reset();
     vehicleActionResult_.reset();
     pings_.reset();
+    clockOffset_ = {};
     started_ = lastActivity_ = lastPing_ = Clock::now();
     resourceInput_ = {p::resource_events_per_second, p::resource_event_bytes_per_second, started_};
     resourceOutput_ = resourceInput_;
@@ -446,11 +447,20 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         lastActivity_ = Clock::now();
     } else if (const auto *pong = std::get_if<p::Pong>(&*packet);
                pong && pong->session == session_) {
-        if (const auto rtt = pings_.acknowledge(pong->sequence, Clock::now(),
-                                                std::chrono::milliseconds(timeoutMs_))) {
+        if (pong->clock.has_value() != ((capabilities_ & p::clock_sync_capability) != 0)) {
+            finish(ClientState::Failed, "Unexpected clock stamps in heartbeat reply");
+            return;
+        }
+        const auto received = Clock::now();
+        Clock::time_point sent{};
+        if (const auto rtt = pings_.acknowledge(pong->sequence, received,
+                                                std::chrono::milliseconds(timeoutMs_), &sent)) {
             ++pongs_;
-            lastActivity_ = Clock::now();
+            lastActivity_ = received;
             rttMs_ = *rtt;
+            if (const auto &clock = pong->clock)
+                clockOffset_.record(clock_microseconds(sent), clock->receivedUs, clock->sentUs,
+                                    clock_microseconds(received));
             logger_->info("[CLIENT] RTT {:.2f} ms", *rttMs_);
         }
     } else

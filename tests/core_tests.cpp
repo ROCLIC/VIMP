@@ -3,6 +3,7 @@
 #include "engine/core/config.hpp"
 #include "engine/core/core.hpp"
 #include "engine/networking/ping_tracker.hpp"
+#include "engine/networking/clock_offset.hpp"
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
 #include <limits>
@@ -231,5 +232,27 @@ TEST(PingTracker, RetainsTheTimeoutBoundaryAndRejectsOverwrittenSequences) {
     EXPECT_FALSE(tracker.acknowledge(first, now + 600ms, 300ms));
     EXPECT_EQ(tracker.issue(now + 600ms), first);
     EXPECT_EQ(tracker.acknowledge(first, now + 601ms, 300ms), 1.0);
+}
+
+TEST(ClockOffsetTracker, ConvergesTowardTheLowestDelaySampleAndExpiresOldSamples) {
+    vimp::ClockOffsetTracker clock;
+    EXPECT_FALSE(clock.estimate());
+    ASSERT_TRUE(clock.record(1'000'000, 7'050'000, 7'052'000, 1'062'000));
+    ASSERT_TRUE(clock.estimate());
+    EXPECT_EQ(clock.estimate()->offsetUs, 6'020'000);
+    EXPECT_EQ(clock.estimate()->uncertaintyUs, 30'000U);
+
+    ASSERT_TRUE(clock.record(2'000'000, 8'002'000, 8'003'000, 2'005'000));
+    EXPECT_EQ(clock.estimate()->offsetUs, 6'000'000);
+    EXPECT_EQ(clock.estimate()->roundTripUs, 4'000U);
+    EXPECT_EQ(clock.estimate()->uncertaintyUs, 2'000U);
+
+    EXPECT_FALSE(clock.record(2, 10, 15, 3));
+    EXPECT_FALSE(clock.record(10, 20, 19, 21));
+    EXPECT_EQ(clock.estimate()->offsetUs, 6'000'000);
+    for (std::size_t i = 0; i < vimp::ClockOffsetTracker::capacity; ++i)
+        ASSERT_TRUE(clock.record(20'000'000, 13'990'000, 13'991'000, 20'041'000));
+    EXPECT_EQ(clock.estimate()->offsetUs, -6'030'000);
+    EXPECT_EQ(clock.estimate()->uncertaintyUs, 20'000U);
 }
 // ROCLIC

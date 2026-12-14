@@ -90,6 +90,10 @@ y la reconexión de la consola a otro proceso dedicado.
 El dedicado puede restaurar la sesión pública o privada, junto con la
 entidad y el asiento autorizados, mediante una credencial temporal que
 se rota al reanudar. [Pruebas de restauración](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión).
+El cliente puede estimar el desfase de su reloj monotónico respecto del
+dedicado mediante las marcas negociadas de heartbeat. Se verificó con
+desfases conocidos y con retardo inducido en UDP.
+[Medición de reloj](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

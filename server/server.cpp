@@ -1,6 +1,7 @@
 // ROCLIC
 #include "server/server.hpp"
 #include "adapters/interface/game_adapter.hpp"
+#include "engine/networking/clock_offset.hpp"
 #include "engine/synchronization/positions.hpp"
 #include "server/join_tickets.hpp"
 #include <algorithm>
@@ -378,7 +379,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         }
         auto supported = world_ ? p::world_capabilities | p::compressed_world_capability
                                 : p::base_capabilities;
-        supported |= p::resume_session_capability;
+        supported |= p::resume_session_capability | p::clock_sync_capability;
         if (resourceEventSink_)
             supported |= p::resource_events_capability;
         if (vehicles_.empty())
@@ -497,13 +498,16 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
     }
     if (const auto *ping = std::get_if<p::Ping>(&*decoded); ping && ping->session == peer.session) {
         peer.previousResumeToken.reset();
-        if (!network_.send(connection, p::Pong{peer.session, ping->sequence})) {
+        p::Pong reply{peer.session, ping->sequence};
+        if (peer.capabilities & p::clock_sync_capability)
+            reply.clock = p::PongStamps{clock_microseconds(now), clock_microseconds(Clock::now())};
+        if (!network_.send(connection, reply)) {
             suspend_or_close(connection, "Pong send failed", false);
             return;
         }
         peer.lastActivity = now;
     } else if (const auto *pong = std::get_if<p::Pong>(&*decoded);
-               pong && pong->session == peer.session) {
+               pong && pong->session == peer.session && !pong->clock) {
         if (const auto rtt = peer.pings.acknowledge(
                 pong->sequence, now, std::chrono::milliseconds(config_.clientTimeoutMs))) {
             peer.previousResumeToken.reset();

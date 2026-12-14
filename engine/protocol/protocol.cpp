@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -302,8 +303,17 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
                 return std::unexpected("Zero session or sequence");
             if (kind == Type::Ping)
                 packet = Ping{session, sequence};
-            else
-                packet = Pong{session, sequence};
+            else {
+                Pong pong{session, sequence};
+                if (reader.offset < bytes.size()) {
+                    const PongStamps clock{reader.integer(8), reader.integer(8)};
+                    if (clock.receivedUs > clock.sentUs ||
+                        clock.sentUs > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+                        return std::unexpected("Invalid server clock stamps");
+                    pong.clock = clock;
+                }
+                packet = pong;
+            }
             break;
         }
         case Type::Error: {
@@ -502,6 +512,12 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
             } else if constexpr (std::is_same_v<T, Ping> || std::is_same_v<T, Pong>) {
                 payload.integer(value.session, 8);
                 payload.integer(value.sequence, 8);
+                if constexpr (std::is_same_v<T, Pong>) {
+                    if (value.clock) {
+                        payload.integer(value.clock->receivedUs, 8);
+                        payload.integer(value.clock->sentUs, 8);
+                    }
+                }
             } else if constexpr (std::is_same_v<T, Error>) {
                 if (value.message.size() > 128)
                     throw std::invalid_argument("Error text too long");

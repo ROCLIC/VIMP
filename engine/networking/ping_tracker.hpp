@@ -27,7 +27,8 @@ class PingTracker {
         return sequence;
     }
     std::optional<double> acknowledge(std::uint64_t sequence, Clock::time_point now,
-                                      std::chrono::milliseconds timeout) {
+                                      std::chrono::milliseconds timeout,
+                                      Clock::time_point *sentAt = nullptr) {
         const auto newest = next_ - 1;
         if (!sequence || sequence > newest || newest - sequence >= retained_ || sentAt_.empty())
             return std::nullopt;
@@ -38,6 +39,8 @@ class PingTracker {
         const auto elapsed = now - sentAt_[slot];
         if (elapsed > timeout)
             return std::nullopt;
+        if (sentAt)
+            *sentAt = sentAt_[slot];
         return std::chrono::duration<double, std::milli>(elapsed).count();
     }
     void reset() noexcept {

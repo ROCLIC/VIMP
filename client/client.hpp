@@ -1,5 +1,6 @@
 // ROCLIC
 #pragma once
+#include "engine/networking/clock_offset.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interpolation.hpp"
@@ -13,7 +14,8 @@ enum class ClientState {
 };
 struct ConnectOptions {
     std::uint32_t requestedCapabilities =
-        protocol::observation_capabilities | protocol::compressed_world_capability;
+        protocol::observation_capabilities | protocol::compressed_world_capability |
+        protocol::clock_sync_capability;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;
@@ -39,6 +41,7 @@ class Client {
     std::uint64_t session() const { return session_; }
     std::uint64_t pong_count() const { return pongs_; }
     std::optional<double> rtt_ms() const { return rttMs_; }
+    std::optional<ClockOffsetEstimate> clock_offset() const { return clockOffset_.estimate(); }
     const std::string &error() const { return error_; }
     std::optional<protocol::ErrorCode> error_code() const { return errorCode_; }
     std::uint32_t capabilities() const { return capabilities_; }
@@ -83,6 +86,7 @@ class Client {
     TrafficLimiter resourceOutput_{
         protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
     PingTracker pings_;
+    ClockOffsetTracker clockOffset_;
     std::optional<protocol::ErrorCode> errorCode_;
     std::uint32_t heartbeatMs_ = 1000, timeoutMs_ = 10000;
     Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};

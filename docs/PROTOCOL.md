@@ -30,7 +30,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 2 | SERVER_WELCOME | `u64 session`, `u64 echoedNonce`, `u32 heartbeatMs`, `u32 timeoutMs`, `u32 capabilities`, extensión de reanudación si se negocia el bit 12 | 40, 73 o 102 | Fiable |
 | 3 | CLIENT_DISCONNECT | `u64 session`, `u16 reason` | 22 | Fiable |
 | 4 | PING | `u64 session`, `u64 sequence` | 28 | No fiable |
-| 5 | PONG | `u64 session`, `u64 sequence` | 28 | No fiable |
+| 5 | PONG | `u64 session`, `u64 sequence`. Del dedicado al cliente, añade `u64 receivedUs` y `u64 sentUs` si se negoció el bit 13 | 28 o 44 | No fiable |
 | 6 | ERROR | `u16 code`, `string message` (1..128) | 16..143 | Fiable |
 | 7 | POSITION_SNAPSHOT | `u64 session`, `u64 sequence`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm)` | 29..249 | No fiable |
 | 8 | MOVE_INPUT | `u64 session`, `u64 sequence`, `u8 direction` | 29 | Fiable |
@@ -69,6 +69,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 10 | `0x00000400` | Asientos durante la sesión activa. Requiere los bits 2 y 3 y una flota en el servidor |
 | 11 | `0x00000800` | Compresión adaptativa de WORLD_FRAGMENT. Requiere el bit 7 |
 | 12 | `0x00001000` | Reanudación de la sesión. Requiere el bit 1 |
+| 13 | `0x00002000` | Marcas de reloj del dedicado en PONG |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -342,6 +343,24 @@ Un PING válido también cuenta como actividad. El timeout mide ausencia de mens
 de aplicación, aunque el transporte continúe conectado. Las frecuencias de polling influyen
 en el RTT. La ventana conserva como máximo los últimos 64 envíos: con heartbeat de 100 ms,
 una muestra puede ser sustituida tras 6,4 segundos aunque el timeout configurado sea mayor.
+
+### Desfase de reloj
+
+El cliente conserva el instante local de envío del PING. Con el bit 13
+negociado, el dedicado añade a su PONG dos marcas de reloj monotónico
+en microsegundos, tomadas al procesar el PING y al preparar la respuesta.
+El cliente usa su instante de recepción para separar el tiempo de
+respuesta del dedicado del tránsito de ida y vuelta. Los PONG que el
+cliente envía al dedicado conservan el formato de 28 bytes.
+
+El centro del intervalo de desfase es la estimación del reloj del
+dedicado menos el reloj local. La mitad del tránsito, redondeada hacia
+arriba, es el margen de incertidumbre de la muestra. El cliente descarta
+muestras invertidas o que atribuyen al dedicado una duración mayor que
+el RTT, y selecciona la de menor demora entre las últimas ocho muestras
+válidas. Una nueva conexión reinicia la ventana. Los dos relojes son
+monotónicos y no representan hora civil.
+[Cálculo de cuatro marcas](https://datatracker.ietf.org/doc/html/rfc5905#section-8).
 
 ## Errores
 

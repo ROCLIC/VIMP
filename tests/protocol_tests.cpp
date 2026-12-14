@@ -133,6 +133,19 @@ TEST(Protocol, EncodesResumeCredentialsAndPreservesLegacyWelcome) {
     EXPECT_THROW(p::encode(p::ServerWelcome{1, 3, 1000, 10000, p::base_capabilities, token}),
                  std::invalid_argument);
 }
+
+TEST(Protocol, EncodesClockStampsWithoutChangingLegacyHeartbeats) {
+    EXPECT_EQ(p::encode(p::Pong{1, 2}).size(), 28U);
+    const p::Pong stamped{1, 2, p::PongStamps{20, 24}};
+    const auto wire = p::encode(stamped);
+    EXPECT_EQ(wire.size(), 44U);
+    EXPECT_EQ(p::decode(wire), p::Packet(stamped));
+    EXPECT_THROW(p::encode(p::Pong{1, 2, p::PongStamps{24, 20}}), std::invalid_argument);
+    auto truncated = wire;
+    truncated.resize(36);
+    truncated[11] = 24;
+    EXPECT_FALSE(p::decode(truncated));
+}
 TEST(Protocol, RejectsLegacyWireVersion) {
     auto bytes = p::encode(p::Ping{1, 2});
     bytes[5] = 1;
