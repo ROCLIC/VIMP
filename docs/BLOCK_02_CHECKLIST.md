@@ -78,7 +78,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-01 | Replicar el alta, posición y retirada de jugadores entre observadores relevantes. | VERIFIED | [Alta, movimiento, retirada y filtrado del avatar por observador](VERIFICATION_REPORT.md#alta-movimiento-y-retirada-de-jugadores) |
 | S08-02 | Replicar el estado de vehículos en sesiones con conductor y observadores. | VERIFIED | [Posición y tipo del vehículo en tres sesiones durante un corte recuperable](VERIFICATION_REPORT.md#estado-de-vehículos-con-conductor-pasajero-y-observador) |
 | S08-03 | Replicar peatones simulados y verificar la continuidad de sus estados al cambiar de zona. | VERIFIED | [Continuidad del peatón al cambiar de zona](VERIFICATION_REPORT.md#peatones-entre-zonas) |
-| S08-04 | Distinguir y replicar NPC con estados propios en un escenario de prueba. | PENDING | Escenario de NPC en adaptador simulado |
+| S08-04 | Distinguir y replicar NPC con estados propios en un escenario de prueba. | VERIFIED | [Estados independientes para NPC](VERIFICATION_REPORT.md#actividades-de-npc) |
 | S08-05 | Replicar generación, movimiento y retirada de entidades de tráfico. | PENDING | Escenario de tráfico en adaptador simulado |
 | S08-06 | Replicar el estado de agentes policiales simulados según la relevancia de cada observador. | PENDING | Escenario de policía en adaptador simulado |
 | S08-07 | Replicar estados y movimiento de animales simulados. | PENDING | Escenario de animales en adaptador simulado |

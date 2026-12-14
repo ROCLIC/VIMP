@@ -20,7 +20,7 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & idle_world_capability) ||
             (capabilities & fragmented_world_capability)) &&
-           (!(capabilities & (compressed_world_capability | pedestrian_state_capability)) ||
+           (!(capabilities & (compressed_world_capability | entity_capabilities)) ||
             (capabilities & fragmented_world_capability)) &&
            (!(capabilities & world_delta_capability) ||
             (capabilities & idle_world_capability)) &&
@@ -170,7 +170,7 @@ enum class EventValueType : std::uint8_t { False = 1, True, Number, Text };
 constexpr std::uint8_t deltaRemoval = 0xff;
 
 std::uint8_t entity_tag(EntityKind kind, EntityState state) {
-    if (kind > EntityKind::Pedestrian || !valid_state(kind, state))
+    if (kind > EntityKind::Npc || !valid_state(kind, state))
         throw std::invalid_argument("Invalid entity type or state");
     return static_cast<std::uint8_t>(static_cast<unsigned>(kind) | (static_cast<unsigned>(state) << 4));
 }
@@ -178,8 +178,8 @@ std::uint8_t entity_tag(EntityKind kind, EntityState state) {
 std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t capabilities) {
     const auto kind = static_cast<EntityKind>(tag & 15);
     const auto state = static_cast<EntityState>(tag >> 4);
-    if (kind > EntityKind::Pedestrian || !valid_state(kind, state) ||
-        (kind == EntityKind::Pedestrian && !(capabilities & pedestrian_state_capability)))
+    if (kind > EntityKind::Npc || !valid_state(kind, state) ||
+        (required_entity_capability(kind) & ~capabilities) != 0)
         throw std::invalid_argument("Invalid or unnegotiated entity tag");
     return {kind, state};
 }

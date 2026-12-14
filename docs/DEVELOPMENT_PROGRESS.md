@@ -144,6 +144,10 @@ El adaptador simulado de VIMP permite cambiar el estado de un peatón incluso
 fuera del área visible. Al volver, el cliente recibe el estado vigente con el
 mismo identificador. [Pruebas de continuidad](VERIFICATION_REPORT.md#peatones-entre-zonas).
 
+Los NPC del adaptador simulado pueden trabajar, conversar y volver al reposo.
+La proyección por capacidad conserva los estados reconocidos en una vista mixta.
+[Estados independientes para NPC](VERIFICATION_REPORT.md#actividades-de-npc).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

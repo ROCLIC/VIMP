@@ -16,7 +16,7 @@ struct ConnectOptions {
     std::uint32_t requestedCapabilities =
         protocol::observation_capabilities | protocol::compressed_world_capability |
         protocol::clock_sync_capability | protocol::world_delta_capability |
-        protocol::pedestrian_state_capability;
+        protocol::entity_capabilities;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;

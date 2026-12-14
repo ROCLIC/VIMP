@@ -47,7 +47,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S08-01` y `S08-02` verifican el [ciclo de vida de jugadores](VERIFICATION_REPORT.md#alta-movimiento-y-retirada-de-jugadores)
 y el [estado de vehículos visto por un observador independiente](VERIFICATION_REPORT.md#estado-de-vehículos-con-conductor-pasajero-y-observador).
 `S08-03` · [Continuidad del peatón al cambiar de zona](VERIFICATION_REPORT.md#peatones-entre-zonas).
-El primer criterio abierto es `S08-04`, NPC con estados propios.
+`S08-04` · [Estados independientes para NPC](VERIFICATION_REPORT.md#actividades-de-npc).
+El primer criterio abierto es `S08-05`, generación, movimiento y retirada de tráfico.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

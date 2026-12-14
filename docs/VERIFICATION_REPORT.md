@@ -723,6 +723,21 @@ regresión de jugadores pasaron cinco veces en Windows MinGW. La conexión con
 la Alpha 0.1.10 se probó en ambas direcciones en el escenario de compatibilidad.
 [Pruebas UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#estado-de-peatones).
 
+## Actividades de NPC
+
+En `NpcStatesRemainIndependentInMixedViews` dos NPC compartieron la zona con
+un peatón en marcha. Primero trabajaba el empleado y el visitante estaba
+en reposo. Al empezar a hablar el visitante, el empleado siguió trabajando.
+Después ambos conversaron. Un cuarto observador se incorporó durante la
+conversación, la vio y recibió el regreso a las actividades iniciales.
+
+Dos clientes solicitaron solo una categoría extendida cada uno. Ambos
+recibieron las actividades correspondientes y vieron objetos para la otra.
+`NpcStateRequiresItsOwnCapabilityAndValidActivity` comprueba etiquetas y
+negociación en el protocolo. Cinco repeticiones de los cinco casos de NPC y
+peatones pasaron en Windows MinGW.
+[Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#actividades-de-npc).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -1987,6 +1987,62 @@ auto rendered_entity(const vimp::Client &viewer, vimp::EntityId id) -> std::opti
     return *entity;
 }
 
+bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind kind,
+               vimp::EntityState state) {
+    const auto entity = rendered_entity(viewer, id);
+    return entity && entity->kind == kind && entity->state == state;
+}
+
+TEST_F(NetworkTest, NpcStatesRemainIndependentInMixedViews) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    config.interestRadius = 10;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto clerk = world.spawn_entity({1, 0, 0}, Npc);
+    const auto guest = world.spawn_entity({2, 0, 0}, Npc);
+    const auto walker = world.spawn_entity({3, 0, 0}, Pedestrian);
+    ASSERT_TRUE(clerk && guest && walker);
+    ASSERT_TRUE(world.set_state(*clerk, Working));
+    ASSERT_TRUE(world.set_state(*walker, Walking));
+    EXPECT_FALSE(world.set_state(*clerk, Walking));
+    EXPECT_FALSE(world.set_state(*walker, Talking));
+    start(4, &world);
+    vimp::Client all(network, logger), actors(network, logger), walkers(network, logger),
+        late(network, logger);
+    constexpr auto npc = p::observation_capabilities | p::npc_state_capability;
+    constexpr auto ped = p::observation_capabilities | p::pedestrian_state_capability;
+    connect(all, "All");
+    connect(actors, "Actors", {npc, npc});
+    connect(walkers, "Walkers", {ped, ped});
+    const auto matches = [&](vimp::EntityState a, vimp::EntityState b) {
+        for (const auto *viewer : {&all, &actors})
+            if (!has_state(*viewer, *clerk, Npc, a) || !has_state(*viewer, *guest, Npc, b))
+                return false;
+        return has_state(actors, *walker, Object, Idle) &&
+               has_state(walkers, *walker, Pedestrian, Walking) &&
+               has_state(all, *walker, Pedestrian, Walking) &&
+               has_state(walkers, *clerk, Object, Idle) && has_state(walkers, *guest, Object, Idle);
+    };
+    ASSERT_TRUE(until([&] { return matches(Working, Idle); }));
+    ASSERT_TRUE(world.set_state(*guest, Talking));
+    ASSERT_TRUE(until([&] { return matches(Working, Talking); }));
+    ASSERT_TRUE(world.set_state(*clerk, Talking));
+    ASSERT_TRUE(until([&] { return matches(Talking, Talking); }));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] {
+        return has_state(late, *clerk, Npc, Talking) && has_state(late, *guest, Npc, Talking);
+    }));
+    ASSERT_TRUE(world.set_state(*guest, Idle));
+    ASSERT_TRUE(world.set_state(*clerk, Working));
+    ASSERT_TRUE(until([&] {
+        return matches(Working, Idle) && has_state(late, *clerk, Npc, Working) &&
+               has_state(late, *guest, Npc, Idle);
+    }));
+}
+
 TEST_F(NetworkTest, GlobalPedestrianStateDeltaKeepsLegacyViewCompatible) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

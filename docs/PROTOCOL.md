@@ -73,6 +73,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 13 | `0x00002000` | Marcas de reloj del dedicado en PONG |
 | 14 | `0x00004000` | Actualizaciones delta de la vista autoritativa. Requiere el bit 8 |
 | 15 | `0x00008000` | Estado de peatones simulados. Requiere el bit 7 |
+| 16 | `0x00010000` | Actividades independientes de NPC. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -216,6 +217,14 @@ El dedicado proyecta el peatón como objeto con el mismo ID y posición para
 clientes sin el bit 15. WORLD_CATALOG conserva el formato anterior. Cada cliente
 usa la referencia completa que le corresponde para reconstruir deltas. Las vistas
 con los mismos IDs pueden compartir codificación si sus etiquetas coinciden.
+
+### Actividades de NPC
+
+El bit 16 permite recibir un NPC en reposo (`0x05`), trabajando (`0x25`)
+o conversando (`0x35`). Los bits 15 y 16 son independientes. El dedicado
+sustituye por objetos solo las categorías que el receptor desconoce.
+El cliente rechaza un estado de marcha en un NPC y una actividad de NPC
+en un peatón. Las mismas reglas se aplican a deltas y fragmentos.
 
 ### Actualizaciones delta de la vista
 

@@ -4,12 +4,20 @@
 #include <string_view>
 
 namespace vimp {
-enum class EntityKind : std::uint8_t { Unknown = 0, Object, Player, Vehicle, Pedestrian };
-enum class EntityState : std::uint8_t { Idle = 0, Walking };
+enum class EntityKind : std::uint8_t { Unknown = 0, Object, Player, Vehicle, Pedestrian, Npc };
+enum class EntityState : std::uint8_t { Idle = 0, Walking, Working, Talking };
 
 constexpr bool valid_state(EntityKind kind, EntityState state) {
-    return state == EntityState::Idle ||
-           (kind == EntityKind::Pedestrian && state == EntityState::Walking);
+    if (state == EntityState::Idle)
+        return true;
+    switch (kind) {
+    case EntityKind::Pedestrian:
+        return state == EntityState::Walking;
+    case EntityKind::Npc:
+        return state == EntityState::Working || state == EntityState::Talking;
+    default:
+        return false;
+    }
 }
 // ROCLIC
 
@@ -23,6 +31,8 @@ constexpr std::string_view entity_kind_name(EntityKind kind) {
         return "vehicle";
     case EntityKind::Pedestrian:
         return "pedestrian";
+    case EntityKind::Npc:
+        return "npc";
     default:
         return "entity";
     }

@@ -303,6 +303,24 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, NpcStateRequiresItsOwnCapabilityAndValidActivity) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    constexpr auto npc = p::base_capabilities | p::npc_state_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Npc", npc, npc}), std::invalid_argument);
+    const p::WorldFragment fragment{4, 2, 1, 0, {{{1, 0, 0, 0}, Npc, Working}}};
+    auto bytes = p::encode(fragment);
+    EXPECT_EQ(bytes.back(), 0x25);
+    EXPECT_FALSE(p::decode(bytes, false, p::pedestrian_state_capability));
+    EXPECT_EQ(p::decode(bytes, false, npc).value(), p::Packet{fragment});
+    bytes.back() = 0x15;
+    EXPECT_FALSE(p::decode(bytes, false, p::entity_capabilities));
+    const p::WorldDelta delta{4, 3, 2, {{1, vimp::MotionPoint{}, Npc, Talking}}};
+    bytes = p::encode(delta);
+    EXPECT_FALSE(p::decode(bytes, false, p::pedestrian_state_capability));
+    EXPECT_EQ(p::decode(bytes, false, npc).value(), p::Packet{delta});
+}
+
 TEST(Protocol, NegotiatesPedestrianStateForFragmentsAndDeltas) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

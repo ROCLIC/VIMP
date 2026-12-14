@@ -31,7 +31,7 @@ EntityStore::Handle EntityStore::handle_from_id(EntityId id) {
 
 std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     validate_position(position);
-    if (kind < EntityKind::Object || kind > EntityKind::Pedestrian)
+    if (kind < EntityKind::Object || kind > EntityKind::Npc)
         throw std::invalid_argument("Invalid entity kind");
     if (size_ >= capacity_)
         return std::nullopt;
@@ -39,7 +39,7 @@ std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     try {
         registry_.emplace<Position>(handle, position);
         registry_.emplace<EntityKind>(handle, kind);
-        if (kind == EntityKind::Pedestrian)
+        if (kind >= EntityKind::Pedestrian)
             registry_.emplace<EntityState>(handle, EntityState::Idle);
     } catch (...) {
         recycle(handle);
@@ -106,7 +106,7 @@ std::vector<Entity> EntityStore::entities() const {
     result.reserve(size_);
     for (const auto handle : view) {
         const auto kind = view.get<const EntityKind>(handle);
-        const auto state = kind == EntityKind::Pedestrian ? registry_.get<EntityState>(handle)
+        const auto state = kind >= EntityKind::Pedestrian ? registry_.get<EntityState>(handle)
                                                          : EntityState::Idle;
         result.push_back({external_id(handle), view.get<const Position>(handle), kind, state});
     }

@@ -32,6 +32,18 @@ inline constexpr std::uint32_t resume_session_capability = 1U << 12;
 inline constexpr std::uint32_t clock_sync_capability = 1U << 13;
 inline constexpr std::uint32_t world_delta_capability = 1U << 14;
 inline constexpr std::uint32_t pedestrian_state_capability = 1U << 15;
+inline constexpr std::uint32_t npc_state_capability = 1U << 16;
+inline constexpr std::uint32_t entity_capabilities = pedestrian_state_capability | npc_state_capability;
+constexpr std::uint32_t required_entity_capability(EntityKind kind) {
+    switch (kind) {
+    case EntityKind::Pedestrian:
+        return pedestrian_state_capability;
+    case EntityKind::Npc:
+        return npc_state_capability;
+    default:
+        return 0;
+    }
+}
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
@@ -42,7 +54,7 @@ inline constexpr std::uint32_t world_capabilities =
 inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
     vehicle_seating_capability | compressed_world_capability | resume_session_capability |
-    clock_sync_capability | world_delta_capability | pedestrian_state_capability;
+    clock_sync_capability | world_delta_capability | entity_capabilities;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
