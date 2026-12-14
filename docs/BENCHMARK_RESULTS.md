@@ -258,3 +258,23 @@ superó los 33,333 ms del periodo. El tramo de publicación periódica registró
 (p99 de 1,330 ms y máximo de 2,464 ms). Esta medición comprueba el presupuesto
 del tick con clientes de observación en loopback. Queda por medir el efecto de
 contención sostenida de disco y de tráfico de juego entre máquinas.
+
+## Memoria del dedicado con Lua y hasta 500 observadores
+
+Revisión [`1ad901e`](https://github.com/ROCLIC/VIMP/commit/1ad901ebc449f66cc452d79e78618a111be5d174)
+en Windows MinGW. Se repitió el escenario del puerto en loopback con el mismo
+banco, 4 segundos de permanencia y desconexión escalonada. Se omitieron
+`--tick-profile` y `--publish-status`. Un proceso de PowerShell localizó el PID del
+dedicado entre los hijos del banco y consultó `WorkingSet64` y `PrivateMemorySize64`
+con `Get-Process` a intervalos de aproximadamente 100 ms desde el arranque hasta
+el cierre. Las seis ejecuciones confirmaron todas las desconexiones.
+
+| Clientes | Ejecuciones | Muestras por ejecución | Duración de muestreo | Pico residente por ejecución, bytes | Pico de memoria privada por ejecución, bytes |
+|---:|---:|---:|---:|---:|---:|
+| 16 | 3 | 38 | 4,14–4,20 s | 10.985.472–11.014.144 | 3.084.288–3.108.864 |
+| 500 | 3 | 69–70 | 7,63–7,66 s | 17.612.800–17.633.280 | 9.871.360–9.912.320 |
+
+Las cifras corresponden al proceso del dedicado, incluidos transporte y Lua. El
+muestreo caracteriza el aumento de memoria con más sesiones. Para atribuir ese
+aumento a asignaciones concretas y comprobar la retención tras desconexiones
+repetidas hace falta un perfil por asignador y ciclos sucesivos en el mismo proceso.

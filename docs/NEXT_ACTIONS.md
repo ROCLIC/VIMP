@@ -15,8 +15,9 @@ la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-e
 `S06-16` documenta los [consumidores comprobados en protocolo y CLI](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
 `S06-18` comparte el [registro de envíos fragmentados](VERIFICATION_REPORT.md#duplicación-en-la-publicación-de-instantáneas)
 entre la vista global y la vista espacial. El primer criterio pendiente es
-`S06-19`. Queda ampliar el perfil de memoria a una carga representativa para
-identificar qué asignaciones del dedicado ameritan reducirse.
+`S06-19`. La [línea base de memoria con Lua](BENCHMARK_RESULTS.md#memoria-del-dedicado-con-lua-y-hasta-500-observadores)
+cubre 16 y 500 observadores. Queda atribuir el aumento a asignaciones del
+dedicado e identificar qué conviene reducir.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

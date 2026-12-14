@@ -39,6 +39,9 @@ compactas y Lua por CLI. Pasaron las pruebas en ambas direcciones entre la
 rama principal y la Alpha pública 0.1.10. El envío fragmentado comparte el
 registro de revisión y refresco entre las vistas globales y espaciales.
 [Consumidores y regresiones](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
+La medición de memoria con el puerto Lua registró el conjunto residente y la
+memoria privada del proceso del dedicado en tres ejecuciones con 16 observadores
+y tres con 500. [Línea base de memoria](BENCHMARK_RESULTS.md#memoria-del-dedicado-con-lua-y-hasta-500-observadores).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|
