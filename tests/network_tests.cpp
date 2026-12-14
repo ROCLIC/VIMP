@@ -507,6 +507,88 @@ struct NetworkImpairment {
             k_ESteamNetworkingConfig_FakePacketLag_Send, 0);
     }
 };
+TEST_F(NetworkTest, ReliableEventsKeepTheirOrderAfterPacketLoss) {
+    start();
+    std::vector<std::string> received;
+    server->set_resource_event_sink(
+        [&](const p::ResourceEvent &event) { received.push_back(event.topic); });
+    vimp::Client client(network, logger);
+    const auto capabilities = p::base_capabilities | p::resource_events_capability;
+    connect(client, "Reliable", {capabilities, capabilities});
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(client.send_resource_event("harbor", "first", true));
+        const auto finish = vimp::Clock::now() + 60ms;
+        ASSERT_TRUE(until([&] { return vimp::Clock::now() >= finish; }));
+        EXPECT_TRUE(received.empty());
+    }
+    ASSERT_TRUE(client.send_resource_event("harbor", "second", true));
+    ASSERT_TRUE(until([&] { return received.size() >= 2; }));
+    EXPECT_EQ(received, (std::vector<std::string>{"first", "second"}));
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+}
+
+TEST_F(NetworkTest, DelayedDatagramArrivesAfterNewerOneWhileEventsStayOrdered) {
+    start();
+    std::vector<std::string> events;
+    server->set_resource_event_sink(
+        [&](const p::ResourceEvent &event) { events.push_back(event.topic); });
+    auto connection = raw();
+    raw_ready(*connection);
+    constexpr auto capabilities = p::base_capabilities | p::resource_events_capability;
+    ASSERT_TRUE(network.send(connection->handle, p::ClientHello{1, "Datagrams", capabilities,
+                                                               capabilities}));
+    std::uint64_t session = 0;
+    std::vector<std::uint64_t> pongs;
+    const auto receive = [&] {
+        SteamNetworkingMessage_t *rawMessage = nullptr;
+        while (network.sockets().ReceiveMessagesOnConnection(connection->handle, &rawMessage, 1) >
+               0) {
+            const vimp::MessagePtr message(rawMessage);
+            const auto packet = p::decode({static_cast<const std::uint8_t *>(message->m_pData),
+                                           static_cast<std::size_t>(message->m_cbSize)});
+            EXPECT_TRUE(packet);
+            if (!packet)
+                continue;
+            if (const auto *welcome = std::get_if<p::ServerWelcome>(&*packet))
+                session = welcome->session;
+            if (const auto *pong = std::get_if<p::Pong>(&*packet))
+                pongs.push_back(pong->sequence);
+            if (const auto *ping = std::get_if<p::Ping>(&*packet))
+                EXPECT_TRUE(network.send(connection->handle, p::Pong{ping->session, ping->sequence}));
+        }
+    };
+    ASSERT_TRUE(until([&] {
+        receive();
+        return session != 0;
+    }));
+    {
+        const NetworkImpairment delay(0, 200);
+        ASSERT_TRUE(network.send(connection->handle, p::Ping{session, 1}));
+        ASSERT_TRUE(network.send(connection->handle,
+                                 p::ResourceEvent{session, "harbor", "first", true}));
+        network.sockets().FlushMessagesOnConnection(connection->handle);
+        const auto finish = vimp::Clock::now() + 40ms;
+        ASSERT_TRUE(until([&] {
+            receive();
+            return vimp::Clock::now() >= finish;
+        }));
+        EXPECT_TRUE(pongs.empty());
+        EXPECT_TRUE(events.empty());
+    }
+    ASSERT_TRUE(network.send(connection->handle, p::Ping{session, 2}));
+    ASSERT_TRUE(network.send(connection->handle,
+                             p::ResourceEvent{session, "harbor", "second", true}));
+    ASSERT_TRUE(until([&] {
+        receive();
+        return pongs.size() >= 2 && events.size() >= 2;
+    }));
+    EXPECT_EQ(pongs, (std::vector<std::uint64_t>{2, 1}));
+    EXPECT_EQ(events, (std::vector<std::string>{"first", "second"}));
+    EXPECT_EQ(server->player_count(), 1);
+}
+
 TEST_F(NetworkTest, MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals) {
     start();
     vimp::Client client(network, logger);

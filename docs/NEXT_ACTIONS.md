@@ -24,8 +24,8 @@ y la reducción de esperas en SQLite. `S06-21` verifica el
 Los 24 criterios de arquitectura están verificados. `S07-01` a `S07-05`
 cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red).
 `S07-06` verifica [compresión negociada y expansión acotada](BENCHMARK_RESULTS.md#compresión-negociada-por-udp).
-El primer criterio abierto es `S07-07`, entrega fiable y no fiable bajo
-pérdida y reordenamiento controlados.
+`S07-07` verifica [entrega fiable y no fiable con pérdida y reordenamiento](VERIFICATION_REPORT.md#transporte-fiable-y-no-fiable-bajo-pérdida-y-retardo).
+El primer criterio abierto es `S07-08`, prioridad del tráfico crítico bajo saturación.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

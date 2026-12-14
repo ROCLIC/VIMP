@@ -66,6 +66,8 @@ compatibilidad con la Alpha pública y el banco de cuatro tipos de mensajes.
 El dedicado selecciona la compresión de fragmentos por destinatario y por
 carga. El primer estado de la prueba UDP pasó de 52 a 33 bytes con la
 misma vista en el cliente. [Medición y límites](BENCHMARK_RESULTS.md#compresión-negociada-por-udp).
+Las pruebas UDP confirmaron el orden de los eventos fiables tras pérdida y
+la llegada invertida de datagramas con retardo inducido. [Casos de transporte](VERIFICATION_REPORT.md#transporte-fiable-y-no-fiable-bajo-pérdida-y-retardo).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

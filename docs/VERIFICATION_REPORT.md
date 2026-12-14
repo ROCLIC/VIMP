@@ -452,6 +452,21 @@ El banco aislado registró tamaño, coste de codificación y coste de
 decodificación para Hello, Welcome, Ping e instantáneas de dos entidades.
 [Banco reproducible y resultados](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
 
+### Transporte fiable y no fiable bajo pérdida y retardo
+
+En Windows MinGW, un cliente encoló un evento fiable durante una ventana
+de 60 ms con pérdida de envío del 100 %. El servidor no lo recibió durante
+la pérdida. Tras restablecer el transporte y enviar otro evento, recibió
+los dos en su orden original y mantuvo la sesión.
+
+Otra prueba aplicó 200 ms de retardo a los primeros envíos y retiró el
+retardo antes de emitir los siguientes. Los dos datagramas de respuesta
+se observaron en orden inverso y ambos eventos fiables llegaron en orden
+original. Las dos pruebas pasaron doce repeticiones consecutivas. El
+conjunto nativo también comprobó que un estado de mundo no recibido se
+recupera a través de la siguiente actualización completa.
+[Pruebas UDP](../tests/network_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
