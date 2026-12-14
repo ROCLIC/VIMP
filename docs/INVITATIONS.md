@@ -13,6 +13,9 @@ python .\services\game_invite.py keygen .\vimp.join-key
 ```
 
 En otra terminal, genera el código de un jugador cuando el servidor ya esté en línea.
+En Windows, la herramienta reintenta durante una ventana breve si la publicación del
+estado bloquea temporalmente su lectura. Antes de emitir el código comprueba que el
+estado recuperado sea reciente y corresponda a un servidor en línea.
 
 ```powershell
 python .\services\game_invite.py issue --key .\vimp.join-key --status-file .\server-status.json --name Jugador

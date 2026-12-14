@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from directory_store import SERVER_TOKEN
+from status_file import read_status
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -30,11 +31,7 @@ def endpoint(origin):
 
 
 def publish(url, token, path, opener):
-    with path.open("rb") as source:
-        raw = source.read(1025)
-    if len(raw) > 1024:
-        raise ValueError("Status file too large")
-    status = json.loads(raw)
+    status = json.loads(read_status(path))
     if isinstance(status, dict):
         status.pop("invite_epoch", None)
     if not isinstance(status, dict) or set(status) != {"sampled_at", "players", "capacity", "online"}:

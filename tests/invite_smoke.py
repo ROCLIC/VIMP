@@ -14,12 +14,50 @@ from directory_smoke import until
 from load_smoke import stop
 
 
+def issue_during_windows_status_replacement(snapshot, key):
+    from ctypes import WinDLL, c_void_p, wintypes
+
+    from game_invite import issue, read_key
+
+    kernel32 = WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, c_void_p,
+                            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    create_file.restype = wintypes.HANDLE
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = (wintypes.HANDLE,)
+    close_handle.restype = wintypes.BOOL
+    handle = create_file(str(snapshot), 0x80000000, 0, None, 3, 0x80, None)
+    assert handle != c_void_p(-1).value, "Could not lock the test status file"
+
+    class StatusDuringReplacement:
+        def open(self, mode):
+            nonlocal handle
+            try:
+                return snapshot.open(mode)
+            except PermissionError:
+                assert handle is not None and close_handle(handle)
+                handle = None
+                raise
+
+    try:
+        ticket = issue(read_key(key), StatusDuringReplacement(), "Invited", 60)
+        assert handle is None, "The Windows test did not exercise a real sharing violation"
+        return ticket
+    finally:
+        if handle is not None:
+            close_handle(handle)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
     parser.add_argument("--services", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path, required=True)
     args = parser.parse_args()
+    sys.path.insert(0, str(args.services.resolve()))
+    from status_file import read_status
+
     suffix = ".exe" if os.name == "nt" else ""
     server = args.bin_dir / ("vimp-server" + suffix)
     client = args.bin_dir / ("vimp-client" + suffix)
@@ -50,7 +88,8 @@ def main():
 
         first, first_port, status, log = launch("first")
         second, second_port, other_status, _ = launch("second")
-        assert json.loads(status.read_text())["invite_epoch"] != json.loads(other_status.read_text())["invite_epoch"]
+        record = json.loads(read_status(status))
+        assert record["invite_epoch"] != json.loads(read_status(other_status))["invite_epoch"]
 
         # ROCLIC
         def issue(seconds):
@@ -70,7 +109,12 @@ def main():
                 assert "invitation is required" in result.stdout + result.stderr, result.stdout + result.stderr
 
         expired = issue(1)
-        ticket = issue(60)
+        if os.name == "nt":
+            snapshot = root / "locked-status.json"
+            snapshot.write_text(json.dumps(record), encoding="utf-8")
+            ticket = issue_during_windows_status_replacement(snapshot, key)
+        else:
+            ticket = issue(60)
         connect(first_port, "Invited")
         connect(first_port, "Other", ticket)
         connect(second_port, "Invited", ticket)

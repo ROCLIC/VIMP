@@ -79,6 +79,11 @@ target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)
 add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)
 target_link_libraries(vimp-resource PRIVATE vimp_resources vimp_mock_adapter nlohmann_json::nlohmann_json)
 install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
+install(FILES THIRD_PARTY.md THIRD_PARTY_NOTICES.md DESTINATION .)
+install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINATION cmake/vcpkg-ports)
+install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
+              cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
+        DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
 install(FILES sdk/resource.schema.json DESTINATION sdk)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINATION examples)
@@ -106,6 +111,10 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-tests COMMAND vimp-tests --gtest_output=xml:${CMAKE_BINARY_DIR}/test-results.xml)
   set_tests_properties(vimp-tests PROPERTIES TIMEOUT 90)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME vimp-install-provenance-smoke COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/install_provenance_smoke.py" --cmake "${CMAKE_COMMAND}"
+    --build-dir "${CMAKE_BINARY_DIR}" --source-dir "${PROJECT_SOURCE_DIR}" --config "$<CONFIG>")
+  set_tests_properties(vimp-install-provenance-smoke PROPERTIES TIMEOUT 20)
   add_test(NAME vimp-cli-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/cli_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"
     --resources "${PROJECT_SOURCE_DIR}/examples/resources" --interactive)

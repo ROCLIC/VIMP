@@ -56,10 +56,10 @@
 | S04-16 | Inspeccionar configuraciones y valores predeterminados por componente | PENDING | Catalogar perfiles, ejemplos, límites y opciones de compilación |
 | S04-17 | Inspeccionar implementaciones experimentales y registrar su evidencia de madurez | PENDING | Catalogar experimentos con revisión fijada y clasificar sus resultados |
 | S04-18 | Sustentar los hallazgos con código, pruebas y procesos de compilación además de documentación | VERIFIED | [Método y alcance](VERIFICATION_REPORT.md#alcance-de-la-auditoría) |
-| S04-19 | Identificar todas las funcionalidades por revisión y componente | IN_PROGRESS | Árboles completos y primera clasificación por directorio. Continuar el catálogo funcional por módulos con las dimensiones S04-03 a S04-17. [Alcance](VERIFICATION_REPORT.md#alcance-de-la-auditoría) |
+| S04-19 | Identificar todas las funcionalidades por revisión y componente | IN_PROGRESS | [Catálogo de VIMP](BLOCK_01_CATALOG.md). Completar el cruce simétrico de revisiones y sus límites de evidencia. [Alcance](VERIFICATION_REPORT.md#alcance-de-la-auditoría) |
 | S04-20 | Clasificar cada función como verificada, parcial, experimental, simulada, documentada, ausente o no verificable | IN_PROGRESS | La matriz previa clasifica capacidades principales. Aplicar todas las categorías al catálogo S04-19 |
-| S04-21 | Aplicar a VIMP la misma profundidad y escala en la rama revisada | IN_PROGRESS | [Mapa inicial de VIMP](BLOCK_STATUS.md). Faltan inventario exhaustivo y cruce de evidencia simétrica con S04-19 |
-| S04-22 | Convertir brechas verificadas en mejoras de VIMP inmediatamente después de auditarlas | IN_PROGRESS | [Primera prueba de recuperación de red](https://github.com/ROCLIC/VIMP/commit/cdfa82ad75011f78b0c9b149c04d4a63a23d2ed4). Completar inventario y vincular sus resultados a mejoras |
+| S04-21 | Aplicar a VIMP la misma profundidad y escala en la rama revisada | VERIFIED | [Catálogo de fuentes, capacidades, pruebas, compilación, configuraciones e historial de VIMP](BLOCK_01_CATALOG.md) |
+| S04-22 | Convertir brechas verificadas en mejoras de VIMP inmediatamente después de auditarlas | VERIFIED | [Corrección de procedencia en la instalación](VERIFICATION_REPORT.md#procedencia-en-la-instalación) · [Recuperación de lectura en Windows](VERIFICATION_REPORT.md#lectura-de-estado-en-windows) |
 | S04-23 | Mantener una matriz que identifique brechas concretas, alcance comparable y prioridades para igualar y superar cada capacidad | IN_PROGRESS | Depende de S04-19 a S04-21. Señalar los escenarios que deben comprobarse para una conclusión de rendimiento |
 
 ## 05. Reutilización y adaptación

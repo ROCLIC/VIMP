@@ -10,6 +10,8 @@ import re
 import secrets
 import time
 
+from status_file import read_status
+
 
 def read_key(path):
     with path.open("rb") as stream:
@@ -22,11 +24,7 @@ def read_key(path):
 def issue(key, status, name, lifetime):
     if not re.fullmatch(r"[ -~]{1,32}", name):
         raise ValueError("Expected a player name with 1..32 printable ASCII characters")
-    with status.open("rb") as stream:
-        raw = stream.read(1025)
-    if len(raw) > 1024:
-        raise ValueError("Status file too large")
-    record = json.loads(raw)
+    record = json.loads(read_status(status))
     epoch = record.get("invite_epoch") if isinstance(record, dict) else None
     if not isinstance(epoch, str) or not re.fullmatch(r"[0-9a-f]{32}", epoch):
         raise ValueError("Status file lacks a secure server identity")

@@ -11,16 +11,18 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/protocol` | Tipos de mensajes y codificación binaria | Biblioteca estándar |
 | `engine/networking` | Runtime RAII de GNS, envío, cuotas y ventana de PING | core, protocol, GameNetworkingSockets |
 | `engine/entities` | Identificadores generacionales, ciclo de vida y componentes de posición | EnTT |
-| `engine/scripting` | Ciclo de vida de scripts de servidor y acceso a objetos propios | Lua, sol2, interfaz del adaptador |
-| `engine/resources` | Manifiestos, orden de arranque y ciclo de vida de recursos | scripting, nlohmann-json |
+| `engine/scripting` | VMs Lua de servidor y cliente, watchdog, eventos y acceso a operaciones por contexto | Lua, sol2, contratos de recurso y adaptador |
+| `engine/resources` | Manifiestos, selección, dependencias y ciclo de vida de recursos | scripting, nlohmann-json |
+| `engine/resources/resource_database` | Persistencia asíncrona con espacio de claves por recurso | SQLite y contratos de almacenamiento |
 | `engine/synchronization` | Captura, cuantización, relevancia, ensamblado de estados e interpolación | protocol, tipos de entidades |
-| `server` | Escucha, capacidad, handshake, sesiones y heartbeat | networking |
-| `client` | Conexión, handshake, RTT y desconexión | networking |
+| `server` | Admisión, sesiones, invitaciones, estado autoritativo y asientos | networking, synchronization, OpenSSL Crypto |
+| `server/vehicle_position_store` | Persistencia en segundo plano de la posición de la flota simulada | SQLite y tipos del protocolo de movimiento |
+| `client` | Sesiones, RTT, snapshots y respuesta local al movimiento y a cambios de asiento | networking, synchronization |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
 | `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
-| `sdk` | Generación y validación local de recursos | resources, mock |
+| `sdk` | Creación, validación, análisis estático de manifiestos y perfil local de recursos | resources, mock, nlohmann-json |
 | `launcher` | Cliente Windows nativo para elegir un servidor y abrir vimp-client | Win32, WinHTTP, protocolo |
-| `services` | Directorio, presencia, panel, cuentas de operador y emisión de invitaciones | Python, SQLite |
+| `services` | Directorio, presencia, panel, cuentas de operador, emisión de invitaciones y supervisión del dedicado | Python, SQLite, ejecutable del dedicado y estado local |
 | `tests` | Verificación unitaria, red y procesos | Módulos anteriores, GoogleTest, Python |
 
 ```mermaid

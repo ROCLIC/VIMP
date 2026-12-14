@@ -3,7 +3,7 @@
 ## Bloque 1 · revisión de cierre del 14 de diciembre de 2026
 
 **Estado** `BLOCK INCOMPLETE`. **Apartados** 1–5 de los 35 del plan original.
-Esta revisión contabiliza **28 de 60 criterios verificados (46,7 %)**, 25 en curso y
+Esta revisión contabiliza **30 de 60 criterios verificados (50 %)**, 23 en curso y
 7 pendientes. Los 12 controles de cierre siguen abiertos. El comando
 `python scripts/check_blocks.py` obtiene los conteos vigentes desde la lista.
 [Requisitos y controles de cierre](BLOCK_01_CHECKLIST.md).
@@ -36,12 +36,32 @@ La auditoría usa las pruebas independientes del videojuego y separa inspección
 ejecución funcional y mediciones publicadas. Cualquier comparación de rendimiento requiere
 una carga y métricas equivalentes. [Contrato de VIMP](ADAPTER.md) · [Mediciones de VIMP](BENCHMARK_RESULTS.md).
 
+El [catálogo de VIMP](BLOCK_01_CATALOG.md) fija cada capacidad del árbol auditado y
+relaciona sus módulos, pruebas, valores de configuración y cambios desde la Alpha pública.
+
 ## Cierre del dedicado en Windows
 
 El primer commit del bloque corrige `StatusFile::publish` en el cierre. El cambio reintenta
 el reemplazo atómico cuando hay una lectura en curso. La prueba de directorio reprodujo
 el fallo con el archivo abierto, comprobó que la corrección publica el estado final y
 verificó que el directorio retira el servidor. [Implementación y prueba](https://github.com/ROCLIC/VIMP/commit/8ae9723e05377c8eee45b18a0598891f2f6ae24f).
+
+## Procedencia en la instalación
+
+La instalación anterior omitía `THIRD_PARTY.md` y la licencia de la receta. La regla común
+de CMake ahora instala ambos avisos, la licencia y los archivos de referencia usados por
+los enlaces relativos. La prueba falló en la instalación de la revisión anterior. Con
+la nueva regla, compara los archivos byte por byte y resuelve los enlaces en un prefijo
+temporal cuyo nombre contiene espacios. [Regla de instalación](../CMakeLists.txt) · [Regresión](../tests/install_provenance_smoke.py).
+
+## Lectura de estado en Windows
+
+El trabajo MSVC anterior registró un error de acceso al leer `status.json` al emitir
+una invitación. La regresión reproduce en Windows una apertura exclusiva del archivo,
+libera el bloqueo después del intento fallido y comprueba que el código resultante
+permita ingresar al dedicado por UDP. La lectura compartida con el agente de presencia
+reintenta los errores de acceso durante una ventana breve. La firma, la identidad y
+la vigencia del estado se validan después de leer el archivo. [Fallo en CI](https://github.com/ROCLIC/VIMP/actions/runs/49218192868/job/151413433292) · [Lector](../services/status_file.py) · [Regresión](../tests/invite_smoke.py).
 
 ## Compilación, integración y regresiones
 

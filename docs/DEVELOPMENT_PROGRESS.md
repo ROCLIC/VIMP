@@ -12,6 +12,11 @@ El control de cierre devuelve el foco al bloque 1. El [informe de verificación]
 recoge la auditoría independiente, la evidencia por revisión y los pendientes. Las
 [acciones de reanudación](NEXT_ACTIONS.md) mantienen su orden de ejecución.
 
+S04-19 avanzó con el [catálogo funcional de VIMP](BLOCK_01_CATALOG.md). La auditoría
+encontró dos fallos reproducibles en el alcance de la verificación, la ausencia de archivos
+de procedencia en el paquete y una lectura bloqueada durante la emisión de invitaciones
+en Windows. [Evidencia y correcciones](VERIFICATION_REPORT.md).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
