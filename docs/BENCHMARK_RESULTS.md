@@ -370,3 +370,47 @@ fue de 12,820 ms frente al periodo de 33,333 ms. La prueba de directorio
 abre el archivo en Windows, comprueba que otro cliente pueda conectarse
 mientras el reemplazo está bloqueado y verifica la recuperación al liberar
 la lectura. [Prueba de integración](../tests/directory_smoke.py).
+
+### Ciclos de conexión y limpieza en el mismo dedicado
+
+En Windows MinGW se mantuvo un único dedicado con los recursos Lua del
+puerto y capacidad para 500 observadores. Se ejecutaron seis lotes
+sucesivos de 500 clientes en loopback, dos segundos de permanencia y
+desconexión escalonada. El dedicado confirmó los 3.000 cierres sin
+reiniciar entre lotes. Se tomó una muestra antes de la carga y se
+muestreó el mismo PID después de cada lote. Una ronda con unos dos
+segundos de espera entre lotes mostró más memoria privada que la ronda
+que dejó pasar más de seis segundos. El transporte espera cinco
+segundos en su estado de cierre final antes de liberar la conexión.
+
+Para reproducir la segunda ronda, iniciar el dedicado con el JSON del
+puerto ajustado a `maxPlayers=500`, `--resources`, `--world empty` y
+`--run-for-ms 90000`. Usar el mismo puerto y PID durante todo el ensayo y
+repetir seis veces el comando siguiente. Entre lotes, leer
+`PrivateMemorySize64` después de 2 y de más de 6 segundos y confirmar
+que el registro del servidor suma los 500 cierres del lote.
+
+```powershell
+build/windows-mingw/bin/vimp-load-bots.exe --dedicated-port $port --bots 500 --hold-ms 2000 --disconnect paced --format json
+```
+
+| Momento de la muestra | Rango de memoria privada |
+|---|---:|
+| Antes del primer lote | 3.026.944 bytes |
+| Unos 2 segundos después de cada lote | 9.510.912–9.674.752 bytes |
+| Más de 6 segundos después de cada lote | 4.050.944–5.541.888 bytes |
+
+Con lotes separados solo por unos dos segundos, el máximo observado
+tras un lote subió a 12.668.928 bytes. En la ronda con espera larga,
+tras el sexto lote el proceso conservaba 5.312.512 bytes privados.
+La memoria comprometida por el proceso incluye páginas reutilizables
+del asignador y reservas ajenas a las conexiones activas.
+[Lecturas por lote](validation/s06-22-memory-cycles.csv).
+
+Se repitió la ronda con espera larga usando el enlace de diagnóstico y
+marcas de tiempo monotónicas del sistema. Entre 1.008.063 operaciones de
+asignación y liberación se identificaron 3.000 objetos UDP, 3.000 nodos
+de sesión y 3.000 historiales de ping de las clases medidas en
+`S06-19`. En las seis comprobaciones de reposo había cero objetos vivos
+de esos tres puntos de asignación. El diagnóstico cuenta esas
+asignaciones. La tabla anterior mide la memoria del binario Release.

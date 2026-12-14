@@ -4,7 +4,7 @@
 
 **Resultado del bloque activo** `BLOCK INCOMPLETE`. La revisión de entrada del bloque 2
 abarca 178 requisitos en los apartados 6 a 10. El primer apartado de ejecución es
-`S06`, arquitectura central. El registro reúne 22 requisitos verificados en este
+`S06`, arquitectura central. El registro reúne 23 requisitos verificados en este
 apartado y un control de cierre aprobado. [Lista activa](BLOCK_02_CHECKLIST.md).
 
 **Cierre archivado del bloque 01** `9ee85a3ef946c976924a16af344f43e184b3c2ef`

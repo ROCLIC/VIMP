@@ -19,8 +19,9 @@ verifica la [reducción de memoria con 500 observadores](BENCHMARK_RESULTS.md#s0
 `S06-20` verifica la [publicación de estado bajo contención de lectura](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente)
 y la reducción de esperas en SQLite. `S06-21` verifica el
 [cierre por señal y las rutas concurrentes revisadas](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes).
-El primer criterio pendiente es `S06-22`. Queda medir ciclos repetidos de
-conexión y limpieza dentro de un mismo proceso dedicado.
+`S06-22` verifica [ciclos de conexión y limpieza en el mismo proceso](BENCHMARK_RESULTS.md#ciclos-de-conexión-y-limpieza-en-el-mismo-dedicado).
+El primer criterio pendiente es `S06-24`. Queda separar el coste por fase
+del tick con cargas reproducibles de red, simulación y Lua.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

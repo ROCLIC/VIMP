@@ -53,6 +53,9 @@ un bloqueo temporal de lectura en Windows. [Perfil durante la contención](BENCH
 El dedicado y la consola cliente comunican la solicitud de cierre mediante
 una bandera atómica sin bloqueo. Se comprobó el cierre con Ctrl+C en dos
 consolas aisladas de Windows. [Revisión de concurrencia](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes).
+En un mismo dedicado, seis lotes de 500 observadores dejaron cero
+objetos UDP, nodos de sesión e historiales de ping vivos al final de cada
+espera de limpieza. [Ciclos y muestras de memoria](BENCHMARK_RESULTS.md#ciclos-de-conexión-y-limpieza-en-el-mismo-dedicado).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|
