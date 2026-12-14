@@ -69,6 +69,12 @@ struct LegacyWorld {
     std::vector<p::CatalogEntity> catalog;
 };
 
+std::size_t legacy_wire_bytes(std::size_t entities, bool sendCatalog, std::size_t catalogEntries) {
+    const auto snapshotBytes = p::header_size + p::snapshot_header_size + p::snapshot_entity_size * entities;
+    const auto catalogBytes = p::header_size + p::catalog_header_size + p::catalog_entity_size * catalogEntries;
+    return snapshotBytes + (sendCatalog ? catalogBytes : 0);
+}
+
 LegacyWorld legacy_world(std::span<const p::WorldEntity> visible, std::uint64_t sequence) {
     LegacyWorld result{{0, sequence, {}}, {}};
     result.catalog.reserve(visible.size());
@@ -743,7 +749,7 @@ void Server::broadcast_positions(Clock::time_point now) {
     if (std::ranges::any_of(peers_, [&observes](const auto &entry) {
             return observes(entry) && !(entry.second.capabilities & p::fragmented_world_capability);
         }))
-        broadcast_legacy_world(sequence);
+        broadcast_legacy_world(now, sequence);
 }
 void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence) {
     const auto due = [this, now](const auto &entry) {
@@ -768,24 +774,38 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
                              std::span<const p::WorldEntity> visible,
                              std::span<p::PreparedWorldFragment> fragments,
                              Clock::time_point now, std::uint64_t sequence) {
+    constexpr auto fullFragments =
+        (p::max_world_entities + p::world_fragment_capacity - 1) / p::world_fragment_capacity;
+    static_assert(fullFragments * (p::header_size + p::world_fragment_header_size) +
+                      p::max_world_entities * p::world_entity_size <= min_world_budget);
     const bool compress = (peer.capabilities & p::compressed_world_capability) != 0;
+    std::optional<std::size_t> fullSize;
+    const auto measureFull = [&] {
+        if (!fullSize) {
+            fullSize = 0;
+            for (auto &fragment : fragments)
+                *fullSize += fragment.for_session(peer.session, compress).size();
+        }
+        return *fullSize;
+    };
     if (peer.worldBaseline && now < peer.nextWorldRefresh) {
         if (auto delta = make_world_delta(peer.session, sequence, *peer.worldBaseline, visible)) {
             const auto bytes = p::encode(p::Packet{std::move(*delta)});
-            std::size_t fullSize = 0;
-            for (auto &fragment : fragments)
-                fullSize += fragment.for_session(peer.session, compress).size();
-            if (bytes.size() < fullSize) {
-                if (!network_.send_world(connection, bytes))
+            const auto fullBytes = measureFull();
+            if (bytes.size() < fullBytes) {
+                if (!reserve_world_bytes(peer, bytes.size(), now) ||
+                    !network_.send_world(connection, bytes))
                     return false;
                 ++stats_.worldDeltasSent;
                 stats_.worldDeltaBytes += bytes.size();
-                stats_.worldDeltaFullBytes += fullSize;
+                stats_.worldDeltaFullBytes += fullBytes;
                 peer.worldRevisionSent = worldRevision_;
                 return true;
             }
         }
     }
+    if (peer.worldBudget && !reserve_world_bytes(peer, measureFull(), now))
+        return false;
     for (auto &fragment : fragments) {
         if (!network_.send_world_fragment(connection, fragment, peer.session, compress))
             return false;
@@ -800,6 +820,17 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
     }
     peer.worldRevisionSent = worldRevision_;
     peer.nextWorldRefresh = now + idleWorldRefreshInterval;
+    return true;
+}
+
+bool Server::reserve_world_bytes(Peer &peer, std::size_t bytes, Clock::time_point now) {
+    if (!peer.worldBudget)
+        return true;
+    if (!peer.worldBudget->allow(bytes, now)) {
+        ++stats_.worldBudgetDeferred;
+        return false;
+    }
+    stats_.worldBudgetReservedBytes += bytes;
     return true;
 }
 
@@ -838,7 +869,7 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
             if (!send_world_view(connection, peer, visible, view->second, now, sequence))
                 continue;
             peer.interestSent = true;
-        } else if (!send_legacy_view(connection, peer, visible, sequence)) {
+        } else if (!send_legacy_view(connection, peer, visible, now, sequence)) {
             continue;
         }
         peer.interestWorld = std::move(visible);
@@ -846,9 +877,14 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
 }
 
 bool Server::send_legacy_view(HSteamNetConnection connection, Peer &peer,
-                              std::span<const p::WorldEntity> visible, std::uint64_t sequence) {
+                              std::span<const p::WorldEntity> visible, Clock::time_point now,
+                              std::uint64_t sequence) {
     auto legacy = legacy_world(visible, sequence);
-    if ((peer.capabilities & p::world_catalog_capability) && legacy.catalog != peer.interestCatalog) {
+    const bool sendCatalog =
+        (peer.capabilities & p::world_catalog_capability) && legacy.catalog != peer.interestCatalog;
+    if (!reserve_world_bytes(peer, legacy_wire_bytes(visible.size(), sendCatalog, legacy.catalog.size()), now))
+        return false;
+    if (sendCatalog) {
         if (!network_.send(connection, p::WorldCatalog{peer.session, legacy.catalog}))
             return false;
         peer.interestCatalog = std::move(legacy.catalog);
@@ -857,7 +893,7 @@ bool Server::send_legacy_view(HSteamNetConnection connection, Peer &peer,
     return network_.send(connection, legacy.snapshot);
 }
 
-void Server::broadcast_legacy_world(std::uint64_t sequence) {
+void Server::broadcast_legacy_world(Clock::time_point now, std::uint64_t sequence) {
     const auto legacySize = std::min(lastWorld_.size(), p::max_snapshot_entities);
     auto legacy = legacy_world(std::span(lastWorld_).first(legacySize), sequence);
     p::Packet packet = std::move(legacy.snapshot);
@@ -889,12 +925,15 @@ void Server::broadcast_legacy_world(std::uint64_t sequence) {
             }
             const auto view = std::span(selected).first(count);
             std::ranges::sort(view, {}, world_entity_id);
-            send_legacy_view(connection, peer, view, sequence);
+            send_legacy_view(connection, peer, view, now, sequence);
             continue;
         }
         snapshot.session = peer.session;
-        if ((peer.capabilities & p::world_catalog_capability) &&
-            peer.catalogSent != catalogRevision_ &&
+        const bool sendCatalog =
+            (peer.capabilities & p::world_catalog_capability) && peer.catalogSent != catalogRevision_;
+        if (!reserve_world_bytes(peer, legacy_wire_bytes(legacySize, sendCatalog, catalog_.size()), now))
+            continue;
+        if (sendCatalog &&
             network_.send(connection, p::WorldCatalog{snapshot.session, catalog_})) {
             peer.catalogSent = catalogRevision_;
         }

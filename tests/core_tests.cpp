@@ -71,9 +71,11 @@ TEST(Config, LoadsExampleAndDefaults) {
     EXPECT_EQ(config.tickRate, 30);
     EXPECT_EQ(config.idleTickRate, 0);
     EXPECT_EQ(config.snapshotRateHz, 10);
+    EXPECT_EQ(config.worldBytesPerSecond, 0U);
     EXPECT_EQ(vimp::ServerConfig::parse("{}").port, 30120);
     EXPECT_EQ(vimp::ServerConfig::parse(R"({"idleTickRate":15,"snapshotRateHz":15})").idleTickRate,
               15U);
+    EXPECT_EQ(vimp::ServerConfig::parse(R"({"worldBytesPerSecond":2048})").worldBytesPerSecond, 2048U);
 }
 TEST(Config, RejectsBadValuesAndTypes) {
     for (const auto *text : {R"({"port":0})",
@@ -102,6 +104,8 @@ TEST(Config, RejectsBadValuesAndTypes) {
                              R"({"handshakeTimeoutMs":0})",
                              R"({"maxMessagesPerSecond":3})",
                              R"({"maxBytesPerSecond":255})",
+                             R"({"worldBytesPerSecond":2047})",
+                             R"({"worldBytesPerSecond":1048577})",
                              R"({"unknown":1})",
                              R"({"port":1,"port":2})",
                              "[]",

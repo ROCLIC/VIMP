@@ -140,6 +140,7 @@ se lee antes de inicializar la red y no admite recarga dinámica.
 | `handshakeTimeoutMs` | 5000 | Entero 100..30000; plazo para CLIENT_HELLO tras aceptar transporte |
 | `maxMessagesPerSecond` | 60 | Entero 4..1000; cuota por conexión y ventana fija de 1 s |
 | `maxBytesPerSecond` | 16384 | Entero 256..1048576; bytes VIMP por conexión y ventana fija de 1 s |
+| `worldBytesPerSecond` | 0 | `0` desactiva la cuota de réplica. Valores de 2.048 a 1.048.576 reservan bytes VIMP por conexión y ventana fija de 1 s |
 
 Se rechazan booleanos, flotantes y cadenas en campos numéricos, números negativos, cadenas con
 caracteres de control, archivos mayores de 16 KiB y puertos fuera de rango antes de convertir

@@ -118,6 +118,10 @@ El índice redujo el coste por consulta en el mundo disperso de 1.024 entidades.
 Las pruebas UDP comprobaron que un cambio se entrega al observador que lo
 tiene en su área mientras la vista distante conserva su secuencia anterior.
 [Verificación de la entrega selectiva](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
+El presupuesto de réplica reserva la actualización completa por conexión.
+La prueba conservó el evento fiable y los latidos mientras la vista agotaba su
+cuota, y recibió el cambio al empezar la ventana siguiente.
+[Prueba bajo presupuesto](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

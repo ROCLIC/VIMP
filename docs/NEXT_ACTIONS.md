@@ -40,7 +40,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-23` a `S07-25` verifican [relevancia, cambios de suscripción y cruce de área](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
 `S07-26` verifica el [coste del índice espacial frente a una búsqueda completa](BENCHMARK_RESULTS.md#coste-de-consultar-la-partición-espacial).
 `S07-27` verifica la [entrega selectiva a observadores con vistas distintas](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
-El primer criterio abierto es `S07-28`, respeto del presupuesto de ancho de banda con tráfico crítico activo.
+`S07-28` verifica el [presupuesto de réplica por conexión con tráfico crítico activo](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico).
+El primer criterio abierto es `S07-29`, diagnóstico de rechazos, cortes y congestión.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

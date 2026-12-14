@@ -67,6 +67,9 @@ void ServerConfig::validate() const {
             "maxMessagesPerSecond: expected 4..1000");
     require(maxBytesPerSecond >= 256 && maxBytesPerSecond <= 1048576,
             "maxBytesPerSecond: expected 256..1048576");
+    require(worldBytesPerSecond == 0 ||
+                (worldBytesPerSecond >= min_world_budget && worldBytesPerSecond <= 1048576),
+            "worldBytesPerSecond: expected 0 or 2048..1048576");
     require(resourceProfileIntervalMs == 0 ||
                 (resourceProfileIntervalMs >= 1000 && resourceProfileIntervalMs <= 60000),
             "resourceProfileIntervalMs: expected 0 or 1000..60000");
@@ -122,6 +125,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "handshakeTimeoutMs",
                                                   "maxMessagesPerSecond",
                                                   "maxBytesPerSecond",
+                                                  "worldBytesPerSecond",
                                                   "resourceProfileIntervalMs",
                                                   "startResources",
                                                   "resourceSettings"};
@@ -163,6 +167,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
     config.handshakeTimeoutMs = number("handshakeTimeoutMs", config.handshakeTimeoutMs, 30000);
     config.maxMessagesPerSecond = number("maxMessagesPerSecond", config.maxMessagesPerSecond, 1000);
     config.maxBytesPerSecond = number("maxBytesPerSecond", config.maxBytesPerSecond, 1048576);
+    config.worldBytesPerSecond = number("worldBytesPerSecond", config.worldBytesPerSecond, 1048576);
     config.resourceProfileIntervalMs =
         number("resourceProfileIntervalMs", config.resourceProfileIntervalMs, 60000);
     if (const auto selection = json.find("startResources"); selection != json.end()) {

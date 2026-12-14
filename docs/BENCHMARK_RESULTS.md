@@ -587,3 +587,20 @@ build/windows-mingw/bin/vimp-interest-bench.exe
 ```
 
 [Banco de consultas espaciales](../tests/interest_bench.cpp) · [Índice del dedicado](../engine/synchronization/interest.cpp).
+
+### Presupuesto de réplica con tráfico crítico
+
+La prueba UDP ofreció una vista no comprimida de 64 entidades a 20 Hz con
+una cuota de 2.048 bytes VIMP por segundo. Cada vista completa reservó
+1.561 bytes. El siguiente cambio esperó a la renovación de la cuota sin
+encolar fragmentos parciales. Se registraron 19 aplazamientos en una
+ejecución y el evento fiable y el latido se completaron en 5 ms durante
+la espera. Cuando se renovó la cuota, el cliente recibió la posición nueva
+dentro de la misma sesión.
+
+Una prueba con dos conexiones llenó la cuota de un cliente compacto
+y verificó que un segundo cliente recibiera su vista inicial y un delta,
+con cargo a su propia cuota. También se comprobó la actualización del
+cliente compacto al comenzar su siguiente ventana.
+[Contrato del presupuesto](PROTOCOL.md#presupuesto-de-réplica-por-conexión) ·
+[Pruebas UDP](../tests/network_tests.cpp).

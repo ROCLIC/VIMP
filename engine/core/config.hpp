@@ -11,6 +11,7 @@
 
 namespace vimp {
 inline constexpr std::uint32_t max_interest_radius = 5000;
+inline constexpr std::uint32_t min_world_budget = 2048;
 struct ServerConfig {
     std::string serverName = "VIMP Development Server";
     std::string host = "127.0.0.1";
@@ -26,6 +27,7 @@ struct ServerConfig {
     std::uint32_t handshakeTimeoutMs = 5000;
     std::uint32_t maxMessagesPerSecond = 60;
     std::uint32_t maxBytesPerSecond = 16384;
+    std::uint32_t worldBytesPerSecond = 0;
     std::uint32_t resourceProfileIntervalMs = 0;
     std::optional<std::vector<std::string>> startResources;
     ResourceProfiles resourceSettings;

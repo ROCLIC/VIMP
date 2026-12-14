@@ -9,6 +9,7 @@
 #include "engine/synchronization/world_assembly.hpp"
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <unordered_map>
 
 namespace vimp {
@@ -21,6 +22,7 @@ struct ServerStats {
     std::uint64_t receivedMessages = 0, receiveCalls = 0;
     std::uint64_t worldFragmentsEncoded = 0, worldFragmentsSent = 0, worldFragmentBytes = 0;
     std::uint64_t worldDeltasSent = 0, worldDeltaBytes = 0, worldDeltaFullBytes = 0;
+    std::uint64_t worldBudgetReservedBytes = 0, worldBudgetDeferred = 0;
 };
 struct ServerPollTiming {
     Clock::duration receive{}, sessions{}, replication{};
@@ -90,6 +92,7 @@ class Server {
         std::uint64_t worldRevisionSent = 0;
         Clock::time_point nextWorldRefresh{};
         std::unique_ptr<WorldBaseline> worldBaseline;
+        std::unique_ptr<TrafficLimiter> worldBudget;
         std::vector<protocol::WorldEntity> interestWorld;
         std::vector<protocol::CatalogEntity> interestCatalog;
         bool interestSent = false;
@@ -98,7 +101,11 @@ class Server {
             : pings(std::min(PingTracker::capacity,
                              std::size_t{1} + config.clientTimeoutMs / config.heartbeatIntervalMs)),
               connected(now), lastActivity(now), lastPing(now),
-              traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {}
+              traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {
+            if (config.worldBytesPerSecond)
+                worldBudget = std::make_unique<TrafficLimiter>(
+                    std::numeric_limits<std::uint32_t>::max(), config.worldBytesPerSecond, now);
+        }
     };
     struct SuspendedSession {
         std::uint32_t capabilities;
@@ -116,14 +123,16 @@ class Server {
                 Clock::time_point now);
     void broadcast_positions(Clock::time_point now);
     void broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence);
-    void broadcast_legacy_world(std::uint64_t sequence);
+    void broadcast_legacy_world(Clock::time_point now, std::uint64_t sequence);
     bool send_legacy_view(HSteamNetConnection connection, Peer &peer,
-                          std::span<const protocol::WorldEntity> visible, std::uint64_t sequence);
+                          std::span<const protocol::WorldEntity> visible, Clock::time_point now,
+                          std::uint64_t sequence);
     void broadcast_interest_world(Clock::time_point now, std::uint64_t sequence);
     bool send_world_view(HSteamNetConnection connection, Peer &peer,
                          std::span<const protocol::WorldEntity> visible,
                          std::span<protocol::PreparedWorldFragment> fragments,
                          Clock::time_point now, std::uint64_t sequence);
+    bool reserve_world_bytes(Peer &peer, std::size_t bytes, Clock::time_point now);
     bool process_movement(Player &player, Clock::time_point now);
     Seat *find_seat(const Player &player);
     void release_seat(const Player &player, HSteamNetConnection connection);

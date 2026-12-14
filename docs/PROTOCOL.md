@@ -247,6 +247,19 @@ adicional al receptor que mantiene la misma vista.
 El dedicado codifica una sola vez las vistas idénticas de un mismo estado. Cada envío
 conserva el identificador de sesión de su receptor.
 
+### Presupuesto de réplica por conexión
+
+Cuando se configura `worldBytesPerSecond`, cada conexión reserva los bytes VIMP
+de la actualización de mundo antes de encolarla. La reserva incluye todos los
+fragmentos de una vista completa o el delta negociado. En el formato compacto
+incluye las posiciones y el catálogo pendiente. El presupuesto se renueva en
+ventanas de un segundo y la siguiente actualización usa la vista más reciente
+cuando vuelve a haber capacidad.
+
+La reserva refleja los bytes ofrecidos al transporte. Un aplazamiento por cuota
+conserva la vista pendiente de actualizar. Los latidos, eventos y confirmaciones
+de movimiento conservan sus rutas de control.
+
 ## Movimiento de jugador
 
 El cliente solicita el bit 3 mediante `--move`. El servidor reserva una entidad y envía

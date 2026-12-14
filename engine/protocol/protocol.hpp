@@ -183,6 +183,8 @@ struct WorldCatalog {
     std::vector<CatalogEntity> entries;
     bool operator==(const WorldCatalog &) const = default;
 };
+inline constexpr std::size_t catalog_header_size = 9;
+inline constexpr std::size_t catalog_entity_size = 9;
 inline constexpr std::size_t max_world_entities = 64;
 inline constexpr std::size_t world_fragment_header_size = 19;
 inline constexpr std::size_t world_entity_size = 21;

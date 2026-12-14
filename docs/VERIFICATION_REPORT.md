@@ -643,6 +643,10 @@ registrar una muestra RTT. La regresión de congestión conservó la entrega del
 evento fiable, el retorno de latidos y la recuperación de la vista en la misma
 sesión. La pérdida total siguió provocando el vencimiento configurado.
 El conjunto dirigido de 17 casos pasó cinco repeticiones en Windows MinGW.
+La revisión del ensayo bajo sanitizadores mostró que el rechazo de un
+mensaje grande podía dejar espacio para un latido. La prueba ahora llena
+la cola con las propias sondas bajo una tasa de envío acotada. Pasó
+30 repeticiones en Windows MinGW.
 [Semántica de latidos](PROTOCOL.md#heartbeat-y-rtt) · [Casos UDP](../tests/network_tests.cpp).
 
 ## Auditoría independiente del bloque 02

@@ -419,7 +419,7 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             const auto session = reader.integer(8);
             const auto count = reader.integer(1);
             if (!session || count > max_snapshot_entities ||
-                bytes.size() - reader.offset != count * 9)
+                bytes.size() - reader.offset != count * catalog_entity_size)
                 return std::unexpected("Invalid world catalog header");
             WorldCatalog catalog{session, {}};
             catalog.entries.reserve(static_cast<std::size_t>(count));

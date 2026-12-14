@@ -748,6 +748,98 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
         std::chrono::duration<double, std::milli>(vimp::Clock::now() - beforeRecovery).count()));
 }
 
+TEST_F(NetworkTest, BudgetsCompleteWorldViewsWithoutDelayingCriticalMessages) {
+    config.snapshotRateHz = 20;
+    config.worldBytesPerSecond = 2048;
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    for (std::size_t index = 0; index < p::max_world_entities; ++index)
+        ASSERT_TRUE(world.spawn_entity({static_cast<double>(index), 0, 0}));
+    start(2, &world);
+    server->set_resource_event_sink([](const auto &) {});
+    vimp::Client client(network, logger);
+    std::vector<p::ResourceEvent> events;
+    client.set_resource_event_sink([&](const auto &event) { events.push_back(event); });
+    constexpr auto capabilities = p::observation_capabilities | p::resource_events_capability;
+    connect(client, "Budgeted", {capabilities, capabilities});
+    ASSERT_TRUE(until([&] { return client.latest_snapshot().has_value(); }));
+    const auto first = *client.latest_snapshot();
+    const auto before = server->stats();
+    ASSERT_EQ(first.entities.size(), p::max_world_entities);
+    EXPECT_EQ(before.worldBudgetReservedBytes, before.worldFragmentBytes);
+    EXPECT_LE(before.worldBudgetReservedBytes, config.worldBytesPerSecond);
+    ASSERT_GT(2 * before.worldBudgetReservedBytes, config.worldBytesPerSecond);
+
+    const auto id = first.entities.front().id;
+    ASSERT_TRUE(world.update_entity(id, {42, 0, 0}));
+    ASSERT_TRUE(until([&] { return server->stats().worldBudgetDeferred > before.worldBudgetDeferred; }));
+    EXPECT_EQ(server->stats().worldFragmentsSent, before.worldFragmentsSent);
+    const p::ResourceEvent critical{client.session(), "harbor", "control", true};
+    const auto pongs = client.pong_count();
+    ASSERT_TRUE(server->send_resource_event(critical));
+    ASSERT_TRUE(client.ping());
+    const auto started = vimp::Clock::now();
+    ASSERT_TRUE(until([&] { return events.size() == 1 && client.pong_count() > pongs; }, 450ms));
+    EXPECT_EQ(events.front(), critical);
+    EXPECT_EQ(client.latest_snapshot()->sequence, first.sequence);
+    const auto completion = std::chrono::duration_cast<std::chrono::milliseconds>(
+        vimp::Clock::now() - started);
+    ASSERT_TRUE(until([&] {
+        return client.latest_snapshot()->entities.front() == p::EntityPosition{id, 42000, 0, 0};
+    }));
+    const auto after = server->stats();
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    EXPECT_EQ(client.session(), first.session);
+    EXPECT_EQ(after.worldBudgetReservedBytes, 2 * before.worldBudgetReservedBytes);
+    EXPECT_EQ(after.worldFragmentsSent, 2 * before.worldFragmentsSent);
+    RecordProperty("world_bytes_per_view", std::to_string(before.worldBudgetReservedBytes));
+    RecordProperty("critical_ms", std::to_string(completion.count()));
+    RecordProperty("deferred_views", std::to_string(after.worldBudgetDeferred));
+}
+
+TEST_F(NetworkTest, BudgetsCompactViewsAndDeltasPerConnection) {
+    config.snapshotRateHz = 20;
+    config.worldBytesPerSecond = 2048;
+    vimp::MockGameAdapter world(false, 24);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    for (int index = 0; index < 24; ++index)
+        ASSERT_TRUE(world.spawn_entity({index + 0.125, -2.25, 3.75}, vimp::EntityKind::Object));
+    start(2, &world);
+    vimp::Client compact(network, logger), modern(network, logger);
+    constexpr auto compatible = p::base_capabilities | p::position_snapshot_capability |
+                                p::world_catalog_capability;
+    connect(compact, "Compact", {compatible, compatible});
+    ASSERT_TRUE(until([&] { return compact.latest_snapshot() && server->stats().worldBudgetDeferred; }));
+    const auto initial = *compact.latest_snapshot();
+    ASSERT_EQ(initial.entities.size(), p::max_snapshot_entities);
+    const auto compactBytes = p::encode(initial).size();
+    const auto reserved = server->stats().worldBudgetReservedBytes;
+    EXPECT_LE(reserved, config.worldBytesPerSecond);
+    EXPECT_GT(reserved + compactBytes, config.worldBytesPerSecond);
+
+    connect(modern, "Modern");
+    ASSERT_TRUE(until([&] { return modern.latest_snapshot().has_value(); }));
+    const auto &first = modern.latest_snapshot()->entities.front();
+    const auto moving = first.id;
+    const auto modernBaseline = server->stats();
+    ASSERT_GT(modernBaseline.worldBudgetReservedBytes, reserved);
+    ASSERT_EQ(modern.latest_snapshot()->entities.size(), 24U);
+    ASSERT_TRUE(world.update_entity(moving, {1.125, -2.25, 3.75}));
+    ASSERT_TRUE(until([&] {
+        return modern.latest_snapshot()->entities.front().xMm == 1125;
+    }));
+    const auto deltaBytes = server->stats().worldDeltaBytes - modernBaseline.worldDeltaBytes;
+    EXPECT_GT(deltaBytes, 0U);
+    EXPECT_EQ(server->stats().worldBudgetReservedBytes - modernBaseline.worldBudgetReservedBytes,
+              deltaBytes);
+    EXPECT_EQ(compact.latest_snapshot()->sequence, initial.sequence);
+    ASSERT_TRUE(until([&] {
+        return compact.latest_snapshot()->entities.front().xMm == 1125;
+    }));
+}
+
 TEST_F(NetworkTest, DefersHeartbeatsWhenTheTransportQueueIsFull) {
     Raw sender{network, k_HSteamNetConnection_Invalid};
     Raw receiver{network, k_HSteamNetConnection_Invalid};
@@ -757,16 +849,21 @@ TEST_F(NetworkTest, DefersHeartbeatsWhenTheTransportQueueIsFull) {
     ASSERT_TRUE(SteamNetworkingUtils()->SetConfigValue(
         k_ESteamNetworkingConfig_SendBufferSize, k_ESteamNetworkingConfig_Connection,
         sender.handle, k_ESteamNetworkingConfig_Int32, &bufferBytes));
-    const NetworkImpairment loss(100, 0);
-    const std::array<std::uint8_t, bufferBytes> data{};
-    EResult result = k_EResultOK;
-    for (int attempt = 0; attempt < 16 && result == k_EResultOK; ++attempt) {
-        result = sockets.SendMessageToConnection(sender.handle, data.data(),
-                                                  static_cast<std::uint32_t>(data.size()),
-                                                  k_nSteamNetworkingSend_ReliableNoNagle, nullptr);
+    constexpr std::int32_t sendRate = 2500;
+    for (const auto option : {k_ESteamNetworkingConfig_SendRateMin,
+                              k_ESteamNetworkingConfig_SendRateMax}) {
+        ASSERT_TRUE(SteamNetworkingUtils()->SetConfigValue(
+            option, k_ESteamNetworkingConfig_Connection, sender.handle,
+            k_ESteamNetworkingConfig_Int32, &sendRate));
     }
-    ASSERT_EQ(result, k_EResultLimitExceeded);
-    EXPECT_EQ(network.send_heartbeat(sender.handle, p::Ping{1, 1}), vimp::HeartbeatSend::Deferred);
+    const NetworkImpairment loss(100, 0);
+    // A large message can fail while the queue still has room for a heartbeat.
+    auto result = vimp::HeartbeatSend::Queued;
+    for (std::uint64_t sequence = 1; sequence <= 1000 && result == vimp::HeartbeatSend::Queued;
+         ++sequence) {
+        result = network.send_heartbeat(sender.handle, p::Ping{1, sequence});
+    }
+    ASSERT_EQ(result, vimp::HeartbeatSend::Deferred);
     EXPECT_EQ(network.send_heartbeat(k_HSteamNetConnection_Invalid, p::Ping{1, 2}),
               vimp::HeartbeatSend::Failed);
 }
