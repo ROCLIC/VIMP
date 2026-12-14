@@ -188,3 +188,26 @@ cierres y recibió los acuses de al menos 290 movimientos por personaje durante 
 medición. El servidor codificó 8.120 fragmentos y encoló 519.680 envíos. El RTT
 p99 fue de 16,698 ms y `Server::poll` p99 de 3,910 ms. Esta prueba usa un único
 equipo Windows con servidor y clientes en el mismo proceso.
+
+## Memoria del dedicado en proceso separado
+
+Línea base de [arquitectura en `ea32267`](https://github.com/ROCLIC/VIMP/commit/ea3226749e37154777aaf054c9a952166d570914)
+en Windows MinGW. Un dedicado con el mundo vacío y configuración de 30 ticks/s
+recibió 16 clientes de observación en loopback. El proceso de bots se ejecutó por separado.
+Después de que el dedicado registrara las 16 conexiones, se tomaron 30 muestras de su
+conjunto residente (`WorkingSet64`) a intervalos de 100 ms. Cada ventana duró entre
+3,34 y 3,45 segundos. Se alternaron tres ejecuciones con publicación de estado y tres
+sin ella. Las seis confirmaron el cierre ordenado de las 16 conexiones.
+
+| Publicación de estado | Promedio residente observado por ejecución, bytes | Pico residente observado, bytes |
+|---|---:|---:|
+| Desactivada | 10.285.193–10.312.909 | 10.313.728 |
+| Activada | 10.353.732–10.362.880 | 10.366.976 |
+
+Para repetir la carga, inicia el dedicado con `--world empty --run-for-ms 8000` y el
+perfil de 30 ticks/s con `maxPlayers` fijado en 16. Ejecuta `vimp-load-bots` con
+`--dedicated-port <puerto> --bots 16 --hold-ms 5500 --disconnect paced --format json`.
+Alterna la presencia de `--status-file` y toma las muestras del PID del dedicado.
+El contador de CPU de esa medición no registró diferencia en las ventanas observadas.
+El conjunto residente no mide la demora de escritura ni el tiempo de un tick. La
+medición del tick completo con una carga fija queda como criterio de arquitectura.

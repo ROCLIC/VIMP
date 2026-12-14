@@ -314,6 +314,19 @@ excepción y reapertura de la base. `vimp-storage-tests` aporta cuatro casos de 
 sin enlazar el transporte. Las pruebas del dedicado de perfil y almacenamiento recorren
 la misma API desde procesos reales en loopback. [Reglas de CTest](../CMakeLists.txt).
 
+En la revisión [`ea32267`](https://github.com/ROCLIC/VIMP/commit/ea3226749e37154777aaf054c9a952166d570914)
+pasaron las 19 entradas CTest en Windows MinGW. Se conservan los 127 casos del ejecutable
+integrado, los 32 del subconjunto de protocolo y los cuatro de almacenamiento. Una revisión
+independiente repitió los casos aislados de almacenamiento y el recorrido UDP del adaptador.
+La [línea base de memoria](BENCHMARK_RESULTS.md#memoria-del-dedicado-en-proceso-separado)
+aporta seis ejecuciones con 16 clientes para el requisito `S06-07`.
+
+GitHub Actions aprobó el código de `ea32267` en Windows MSVC y Ubuntu. El flujo de
+Ubuntu también aprobó la instalación Linux y las suites de integración nativa,
+protocolo y SQLite bajo ASan y UBSan. [CI de la revisión `ea32267`](https://github.com/ROCLIC/VIMP/actions/runs/49224174228).
+La revisión independiente del incremento confirmó la separación de los targets,
+el recorrido UDP del adaptador alternativo y la entrega de resultados SQLite.
+
 ### Grafo de dependencias interno
 
 La revisión generó el grafo con `cmake --graphviz=<salida> -S . -B build/windows-mingw`.
