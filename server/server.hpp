@@ -92,8 +92,8 @@ class Server {
     bool send_legacy_view(HSteamNetConnection connection, Peer &peer,
                           std::span<const protocol::WorldEntity> visible, std::uint64_t sequence);
     void broadcast_interest_world(Clock::time_point now, std::uint64_t sequence);
-    bool send_fragments(HSteamNetConnection connection, std::uint64_t session,
-                        std::span<protocol::PreparedWorldFragment> fragments);
+    bool send_fragments(HSteamNetConnection connection, Peer &peer,
+                        std::span<protocol::PreparedWorldFragment> fragments, Clock::time_point now);
     bool process_movement(Player &player, Clock::time_point now);
     void release_seat(const Player &player, HSteamNetConnection connection);
     void update_seated_characters();

@@ -13,8 +13,10 @@ regresiones para orden y concurrencia del almacén. `S06-07` y `S06-10` verifica
 la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows).
 `S06-08` comprueba [el progreso bajo contención SQLite](VERIFICATION_REPORT.md#progreso-del-tick-durante-la-contención-de-sqlite).
 `S06-16` documenta los [consumidores comprobados en protocolo y CLI](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
-El primer criterio pendiente es `S06-18`. La [revisión de instantáneas](VERIFICATION_REPORT.md#duplicación-en-la-publicación-de-instantáneas)
-fija los contratos que debe preservar una consolidación.
+`S06-18` comparte el [registro de envíos fragmentados](VERIFICATION_REPORT.md#duplicación-en-la-publicación-de-instantáneas)
+entre la vista global y la vista espacial. El primer criterio pendiente es
+`S06-19`. Queda ampliar el perfil de memoria a una carga representativa para
+identificar qué asignaciones del dedicado ameritan reducirse.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

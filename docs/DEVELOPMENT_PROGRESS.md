@@ -36,7 +36,9 @@ escrituras SQLite. [Medición](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones
 
 El inventario de compatibilidad conserva las rutas de capacidades, instantáneas
 compactas y Lua por CLI. Pasaron las pruebas en ambas direcciones entre la
-rama principal y la Alpha pública 0.1.10. [Consumidores y regresiones](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
+rama principal y la Alpha pública 0.1.10. El envío fragmentado comparte el
+registro de revisión y refresco entre las vistas globales y espaciales.
+[Consumidores y regresiones](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

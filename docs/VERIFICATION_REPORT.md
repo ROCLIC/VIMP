@@ -373,14 +373,14 @@ futura requiere repetir la prueba del consumidor afectado.
 
 ### Duplicación en la publicación de instantáneas
 
-La revisión de `S06-18` identificó dos pares de rutas. La publicación fragmentada
-con y sin relevancia comparte la codificación y el envío de fragmentos. Ambas
-registran la revisión enviada y el siguiente refresco tras un envío completo.
-La ruta con relevancia mantiene también la vista del observador y omite cambios
-ajenos a ella. La publicación compacta comparte la conversión de entidades y
-mantiene un catálogo global o uno por observador según la ruta. Una consolidación
-debe preservar el reintento cuando falla el catálogo y la renovación periódica
-de la vista. Queda comprobar esos contratos frente a una consolidación concreta.
+La publicación fragmentada con y sin relevancia registra la revisión enviada
+y programa el siguiente refresco en el mismo punto, una vez que el transporte
+acepta todos los fragmentos. La ruta con relevancia también mantiene la vista
+del observador y omite cambios ajenos a ella. Las pruebas cubren el refresco
+del mundo estático, la reutilización de fragmentos entre observadores, la
+recuperación de una vista vacía tras pérdida y los clientes con instantáneas
+compactas. La publicación compacta comparte la conversión de entidades y
+gestiona el catálogo global o por observador según su ámbito.
 [Publicación del mundo](../server/server.cpp) · [Pruebas de red](../tests/network_tests.cpp).
 
 ### Grafo de dependencias interno

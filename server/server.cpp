@@ -593,20 +593,19 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
         if (!due(entry))
             continue;
         auto &[connection, peer] = entry;
-        if (send_fragments(connection, peer.session, fragments)) {
-            peer.worldRevisionSent = worldRevision_;
-            peer.nextWorldRefresh = now + idleWorldRefreshInterval;
-        }
+        send_fragments(connection, peer, fragments, now);
     }
 }
-bool Server::send_fragments(HSteamNetConnection connection, std::uint64_t session,
-                            std::span<p::PreparedWorldFragment> fragments) {
+bool Server::send_fragments(HSteamNetConnection connection, Peer &peer,
+                            std::span<p::PreparedWorldFragment> fragments, Clock::time_point now) {
     for (auto &fragment : fragments) {
-        if (!network_.send_world_fragment(connection, fragment, session))
+        if (!network_.send_world_fragment(connection, fragment, peer.session))
             return false;
         ++stats_.worldFragmentsSent;
         stats_.worldFragmentBytes += fragment.size();
     }
+    peer.worldRevisionSent = worldRevision_;
+    peer.nextWorldRefresh = now + idleWorldRefreshInterval;
     return true;
 }
 
@@ -642,11 +641,9 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
                 view->second = prepare_fragments(visible, sequence);
                 stats_.worldFragmentsEncoded += view->second.size();
             }
-            if (!send_fragments(connection, peer.session, view->second))
+            if (!send_fragments(connection, peer, view->second, now))
                 continue;
-            peer.nextWorldRefresh = now + idleWorldRefreshInterval;
             peer.interestSent = true;
-            peer.worldRevisionSent = worldRevision_;
         } else if (!send_legacy_view(connection, peer, visible, sequence)) {
             continue;
         }
