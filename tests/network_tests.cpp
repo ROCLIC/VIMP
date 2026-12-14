@@ -1994,6 +1994,57 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, StaticEntitiesMatchForExistingAndJoiningClientsAcrossFragments) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    start(2, &world);
+    vimp::Client existing(network, logger), joining(network, logger);
+    connect(existing, "Existing");
+    ASSERT_TRUE(until([&] { return existing.latest_snapshot().has_value(); }));
+    std::vector<vimp::Entity> expected;
+    for (int i = 0; i < 21; ++i) {
+        const vimp::Position position{static_cast<double>(i), 2, 0.25};
+        const auto kind = i % 2 ? Object : Prop;
+        const auto id = world.spawn_entity(position, kind);
+        ASSERT_TRUE(id);
+        const auto state = i == 10 ? Open : Idle;
+        if (state == Open)
+            ASSERT_TRUE(world.set_state(*id, state));
+        expected.push_back({*id, position, kind, state});
+    }
+    const auto matches = [&](const vimp::Client &viewer) {
+        const auto scene = viewer.render_world(vimp::Clock::now());
+        if (!scene || scene->entities.size() != expected.size())
+            return false;
+        for (const auto &item : expected) {
+            const auto found = std::ranges::find(scene->entities, item.id, &vimp::Entity::id);
+            if (found == scene->entities.end() || found->position != item.position ||
+                found->kind != item.kind || found->state != item.state)
+                return false;
+        }
+        return true;
+    };
+    ASSERT_TRUE(until([&] { return matches(existing); }));
+    connect(joining, "Joining");
+    ASSERT_TRUE(until([&] { return matches(existing) && matches(joining); }));
+    const auto last = world.spawn_entity({-1, 0, 0}, Object);
+    ASSERT_TRUE(last);
+    expected.push_back({*last, {-1, 0, 0}, Object, Idle});
+    ASSERT_TRUE(until([&] { return matches(existing) && matches(joining); }));
+    const auto before = existing.latest_snapshot()->sequence;
+    const auto other = joining.latest_snapshot()->sequence;
+    ASSERT_TRUE(until([&] {
+        return existing.latest_snapshot() && joining.latest_snapshot() &&
+               existing.latest_snapshot()->sequence > before && joining.latest_snapshot()->sequence > other;
+    }));
+    EXPECT_TRUE(matches(existing));
+    EXPECT_TRUE(matches(joining));
+}
+
 TEST_F(NetworkTest, PropInteractionsTargetOnlyTheReachableInstance) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

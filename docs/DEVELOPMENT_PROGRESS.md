@@ -173,6 +173,10 @@ El ensamblador mantiene la posición y la actividad de cada ID en la misma
 secuencia aunque lleguen actualizaciones antiguas.
 [Estados en movimiento con deltas retrasados](VERIFICATION_REPORT.md#estados-en-movimiento).
 
+Los clientes nuevos y existentes muestran el mismo catálogo estático incluso
+cuando abarca varios fragmentos.
+[Alta y coherencia de entidades estáticas](VERIFICATION_REPORT.md#entidades-estáticas).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

@@ -54,7 +54,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-08` · [Objetos activos por zona](VERIFICATION_REPORT.md#objetos-activos).
 `S08-09` · [Interacción dirigida por ID de prop](VERIFICATION_REPORT.md#interacción-con-props).
 `S08-10` · [Estados en movimiento con deltas retrasados](VERIFICATION_REPORT.md#estados-en-movimiento).
-El primer criterio abierto es `S08-11`, alta y consistencia de entidades estáticas.
+`S08-11` · [Alta y coherencia de entidades estáticas](VERIFICATION_REPORT.md#entidades-estáticas).
+El primer criterio abierto es `S08-12`, recuperación de entidades persistentes.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

@@ -810,6 +810,17 @@ ninguna referencia. Pasaron los siete casos de ensamblado en Windows MinGW.
 [Prueba de deltas](../tests/world_assembly_tests.cpp) ·
 [Movimiento por UDP](#animales-simulados).
 
+## Entidades estáticas
+
+En `StaticEntitiesMatchForExistingAndJoiningClientsAcrossFragments` un
+cliente conectado al mundo vacío recibió 21 altas de objetos y props. Un
+segundo cliente entró después. Se compararon ID, tipo, estado y coordenadas
+de todas las instancias, incluido un prop abierto al inicio del segundo
+fragmento. Tras el alta número 22, ambos clientes conservaron la misma vista
+en el refresco completo posterior. Cinco repeticiones de los 13 casos
+dirigidos pasaron en Windows MinGW.
+[Prueba UDP](../tests/network_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
