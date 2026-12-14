@@ -42,6 +42,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 14 | VEHICLE_ACTION | `u64 session`, `u64 request`, `u8 action`, `u64 vehicle` | 37 | Fiable |
 | 15 | VEHICLE_ACTION_RESULT | `u64 session`, `u64 request`, `u8 status`, `u64 acknowledged`, `u64 entity`, `u64 vehicle`, `u8 seat`, `i32 xMm, i32 yMm, i32 zMm` | 66 | Fiable |
 | 16 | CLIENT_RESUME | `u64 session`, `u64 nonce`, 32 bytes de credencial | 60 | Fiable |
+| 17 | WORLD_DELTA | `u64 session`, `u64 sequence`, `u64 baseline`, `u8 count`. Cada registro contiene `u64 id` y `u8 kind`, seguidos de `i32 xMm, i32 yMm, i32 zMm` cuando corresponde | 37..256 | No fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -70,6 +71,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 11 | `0x00000800` | Compresión adaptativa de WORLD_FRAGMENT. Requiere el bit 7 |
 | 12 | `0x00001000` | Reanudación de la sesión. Requiere el bit 1 |
 | 13 | `0x00002000` | Marcas de reloj del dedicado en PONG |
+| 14 | `0x00004000` | Actualizaciones delta de la vista autoritativa. Requiere el bit 8 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -199,6 +201,26 @@ La prueba compara ambos formatos por UDP y conserva la misma vista.
 Con clientes que no negocian el bit 7, el servidor envía POSITION_SNAPSHOT y WORLD_CATALOG
 según sus capacidades. En la vista común, si el mundo supera once entidades, contiene
 las once con menor ID. La confirmación autoritativa de movimiento conserva su propio mensaje.
+
+### Actualizaciones delta de la vista
+
+El bit 14 permite que el dedicado envíe WORLD_DELTA por el canal no fiable del mundo.
+Cada delta referencia la secuencia de la última vista completa encolada para ese
+destinatario. La referencia contiene los mismos límites y reglas de relevancia que
+los fragmentos completos. La secuencia del delta siempre es posterior a su referencia.
+
+Los cambios se ordenan por ID ascendente. El tipo `0xff` elimina una entidad de la
+referencia y ocupa 9 bytes. Los tipos 0 a 3 insertan o sustituyen la entidad y ocupan
+21 bytes con las tres coordenadas. Un delta vacío reconstruye la vista de referencia.
+El dedicado selecciona un delta únicamente si cabe en 256 bytes y ocupa menos que
+la vista completa equivalente con la compresión negociada.
+
+Cada delta se reconstruye sobre la vista completa, por lo que una pérdida de otro
+delta se puede recuperar con la actualización siguiente. Si falta la vista de
+referencia, el cliente conserva su última vista válida. El dedicado sigue enviando
+una vista completa en el primer ciclo a partir de 500 ms desde la última vista completa.
+Al restablecer el transporte, el cliente reinicia el reensamblado y el dedicado
+vuelve a publicar una vista completa.
 
 ### Relevancia por observador
 

@@ -71,5 +71,47 @@ TEST(WorldAssembly, RejectsInvalidBoundsWithoutReplacingPendingWorld) {
     EXPECT_EQ((**complete).positions.session, 1U);
     EXPECT_EQ((**complete).positions.entities.size(), 11);
 }
+
+TEST(WorldAssembly, ReconstructsIndependentDeltasFromAnUnchangedBaseline) {
+    using vimp::EntityKind;
+    const vimp::WorldBaseline baseline{1, {{{1, 0, 0, 0}, EntityKind::Object},
+                                           {{2, 1000, 0, 0}, EntityKind::Unknown}}};
+    vimp::WorldAssembly assembly;
+    const auto full = assembly.accept({1, 1, 2, 0, baseline.entities}, true);
+    ASSERT_TRUE(full && *full);
+    std::vector<p::WorldEntity> changed{{{2, 2000, 0, 0}, EntityKind::Vehicle},
+                                        {{3, 3000, 0, 0}, EntityKind::Player}};
+    const auto delta = vimp::make_world_delta(1, 4, baseline, changed);
+    ASSERT_TRUE(delta);
+    const auto updated = assembly.accept_delta(*delta);
+    ASSERT_TRUE(updated && *updated);
+    EXPECT_EQ((**updated).positions.entities,
+              (std::vector<p::EntityPosition>{{2, 2000, 0, 0}, {3, 3000, 0, 0}}));
+    EXPECT_EQ((**updated).catalog, (std::vector<p::CatalogEntity>{{2, EntityKind::Vehicle},
+                                                                  {3, EntityKind::Player}}));
+    EXPECT_EQ(assembly.accept_delta(*delta).value(), std::nullopt);
+    EXPECT_FALSE(assembly.accept_delta({1, 5, 1, {{4, std::nullopt}}}));
+    const auto revert = assembly.accept_delta({1, 6, 1, {}});
+    ASSERT_TRUE(revert && *revert);
+    EXPECT_EQ((**revert).positions.entities, (**full).positions.entities);
+    EXPECT_EQ((**revert).catalog, (**full).catalog);
+
+    EXPECT_EQ(assembly.accept_delta({1, 8, 7, {}}).value(), std::nullopt);
+    EXPECT_EQ(assembly.missing_baselines(), 1U);
+    ASSERT_TRUE(assembly.accept({1, 9, 0, 0, {}}, true).value());
+    const auto recovered = assembly.accept_delta({1, 10, 9, {{4, vimp::MotionPoint{}}}});
+    ASSERT_TRUE(recovered && *recovered);
+    EXPECT_EQ((**recovered).positions.entities, (std::vector<p::EntityPosition>{{4, 0, 0, 0}}));
+}
+
+TEST(WorldAssembly, FallsBackWhenAWorldDeltaWouldExceedThePacketLimit) {
+    std::vector<p::WorldEntity> entities;
+    for (std::uint64_t id = 1; id <= 10; ++id)
+        entities.push_back({{id, 1, 2, 3}, vimp::EntityKind::Vehicle});
+    const vimp::WorldBaseline baseline{1, {}};
+    ASSERT_TRUE(vimp::make_world_delta(1, 2, baseline, entities));
+    entities.push_back({{11, 1, 2, 3}, vimp::EntityKind::Vehicle});
+    EXPECT_FALSE(vimp::make_world_delta(1, 2, baseline, entities));
+}
 } // namespace
 // ROCLIC

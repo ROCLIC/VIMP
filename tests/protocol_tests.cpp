@@ -272,6 +272,37 @@ TEST(Protocol, WorldCompressionRequiresNegotiationAndSmallerWireData) {
     EXPECT_EQ((std::vector<std::uint8_t>{selected.begin(), selected.end()}), canonical);
 }
 
+TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
+    const p::WorldDelta delta{1, 9, 4,
+                              {{2, std::nullopt}, {5, vimp::MotionPoint{-1, 2, -3},
+                                                   vimp::EntityKind::Vehicle}}};
+    const auto encoded = p::encode(delta);
+    ASSERT_EQ(encoded.size(), p::world_delta_header_size + p::world_delta_removal_size +
+                                  p::world_delta_update_size);
+    EXPECT_EQ(encoded[6], static_cast<std::uint8_t>(p::Type::WorldDelta));
+    EXPECT_FALSE(p::reliable(p::Type::WorldDelta));
+    EXPECT_EQ(p::decode(encoded).value(), p::Packet{delta});
+
+    auto copied = encoded;
+    copied[35] = 9;
+    EXPECT_FALSE(p::decode(copied));
+    copied = encoded;
+    copied[45] = 99;
+    EXPECT_FALSE(p::decode(copied));
+    copied = encoded;
+    copied[53] = 2;
+    EXPECT_FALSE(p::decode(copied));
+    copied = encoded;
+    copied.back() = 0;
+    copied[55] = 0x7f;
+    EXPECT_FALSE(p::decode(copied));
+
+    const auto required = p::observation_capabilities | p::world_delta_capability;
+    EXPECT_NO_THROW(p::encode(p::ClientHello{1, "Delta", required, required}));
+    const auto incomplete = required & ~p::idle_world_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
+}
+
 TEST(Protocol, RejectsInvalidCompressedWorldRunsAndPacketTypes) {
     const p::WorldFragment fragment{4, 2, 1, 0, {{{1, 0, 0, 0}, vimp::EntityKind::Object}}};
     auto bytes = p::encode(fragment);

@@ -377,7 +377,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
             return;
         }
-        auto supported = world_ ? p::world_capabilities | p::compressed_world_capability
+        auto supported = world_ ? p::world_capabilities | p::compressed_world_capability |
+                                      p::world_delta_capability
                                 : p::base_capabilities;
         supported |= p::resume_session_capability | p::clock_sync_capability;
         if (resourceEventSink_)
@@ -760,17 +761,42 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
         if (!due(entry))
             continue;
         auto &[connection, peer] = entry;
-        send_fragments(connection, peer, fragments, now);
+        send_world_view(connection, peer, lastWorld_, fragments, now, sequence);
     }
 }
-bool Server::send_fragments(HSteamNetConnection connection, Peer &peer,
-                            std::span<p::PreparedWorldFragment> fragments, Clock::time_point now) {
+bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
+                             std::span<const p::WorldEntity> visible,
+                             std::span<p::PreparedWorldFragment> fragments,
+                             Clock::time_point now, std::uint64_t sequence) {
     const bool compress = (peer.capabilities & p::compressed_world_capability) != 0;
+    if (peer.worldBaseline && now < peer.nextWorldRefresh) {
+        if (auto delta = make_world_delta(peer.session, sequence, *peer.worldBaseline, visible)) {
+            const auto bytes = p::encode(p::Packet{std::move(*delta)});
+            std::size_t fullSize = 0;
+            for (auto &fragment : fragments)
+                fullSize += fragment.for_session(peer.session, compress).size();
+            if (bytes.size() < fullSize) {
+                if (!network_.send_world(connection, bytes))
+                    return false;
+                ++stats_.worldDeltasSent;
+                stats_.worldDeltaBytes += bytes.size();
+                stats_.worldDeltaFullBytes += fullSize;
+                peer.worldRevisionSent = worldRevision_;
+                return true;
+            }
+        }
+    }
     for (auto &fragment : fragments) {
         if (!network_.send_world_fragment(connection, fragment, peer.session, compress))
             return false;
         ++stats_.worldFragmentsSent;
         stats_.worldFragmentBytes += fragment.size(compress);
+    }
+    if (peer.capabilities & p::world_delta_capability) {
+        if (!peer.worldBaseline)
+            peer.worldBaseline = std::make_unique<WorldBaseline>();
+        peer.worldBaseline->sequence = sequence;
+        peer.worldBaseline->entities.assign(visible.begin(), visible.end());
     }
     peer.worldRevisionSent = worldRevision_;
     peer.nextWorldRefresh = now + idleWorldRefreshInterval;
@@ -809,7 +835,7 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
                 view->second = prepare_fragments(visible, sequence);
                 stats_.worldFragmentsEncoded += view->second.size();
             }
-            if (!send_fragments(connection, peer, view->second, now))
+            if (!send_world_view(connection, peer, visible, view->second, now, sequence))
                 continue;
             peer.interestSent = true;
         } else if (!send_legacy_view(connection, peer, visible, sequence)) {

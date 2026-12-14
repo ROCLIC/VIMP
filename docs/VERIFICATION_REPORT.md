@@ -587,6 +587,25 @@ o fuera de secuencia. También se verificaron el límite de entradas pendientes 
 el recorrido del dedicado con el adaptador alternativo.
 [Casos de movimiento UDP](../tests/network_tests.cpp) · [Casos de reconciliación](../tests/position_tests.cpp).
 
+### Ahorro delta y recuperación de la referencia
+
+En Windows MinGW, la prueba UDP publicó 24 entidades a 20 Hz y trasladó una.
+La actualización ocupó 58 bytes frente a los 463 de los fragmentos completos
+equivalentes con la compresión negociada. La reducción fue del 87,5 % en bytes
+de protocolo VIMP para esa actualización.
+
+Se cambiaron once posiciones para forzar una nueva vista completa y se perdieron
+sus tres fragmentos mediante el simulador de transporte. El cliente recibió el
+delta que dependía de esa referencia, mantuvo visible su última vista válida y
+recuperó las coordenadas correctas en la misma sesión con el refresco siguiente.
+El tiempo registrado fue de 514 ms desde la retirada de la pérdida. El conjunto
+dirigido de nueve casos pasó cuatro repeticiones. Un caso adicional dentro de ese
+conjunto comprobó que dos clientes con capacidades distintas reciben la misma
+vista espacial, incluidos los límites de relevancia.
+Las pruebas cruzadas con el paquete público 0.1.10 Alpha pasaron en ambos sentidos.
+[Formato de los deltas](PROTOCOL.md#actualizaciones-delta-de-la-vista) ·
+[Casos UDP](../tests/network_tests.cpp) · [Casos de reconstrucción](../tests/world_assembly_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

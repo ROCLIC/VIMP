@@ -1159,6 +1159,96 @@ TEST_F(NetworkTest, LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick) {
 }
 // ROCLIC
 
+TEST_F(NetworkTest, SavesWorldBytesAndRecoversFromALostDeltaBaseline) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, 24);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    std::vector<vimp::EntityId> ids;
+    for (int index = 0; index < 24; ++index) {
+        const auto id = world.spawn_entity({index + 0.123, -2.369, 5.021}, vimp::EntityKind::Object);
+        ASSERT_TRUE(id);
+        ids.push_back(*id);
+    }
+    start(32, &world);
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.latest_snapshot().has_value(); }));
+    ASSERT_NE(client.capabilities() & p::world_delta_capability, 0U);
+    const auto session = client.session();
+    const auto hasPosition = [&](std::size_t index, std::int32_t xMm) {
+        const auto &entities = client.latest_snapshot()->entities;
+        const auto position = std::ranges::find(entities, ids[index], &p::EntityPosition::id);
+        return position != entities.end() && position->xMm == xMm;
+    };
+    ASSERT_TRUE(world.update_entity(ids.front(), {30.125, -2.369, 5.021}));
+    ASSERT_TRUE(until([&] { return hasPosition(0, 30125); }));
+    const auto measured = server->stats();
+    ASSERT_EQ(measured.worldDeltasSent, 1U);
+    EXPECT_EQ(measured.worldDeltaBytes, p::world_delta_header_size + p::world_delta_update_size);
+    EXPECT_LT(measured.worldDeltaBytes, measured.worldDeltaFullBytes);
+    RecordProperty("delta_bytes", std::to_string(measured.worldDeltaBytes));
+    RecordProperty("full_bytes", std::to_string(measured.worldDeltaFullBytes));
+
+    const auto prior = client.latest_snapshot()->sequence;
+    {
+        const NetworkImpairment loss(100, 0);
+        // Eleven changed positions exceed a delta's packet budget and force a new full frame.
+        for (std::size_t index = 1; index <= 11; ++index)
+            ASSERT_TRUE(world.update_entity(ids[index], {40.125, -2.369, 5.021}));
+        ASSERT_TRUE(until([&] {
+            return server->stats().worldFragmentsSent >= measured.worldFragmentsSent + 3;
+        }));
+    }
+    const auto restoredAt = vimp::Clock::now();
+    ASSERT_TRUE(world.update_entity(ids.back(), {50.125, -2.369, 5.021}));
+    ASSERT_TRUE(until([&] { return client.missing_world_baselines() >= 1; }));
+    ASSERT_EQ(client.latest_snapshot()->sequence, prior);
+    ASSERT_TRUE(until([&] { return hasPosition(1, 40125) && hasPosition(23, 50125); }));
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    EXPECT_EQ(client.session(), session);
+    EXPECT_EQ(client.latest_snapshot()->entities.size(), ids.size());
+    const auto recovery = std::chrono::duration_cast<std::chrono::milliseconds>(
+        vimp::Clock::now() - restoredAt);
+    RecordProperty("recovery_ms", std::to_string(recovery.count()));
+}
+
+TEST_F(NetworkTest, UsesDeltasOnlyForNegotiatedClientsWithinTheSameInterestView) {
+    config.interestRadius = 20;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, 24);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto moving = world.spawn_entity({2, 0, 0}, vimp::EntityKind::Vehicle);
+    const auto distant = world.spawn_entity({100, 0, 0}, vimp::EntityKind::Object);
+    ASSERT_TRUE(moving && distant);
+    for (int index = 0; index < 12; ++index)
+        ASSERT_TRUE(world.spawn_entity({4.68 + index, -1.37, 0.75}, vimp::EntityKind::Object));
+    start(32, &world);
+    vimp::Client current(network, logger), compatible(network, logger);
+    connect(current, "Current");
+    constexpr auto oldCapabilities = p::observation_capabilities | p::compressed_world_capability;
+    connect(compatible, "Compatible", {oldCapabilities, oldCapabilities});
+    ASSERT_TRUE(until([&] { return current.latest_snapshot() && compatible.latest_snapshot(); }));
+    ASSERT_NE(current.capabilities() & p::world_delta_capability, 0U);
+    ASSERT_EQ(compatible.capabilities() & p::world_delta_capability, 0U);
+    ASSERT_EQ(current.latest_snapshot()->entities.size(), 13U);
+    EXPECT_EQ(current.latest_snapshot()->entities, compatible.latest_snapshot()->entities);
+    const auto before = server->stats();
+    EXPECT_TRUE(world.update_entity(*moving, {3, 0, 0}));
+    EXPECT_TRUE(world.update_entity(*distant, {101, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        const auto moved = p::EntityPosition{*moving, 3000, 0, 0};
+        return std::ranges::find(current.latest_snapshot()->entities, moved) !=
+                   current.latest_snapshot()->entities.end() &&
+               std::ranges::find(compatible.latest_snapshot()->entities, moved) !=
+                   compatible.latest_snapshot()->entities.end();
+    }));
+    EXPECT_EQ(current.latest_snapshot()->entities, compatible.latest_snapshot()->entities);
+    EXPECT_EQ(server->stats().worldDeltasSent - before.worldDeltasSent, 1U);
+    EXPECT_GT(server->stats().worldFragmentsSent, before.worldFragmentsSent);
+}
+
 TEST_F(NetworkTest, LegacyCapabilitiesConnectWithoutReceivingSnapshots) {
     vimp::MockGameAdapter world;
     world.initialize();

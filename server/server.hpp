@@ -6,6 +6,7 @@
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interest.hpp"
 #include "engine/synchronization/motion.hpp"
+#include "engine/synchronization/world_assembly.hpp"
 #include <algorithm>
 #include <array>
 #include <unordered_map>
@@ -19,6 +20,7 @@ struct ServerStats {
     std::uint64_t handshakeRejected = 0;
     std::uint64_t receivedMessages = 0, receiveCalls = 0;
     std::uint64_t worldFragmentsEncoded = 0, worldFragmentsSent = 0, worldFragmentBytes = 0;
+    std::uint64_t worldDeltasSent = 0, worldDeltaBytes = 0, worldDeltaFullBytes = 0;
 };
 struct ServerPollTiming {
     Clock::duration receive{}, sessions{}, replication{};
@@ -87,6 +89,7 @@ class Server {
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
         Clock::time_point nextWorldRefresh{};
+        std::unique_ptr<WorldBaseline> worldBaseline;
         std::vector<protocol::WorldEntity> interestWorld;
         std::vector<protocol::CatalogEntity> interestCatalog;
         bool interestSent = false;
@@ -117,8 +120,10 @@ class Server {
     bool send_legacy_view(HSteamNetConnection connection, Peer &peer,
                           std::span<const protocol::WorldEntity> visible, std::uint64_t sequence);
     void broadcast_interest_world(Clock::time_point now, std::uint64_t sequence);
-    bool send_fragments(HSteamNetConnection connection, Peer &peer,
-                        std::span<protocol::PreparedWorldFragment> fragments, Clock::time_point now);
+    bool send_world_view(HSteamNetConnection connection, Peer &peer,
+                         std::span<const protocol::WorldEntity> visible,
+                         std::span<protocol::PreparedWorldFragment> fragments,
+                         Clock::time_point now, std::uint64_t sequence);
     bool process_movement(Player &player, Clock::time_point now);
     Seat *find_seat(const Player &player);
     void release_seat(const Player &player, HSteamNetConnection connection);

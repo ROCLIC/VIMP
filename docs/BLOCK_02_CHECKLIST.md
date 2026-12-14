@@ -57,7 +57,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S07-18 | Comprobar que el cliente interpola instantáneas válidas y mantiene continuidad ante irregularidades de llegada. | VERIFIED | [Pausa, duplicados y continuidad al retomar la reproducción](VERIFICATION_REPORT.md#interpolación-con-latencia-variable) |
 | S07-19 | Comprobar que el cliente predice el movimiento antes de su confirmación. | VERIFIED | [Posición local visible antes de la confirmación UDP](VERIFICATION_REPORT.md#predicción-local-y-reconciliación) |
 | S07-20 | Comprobar que el cliente reconcilia la predicción con el estado autoritativo y reaplica entradas pendientes válidas. | VERIFIED | [Corrección autoritativa, reaplicación selectiva y convergencia](VERIFICATION_REPORT.md#predicción-local-y-reconciliación) |
-| S07-21 | Demostrar el ahorro de la compresión delta y la recuperación cuando falta su referencia. | PENDING | Pruebas de instantáneas base y delta |
+| S07-21 | Demostrar el ahorro de la compresión delta y la recuperación cuando falta su referencia. | VERIFIED | [Bytes VIMP comparados, referencia perdida y recuperación de la vista en la misma sesión](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia) |
 | S07-22 | Verificar que el tick adaptable responde al escenario y se mantiene dentro de sus límites operativos. | PENDING | Banco de carga y mediciones de tick |
 | S07-23 | Probar las reglas de relevancia de red para distintas posiciones, estados y tipos de entidad. | PENDING | Pruebas de relevancia |
 | S07-24 | Verificar que la gestión de interés actualiza la suscripción al cambiar la relación entre cliente y entidad. | PENDING | engine/synchronization/interest.cpp y pruebas |

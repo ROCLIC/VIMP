@@ -35,7 +35,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-16` verifica la [estimación del desfase bajo retardo](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo).
 `S07-17` y `S07-18` verifican el [ajuste del margen y la continuidad bajo llegadas irregulares](VERIFICATION_REPORT.md#interpolación-con-latencia-variable).
 `S07-19` y `S07-20` verifican la [predicción visible y la reconciliación autoritativa](VERIFICATION_REPORT.md#predicción-local-y-reconciliación).
-El primer criterio abierto es `S07-21`, ahorro de la compresión delta y recuperación cuando falta su referencia.
+`S07-21` verifica el [ahorro delta y la recuperación de la referencia perdida](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia).
+El primer criterio abierto es `S07-22`, comportamiento del tick adaptable dentro de sus límites operativos.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

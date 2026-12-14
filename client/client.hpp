@@ -15,7 +15,7 @@ enum class ClientState {
 struct ConnectOptions {
     std::uint32_t requestedCapabilities =
         protocol::observation_capabilities | protocol::compressed_world_capability |
-        protocol::clock_sync_capability;
+        protocol::clock_sync_capability | protocol::world_delta_capability;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;
@@ -49,6 +49,7 @@ class Client {
     std::optional<InterpolatedWorld> render_world(Clock::time_point renderAt) const;
     std::optional<InterpolatedWorld> render_buffered_world(Clock::time_point now);
     Clock::duration interpolation_delay() const { return interpolation_.playback_delay(); }
+    std::uint64_t missing_world_baselines() const { return worldAssembly_.missing_baselines(); }
     std::optional<EntityId> player_entity() const { return playerEntity_; }
     std::optional<EntityId> vehicle() const { return vehicle_; }
     std::uint8_t vehicle_seat() const { return vehicleSeat_; }
@@ -64,6 +65,7 @@ class Client {
         Clock::time_point sent;
     };
     void handle(const SteamNetworkingMessage_t &message);
+    void receive_world(std::expected<std::optional<CompleteWorld>, std::string_view> result);
     void receive_vehicle_result(const protocol::VehicleActionResult &result);
     void open_connection(ConnectOptions options);
     void finish(ClientState state, std::string reason, bool retryable = false);

@@ -3,8 +3,55 @@
 #include <algorithm>
 
 namespace vimp {
+namespace {
+namespace p = protocol;
+
+CompleteWorld complete_world(std::uint64_t session, std::uint64_t sequence,
+                             std::span<const p::WorldEntity> entities) {
+    CompleteWorld world{{session, sequence, {}}, {}};
+    world.positions.entities.reserve(entities.size());
+    world.catalog.reserve(entities.size());
+    for (const auto &entry : entities) {
+        world.positions.entities.push_back(entry.position);
+        if (entry.kind != EntityKind::Unknown)
+            world.catalog.push_back({entry.position.id, entry.kind});
+    }
+    return world;
+}
+} // namespace
+
+std::optional<p::WorldDelta> make_world_delta(
+    std::uint64_t session, std::uint64_t sequence, const WorldBaseline &baseline,
+    std::span<const p::WorldEntity> entities) {
+    p::WorldDelta delta{session, sequence, baseline.sequence, {}};
+    auto bytes = p::world_delta_header_size;
+    auto old = baseline.entities.begin();
+    auto next = entities.begin();
+    while (old != baseline.entities.end() || next != entities.end()) {
+        if (old != baseline.entities.end() &&
+            (next == entities.end() || old->position.id < next->position.id)) {
+            delta.changes.push_back({old->position.id, std::nullopt});
+            ++old;
+            bytes += p::world_delta_removal_size;
+        } else {
+            if (old == baseline.entities.end() || *old != *next) {
+                const auto &position = next->position;
+                delta.changes.push_back(
+                    {position.id, MotionPoint{position.xMm, position.yMm, position.zMm}, next->kind});
+                bytes += p::world_delta_update_size;
+            }
+            if (old != baseline.entities.end() && old->position.id == next->position.id)
+                ++old;
+            ++next;
+        }
+        if (bytes > p::max_packet_size)
+            return std::nullopt;
+    }
+    return delta;
+}
+
 std::expected<std::optional<CompleteWorld>, std::string_view>
-WorldAssembly::accept(const protocol::WorldFragment &fragment) {
+WorldAssembly::accept(const protocol::WorldFragment &fragment, bool retainBaseline) {
     if (!fragment.session || !fragment.sequence ||
         !protocol::valid_world_fragment_shape(fragment.total, fragment.start,
                                               fragment.entities.size()))
@@ -33,18 +80,59 @@ WorldAssembly::accept(const protocol::WorldFragment &fragment) {
     if (pending.received != pending.total)
         return std::nullopt;
 
-    CompleteWorld world{{fragment.session, fragment.sequence, {}}, {}};
-    world.positions.entities.reserve(pending.total);
-    world.catalog.reserve(pending.total);
+    const auto entities = std::span(pending.entities).first(pending.total);
     std::uint64_t previousId = 0;
-    for (const auto &entry : std::span(pending.entities).first(pending.total)) {
+    for (const auto &entry : entities) {
         if (entry.position.id <= previousId)
             return std::unexpected("World IDs must increase across fragments");
         previousId = entry.position.id;
-        world.positions.entities.push_back(entry.position);
-        if (entry.kind != EntityKind::Unknown)
-            world.catalog.push_back({entry.position.id, entry.kind});
     }
+    auto world = complete_world(fragment.session, fragment.sequence, entities);
+    if (retainBaseline) {
+        baseline_ = WorldBaseline{fragment.sequence, {entities.begin(), entities.end()}};
+        baselineSession_ = fragment.session;
+    }
+    pending_.reset();
+    return std::optional{std::move(world)};
+}
+
+std::expected<std::optional<CompleteWorld>, std::string_view>
+WorldAssembly::accept_delta(const p::WorldDelta &delta) {
+    if (delta.sequence <= sequence_)
+        return std::nullopt;
+    if (!baseline_ || baseline_->sequence != delta.baseline) {
+        ++missingBaselines_;
+        return std::nullopt;
+    }
+    if (baselineSession_ != delta.session)
+        return std::unexpected("World delta session does not match its baseline");
+
+    std::vector<p::WorldEntity> entities;
+    entities.reserve(std::min(p::max_world_entities, baseline_->entities.size() + delta.changes.size()));
+    auto old = baseline_->entities.begin();
+    const auto end = baseline_->entities.end();
+    std::uint64_t previousId = 0;
+    for (const auto &change : delta.changes) {
+        if (change.id <= previousId)
+            return std::unexpected("World delta IDs must increase");
+        previousId = change.id;
+        while (old != end && old->position.id < change.id)
+            entities.push_back(*old++);
+        const bool existing = old != end && old->position.id == change.id;
+        if (change.position) {
+            const auto point = *change.position;
+            entities.push_back({{change.id, point.xMm, point.yMm, point.zMm}, change.kind});
+        } else if (!existing) {
+            return std::unexpected("World delta removes an unknown entity");
+        }
+        if (existing)
+            ++old;
+    }
+    entities.insert(entities.end(), old, end);
+    if (entities.size() > p::max_world_entities)
+        return std::unexpected("World delta exceeds the accepted entity count");
+    auto world = complete_world(delta.session, delta.sequence, entities);
+    sequence_ = delta.sequence;
     pending_.reset();
     return std::optional{std::move(world)};
 }

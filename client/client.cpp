@@ -272,6 +272,18 @@ void Client::disconnect() {
     state_ = ClientState::Disconnecting;
     disconnectStarted_ = Clock::now();
 }
+void Client::receive_world(std::expected<std::optional<CompleteWorld>, std::string_view> result) {
+    if (!result) {
+        finish(ClientState::Failed, std::string(result.error()));
+    } else if (*result) {
+        auto &world = **result;
+        if (apply_latest_snapshot(snapshot_, std::move(world.positions))) {
+            catalog_ = std::move(world.catalog);
+            interpolation_.receive(*snapshot_, Clock::now());
+        }
+    }
+}
+
 void Client::handle(const SteamNetworkingMessage_t &message) {
     if (message.m_cbSize < 0) {
         finish(ClientState::Failed, "Negative packet size");
@@ -295,18 +307,21 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             finish(ClientState::Failed, "Invalid world fragment for this session");
             return;
         }
-        if (state_ == ClientState::Active) {
-            auto result = worldAssembly_.accept(*fragment);
-            if (!result) {
-                finish(ClientState::Failed, std::string(result.error()));
-            } else if (*result) {
-                auto &world = **result;
-                if (apply_latest_snapshot(snapshot_, std::move(world.positions))) {
-                    catalog_ = std::move(world.catalog);
-                    interpolation_.receive(*snapshot_, Clock::now());
-                }
-            }
+        if (state_ == ClientState::Active)
+            receive_world(worldAssembly_.accept(*fragment,
+                                                (capabilities_ & p::world_delta_capability) != 0));
+        return;
+    }
+    if (const auto *delta = std::get_if<p::WorldDelta>(&*packet)) {
+        if (awaitingWelcome)
+            return;
+        if (!(capabilities_ & p::world_delta_capability) || delta->session != session_ ||
+            (message.m_nFlags & k_nSteamNetworkingSend_Reliable)) {
+            finish(ClientState::Failed, "Invalid world delta for this session");
+            return;
         }
+        if (state_ == ClientState::Active)
+            receive_world(worldAssembly_.accept_delta(*delta));
         return;
     }
     if (auto *snapshot = std::get_if<p::PositionSnapshot>(&*packet)) {

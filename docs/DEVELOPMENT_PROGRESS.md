@@ -99,6 +99,10 @@ el movimiento desde la última posición mostrada después de una pausa.
 La prueba UDP también verifica la posición predicha antes de confirmar el movimiento.
 [Mediciones de interpolación](VERIFICATION_REPORT.md#interpolación-con-latencia-variable) ·
 [Evidencia de predicción y reconciliación](VERIFICATION_REPORT.md#predicción-local-y-reconciliación).
+La réplica negociada puede enviar solo los cambios respecto de la última vista completa.
+Con 24 entidades y un cambio, una actualización bajó de 463 a 58 bytes VIMP.
+El cliente recuperó la vista en la misma sesión tras perder la referencia.
+[Escenario de ahorro y recuperación](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

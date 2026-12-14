@@ -22,6 +22,8 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
             (capabilities & fragmented_world_capability)) &&
            (!(capabilities & compressed_world_capability) ||
             (capabilities & fragmented_world_capability)) &&
+           (!(capabilities & world_delta_capability) ||
+            (capabilities & idle_world_capability)) &&
            (!(capabilities & resume_session_capability) ||
             (capabilities & graceful_disconnect_capability));
 }
@@ -164,6 +166,51 @@ struct Reader {
     }
 };
 enum class EventValueType : std::uint8_t { False = 1, True, Number, Text };
+constexpr std::uint8_t deltaRemoval = 0xff;
+
+WorldDelta read_world_delta(Reader &reader) {
+    WorldDelta delta{reader.integer(8), reader.integer(8), reader.integer(8), {}};
+    const auto count = reader.integer(1);
+    if (!delta.session || !delta.baseline || delta.sequence <= delta.baseline ||
+        count > (max_packet_size - world_delta_header_size) / world_delta_removal_size)
+        throw std::invalid_argument("Invalid world delta header");
+    delta.changes.reserve(count);
+    std::uint64_t previous = 0;
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto id = reader.integer(8);
+        const auto kind = reader.integer(1);
+        if (id <= previous || (kind != deltaRemoval && kind > static_cast<std::uint8_t>(EntityKind::Vehicle)))
+            throw std::invalid_argument("Invalid world delta entity");
+        if (kind == deltaRemoval)
+            delta.changes.push_back({id, std::nullopt});
+        else
+            delta.changes.push_back({id, reader.point(), static_cast<EntityKind>(kind)});
+        previous = id;
+    }
+    return delta;
+}
+
+void write_world_delta(Writer &writer, const WorldDelta &delta) {
+    if (delta.changes.size() > (max_packet_size - world_delta_header_size) / world_delta_removal_size)
+        throw std::invalid_argument("Too many world delta entries");
+    writer.integer(delta.session, 8);
+    writer.integer(delta.sequence, 8);
+    writer.integer(delta.baseline, 8);
+    writer.integer(delta.changes.size(), 1);
+    for (const auto &change : delta.changes) {
+        writer.integer(change.id, 8);
+        if (change.position) {
+            if (change.kind > EntityKind::Vehicle)
+                throw std::invalid_argument("Invalid world delta kind");
+            writer.integer(static_cast<std::uint8_t>(change.kind), 1);
+            writer.point(*change.position);
+        } else {
+            if (change.kind != EntityKind::Unknown)
+                throw std::invalid_argument("Invalid kind for a removed entity");
+            writer.integer(deltaRemoval, 1);
+        }
+    }
+}
 
 ResourceSetting read_event_value(Reader &reader) {
     switch (static_cast<EventValueType>(reader.integer(1))) {
@@ -195,7 +242,7 @@ void write_event_value(Writer &writer, const ResourceSetting &value) {
 Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
 bool reliable(Type value) {
     return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot &&
-           value != Type::PlayerState && value != Type::WorldFragment;
+           value != Type::PlayerState && value != Type::WorldFragment && value != Type::WorldDelta;
 }
 
 bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count) {
@@ -414,6 +461,9 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = std::move(fragment);
             break;
         }
+        case Type::WorldDelta:
+            packet = read_world_delta(reader);
+            break;
         case Type::ResourceEvent: {
             ResourceEvent event{reader.integer(8), reader.text(32), reader.text(32),
                                 read_event_value(reader)};
@@ -593,6 +643,8 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.session, 8);
                 payload.integer(value.nonce, 8);
                 payload.bytes.insert(payload.bytes.end(), value.token.begin(), value.token.end());
+            } else if constexpr (std::is_same_v<T, WorldDelta>) {
+                write_world_delta(payload, value);
             }
         },
         packet);

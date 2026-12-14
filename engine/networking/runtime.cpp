@@ -49,7 +49,10 @@ bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet
 bool NetworkRuntime::send_world_fragment(HSteamNetConnection connection,
                                          protocol::PreparedWorldFragment &fragment,
                                          std::uint64_t session, bool allowCompression) const {
-    const auto bytes = fragment.for_session(session, allowCompression);
+    return send_world(connection, fragment.for_session(session, allowCompression));
+}
+
+bool NetworkRuntime::send_world(HSteamNetConnection connection, std::span<const std::uint8_t> bytes) const {
     auto *message = SteamNetworkingUtils()->AllocateMessage(static_cast<int>(bytes.size()));
     if (!message)
         return false;
