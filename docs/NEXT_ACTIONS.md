@@ -20,9 +20,9 @@ verifica la [reducción de memoria con 500 observadores](BENCHMARK_RESULTS.md#s0
 y la reducción de esperas en SQLite. `S06-21` verifica el
 [cierre por señal y las rutas concurrentes revisadas](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes).
 `S06-22` verifica [ciclos de conexión y limpieza en el mismo proceso](BENCHMARK_RESULTS.md#ciclos-de-conexión-y-limpieza-en-el-mismo-dedicado).
-El primer criterio pendiente es `S06-24`. Queda separar el coste por fase
-del tick con cargas reproducibles de red, simulación y Lua.
-El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
+`S06-24` verifica el [perfil por fase del tick y la comparación del codificador](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
+Los 24 criterios de arquitectura están verificados. La secuencia continúa
+en `S07-01`, sesión cliente-servidor por UDP.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

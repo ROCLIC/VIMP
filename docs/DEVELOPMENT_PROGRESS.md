@@ -56,6 +56,10 @@ consolas aisladas de Windows. [Revisión de concurrencia](VERIFICATION_REPORT.md
 En un mismo dedicado, seis lotes de 500 observadores dejaron cero
 objetos UDP, nodos de sesión e historiales de ping vivos al final de cada
 espera de limpieza. [Ciclos y muestras de memoria](BENCHMARK_RESULTS.md#ciclos-de-conexión-y-limpieza-en-el-mismo-dedicado).
+El perfil por fase identificó que la recepción y el despacho concentran
+el p99 del tick con 500 observadores. La codificación en un solo búfer
+redujo el tiempo por mensaje en el banco aislado y se conservó la
+comparación del tick completo. [Mediciones](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

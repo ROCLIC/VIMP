@@ -31,7 +31,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S06-21 | Detectar y corregir condiciones de carrera en rutas concurrentes. | VERIFIED | [Comunicación atómica del cierre y revisión de los trabajadores SQLite](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes) |
 | S06-22 | Verificar que las secuencias repetidas de creación y limpieza mantienen la memoria acotada y no pierden asignaciones. | VERIFIED | [Seis lotes y liberación de 3.000 conexiones, nodos y historiales en un dedicado](BENCHMARK_RESULTS.md#ciclos-de-conexión-y-limpieza-en-el-mismo-dedicado) · [Cierre y reapertura del almacén](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite) |
 | S06-23 | Detectar dependencias circulares en el grafo de módulos y eliminarlas. | VERIFIED | [Comprobación topológica de los targets internos](VERIFICATION_REPORT.md#grafo-de-dependencias-interno) |
-| S06-24 | Localizar cuellos de botella con perfiles reproducibles y medir el efecto de cada corrección. | IN_PROGRESS | [Comparación con y sin publicación de estado](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows) · [Perfil de asignaciones y ahorro de memoria medido](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después). Quedan perfiles por fase |
+| S06-24 | Localizar cuellos de botella con perfiles reproducibles y medir el efecto de cada corrección. | VERIFIED | [Perfil por fase, comparación del codificador y medida del efecto en el tick](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación) · [Perfil de asignaciones](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después) |
 
 ## 7. Motor de networking superior
 

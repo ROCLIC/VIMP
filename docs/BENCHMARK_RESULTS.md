@@ -414,3 +414,49 @@ de sesión y 3.000 historiales de ping de las clases medidas en
 `S06-19`. En las seis comprobaciones de reposo había cero objetos vivos
 de esos tres puntos de asignación. El diagnóstico cuenta esas
 asignaciones. La tabla anterior mide la memoria del binario Release.
+
+## Perfil por fase y coste de codificación
+
+Se perfiló el dedicado Release en Windows MinGW, en un Ryzen 5 3600,
+con bots en un proceso separado y loopback UDP. Cada combinación tuvo
+tres ejecuciones de cuatro segundos de permanencia a 30 Hz, con cierres
+escalonados. El perfil también cubrió conexión y desconexión. Las
+columnas de tiempo son medianas de los tres p99 por ejecución, en ms.
+
+| Escenario | Observadores | Ticks | Tick | Recepción y despacho | Sesiones | Réplica | Lua | Simulación |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Puerto Lua | 16 | 384 | 1,602 | 1,594 | 0,080 | 0,001 | 0,082 | 0 |
+| Puerto Lua | 500 | 672 | 2,925 | 2,881 | 0,179 | 0,006 | 0,115 | 0 |
+| Demo con vehículo | 500 | 672 | 2,902 | 2,898 | 0,167 | 0,005 | 0,002 | 0,005 |
+
+La recepción y el despacho, que incluyen responder a mensajes y registrar
+cambios de sesión, dominaron el p99. En ese camino se unificó la escritura
+de cabecera y cuerpo en un solo búfer y se mantuvo la validación del
+paquete completo. Se comparó `d26474a` con `d08b89e` usando cinco
+ejecuciones intercaladas por variante y 200.000 operaciones de codificación y
+otras 200.000 de decodificación por tipo y ejecución. Los tamaños incluyen
+la cabecera VIMP. Los tiempos son medianas en nanosegundos por operación.
+
+| Mensaje | Bytes | Codificar antes | Codificar después | Decodificar antes | Decodificar después |
+|---|---:|---:|---:|---:|---:|
+| Hello | 34 | 781,1 | 163,5 | 41,6 | 39,2 |
+| Welcome | 40 | 857,5 | 171,4 | 47,1 | 36,4 |
+| Ping | 28 | 717,2 | 139,9 | 29,6 | 27,6 |
+| Instantánea de dos entidades | 69 | 1.023,2 | 357,9 | 127,9 | 127,0 |
+
+En otra comparación de cinco ejecuciones por variante con los mismos
+500 observadores y Lua del puerto, el p99 del tick pasó de 2,710 a
+2,837 ms y el de recepción y despacho de 2,651 a 2,775 ms. Se confirmaron
+los 500 cierres en cada ejecución y se cumplieron los plazos de los 2.248
+ticks. La reducción se midió en el codificador aislado. El escenario
+completo mostró variación de una ejecución a otra.
+[Datos por tick y fase](validation/s06-24-tick-phases.csv) ·
+[Datos por mensaje](validation/s06-24-codec-ab.csv).
+
+Para repetir la carga, usar el banco de dedicado con `--tick-profile`,
+`--hold-ms 4000 --disconnect paced` y `--bots 16` o `--bots 500`. En
+el puerto usar `--world empty --resources examples/scenarios/harbor/resources`.
+Para el escenario simulado usar `--world demo` y omitir `--resources`.
+
+El banco aislado se ejecuta con `build/windows-mingw/bin/vimp-protocol-bench.exe`.
+Compara compilaciones Release y ejecuta las variantes de forma intercalada.
