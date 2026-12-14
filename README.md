@@ -69,7 +69,8 @@ el servidor, mientras el jugador ve una predicción local.
 Usa `--drive east` para conducir un vehículo de la demo. El servidor concede el control de
 cada vehículo a una sesión a la vez y conserva su última posición al desconectarse.
 En la rama principal, `--demo-vehicles 2` inicia dos vehículos. Cada conductor recibe
-un asiento disponible de la flota simulada. [Protocolo de conducción](docs/PROTOCOL.md#catálogo-y-vehículos).
+un asiento disponible de la flota simulada. `--vehicle-db flota.sqlite` recupera las
+posiciones de esa flota entre reinicios. [Flota de prueba](docs/ADAPTER.md#flota-de-prueba-y-recuperación).
 Para cargar los recursos de demostración, añade `--resources examples/resources` al comando
 del servidor. El recurso de ejemplo mueve un objeto alrededor del origen y ambos clientes
 reciben su posición. Para ejecutar un archivo suelto usa `--script examples/scripts/orbit.lua`.

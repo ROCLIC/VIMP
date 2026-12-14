@@ -67,10 +67,13 @@ add_library(vimp_resources engine/resources/resource_manager.cpp)
 target_link_libraries(vimp_resources PUBLIC vimp_scripting PRIVATE nlohmann_json::nlohmann_json)
 add_library(vimp_resource_database engine/resources/resource_database.cpp)
 target_link_libraries(vimp_resource_database PUBLIC vimp_options PRIVATE unofficial::sqlite3::sqlite3)
+add_library(vimp_vehicle_store server/vehicle_position_store.cpp)
+target_link_libraries(vimp_vehicle_store PUBLIC vimp_options PRIVATE unofficial::sqlite3::sqlite3)
 add_library(vimp_client client/client.cpp)
 target_link_libraries(vimp_client PUBLIC vimp_networking vimp_synchronization)
 add_executable(vimp-server server/main.cpp server/status_file.cpp)
-target_link_libraries(vimp-server PRIVATE vimp_server vimp_mock_adapter vimp_resources vimp_resource_database)
+target_link_libraries(vimp-server PRIVATE vimp_server vimp_mock_adapter vimp_resources
+  vimp_resource_database vimp_vehicle_store)
 add_executable(vimp-client client/main.cpp client/console_input.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)
 add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)
@@ -96,8 +99,9 @@ if(VIMP_BUILD_TESTS)
   find_package(GTest CONFIG REQUIRED)
   add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/protocol_tests.cpp tests/network_tests.cpp
     tests/position_tests.cpp tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
-    tests/world_assembly_tests.cpp)
-  target_link_libraries(vimp-tests PRIVATE vimp_server vimp_client vimp_mock_adapter vimp_synchronization vimp_resources GTest::gtest nlohmann_json::nlohmann_json)
+    tests/world_assembly_tests.cpp tests/vehicle_position_store_tests.cpp)
+  target_link_libraries(vimp-tests PRIVATE vimp_server vimp_client vimp_mock_adapter vimp_synchronization
+    vimp_resources vimp_vehicle_store GTest::gtest nlohmann_json::nlohmann_json unofficial::sqlite3::sqlite3)
   target_compile_definitions(vimp-tests PRIVATE VIMP_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
   add_test(NAME vimp-tests COMMAND vimp-tests --gtest_output=xml:${CMAKE_BINARY_DIR}/test-results.xml)
   set_tests_properties(vimp-tests PROPERTIES TIMEOUT 90)
@@ -118,6 +122,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-resource-storage-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/resource_storage_smoke.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-resource-storage-smoke PROPERTIES TIMEOUT 22)
+  add_test(NAME vimp-vehicle-fleet-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/vehicle_fleet_smoke.py"
+    --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
+  set_tests_properties(vimp-vehicle-fleet-smoke PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)

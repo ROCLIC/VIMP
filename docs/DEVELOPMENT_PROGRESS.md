@@ -15,6 +15,7 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Cierres simultáneos | Banco reproducible con dedicado en un proceso separado, comprobación del registro del servidor y diagnóstico al primer fallo | CTest con 16 sesiones y pruebas locales de 1.000. La intermitencia sigue presente cuando se comparte el proceso |
 | Rendimiento Lua | Perfil local por recurso para servidor y cliente con tiempo por tick, memoria y fallos. El dedicado puede publicar las métricas periódicamente en su registro | Un recurso detenido sin afectar a otro, 120 ticks del puerto en ambos modos del SDK y una sesión del puerto con métricas periódicas. [Comandos del SDK](SDK.md#perfil-de-ejecución-lua) |
 | Flota simulada | Hasta 32 vehículos de demo con asientos exclusivos, movimiento autoritativo y reasignación al desconectarse | Dos conductores simultáneos en vehículos distintos y reasignación desde la última posición |
+| Persistencia de la flota | Coordenadas por vehículo en SQLite, con guardado transaccional en segundo plano y recuperación al arrancar | Dos vehículos circulan, el dedicado se reinicia y un observador comprueba las tres coordenadas antes de volver a conducir. [Flota de prueba](ADAPTER.md#flota-de-prueba-y-recuperación) |
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).

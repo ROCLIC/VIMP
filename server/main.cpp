@@ -8,12 +8,14 @@
 #include "server/join_tickets.hpp"
 #include "server/server.hpp"
 #include "server/status_file.hpp"
+#include "server/vehicle_position_store.hpp"
 #include <algorithm>
 #include <csignal>
 #include <iostream>
 // ROCLIC
 
 namespace {
+static_assert(vimp::max_demo_vehicles == vimp::VehiclePositionStore::max_slots);
 volatile std::sig_atomic_t stopRequested = 0;
 extern "C" void handle_signal(int) { stopRequested = 1; }
 
@@ -25,19 +27,54 @@ bool lease_active(const std::filesystem::path &file) {
     const auto age = std::filesystem::file_time_type::clock::now() - updated;
     return age >= -std::chrono::seconds(15) && age < std::chrono::seconds(15);
 }
+
+std::filesystem::path separate_database_path(const vimp::Arguments &args, const std::string &option) {
+    const auto path = args.get(option, "");
+    if (path.empty())
+        throw std::invalid_argument(option + " requires a file path");
+    const auto resolved = std::filesystem::weakly_canonical(path);
+    for (const auto name : {"--config", "--status-file", "--join-key", "--supervisor-lease",
+                            "--script", "--resource-db", "--vehicle-db"}) {
+        if (option == name)
+            continue;
+        const auto value =
+            args.get(name, std::string_view(name) == "--config" ? "configs/server.json" : "");
+        if (value.empty())
+            continue;
+        const auto other = std::filesystem::weakly_canonical(value);
+        std::error_code error;
+        if (other == resolved || std::filesystem::equivalent(other, resolved, error))
+            throw std::invalid_argument(option + " requires a separate file");
+    }
+    return resolved;
+}
+
+std::vector<vimp::Position> fleet_positions(const vimp::IGameAdapter &world,
+                                            const vimp::MockScenario &scenario) {
+    std::vector<vimp::Position> positions;
+    positions.reserve(scenario.vehicles().size());
+    for (const auto entity : scenario.vehicles()) {
+        const auto position = world.position(entity);
+        if (!position)
+            throw std::logic_error("A persistent vehicle disappeared from the demo world");
+        positions.push_back(*position);
+    }
+    return positions;
+}
 } // namespace
 int main(int argc, char **argv) {
     try {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
-                              "--world-capacity", "--demo-vehicles", "--command", "--command-arg", "--resource-db"});
+                              "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
+                              "--command-arg", "--resource-db"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
-                         "            [--demo-vehicles 1..32]\n"
+                         "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite]\n"
                          "            [--command resource:name [--command-arg text]]\n"
                          "            [--resource-db path.sqlite]\n"
                          "Ctrl+C stops the server.\n";
@@ -67,6 +104,8 @@ int main(int argc, char **argv) {
         const auto vehicleCount = args.number("--demo-vehicles", 1, vimp::max_demo_vehicles);
         if (!vehicleCount || (worldMode != "demo" && args.has("--demo-vehicles")))
             throw std::invalid_argument("--demo-vehicles requires 1..32 vehicles in the demo world");
+        if (worldMode != "demo" && args.has("--vehicle-db"))
+            throw std::invalid_argument("--vehicle-db requires --world demo");
         const auto maxWorld = config.interestRadius ? vimp::max_simulated_entities
                                                     : vimp::protocol::max_world_entities;
         const auto minimumCapacity = worldMode == "demo" ? vehicleCount + 1 : 1;
@@ -90,9 +129,15 @@ int main(int argc, char **argv) {
         vimp::NetworkRuntime network(logger);
         vimp::MockGameAdapter adapter(false, worldCapacity);
         adapter.initialize();
+        std::optional<vimp::VehiclePositionStore> vehicleDatabase;
+        if (args.has("--vehicle-db"))
+            vehicleDatabase.emplace(separate_database_path(args, "--vehicle-db"), vehicleCount);
         std::optional<vimp::MockScenario> scenario;
-        if (worldMode == "demo")
-            scenario.emplace(adapter, vehicleCount);
+        if (worldMode == "demo") {
+            const auto positions = vehicleDatabase ? vehicleDatabase->initial_positions()
+                                                   : std::span<const std::optional<vimp::Position>>{};
+            scenario.emplace(adapter, vehicleCount, positions);
+        }
         vimp::ScriptRuntime script(
             adapter, [&logger](std::string_view message) { logger->info("[SCRIPT] {}", message); });
         std::optional<vimp::ResourceDatabase> resourceDatabase;
@@ -103,23 +148,7 @@ int main(int argc, char **argv) {
             },
             config.resourceSettings);
         if (args.has("--resource-db")) {
-            const auto path = args.get("--resource-db", "");
-            if (path.empty())
-                throw std::invalid_argument("--resource-db requires a file path");
-            const auto databasePath = std::filesystem::weakly_canonical(path);
-            for (const auto option :
-                 {"--config", "--status-file", "--join-key", "--supervisor-lease"}) {
-                const auto other = args.get(
-                    option, option == std::string_view("--config") ? "configs/server.json" : "");
-                if (other.empty())
-                    continue;
-                const auto otherPath = std::filesystem::weakly_canonical(other);
-                std::error_code error;
-                if (otherPath == databasePath ||
-                    std::filesystem::equivalent(otherPath, databasePath, error))
-                    throw std::invalid_argument("--resource-db requires a separate file");
-            }
-            resourceDatabase.emplace(path);
+            resourceDatabase.emplace(separate_database_path(args, "--resource-db"));
             resources.set_storage(*resourceDatabase);
         }
         if (args.has("--script") && args.has("--resources"))
@@ -181,6 +210,7 @@ int main(int argc, char **argv) {
         const auto started = vimp::Clock::now();
         auto lastTick = started;
         auto nextStatus = started + std::chrono::seconds(1);
+        auto nextVehicleCheckpoint = started + std::chrono::seconds(1);
         const auto profileInterval = std::chrono::milliseconds(config.resourceProfileIntervalMs);
         auto nextResourceReport = started + profileInterval;
         auto nextSupervisorCheck = started;
@@ -204,6 +234,12 @@ int main(int argc, char **argv) {
                     logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                 lastTick = now;
                 server.poll();
+                if (vehicleDatabase && now >= nextVehicleCheckpoint) {
+                    nextVehicleCheckpoint = now + std::chrono::seconds(1);
+                    vehicleDatabase->submit(fleet_positions(adapter, *scenario));
+                    if (const auto error = vehicleDatabase->take_error())
+                        logger->warn("[VEHICLES] Checkpoint failed: {}", *error);
+                }
                 if (profileInterval.count() && now >= nextResourceReport) {
                     nextResourceReport = now + profileInterval;
                     for (const auto &sample : resources.resource_metrics())
@@ -250,6 +286,10 @@ int main(int argc, char **argv) {
             } catch (const std::exception &error) {
                 logger->error("[STATUS] Could not publish final state: {}", error.what());
             }
+        }
+        if (vehicleDatabase) {
+            vehicleDatabase->submit(fleet_positions(adapter, *scenario));
+            vehicleDatabase->finish();
         }
         resources.stop();
         script.stop();

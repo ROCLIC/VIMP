@@ -1,0 +1,152 @@
+// ROCLIC
+#include "server/vehicle_position_store.hpp"
+#include <chrono>
+#include <filesystem>
+#include <gtest/gtest.h>
+#include <memory>
+#include <optional>
+#include <sqlite3.h>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+namespace {
+using namespace std::chrono_literals;
+using vimp::Position;
+using vimp::VehiclePositionStore;
+using Connection = std::unique_ptr<sqlite3, decltype(&sqlite3_close)>;
+using Statement = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
+
+Connection open_database(const std::filesystem::path &path) {
+    const auto utf8 = path.u8string();
+    sqlite3 *raw = nullptr;
+    const int result = sqlite3_open(reinterpret_cast<const char *>(utf8.c_str()), &raw);
+    Connection db(raw, sqlite3_close);
+    if (result != SQLITE_OK)
+        throw std::runtime_error(sqlite3_errstr(result));
+    return db;
+}
+
+void execute(sqlite3 *db, const char *sql) {
+    if (sqlite3_exec(db, sql, nullptr, nullptr, nullptr) != SQLITE_OK)
+        throw std::runtime_error(sqlite3_errmsg(db));
+}
+
+int read_integer(sqlite3 *db, const char *sql) {
+    sqlite3_stmt *raw = nullptr;
+    const int result = sqlite3_prepare_v2(db, sql, -1, &raw, nullptr);
+    const Statement statement(raw, sqlite3_finalize);
+    if (result != SQLITE_OK || sqlite3_step(statement.get()) != SQLITE_ROW)
+        throw std::runtime_error(sqlite3_errmsg(db));
+    return sqlite3_column_int(statement.get(), 0);
+}
+
+class VehiclePositionStoreTest : public ::testing::Test {
+  protected:
+    void SetUp() override {
+        const auto sequence = std::chrono::steady_clock::now().time_since_epoch().count();
+        root_ = std::filesystem::temp_directory_path() /
+                ("vimp-vehicle-store-" + std::to_string(sequence));
+        ownsRoot_ = std::filesystem::create_directory(root_);
+        ASSERT_TRUE(ownsRoot_);
+        path = root_ / "positions.sqlite";
+    }
+
+    void TearDown() override {
+        if (!ownsRoot_)
+            return;
+        std::error_code error;
+        for (const auto name : {"positions.sqlite", "positions.sqlite-journal",
+                                "positions.sqlite-wal", "positions.sqlite-shm"})
+            std::filesystem::remove(root_ / name, error);
+        std::filesystem::remove(root_, error);
+    }
+
+    std::filesystem::path path;
+
+  private:
+    bool ownsRoot_ = false;
+    std::filesystem::path root_;
+};
+
+// ROCLIC
+TEST_F(VehiclePositionStoreTest, PreservesInactiveSlotsWhenSavingASmallerFleet) {
+    const Position first{1.25, 6, 9};
+    const Position middle{-12, 0, 1'000'000};
+    const Position last{91, -1'000'000, 2};
+    const Position moved{100, 200, 300};
+    {
+        VehiclePositionStore store(path, VehiclePositionStore::max_slots);
+        ASSERT_EQ(store.initial_positions().size(), VehiclePositionStore::max_slots);
+        EXPECT_EQ(store.initial_positions().front(), std::nullopt);
+        EXPECT_EQ(store.initial_positions().back(), std::nullopt);
+        std::vector<Position> fleet(VehiclePositionStore::max_slots, middle);
+        fleet.front() = first;
+        fleet.back() = last;
+        store.submit(std::move(fleet));
+        store.finish();
+    }
+    {
+        VehiclePositionStore store(path, 1);
+        ASSERT_EQ(store.initial_positions().size(), 1U);
+        EXPECT_EQ(store.initial_positions().front(), first);
+        store.submit({moved});
+    }
+    VehiclePositionStore restored(path, VehiclePositionStore::max_slots);
+    ASSERT_EQ(restored.initial_positions().size(), VehiclePositionStore::max_slots);
+    EXPECT_EQ(restored.initial_positions().front(), moved);
+    EXPECT_EQ(restored.initial_positions()[1], middle);
+    EXPECT_EQ(restored.initial_positions().back(), last);
+}
+
+TEST_F(VehiclePositionStoreTest, RejectsAnUnrelatedDatabaseWithoutClaimingIt) {
+    const auto db = open_database(path);
+    execute(db.get(), "CREATE TABLE unrelated(id INTEGER); INSERT INTO unrelated VALUES(42)");
+
+    EXPECT_THROW(VehiclePositionStore(path, 1), std::runtime_error);
+
+    EXPECT_EQ(read_integer(db.get(), "PRAGMA application_id"), 0);
+    EXPECT_EQ(read_integer(db.get(), "PRAGMA user_version"), 0);
+    EXPECT_EQ(read_integer(db.get(), "SELECT count(*) FROM sqlite_schema"), 1);
+    EXPECT_EQ(read_integer(db.get(), "SELECT id FROM unrelated"), 42);
+}
+
+TEST_F(VehiclePositionStoreTest, RollsBackABlockedCommitAndPersistsTheRetriedSnapshot) {
+    {
+        VehiclePositionStore store(path, 2);
+        store.submit({{10, 0, 0}, {20, 0, 0}});
+        store.finish();
+    }
+    VehiclePositionStore store(path, 2);
+    const auto reader = open_database(path);
+    execute(reader.get(), "PRAGMA journal_mode=DELETE; BEGIN");
+    ASSERT_EQ(read_integer(reader.get(), "SELECT x FROM vehicle_positions WHERE slot=1"), 10);
+
+    const Position first{100, 0, 0};
+    const Position second{200, 0, 0};
+    store.submit({first, second});
+    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    auto error = store.take_error();
+    while (!error && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(5ms);
+        error = store.take_error();
+    }
+    ASSERT_TRUE(error.has_value());
+    EXPECT_NE(error->find("commit"), std::string::npos);
+    EXPECT_EQ(store.take_error(), std::nullopt);
+
+    execute(reader.get(), "ROLLBACK");
+    EXPECT_EQ(read_integer(reader.get(), "SELECT x FROM vehicle_positions WHERE slot=1"), 10);
+    EXPECT_EQ(read_integer(reader.get(), "SELECT x FROM vehicle_positions WHERE slot=2"), 20);
+
+    store.submit({first, second});
+    ASSERT_NO_THROW(store.finish());
+    VehiclePositionStore restored(path, 2);
+    ASSERT_EQ(restored.initial_positions().size(), 2U);
+    EXPECT_EQ(restored.initial_positions()[0], first);
+    EXPECT_EQ(restored.initial_positions()[1], second);
+}
+} // namespace
+// ROCLIC

@@ -38,3 +38,28 @@ la composición de la aplicación.
 
 La integración con GTA VI requerirá interfaces y materiales autorizados, un modelo de
 autoridad confirmado en el entorno real y pruebas sobre las capacidades que ofrezca.
+
+## Flota de prueba y recuperación
+
+En la rama principal, el dedicado puede arrancar con 1 a 32 vehículos en el mundo
+`demo`. La opción `--world-capacity`, si se indica, debe reservar una entidad más
+que el número de vehículos para el resto del escenario.
+
+```powershell
+.\bin\vimp-server.exe --world demo --demo-vehicles 2 --vehicle-db .\flota.sqlite
+```
+
+Abre dos clientes con nombres distintos y `--drive east` para ocupar dos vehículos.
+Cada asiento se asigna de forma exclusiva. Al terminar una sesión, el siguiente
+conductor recibe ese vehículo desde su última posición aplicada por el servidor.
+
+Con `--vehicle-db`, el dedicado recupera las coordenadas X, Y y Z por número de
+vehículo al arrancar. Cada arranque comienza con todos los asientos disponibles.
+El servidor comprueba cambios una vez por segundo, guarda la flota en una transacción
+de SQLite desde un hilo de trabajo y confirma el último guardado al cerrar. Tras una
+interrupción brusca, el arranque recupera el último lote confirmado. Al reducir el
+tamaño de la flota se conservan las posiciones de los números que vuelvan a habilitarse.
+
+Usa un archivo SQLite de flota por instancia. La prueba `vimp-vehicle-fleet-smoke`
+conduce dos vehículos, comprueba el estado autoritativo con un observador y reinicia
+el dedicado con el mismo archivo. [Protocolo de conducción](PROTOCOL.md#catálogo-y-vehículos).
