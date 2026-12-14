@@ -193,9 +193,11 @@ Los percentiles p50, p95 y p99 usan rango más próximo dentro de la muestra.
   heartbeats, vencimientos, movimiento y posiciones de ocupantes. `replication_ns`
   mide la captura y publicación de instantáneas. Los percentiles se calculan para
   cada tramo por separado. El total también incluye mantenimiento y comprobación de cierre.
-- `status_write_ns` describe el tramo de publicación periódica en los `status_writes`
-  ticks que lo ejecutaron. El periodo de sueño y las escrituras de arranque y cierre
-  quedan fuera de las duraciones de trabajo.
+- `status_write_ns` describe los intentos periódicos completados en el hilo de
+  publicación y recogidos durante la muestra. `status_writes` cuenta esos
+  intentos. La duración puede superar el tiempo del tick porque se mide fuera
+  del bucle central. El sueño y las publicaciones de arranque y cierre quedan
+  fuera del perfil.
 
 El [banco del dedicado](BENCHMARK_RESULTS.md#tick-completo-del-dedicado) recoge el mismo
 reporte con `--tick-profile` y permite alternar `--publish-status` y `--world` manteniendo la carga.

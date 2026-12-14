@@ -371,6 +371,17 @@ abre el archivo en Windows, comprueba que otro cliente pueda conectarse
 mientras el reemplazo está bloqueado y verifica la recuperación al liberar
 la lectura. [Prueba de integración](../tests/directory_smoke.py).
 
+Una ejecución posterior de Windows MSVC registró 2.772 ms dentro del
+tramo síncrono de publicación y perdió un plazo. El banco falló al
+esperar respuestas de los bots. La revisión siguiente aprobó la prueba,
+pero el perfil de ese fallo puso de manifiesto que el avance de la red
+dependía de cuánto tardara la publicación. El dedicado ahora encola el
+estado periódico para un trabajador con una única actualización
+pendiente y conserva el reemplazo atómico del archivo. Al cerrar, el
+dedicado espera al trabajador antes de publicar el estado fuera de línea.
+[Ejecución con el retraso](https://github.com/ROCLIC/VIMP/actions/runs/49388090385) ·
+[Verificación posterior](https://github.com/ROCLIC/VIMP/actions/runs/49388431815).
+
 ### Ciclos de conexión y limpieza en el mismo dedicado
 
 En Windows MinGW se mantuvo un único dedicado con los recursos Lua del

@@ -73,6 +73,10 @@ los mensajes de control. La prueba verificó el evento fiable y el ping
 mientras se aplazaban fragmentos. [Resultado bajo saturación](BENCHMARK_RESULTS.md#prioridad-bajo-saturación-de-fragmentos).
 El reensamblado descarta rangos y sesiones incompatibles sin perder una
 vista válida que se está reuniendo. [Pruebas de límites](VERIFICATION_REPORT.md#límites-del-reensamblado-de-mundo).
+Tras un retraso registrado en Windows CI, la publicación periódica de
+estado pasó a un trabajador con una actualización pendiente. El bucle
+recoge sus resultados y el cierre publica el estado fuera de línea al
+terminar el trabajador. [Evidencia de la revisión](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

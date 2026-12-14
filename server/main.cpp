@@ -276,6 +276,19 @@ int main(int argc, char **argv) {
         DedicatedTickSample phaseSample{};
         std::vector<vimp::Clock::duration> statusSamples;
         std::function<void(const vimp::TickTiming &)> observeTick;
+        const auto collectStatus = [&](bool measure) {
+            if (auto result = status->take_result()) {
+                if (measure)
+                    statusSamples.push_back(result->elapsed);
+                if (result->error) {
+                    if (!statusFailed)
+                        logger->error("[STATUS] Could not publish: {}", *result->error);
+                } else if (statusFailed) {
+                    logger->info("[STATUS] Recovered status file");
+                }
+                statusFailed = result->error.has_value();
+            }
+        };
         if (profileTicks) {
             tickSamples.reserve(tick_profile_capacity);
             if (status)
@@ -327,21 +340,12 @@ int main(int argc, char **argv) {
                                      sample.ticks.wallNanoseconds, sample.ticks.maxWallNanoseconds,
                                      sample.heap.bytes, sample.heap.peakBytes);
                 }
-                if (status && now >= nextStatus) {
-                    nextStatus = now + std::chrono::seconds(1);
-                    const auto beforeWrite = measure ? vimp::Clock::now() : vimp::Clock::time_point{};
-                    try {
-                        status->publish(server.player_count(), config.maxPlayers, true);
-                        if (statusFailed)
-                            logger->info("[STATUS] Recovered status file");
-                        statusFailed = false;
-                    } catch (const std::exception &error) {
-                        if (!statusFailed)
-                            logger->error("[STATUS] Could not publish: {}", error.what());
-                        statusFailed = true;
+                if (status) {
+                    collectStatus(measure);
+                    if (now >= nextStatus) {
+                        nextStatus = now + std::chrono::seconds(1);
+                        status->submit(server.player_count(), config.maxPlayers);
                     }
-                    if (measure)
-                        statusSamples.push_back(vimp::Clock::now() - beforeWrite);
                 }
             },
             [&] {
@@ -357,6 +361,10 @@ int main(int argc, char **argv) {
                        (duration && now - started >= std::chrono::milliseconds(duration));
             }, observeTick);
         server.stop();
+        if (status) {
+            status->finish();
+            collectStatus(profileTicks && engine.ticks() <= tick_profile_capacity);
+        }
         if (profileTicks)
             write_tick_profile(tickSamples, statusSamples, engine.ticks(), config.tickRate);
         const auto &stats = server.stats();

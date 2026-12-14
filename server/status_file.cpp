@@ -14,14 +14,63 @@ StatusFile::StatusFile(std::filesystem::path destination, std::string inviteEpoc
     staging_ = destination_;
     const auto nonce = std::chrono::high_resolution_clock::now().time_since_epoch().count();
     staging_ += "." + std::to_string(nonce) + ".tmp";
+    worker_ = std::jthread([this] { run(); });
 }
 
 StatusFile::~StatusFile() {
+    finish();
     std::error_code ignored;
     std::filesystem::remove(staging_, ignored);
 }
 
 // ROCLIC
+void StatusFile::submit(std::size_t players, std::size_t capacity) {
+    {
+        const std::lock_guard lock(mutex_);
+        pending_.emplace(players, capacity);
+    }
+    ready_.notify_one();
+}
+
+std::optional<StatusFile::Publication> StatusFile::take_result() {
+    const std::lock_guard lock(mutex_);
+    return std::exchange(result_, {});
+}
+
+void StatusFile::finish() {
+    {
+        const std::lock_guard lock(mutex_);
+        closing_ = true;
+    }
+    ready_.notify_one();
+    if (worker_.joinable())
+        worker_.join();
+}
+
+void StatusFile::run() {
+    for (;;) {
+        std::unique_lock lock(mutex_);
+        ready_.wait(lock, [&] { return pending_ || closing_; });
+        if (closing_)
+            return;
+        const auto [players, capacity] = *pending_;
+        pending_.reset();
+        lock.unlock();
+
+        Publication result{};
+        const auto started = std::chrono::steady_clock::now();
+        try {
+            publish(players, capacity, true);
+        } catch (const std::exception &error) {
+            result.error = error.what();
+        }
+        result.elapsed = std::chrono::steady_clock::now() - started;
+
+        lock.lock();
+        result_ = std::move(result);
+    }
+}
+
 void StatusFile::publish(std::size_t players, std::size_t capacity, bool online) const {
     const auto sampledAt = std::chrono::duration_cast<std::chrono::seconds>(
                                std::chrono::system_clock::now().time_since_epoch())
