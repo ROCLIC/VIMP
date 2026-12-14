@@ -171,6 +171,28 @@ publicaciones de posiciones desde un cliente.
   con `ctest --preset windows-mingw -R '^vimp-protocol-tests$'`.
 - `build/<preset>/storage-test-results.xml`: concurrencia, orden, cuotas y reapertura
   de SQLite en un ejecutable de prueba independiente del transporte.
+
+### Perfil del tick del dedicado
+
+Ejecuta el dedicado con `--tick-profile 1` para obtener una línea JSON con el prefijo
+`VIMP_TICK_PROFILE` al terminar normalmente. El modo predeterminado es `0`.
+La toma conserva hasta los primeros 8192 ticks y registra el total de ticks por separado.
+Los percentiles p50, p95 y p99 usan rango más próximo dentro de la muestra.
+
+- `work_ns` mide desde el comienzo de la iteración hasta completar el trabajo.
+  Abarca la comprobación de cierre, el mundo, Lua, la red y el mantenimiento de estado
+  que se ejecute en ese tick.
+- `start_delay_ns` mide cuánto tardó en arrancar la iteración respecto del plazo programado.
+  `finish_delay_ns` mide cuánto rebasó el fin del intervalo. Ambos valen cero cuando el
+  suceso ocurre a tiempo. El plazo se compara antes de que el planificador reajuste la cadencia.
+- `deadline_misses` cuenta los ticks muestreados que terminaron tarde. `work_overruns`
+  cuenta aquellos cuyo propio trabajo superó el periodo, aunque el arranque se mida por separado.
+- `status_write_ns` describe el tramo de publicación periódica en los `status_writes`
+  ticks que lo ejecutaron. El periodo de sueño y las escrituras de arranque y cierre
+  quedan fuera de las duraciones de trabajo.
+
+El [banco del dedicado](BENCHMARK_RESULTS.md#tick-completo-del-dedicado) recoge el mismo
+reporte con `--tick-profile` y permite alternar `--publish-status` manteniendo la carga.
 - `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.
 - `build/<preset>/Testing/Temporary/LastTest.log`: salida de CTest.
 

@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/core/core.hpp"
+#include <algorithm>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <stdexcept>
 #include <thread>
@@ -31,17 +32,27 @@ void Engine::initialize() {
     logger_->info("[CORE] Engine initialized");
 }
 void Engine::run(std::uint32_t tickRate, const std::function<void()> &tick,
-                 const std::function<bool()> &shouldStop) {
+                 const std::function<bool()> &shouldStop,
+                 const std::function<void(const TickTiming &)> &observe) {
     if (!initialized_)
         throw std::logic_error("Engine is not initialized");
     if (tickRate < 10 || tickRate > 240)
         throw std::invalid_argument("Invalid tick rate");
     const auto period = std::chrono::nanoseconds(1000000000 / tickRate);
     auto deadline = Clock::now();
-    while (!shouldStop()) {
+    while (true) {
+        const auto start = observe ? Clock::now() : Clock::time_point{};
+        if (shouldStop())
+            break;
         tick();
         ++ticks_;
         deadline += period;
+        if (observe) {
+            const auto finish = Clock::now();
+            const auto scheduledStart = deadline - period;
+            observe({finish - start, std::max(Clock::duration::zero(), start - scheduledStart),
+                     std::max(Clock::duration::zero(), finish - deadline)});
+        }
         if (deadline < Clock::now())
             deadline = Clock::now();
         std::this_thread::sleep_until(deadline);

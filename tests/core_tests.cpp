@@ -6,6 +6,7 @@
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
 #include <limits>
+#include <thread>
 // ROCLIC
 
 TEST(Core, InitializationLoopAndShutdown) {
@@ -27,6 +28,24 @@ TEST(Core, InvalidTickRate) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));
     engine.initialize();
     EXPECT_THROW(engine.run(0, [] {}, [] { return true; }), std::invalid_argument);
+}
+TEST(Core, ReportsFullTickAndMissAgainstUnclampedDeadline) {
+    using namespace std::chrono_literals;
+    vimp::Engine engine(vimp::make_logger("timing-test", "off"));
+    engine.initialize();
+    unsigned ticks = 0;
+    unsigned reports = 0;
+    engine.run(240, [&] {
+        std::this_thread::sleep_for(12ms);
+        ++ticks;
+    }, [&] { return ticks == 2; }, [&](const vimp::TickTiming &sample) {
+        ++reports;
+        EXPECT_GE(sample.work, 12ms);
+        EXPECT_GE(sample.startDelay, vimp::Clock::duration::zero());
+        EXPECT_GT(sample.finishDelay, 0ms);
+    });
+    EXPECT_EQ(reports, 2U);
+    EXPECT_EQ(engine.ticks(), 2U);
 }
 TEST(Config, LoadsExampleAndDefaults) {
     const auto config =

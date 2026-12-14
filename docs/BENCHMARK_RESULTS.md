@@ -211,3 +211,23 @@ Alterna la presencia de `--status-file` y toma las muestras del PID del dedicado
 El contador de CPU de esa medición no registró diferencia en las ventanas observadas.
 El conjunto residente no mide la demora de escritura ni el tiempo de un tick. La
 medición del tick completo con una carga fija queda como criterio de arquitectura.
+
+## Tick completo del dedicado
+
+El [perfil del dedicado](DEVELOPMENT.md#perfil-del-tick-del-dedicado) mide la iteración
+completa con un reloj monotónico. A 30 Hz se compara cada final de trabajo con un
+plazo de 33,333 ms. El retraso de arranque distingue los ticks que perdieron su plazo
+por empezar tarde de aquellos cuyo trabajo por sí mismo superó el periodo.
+
+Para repetir el escenario de Windows desde la raíz del repositorio, ejecuta el banco
+con el dedicado y los bots en procesos distintos. El ejemplo carga Lua del puerto en
+un mundo simulado. Alterna `--publish-status` y conserva los mismos parámetros de carga.
+
+```powershell
+python tests/load_dedicated.py --server build/windows-mingw/bin/vimp-server.exe --bots-tool build/windows-mingw/bin/vimp-load-bots.exe --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources --bots 16 --hold-ms 4000 --disconnect paced --tick-profile --publish-status
+```
+
+El JSON del banco incluye `server_tick_profile` con los datos del dedicado, junto con
+los cierres confirmados por clientes y servidor. Las ventanas incluyen conexión y
+cierre de participantes, y las escrituras de arranque y apagado del archivo quedan
+fuera del perfil. El tramo periódico recoge intentos de escritura dentro de la muestra.

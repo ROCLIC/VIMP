@@ -11,6 +11,12 @@
 
 namespace vimp {
 using Clock = std::chrono::steady_clock;
+struct TickTiming {
+    Clock::duration work;
+    Clock::duration startDelay;
+    Clock::duration finishDelay;
+};
+
 std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_view level);
 class Engine {
   public:
@@ -20,7 +26,8 @@ class Engine {
     Engine &operator=(const Engine &) = delete;
     void initialize();
     void run(std::uint32_t tickRate, const std::function<void()> &tick,
-             const std::function<bool()> &shouldStop);
+             const std::function<bool()> &shouldStop,
+             const std::function<void(const TickTiming &)> &observe = {});
     void shutdown() noexcept;
     bool initialized() const noexcept { return initialized_; }
     std::uint64_t ticks() const noexcept { return ticks_; }

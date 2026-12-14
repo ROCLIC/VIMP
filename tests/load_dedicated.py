@@ -22,6 +22,30 @@ def stop_process(process, grace_seconds=0):
         return process.wait(timeout=3)
 
 
+def read_tick_profile(output, rate, publish_status):
+    prefix = "VIMP_TICK_PROFILE "
+    reports = [line[len(prefix):] for line in output.splitlines() if line.startswith(prefix)]
+    if len(reports) != 1:
+        raise RuntimeError("Expected exactly one dedicated tick profile")
+    profile = json.loads(reports[0])
+    if profile["tick_rate_hz"] != rate or profile["period_ns"] != 1_000_000_000 // rate:
+        raise RuntimeError("Tick profile disagrees with the configured rate")
+    if not 0 < profile["sample_ticks"] <= profile["total_ticks"]:
+        raise RuntimeError("Tick profile has an invalid sample count")
+    for key in ("deadline_misses", "work_overruns", "status_writes"):
+        if not 0 <= profile[key] <= profile["sample_ticks"]:
+            raise RuntimeError(f"Tick profile has an invalid {key} count")
+    if bool(profile["status_writes"]) != publish_status:
+        raise RuntimeError("Tick profile disagrees with the status publication mode")
+    for key in ("work_ns", "start_delay_ns", "finish_delay_ns", "status_write_ns"):
+        p50, p95, p99, maximum = (profile[key][rank] for rank in ("p50", "p95", "p99", "max"))
+        if not 0 <= p50 <= p95 <= p99 <= maximum:
+            raise RuntimeError(f"Tick profile has unordered {key} percentiles")
+    if profile["work_ns"]["max"] <= 0:
+        raise RuntimeError("Tick profile did not measure any work")
+    return profile
+
+
 def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1", 0))
@@ -30,9 +54,10 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
     config = json.loads(args.config.read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("The server configuration must be a JSON object")
-    config.pop("startResources", None)
-    config.pop("resourceSettings", None)
-    config.pop("resourceProfileIntervalMs", None)
+    if args.resources is None:
+        config.pop("startResources", None)
+        config.pop("resourceSettings", None)
+        config.pop("resourceProfileIntervalMs", None)
     config.update(host="127.0.0.1", port=port, maxPlayers=args.bots, logLevel="info")
     config_path = folder / "server.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")
@@ -44,6 +69,13 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
         args.server, "--config", config_path, "--world", "empty",
         "--supervisor-lease", lease, "--run-for-ms", str(int((bots_timeout + 15) * 1000)),
     ]
+    status = folder / "status.json"
+    if args.tick_profile:
+        server_command.extend(["--tick-profile", "1"])
+    if args.publish_status:
+        server_command.extend(["--status-file", status])
+    if args.resources is not None:
+        server_command.extend(["--resources", args.resources.resolve()])
     bots_command = [
         args.bots_tool, "--dedicated-port", str(port), "--bots", str(args.bots),
         "--hold-ms", str(args.hold_ms), "--disconnect", args.disconnect, "--format", "json",
@@ -102,11 +134,20 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
     if type(disconnects) is not int or disconnects != args.bots:
         raise RuntimeError(f"Bots reported {disconnects!r} graceful disconnects, expected {args.bots}")
 
+    server_output = read_output(server_log)
     accepted = len(re.findall(r"\[PLAYER\] Client \d+ disconnected: Client requested disconnect$",
-                              read_output(server_log), re.MULTILINE))
+                              server_output, re.MULTILINE))
     if accepted != args.bots:
         raise RuntimeError(f"Dedicated server accepted {accepted} disconnects, expected {args.bots}")
     result["server_accepted_disconnects"] = accepted
+    if args.publish_status:
+        final_status = json.loads(read_output(status))
+        if final_status["online"] is not False or final_status["players"] != 0:
+            raise RuntimeError("Dedicated did not publish its offline state")
+    if args.tick_profile:
+        result["server_tick_profile"] = read_tick_profile(
+            server_output, config.get("tickRate", 30), args.publish_status)
+        result["server_published_status"] = args.publish_status
     return result
 
 
@@ -118,6 +159,9 @@ def main():
     parser.add_argument("--bots", type=int, default=16, help="4..1000 headless sessions (default: 16)")
     parser.add_argument("--hold-ms", type=int, default=3000, help="2000..30000 ms (default: 3000)")
     parser.add_argument("--disconnect", choices=("burst", "paced"), default="burst")
+    parser.add_argument("--tick-profile", action="store_true", help="Measure the complete dedicated tick")
+    parser.add_argument("--publish-status", action="store_true", help="Publish status during the benchmark")
+    parser.add_argument("--resources", type=Path, help="Load server Lua resources during the benchmark")
     args = parser.parse_args()
     if not 4 <= args.bots <= 1000:
         parser.error("--bots must be in 4..1000")

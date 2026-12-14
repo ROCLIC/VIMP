@@ -61,6 +61,50 @@ std::vector<vimp::Position> fleet_positions(const vimp::IGameAdapter &world,
     }
     return positions;
 }
+
+constexpr std::size_t tick_profile_capacity = 8192;
+
+void write_tick_profile(std::span<const vimp::TickTiming> samples,
+                        std::span<const vimp::Clock::duration> statusWrites,
+                        std::uint64_t total, std::uint32_t rate) {
+    using Nanoseconds = std::chrono::nanoseconds;
+    const auto period = Nanoseconds{1000000000 / rate};
+    const auto misses = std::ranges::count_if(samples, [](const auto &sample) {
+        return sample.finishDelay > vimp::Clock::duration::zero();
+    });
+    const auto overruns = std::ranges::count_if(samples, [&](const auto &sample) {
+        return sample.work > period;
+    });
+    std::cout << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
+              << ",\"period_ns\":" << period.count() << ",\"total_ticks\":" << total
+              << ",\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << misses
+              << ",\"work_overruns\":" << overruns << ",\"status_writes\":" << statusWrites.size();
+    std::vector<Nanoseconds::rep> values;
+    values.reserve(samples.size());
+    const auto summarize = [&](std::string_view name) {
+        std::ranges::sort(values);
+        const auto percentile = [&](std::size_t rank) {
+            return values.empty() ? Nanoseconds::rep{} : values[(values.size() * rank + 99) / 100 - 1];
+        };
+        std::cout << ",\"" << name << "\":{\"p50\":" << percentile(50)
+                  << ",\"p95\":" << percentile(95) << ",\"p99\":" << percentile(99)
+                  << ",\"max\":" << percentile(100) << '}';
+    };
+    const auto summarizeTicks = [&](std::string_view name, auto field) {
+        values.clear();
+        for (const auto &sample : samples)
+            values.push_back(std::chrono::duration_cast<Nanoseconds>(sample.*field).count());
+        summarize(name);
+    };
+    summarizeTicks("work_ns", &vimp::TickTiming::work);
+    summarizeTicks("start_delay_ns", &vimp::TickTiming::startDelay);
+    summarizeTicks("finish_delay_ns", &vimp::TickTiming::finishDelay);
+    values.clear();
+    for (const auto elapsed : statusWrites)
+        values.push_back(std::chrono::duration_cast<Nanoseconds>(elapsed).count());
+    summarize("status_write_ns");
+    std::cout << "}\n";
+}
 } // namespace
 int main(int argc, char **argv) {
     try {
@@ -68,7 +112,7 @@ int main(int argc, char **argv) {
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
-                              "--command-arg", "--resource-db"});
+                              "--command-arg", "--resource-db", "--tick-profile"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
@@ -76,7 +120,7 @@ int main(int argc, char **argv) {
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
                          "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite]\n"
                          "            [--command resource:name [--command-arg text]]\n"
-                         "            [--resource-db path.sqlite]\n"
+                         "            [--resource-db path.sqlite] [--tick-profile 0|1]\n"
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -98,6 +142,7 @@ int main(int argc, char **argv) {
         if (config.resourceProfileIntervalMs && !args.has("--resources"))
             throw std::invalid_argument("resourceProfileIntervalMs requires --resources directory");
         const auto duration = args.number("--run-for-ms", 0, 86400000);
+        const auto profileTicks = args.number("--tick-profile", 0, 1) == 1;
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
             throw std::invalid_argument("--world must be demo or empty");
@@ -215,6 +260,18 @@ int main(int argc, char **argv) {
         auto nextResourceReport = started + profileInterval;
         auto nextSupervisorCheck = started;
         bool statusFailed = false;
+        std::vector<vimp::TickTiming> tickSamples;
+        std::vector<vimp::Clock::duration> statusSamples;
+        std::function<void(const vimp::TickTiming &)> observeTick;
+        if (profileTicks) {
+            tickSamples.reserve(tick_profile_capacity);
+            if (status)
+                statusSamples.reserve(tick_profile_capacity);
+            observeTick = [&](const vimp::TickTiming &sample) {
+                if (tickSamples.size() < tick_profile_capacity)
+                    tickSamples.push_back(sample);
+            };
+        }
         engine.run(
             config.tickRate,
             [&] {
@@ -251,6 +308,8 @@ int main(int argc, char **argv) {
                 }
                 if (status && now >= nextStatus) {
                     nextStatus = now + std::chrono::seconds(1);
+                    const bool measureWrite = profileTicks && tickSamples.size() < tick_profile_capacity;
+                    const auto beforeWrite = measureWrite ? vimp::Clock::now() : vimp::Clock::time_point{};
                     try {
                         status->publish(server.player_count(), config.maxPlayers, true);
                         if (statusFailed)
@@ -261,6 +320,8 @@ int main(int argc, char **argv) {
                             logger->error("[STATUS] Could not publish: {}", error.what());
                         statusFailed = true;
                     }
+                    if (measureWrite)
+                        statusSamples.push_back(vimp::Clock::now() - beforeWrite);
                 }
             },
             [&] {
@@ -274,8 +335,10 @@ int main(int argc, char **argv) {
                 }
                 return stopRequested != 0 ||
                        (duration && now - started >= std::chrono::milliseconds(duration));
-            });
+            }, observeTick);
         server.stop();
+        if (profileTicks)
+            write_tick_profile(tickSamples, statusSamples, engine.ticks(), config.tickRate);
         const auto &stats = server.stats();
         logger->debug("[WORLD] Encoded {} fragments, queued {} fragments ({} VIMP bytes)",
                       stats.worldFragmentsEncoded, stats.worldFragmentsSent,
