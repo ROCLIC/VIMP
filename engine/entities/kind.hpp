@@ -5,12 +5,14 @@
 
 namespace vimp {
 enum class EntityKind : std::uint8_t { Unknown = 0, Object, Player, Vehicle, Pedestrian, Npc, Traffic, Officer, Animal };
-enum class EntityState : std::uint8_t { Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running };
+enum class EntityState : std::uint8_t { Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active };
 
 constexpr bool valid_state(EntityKind kind, EntityState state) {
     if (state == EntityState::Idle)
         return true;
     switch (kind) {
+    case EntityKind::Object:
+        return state == EntityState::Active;
     case EntityKind::Pedestrian:
         return state == EntityState::Walking;
     case EntityKind::Npc:

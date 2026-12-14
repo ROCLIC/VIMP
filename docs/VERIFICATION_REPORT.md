@@ -774,6 +774,19 @@ cinco repeticiones de los ocho casos de animales, agentes, tráfico, NPC y
 peatones en Windows MinGW.
 [Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#animales-simulados).
 
+## Objetos activos
+
+En `ObjectStateAndPositionStayInsideTheRelevantView` dos clientes actuales
+y uno anterior observaron un objeto en x = 1 m. Al activarlo en x = 3 m
+los dos actuales vieron el cambio y los tres coincidieron en posición.
+Al moverlo a x = 61 m, desapareció de esas vistas y apareció activo ante
+un cuarto observador situado a 60 m. El servidor lo desactivó y el objeto
+regresó a x = −2 m. El cuarto observador dejó de verlo.
+`ActiveObjectsRequireNegotiationWhileIdleObjectsKeepTheirOriginalTag`
+comprueba las dos etiquetas. Los diez casos dirigidos pasaron cinco
+repeticiones en Windows MinGW.
+[Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#objetos-activos).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

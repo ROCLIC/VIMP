@@ -51,7 +51,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-05` · [Ciclo de vida del tráfico simulado](VERIFICATION_REPORT.md#tráfico-simulado).
 `S08-06` · [Agentes según la zona de cada observador](VERIFICATION_REPORT.md#agentes-por-zona).
 `S08-07` · [Movimiento y actividad de animales](VERIFICATION_REPORT.md#animales-simulados).
-El primer criterio abierto es `S08-08`, posición y estado de objetos genéricos.
+`S08-08` · [Objetos activos por zona](VERIFICATION_REPORT.md#objetos-activos).
+El primer criterio abierto es `S08-09`, props identificables e interacciones.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

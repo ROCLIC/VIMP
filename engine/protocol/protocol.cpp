@@ -179,7 +179,7 @@ std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t cap
     const auto kind = static_cast<EntityKind>(tag & 15);
     const auto state = static_cast<EntityState>(tag >> 4);
     if (kind > EntityKind::Animal || !valid_state(kind, state) ||
-        (required_entity_capability(kind) & ~capabilities) != 0)
+        (required_entity_capability(kind, state) & ~capabilities) != 0)
         throw std::invalid_argument("Invalid or unnegotiated entity tag");
     return {kind, state};
 }

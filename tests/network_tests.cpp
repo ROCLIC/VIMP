@@ -1994,6 +1994,48 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, ObjectStateAndPositionStayInsideTheRelevantView) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    config.interestRadius = 6;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto object = world.spawn_entity({1, 0, 0});
+    const auto vehicle = world.spawn_entity({60, 0, 0}, Vehicle);
+    ASSERT_TRUE(object && vehicle);
+    start(4, &world, vehicle);
+    vimp::Client a(network, logger), b(network, logger), old(network, logger), farViewer(network, logger);
+    constexpr auto driving = p::world_capabilities | p::object_state_capability;
+    connect(a, "First");
+    connect(b, "Second");
+    connect(old, "Previous", {p::observation_capabilities, p::observation_capabilities});
+    connect(farViewer, "Far", {driving, driving});
+    const auto nearby = [&](double x, vimp::EntityState state) {
+        for (const auto *viewer : {&a, &b, &old}) {
+            const auto item = rendered_entity(*viewer, *object);
+            if (!item || item->position.x != x || item->kind != Object ||
+                item->state != (viewer == &old ? Idle : state))
+                return false;
+        }
+        return farViewer.player_entity() == vehicle && !rendered_entity(farViewer, *object);
+    };
+    ASSERT_TRUE(until([&] { return nearby(1, Idle); }));
+    ASSERT_TRUE(world.set_state(*object, Active));
+    ASSERT_TRUE(world.update_entity(*object, {3, 0, 0}));
+    ASSERT_TRUE(until([&] { return nearby(3, Active); }));
+    ASSERT_TRUE(world.update_entity(*object, {61, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        return has_state(farViewer, *object, Object, Active) && !rendered_entity(a, *object) &&
+               !rendered_entity(b, *object) && !rendered_entity(old, *object);
+    }));
+    ASSERT_TRUE(world.set_state(*object, Idle));
+    ASSERT_TRUE(until([&] { return has_state(farViewer, *object, Object, Idle); }));
+    ASSERT_TRUE(world.update_entity(*object, {-2, 0, 0}));
+    ASSERT_TRUE(until([&] { return nearby(-2, Idle); }));
+}
+
 TEST_F(NetworkTest, AnimalsReplicateMovementAndIndependentActivities) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

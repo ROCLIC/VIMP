@@ -77,6 +77,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 17 | `0x00020000` | Entidades de tráfico. Requiere el bit 7 |
 | 18 | `0x00040000` | Agentes policiales simulados. Requiere el bit 7 |
 | 19 | `0x00080000` | Actividad animal. Requiere el bit 7 |
+| 20 | `0x00100000` | Estado activo de objetos. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -246,6 +247,13 @@ La salida de una vista no modifica la actividad del agente en el servidor.
 Con el bit 19, el tipo 8 admite reposo (`0x08`), marcha (`0x18`),
 pastoreo (`0x78`) y carrera (`0x88`). La posición y la actividad
 viajan en la misma actualización.
+
+### Objetos activos
+
+El bit 20 habilita el estado activo (`0x91`) en los objetos.
+Un objeto inactivo usa el byte original `0x01` con cualquier versión.
+Cuando un cliente carece del bit 20, mantiene ID, posición y tipo del
+objeto sin recibir su actividad.
 
 ### Actualizaciones delta de la vista
 

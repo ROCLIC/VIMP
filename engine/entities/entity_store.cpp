@@ -37,8 +37,7 @@ std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     try {
         registry_.emplace<Position>(handle, position);
         registry_.emplace<EntityKind>(handle, kind);
-        if (kind >= EntityKind::Pedestrian)
-            registry_.emplace<EntityState>(handle, EntityState::Idle);
+        // Idle is implicit until an entity receives a non-default activity.
     } catch (...) {
         recycle(handle);
         throw;
@@ -70,10 +69,15 @@ bool EntityStore::despawn(EntityId id) {
 
 bool EntityStore::set_state(EntityId id, EntityState state) {
     const auto handle = handle_from_id(id);
-    if (!registry_.valid(handle) || !registry_.all_of<EntityState>(handle) ||
-        !valid_state(registry_.get<EntityKind>(handle), state))
+    if (!registry_.valid(handle) || !registry_.all_of<EntityKind>(handle))
         return false;
-    registry_.replace<EntityState>(handle, state);
+    const auto kind = registry_.get<EntityKind>(handle);
+    if ((kind != EntityKind::Object && kind < EntityKind::Pedestrian) || !valid_state(kind, state))
+        return false;
+    if (state == EntityState::Idle)
+        registry_.remove<EntityState>(handle);
+    else
+        registry_.emplace_or_replace<EntityState>(handle, state);
     return true;
 }
 
@@ -104,8 +108,8 @@ std::vector<Entity> EntityStore::entities() const {
     result.reserve(size_);
     for (const auto handle : view) {
         const auto kind = view.get<const EntityKind>(handle);
-        const auto state = kind >= EntityKind::Pedestrian ? registry_.get<EntityState>(handle)
-                                                         : EntityState::Idle;
+        const auto *activity = registry_.try_get<EntityState>(handle);
+        const auto state = activity ? *activity : EntityState::Idle;
         result.push_back({external_id(handle), view.get<const Position>(handle), kind, state});
     }
     return result;

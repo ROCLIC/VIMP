@@ -69,7 +69,7 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
     if ((capabilities & p::entity_capabilities) == p::entity_capabilities)
         return 0;
     for (auto &entity : world) {
-        const auto missing = p::required_entity_capability(entity.kind) & ~capabilities;
+        const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
         if (missing) {
             entity.kind = EntityKind::Object;
             entity.state = EntityState::Idle;
@@ -781,7 +781,7 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
 
     std::uint32_t present = 0;
     for (const auto &entity : lastWorld_)
-        present |= p::required_entity_capability(entity.kind);
+        present |= p::required_entity_capability(entity.kind, entity.state);
     struct Variant {
         std::vector<p::WorldEntity> projected;
         std::vector<p::PreparedWorldFragment> fragments;

@@ -303,6 +303,20 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, ActiveObjectsRequireNegotiationWhileIdleObjectsKeepTheirOriginalTag) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    p::WorldFragment fragment{7, 3, 1, 0, {{{1, 0, 0, 0}, Object, Idle}}};
+    const auto original = p::encode(fragment);
+    EXPECT_EQ(original.back(), 1);
+    EXPECT_TRUE(p::decode(original));
+    fragment.entities.front().state = Active;
+    const auto active = p::encode(fragment);
+    EXPECT_EQ(active.back(), 0x91);
+    EXPECT_FALSE(p::decode(active));
+    EXPECT_EQ(p::decode(active, false, p::object_state_capability).value(), p::Packet{fragment});
+}
+
 TEST(Protocol, NpcStateRequiresItsOwnCapabilityAndValidActivity) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;
