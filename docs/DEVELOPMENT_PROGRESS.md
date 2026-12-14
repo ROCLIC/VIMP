@@ -135,6 +135,10 @@ fijadas midió un perfil UDP común y el banco reúne las condiciones y
 mediciones de los incrementos del apartado.
 [Perfil de VIMP](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles) ·
 [Reproducción de las pruebas](BENCHMARK_RESULTS.md#reproducción-de-la-verificación-de-red).
+Las pruebas de sincronización verificaron el alta, movimiento y retirada de
+avatares en su área. Un observador independiente comprobó el estado del
+vehículo antes y después de un corte durante la entrada de un pasajero.
+[Evidencia de jugadores y vehículos](VERIFICATION_REPORT.md#alta-movimiento-y-retirada-de-jugadores).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

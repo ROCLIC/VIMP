@@ -677,6 +677,34 @@ En ambas avanzaron las respuestas y las secuencias de mundo.
 [Uso en consola](DEVELOPMENT.md#estadísticas-de-red-del-cliente) ·
 [Prueba UDP](../tests/network_tests.cpp) · [Prueba de consola](../tests/cli_smoke.py).
 
+### Alta, movimiento y retirada de jugadores
+
+El dedicado UDP incorporó un avatar de jugador al área del observador
+próximo. El observador vio el tipo jugador, la posición inicial y el
+avance autoritativo de 0,25 m en cada eje horizontal. Tras el cierre de
+la sesión, el avatar desapareció tanto del adaptador como de la vista.
+El observador distante conservó su sesión y su vista quedó fuera del
+área del avatar durante el recorrido. El caso dirigido pasó ocho veces
+en Windows MinGW.
+[Prueba de ciclo de vida UDP](../tests/network_tests.cpp) ·
+[Reglas de relevancia](PROTOCOL.md#relevancia-por-observador).
+
+### Estado de vehículos con conductor, pasajero y observador
+
+Un conductor solicitó avanzar y un pasajero solicitó entrar durante un
+corte de 120 ms. El tercer cliente conservó visible el vehículo en la
+última posición recibida. Al recuperar el enlace, con 40 ms de retardo de
+envío, el observador mostró el tipo vehículo y la nueva posición
+autorizada de 1,5 m. El pasajero recibió la posición de su avatar
+sentado y después salió a pie. Las tres sesiones se conservaron.
+
+También se ejecutaron los casos de relevo de conductor y vehículos
+independientes de la flota. El conjunto de cuatro pruebas pasó seis
+repeticiones en Windows MinGW. El estado comprobado por el observador
+abarca el tipo y la posición replicados.
+[Integración UDP de vehículos](../tests/network_tests.cpp) ·
+[Contrato de asientos](PROTOCOL.md#entrada-salida-y-pasajeros).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

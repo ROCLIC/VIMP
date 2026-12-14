@@ -1170,17 +1170,28 @@ TEST_F(NetworkTest, VehicleSeatsAndMovementRecoverAfterABriefTransportOutage) {
     const auto vehicle = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle);
     ASSERT_TRUE(vehicle);
     start(4, &world, vehicle);
-    vimp::Client driver(network, logger), passenger(network, logger);
+    vimp::Client driver(network, logger), passenger(network, logger), observer(network, logger);
     constexpr auto capabilities = dynamicVehicleCapabilities;
     connect(driver, "Driver", {capabilities, capabilities});
     connect(passenger, "Passenger", {capabilities, capabilities});
-    ASSERT_TRUE(until([&] { return driver.prediction() && passenger.prediction(); }));
+    connect(observer, "Observer");
+    ASSERT_TRUE(until([&] { return driver.prediction() && passenger.prediction() && observer.latest_snapshot(); }));
     ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::EnterDriver,
                                p::VehicleActionStatus::Applied, *vehicle));
     const auto driverSession = driver.session();
     const auto passengerSession = passenger.session();
+    const auto observerSession = observer.session();
     const auto avatar = passenger.player_entity();
     ASSERT_TRUE(avatar);
+    const auto observesVehicleAt = [&](double x) {
+        const auto view = observer.render_world(vimp::Clock::now());
+        if (!view)
+            return false;
+        const auto entry = std::ranges::find(view->entities, *vehicle, &vimp::Entity::id);
+        return entry != view->entities.end() && entry->kind == vimp::EntityKind::Vehicle &&
+               entry->position == vimp::Position{x, 0, 0};
+    };
+    ASSERT_TRUE(observesVehicleAt(1.0));
 
     {
         NetworkImpairment outage(100, 0);
@@ -1190,6 +1201,7 @@ TEST_F(NetworkTest, VehicleSeatsAndMovementRecoverAfterABriefTransportOutage) {
         ASSERT_TRUE(until([&] { return vimp::Clock::now() >= end; }));
         EXPECT_FALSE(passenger.vehicle_action_result());
         EXPECT_EQ(world.position(*vehicle), (vimp::Position{1, 0, 0}));
+        EXPECT_TRUE(observesVehicleAt(1.0));
     }
 
     NetworkImpairment delayed(0, 40);
@@ -1198,7 +1210,7 @@ TEST_F(NetworkTest, VehicleSeatsAndMovementRecoverAfterABriefTransportOutage) {
         return passenger.vehicle() == vehicle && driver.prediction() &&
                driver.prediction()->authoritative() == vimp::MotionPoint{1500, 0, 0} && view &&
                std::ranges::find(view->entities, p::EntityPosition{*avatar, 1500, 0, 0}) !=
-                   view->entities.end();
+                   view->entities.end() && observesVehicleAt(1.5);
     }));
     EXPECT_EQ(passenger.vehicle_seat(), p::driver_seat + 1);
     ASSERT_TRUE(vehicle_action(passenger, p::VehicleActionKind::Exit, p::VehicleActionStatus::Applied));
@@ -1211,7 +1223,8 @@ TEST_F(NetworkTest, VehicleSeatsAndMovementRecoverAfterABriefTransportOutage) {
     EXPECT_EQ(passenger.player_entity(), avatar);
     EXPECT_EQ(driver.session(), driverSession);
     EXPECT_EQ(passenger.session(), passengerSession);
-    EXPECT_EQ(server->player_count(), 2);
+    EXPECT_EQ(observer.session(), observerSession);
+    EXPECT_EQ(server->player_count(), 3);
 }
 TEST_F(NetworkTest, TwoClientsReceiveTheSameAuthoritativeUpdates) {
     vimp::MockGameAdapter world;
@@ -1962,6 +1975,58 @@ TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
     ASSERT_TRUE(until([&] { return !sees(walker, *near) && !sees(legacy, *near); }));
     ASSERT_TRUE(world.update_entity(*near, {-4, 0, 0}));
     ASSERT_TRUE(until([&] { return sees(walker, *near) && sees(legacy, *near); }));
+}
+
+TEST_F(NetworkTest, ReplicatesPlayerLifecycleOnlyToRelevantObservers) {
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto distantVehicle = world.spawn_entity({80, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(distantVehicle);
+    start(4, &world, distantVehicle);
+    vimp::Client observer(network, logger), distant(network, logger), player(network, logger);
+    constexpr auto walking = p::observation_capabilities | p::player_movement_capability;
+    constexpr auto driving = walking | p::vehicle_control_capability;
+    connect(observer, "Observer");
+    connect(distant, "Distant", {driving, driving});
+    ASSERT_TRUE(until([&] {
+        return observer.latest_snapshot() && distant.latest_snapshot() &&
+               distant.player_entity() == distantVehicle;
+    }));
+    const auto viewOf = [](const vimp::Client &viewer, vimp::EntityId id) -> std::optional<vimp::Entity> {
+        const auto scene = viewer.render_world(vimp::Clock::now());
+        if (!scene)
+            return std::nullopt;
+        const auto entity = std::ranges::find(scene->entities, id, &vimp::Entity::id);
+        if (entity == scene->entities.end())
+            return std::nullopt;
+        return *entity;
+    };
+
+    connect(player, "Player", {walking, walking});
+    ASSERT_TRUE(until([&] { return player.player_entity() && viewOf(observer, *player.player_entity()); }));
+    const auto avatar = *player.player_entity();
+    EXPECT_EQ(viewOf(observer, avatar)->kind, vimp::EntityKind::Player);
+    EXPECT_EQ(viewOf(observer, avatar)->position, vimp::Position{});
+    EXPECT_FALSE(viewOf(distant, avatar));
+
+    ASSERT_TRUE(player.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(player.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(until([&] {
+        const auto entity = viewOf(observer, avatar);
+        return entity && entity->position == vimp::Position{0.25, 0.25, 0};
+    }));
+    EXPECT_FALSE(viewOf(distant, avatar));
+    player.disconnect();
+    ASSERT_TRUE(until([&] {
+        return player.state() == vimp::ClientState::Closed && !viewOf(observer, avatar);
+    }));
+    EXPECT_FALSE(world.position(avatar));
+    EXPECT_FALSE(viewOf(distant, avatar));
+    EXPECT_EQ(observer.state(), vimp::ClientState::Active);
+    EXPECT_EQ(distant.state(), vimp::ClientState::Active);
 }
 
 TEST_F(NetworkTest, InterestReevaluatesThePinnedEntityWhenAPlayerBoardsInPlace) {
