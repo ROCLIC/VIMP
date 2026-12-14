@@ -22,7 +22,7 @@ def stop_process(process, grace_seconds=0):
         return process.wait(timeout=3)
 
 
-def read_tick_profile(output, rate, publish_status):
+def read_tick_profile(output, rate, publish_status, idle_rate=0):
     prefix = "VIMP_TICK_PROFILE "
     reports = [line[len(prefix):] for line in output.splitlines() if line.startswith(prefix)]
     if len(reports) != 1:
@@ -46,6 +46,15 @@ def read_tick_profile(output, rate, publish_status):
             raise RuntimeError(f"Tick profile has a {key} phase longer than the complete tick")
     if profile["work_ns"]["max"] <= 0:
         raise RuntimeError("Tick profile did not measure any work")
+    if idle_rate:
+        if profile["idle_tick_rate_hz"] != idle_rate:
+            raise RuntimeError("Tick profile disagrees with the configured idle rate")
+        if profile["first_rate_hz"] != idle_rate or profile["last_rate_hz"] != idle_rate:
+            raise RuntimeError("Dedicated did not start and return to the idle rate")
+        if not 1 < profile["idle_ticks"] < profile["sample_ticks"] - 1 or profile["rate_changes"] < 2:
+            raise RuntimeError("Dedicated did not sample both rates and switch between them")
+        if min(profile["mean_idle_interval_ns"], profile["mean_active_interval_ns"]) <= 0:
+            raise RuntimeError("Dedicated did not measure live intervals for both rates")
     return profile
 
 
@@ -62,6 +71,9 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
         config.pop("resourceSettings", None)
         config.pop("resourceProfileIntervalMs", None)
     config.update(host="127.0.0.1", port=port, maxPlayers=args.bots, logLevel="info")
+    if args.idle_tick_rate is not None:
+        config["idleTickRate"] = args.idle_tick_rate
+    idle_rate = config.get("idleTickRate", 0)
     config_path = folder / "server.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")
 
@@ -101,6 +113,8 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
                 raise RuntimeError(f"Dedicated server did not become ready on UDP 127.0.0.1:{port}")
             time.sleep(0.025)
 
+        if idle_rate and args.tick_profile:
+            time.sleep(0.5)
         lease.touch()
         with bots_stdout.open("wb") as stdout, bots_stderr.open("wb") as stderr:
             bots = subprocess.Popen(bots_command, cwd=folder, stdin=subprocess.DEVNULL,
@@ -122,6 +136,9 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
                 raise RuntimeError(f"Bot benchmark exited with code {bots.returncode}")
         finally:
             stop_process(bots)
+        if idle_rate and args.tick_profile:
+            lease.touch()
+            time.sleep(1)
     finally:
         try:
             lease.unlink(missing_ok=True)
@@ -149,7 +166,7 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
             raise RuntimeError("Dedicated did not publish its offline state")
     if args.tick_profile:
         result["server_tick_profile"] = read_tick_profile(
-            server_output, config.get("tickRate", 30), args.publish_status)
+            server_output, config.get("tickRate", 30), args.publish_status, idle_rate)
         if args.world == "demo" and result["server_tick_profile"]["simulation_ns"]["max"] <= 0:
             raise RuntimeError("Tick profile did not measure the demo simulation")
         result["server_published_status"] = args.publish_status
@@ -165,6 +182,7 @@ def main():
     parser.add_argument("--hold-ms", type=int, default=3000, help="2000..30000 ms (default: 3000)")
     parser.add_argument("--disconnect", choices=("burst", "paced"), default="burst")
     parser.add_argument("--tick-profile", action="store_true", help="Measure the complete dedicated tick")
+    parser.add_argument("--idle-tick-rate", type=int, help="Override idleTickRate for the dedicated server")
     parser.add_argument("--publish-status", action="store_true", help="Publish status during the benchmark")
     parser.add_argument("--resources", type=Path, help="Load server Lua resources during the benchmark")
     parser.add_argument("--world", choices=("empty", "demo"), default="empty")

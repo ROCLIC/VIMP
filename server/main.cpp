@@ -73,19 +73,44 @@ struct DedicatedTickSample {
 
 void write_tick_profile(std::span<const DedicatedTickSample> samples,
                         std::span<const vimp::Clock::duration> statusWrites,
-                        std::uint64_t total, std::uint32_t rate) {
+                        std::uint64_t total, std::uint32_t rate, std::uint32_t idleRate) {
     using Nanoseconds = std::chrono::nanoseconds;
     const auto period = Nanoseconds{1000000000 / rate};
     const auto misses = std::ranges::count_if(samples, [](const auto &sample) {
         return sample.tick.finishDelay > vimp::Clock::duration::zero();
     });
-    const auto overruns = std::ranges::count_if(samples, [&](const auto &sample) {
-        return sample.tick.work > period;
+    const auto overruns = std::ranges::count_if(samples, [](const auto &sample) {
+        return sample.tick.work > Nanoseconds{1'000'000'000 / sample.tick.rateHz};
     });
+    const auto idleTicks = std::ranges::count_if(samples, [idleRate](const auto &sample) {
+        return sample.tick.rateHz == idleRate;
+    });
+    std::size_t rateChanges = 0;
+    Nanoseconds::rep idleIntervals = 0, activeIntervals = 0;
+    Nanoseconds idleElapsed{}, activeElapsed{};
+    for (std::size_t index = 1; index < samples.size(); ++index) {
+        const auto &previous = samples[index - 1].tick;
+        const auto &current = samples[index].tick;
+        rateChanges += previous.rateHz != current.rateHz;
+        const auto interval = std::chrono::duration_cast<Nanoseconds>(current.startedAt - previous.startedAt);
+        if (previous.rateHz == idleRate) {
+            idleElapsed += interval;
+            ++idleIntervals;
+        } else {
+            activeElapsed += interval;
+            ++activeIntervals;
+        }
+    }
     std::cout << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
               << ",\"period_ns\":" << period.count() << ",\"total_ticks\":" << total
               << ",\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << misses
-              << ",\"work_overruns\":" << overruns << ",\"status_writes\":" << statusWrites.size();
+              << ",\"work_overruns\":" << overruns << ",\"status_writes\":" << statusWrites.size()
+              << ",\"idle_tick_rate_hz\":" << idleRate << ",\"idle_ticks\":" << idleTicks
+              << ",\"rate_changes\":" << rateChanges
+              << ",\"first_rate_hz\":" << (samples.empty() ? 0 : samples.front().tick.rateHz)
+              << ",\"last_rate_hz\":" << (samples.empty() ? 0 : samples.back().tick.rateHz)
+              << ",\"mean_idle_interval_ns\":" << (idleIntervals ? idleElapsed.count() / idleIntervals : 0)
+              << ",\"mean_active_interval_ns\":" << (activeIntervals ? activeElapsed.count() / activeIntervals : 0);
     std::vector<Nanoseconds::rep> values;
     values.reserve(samples.size());
     const auto summarize = [&](std::string_view name) {
@@ -266,6 +291,7 @@ int main(int argc, char **argv) {
         std::signal(SIGTERM, handle_signal);
         const auto started = vimp::Clock::now();
         auto lastTick = started;
+        auto keepActiveUntil = started;
         auto nextStatus = started + std::chrono::seconds(1);
         auto nextVehicleCheckpoint = started + std::chrono::seconds(1);
         const auto profileInterval = std::chrono::milliseconds(config.resourceProfileIntervalMs);
@@ -359,14 +385,20 @@ int main(int argc, char **argv) {
                 }
                 return stopRequested.test(std::memory_order_relaxed) ||
                        (duration && now - started >= std::chrono::milliseconds(duration));
-            }, observeTick);
+            }, observeTick, {config.idleTickRate, [&] {
+                const auto now = vimp::Clock::now();
+                if (server.connection_count() || server.player_count())
+                    keepActiveUntil = now + std::chrono::milliseconds(250);
+                return now >= keepActiveUntil;
+            }});
         server.stop();
         if (status) {
             status->finish();
             collectStatus(profileTicks && engine.ticks() <= tick_profile_capacity);
         }
         if (profileTicks)
-            write_tick_profile(tickSamples, statusSamples, engine.ticks(), config.tickRate);
+            write_tick_profile(tickSamples, statusSamples, engine.ticks(), config.tickRate,
+                               config.idleTickRate);
         const auto &stats = server.stats();
         logger->debug("[WORLD] Encoded {} fragments, queued {} fragments ({} VIMP bytes)",
                       stats.worldFragmentsEncoded, stats.worldFragmentsSent,

@@ -103,6 +103,10 @@ La réplica negociada puede enviar solo los cambios respecto de la última vista
 Con 24 entidades y un cambio, una actualización bajó de 463 a 58 bytes VIMP.
 El cliente recuperó la vista en la misma sesión tras perder la referencia.
 [Escenario de ahorro y recuperación](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia).
+El dedicado admite una cadencia opcional de reposo y recupera la frecuencia
+activa con la primera conexión. Las seis mediciones del puerto con Lua
+y hasta 500 bots completaron 1.155 ticks dentro de sus plazos.
+[Cadencia medida en ambos modos](BENCHMARK_RESULTS.md#cadencia-adaptable-del-dedicado).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

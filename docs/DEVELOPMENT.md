@@ -132,6 +132,7 @@ se lee antes de inicializar la red y no admite recarga dinámica.
 | `port` | 30120 | Entero 1..65535; puerto UDP |
 | `maxPlayers` | 32 | Entero 1..1024; conexiones aceptadas, incluidas pendientes |
 | `tickRate` | 30 | Entero 10..240; ticks por segundo |
+| `idleTickRate` | 0 | `0` usa una cadencia fija. Para activar el reposo, elige una frecuencia de al menos 10 Hz y `snapshotRateHz`, por debajo de `tickRate` |
 | `snapshotRateHz` | 10 | Entero 1..20 y hasta `tickRate`. Frecuencia máxima de envío de posiciones |
 | `logLevel` | debug | trace, debug, info, warn, error, critical u off |
 | `heartbeatIntervalMs` | 1000 | Entero 100..10000; frecuencia de PING |
@@ -179,6 +180,12 @@ Ejecuta el dedicado con `--tick-profile 1` para obtener una línea JSON con el p
 La toma conserva hasta los primeros 8192 ticks y registra el total de ticks por separado.
 Los percentiles p50, p95 y p99 usan rango más próximo dentro de la muestra.
 
+Con `idleTickRate` activado, el dedicado entra en reposo al arrancar sin clientes
+y 250 ms después de la última detección de una conexión o sesión reservada. Vuelve
+a `tickRate` al procesar la primera conexión entrante. En ambos modos sigue atendiendo el
+transporte, la simulación y Lua. Cada tick de Lua recibe el tiempo transcurrido
+desde el anterior, que aumenta durante el reposo.
+
 - `work_ns` mide desde el comienzo de la iteración hasta completar el trabajo.
   Abarca la comprobación de cierre, el mundo, Lua, la red y el mantenimiento de estado
   que se ejecute en ese tick.
@@ -186,7 +193,11 @@ Los percentiles p50, p95 y p99 usan rango más próximo dentro de la muestra.
   `finish_delay_ns` mide cuánto rebasó el fin del intervalo. Ambos valen cero cuando el
   suceso ocurre a tiempo. El plazo se compara antes de que el planificador reajuste la cadencia.
 - `deadline_misses` cuenta los ticks muestreados que terminaron tarde. `work_overruns`
-  cuenta aquellos cuyo propio trabajo superó el periodo, aunque el arranque se mida por separado.
+  cuenta aquellos cuyo propio trabajo superó el periodo aplicable a ese tick.
+- `idle_tick_rate_hz`, `idle_ticks` y `rate_changes` registran la configuración de reposo,
+  sus muestras y los cambios de frecuencia. `first_rate_hz` y `last_rate_hz` indican
+  la cadencia en los extremos de la muestra. Los intervalos reales medios se registran
+  en `mean_idle_interval_ns` y `mean_active_interval_ns`.
 - `simulation_ns` mide el escenario simulado dedicado y vale cero con `--world empty`.
   `lua_ns` incluye el script independiente, si existe, y el administrador de recursos Lua.
 - `receive_ns` abarca callbacks, recepción y despacho de mensajes. `sessions_ns` mide

@@ -49,6 +49,9 @@ void ServerConfig::validate() const {
     require(tickRate >= 10 && tickRate <= 240, "tickRate: expected 10..240");
     require(snapshotRateHz >= 1 && snapshotRateHz <= 20 && snapshotRateHz <= tickRate,
             "snapshotRateHz: expected 1..20 and no higher than tickRate");
+    require(idleTickRate == 0 ||
+                (idleTickRate >= 10 && idleTickRate >= snapshotRateHz && idleTickRate < tickRate),
+            "idleTickRate: expected 0 or at least 10 Hz and snapshotRateHz, below tickRate");
     require(interestRadius <= max_interest_radius, "interestRadius: expected 0..5000");
     require(logLevel == "trace" || logLevel == "debug" || logLevel == "info" ||
                 logLevel == "warn" || logLevel == "error" || logLevel == "critical" ||
@@ -110,6 +113,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "port",
                                                   "maxPlayers",
                                                   "tickRate",
+                                                  "idleTickRate",
                                                   "snapshotRateHz",
                                                   "interestRadius",
                                                   "logLevel",
@@ -151,6 +155,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
     config.port = static_cast<std::uint16_t>(number("port", config.port, 65535));
     config.maxPlayers = number("maxPlayers", config.maxPlayers, 1024);
     config.tickRate = number("tickRate", config.tickRate, 240);
+    config.idleTickRate = number("idleTickRate", config.idleTickRate, 240);
     config.snapshotRateHz = number("snapshotRateHz", config.snapshotRateHz, 20);
     config.interestRadius = number("interestRadius", config.interestRadius, max_interest_radius);
     config.heartbeatIntervalMs = number("heartbeatIntervalMs", config.heartbeatIntervalMs, 10000);

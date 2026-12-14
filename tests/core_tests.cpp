@@ -29,6 +29,20 @@ TEST(Core, InvalidTickRate) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));
     engine.initialize();
     EXPECT_THROW(engine.run(0, [] {}, [] { return true; }), std::invalid_argument);
+    EXPECT_THROW(engine.run(30, [] {}, [] { return true; }, {}, {9, [] { return true; }}),
+                 std::invalid_argument);
+    EXPECT_THROW(engine.run(30, [] {}, [] { return true; }, {}, {30, [] { return true; }}),
+                 std::invalid_argument);
+}
+TEST(Core, SwitchesBetweenBoundedActiveAndIdleTickRates) {
+    vimp::Engine engine(vimp::make_logger("adaptive-timing-test", "off"));
+    engine.initialize();
+    unsigned ticks = 0;
+    std::vector<std::uint32_t> rates;
+    engine.run(40, [&] { ++ticks; }, [&] { return ticks == 5; },
+               [&](const auto &sample) { rates.push_back(sample.rateHz); },
+               {20, [&] { return ticks == 1 || ticks >= 4; }});
+    EXPECT_EQ(rates, (std::vector<std::uint32_t>{20, 40, 40, 20, 20}));
 }
 TEST(Core, ReportsFullTickAndMissAgainstUnclampedDeadline) {
     using namespace std::chrono_literals;
@@ -55,8 +69,11 @@ TEST(Config, LoadsExampleAndDefaults) {
     EXPECT_EQ(config.host, "127.0.0.1");
     EXPECT_EQ(config.maxPlayers, 32);
     EXPECT_EQ(config.tickRate, 30);
+    EXPECT_EQ(config.idleTickRate, 0);
     EXPECT_EQ(config.snapshotRateHz, 10);
     EXPECT_EQ(vimp::ServerConfig::parse("{}").port, 30120);
+    EXPECT_EQ(vimp::ServerConfig::parse(R"({"idleTickRate":15,"snapshotRateHz":15})").idleTickRate,
+              15U);
 }
 TEST(Config, RejectsBadValuesAndTypes) {
     for (const auto *text : {R"({"port":0})",
@@ -68,6 +85,9 @@ TEST(Config, RejectsBadValuesAndTypes) {
                              R"({"maxPlayers":1025})",
                              R"({"tickRate":0})",
                              R"({"tickRate":241})",
+                             R"({"idleTickRate":9})",
+                             R"({"idleTickRate":30})",
+                             R"({"idleTickRate":10,"snapshotRateHz":11})",
                              R"({"snapshotRateHz":0})",
                              R"({"snapshotRateHz":21})",
                              R"({"snapshotRateHz":4.5})",

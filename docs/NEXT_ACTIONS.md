@@ -36,7 +36,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-17` y `S07-18` verifican el [ajuste del margen y la continuidad bajo llegadas irregulares](VERIFICATION_REPORT.md#interpolación-con-latencia-variable).
 `S07-19` y `S07-20` verifican la [predicción visible y la reconciliación autoritativa](VERIFICATION_REPORT.md#predicción-local-y-reconciliación).
 `S07-21` verifica el [ahorro delta y la recuperación de la referencia perdida](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia).
-El primer criterio abierto es `S07-22`, comportamiento del tick adaptable dentro de sus límites operativos.
+`S07-22` verifica la [cadencia adaptable del dedicado con hasta 500 bots](BENCHMARK_RESULTS.md#cadencia-adaptable-del-dedicado).
+El primer criterio abierto es `S07-23`, reglas de relevancia por posiciones, estados y tipos de entidad.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

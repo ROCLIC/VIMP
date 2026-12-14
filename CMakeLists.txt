@@ -173,6 +173,11 @@ if(VIMP_BUILD_TESTS)
     --resources "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor/resources"
     --tick-profile --publish-status --disconnect paced --world demo)
   set_tests_properties(vimp-dedicated-tick-profile PROPERTIES TIMEOUT 35)
+  add_test(NAME vimp-dedicated-adaptive-tick COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/load_dedicated.py" --server "$<TARGET_FILE:vimp-server>"
+    --bots-tool "$<TARGET_FILE:vimp-load-bots>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"
+    --tick-profile --idle-tick-rate 10 --disconnect paced)
+  set_tests_properties(vimp-dedicated-adaptive-tick PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-directory-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/directory_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")

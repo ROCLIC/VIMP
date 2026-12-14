@@ -533,3 +533,30 @@ mundo. Cada tiempo se mide desde el restablecimiento del enlace.
 
 [Mediciones por ejecución](validation/s07-11-loss-recovery.csv) ·
 [Escenarios de pérdida](../tests/network_tests.cpp).
+
+### Cadencia adaptable del dedicado
+
+En Windows MinGW se usó el escenario de puerto con Lua, dos procesos locales,
+30 Hz en actividad y 10 Hz en reposo. Cada lote mantuvo las conexiones durante
+4.000 ms y cerró de forma escalonada. Se registraron el reposo antes de la conexión,
+la cadencia activa durante el lote y el regreso al reposo al cerrarlo.
+
+| Bots | Ejecución | Ticks totales | Ticks en reposo | Intervalo activo medio | Intervalo en reposo medio | Trabajo p99 | Plazos incumplidos |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 144 | 15 | 33,333 ms | 100,060 ms | 0,540 ms | 0 |
+| 16 | 2 | 147 | 17 | 33,336 ms | 100,014 ms | 0,474 ms | 0 |
+| 16 | 3 | 147 | 17 | 33,331 ms | 100,091 ms | 0,408 ms | 0 |
+| 500 | 1 | 239 | 16 | 33,332 ms | 100,109 ms | 2,781 ms | 0 |
+| 500 | 2 | 239 | 16 | 33,333 ms | 100,072 ms | 2,804 ms | 0 |
+| 500 | 3 | 239 | 15 | 33,334 ms | 100,034 ms | 2,923 ms | 0 |
+
+Cada ejecución registró exactamente dos cambios de frecuencia y la misma
+cadencia inicial y final de 10 Hz. Los 1.155 ticks muestreados cumplieron su
+plazo y el dedicado aceptó los 1.548 cierres limpios. El perfil de Lua tuvo
+un p99 de hasta 0,085 ms en estas ejecuciones.
+
+```powershell
+python tests/load_dedicated.py --server build/windows-mingw/bin/vimp-server.exe --bots-tool build/windows-mingw/bin/vimp-load-bots.exe --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources --bots 500 --hold-ms 4000 --tick-profile --idle-tick-rate 10 --disconnect paced --world demo
+```
+
+[Banco de carga del dedicado](../tests/load_dedicated.py) · [Configuración y métricas](DEVELOPMENT.md#perfil-del-tick-del-dedicado).

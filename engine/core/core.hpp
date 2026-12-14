@@ -15,6 +15,13 @@ struct TickTiming {
     Clock::duration work;
     Clock::duration startDelay;
     Clock::duration finishDelay;
+    std::uint32_t rateHz;
+    Clock::time_point startedAt;
+};
+
+struct IdleTickPacing {
+    std::uint32_t rateHz = 0;
+    std::function<bool()> canIdle;
 };
 
 std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_view level);
@@ -27,7 +34,8 @@ class Engine {
     void initialize();
     void run(std::uint32_t tickRate, const std::function<void()> &tick,
              const std::function<bool()> &shouldStop,
-             const std::function<void(const TickTiming &)> &observe = {});
+             const std::function<void(const TickTiming &)> &observe = {},
+             const IdleTickPacing &idle = {});
     void shutdown() noexcept;
     bool initialized() const noexcept { return initialized_; }
     std::uint64_t ticks() const noexcept { return ticks_; }
