@@ -327,6 +327,31 @@ protocolo y SQLite bajo ASan y UBSan. [CI de la revisión `ea32267`](https://git
 La revisión independiente del incremento confirmó la separación de los targets,
 el recorrido UDP del adaptador alternativo y la entrega de resultados SQLite.
 
+### Presupuesto del tick completo del dedicado
+
+El perfil mide desde la comprobación de salida hasta el fin de mantenimiento de
+cada tick y compara su final con el plazo original. A 30 Hz, con Lua del puerto y
+clientes de observación en procesos separados, los 2.120 ticks de 12 ejecuciones
+cumplieron el plazo de 33,333 ms. El trabajo máximo fue 4,119 ms y el tramo
+periódico de publicación de estado alcanzó 2,464 ms.
+[Resultados y reproducción](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows).
+
+### Progreso del tick durante la contención de SQLite
+
+La prueba del dedicado mantiene una transacción `BEGIN IMMEDIATE` desde otro
+proceso. Lua lee el valor previo, encola cuatro escrituras y cuenta sus ticks
+hasta recibir los cuatro resultados de error. La prueba verifica que avanzan al
+menos tres ticks de Lua mientras se resuelven las solicitudes, que el dedicado
+continúa emitiendo su perfil de 30 Hz y que se conserva el valor original. El
+ensayo hace uso del timeout SQLite de 50 ms por escritura.
+[Prueba con dedicado y SQLite](../tests/resource_storage_smoke.py).
+
+La prueba nativa retiene una respuesta del almacén, reinicia el recurso y libera
+primero la respuesta de la instancia anterior. Comprueba que el tick continúa,
+que la respuesta anterior se consume sin llamar a Lua y que la respuesta de la
+instancia vigente sí llega al script. Las escrituras ya enviadas mantienen el
+contrato existente del almacén. [Prueba de reinicio](../tests/resource_tests.cpp).
+
 ### Grafo de dependencias interno
 
 La revisión generó el grafo con `cmake --graphviz=<salida> -S . -B build/windows-mingw`.

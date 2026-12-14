@@ -1,6 +1,7 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/resources/resource_manager.hpp"
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -78,6 +79,66 @@ TEST_F(ResourceTest, StopsDependentsOnTickFailureAndKeepsIndependentResources) {
     EXPECT_EQ(errors.back().name, "dependent");
     EXPECT_EQ(resources.active_resources(), (std::vector<std::string>{"independent"}));
     EXPECT_EQ(world.entities().size(), 2);
+}
+
+TEST_F(ResourceTest, IgnoresPendingStorageResultAfterResourceRestart) {
+    class ControlledStorage final : public vimp::ResourceStorage {
+      public:
+        std::optional<std::uint64_t> submit(std::uint64_t generation, std::string_view resource,
+                                            vimp::StorageOperation, std::string_view,
+                                            std::optional<vimp::ResourceSetting>) override {
+            const auto id = static_cast<std::uint64_t>(requests.size()) + 1;
+            requests.push_back({id, generation, std::string(resource), "ok", std::nullopt});
+            return id;
+        }
+
+        void deliver(const std::function<bool(const vimp::StorageResult &)> &consumer) override {
+            while (accepted < available && consumer(requests.at(accepted)))
+                ++accepted;
+        }
+
+        std::vector<vimp::StorageResult> requests;
+        std::size_t available = 0;
+        std::size_t accepted = 0;
+    } storage;
+
+    add("ledger", R"(
+        function on_start()
+            storage.get("balance")
+        end
+        function on_tick(dt)
+            world.spawn_object(1, 0, 0)
+        end
+        function on_storage_result(id, status, value)
+            world.spawn_object(12, 0, 0)
+        end
+    )");
+    vimp::ResourceManager resources(world);
+    resources.set_storage(storage);
+    resources.start(root);
+    ASSERT_EQ(storage.requests.size(), 1);
+    EXPECT_TRUE(resources.tick(0.03).empty());
+    EXPECT_EQ(world.position(2), (vimp::Position{1, 0, 0}));
+
+    resources.stop();
+    ASSERT_EQ(world.entities().size(), 1);
+    resources.start(root);
+    ASSERT_EQ(storage.requests.size(), 2);
+    ASSERT_NE(storage.requests.front().generation, storage.requests.back().generation);
+
+    storage.available = 1;
+    EXPECT_TRUE(resources.tick(0.03).empty());
+    EXPECT_EQ(storage.accepted, 1);
+    EXPECT_EQ(world.entities().size(), 2);
+
+    storage.available = 2;
+    EXPECT_TRUE(resources.tick(0.03).empty());
+    EXPECT_EQ(storage.accepted, 2);
+    const auto entities = world.entities();
+    EXPECT_EQ(entities.size(), 4);
+    EXPECT_EQ(std::ranges::count_if(entities, [](const auto &entity) {
+                  return entity.position == vimp::Position{12, 0, 0};
+              }), 1);
 }
 
 TEST_F(ResourceTest, RejectsScriptsOutsideTheDeclaredFolder) {

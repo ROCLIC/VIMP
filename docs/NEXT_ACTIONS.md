@@ -9,10 +9,11 @@ bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
 
 `S06-03` tiene entradas independientes para protocolo, ensamblado y SQLite.
 `S06-04` y `S06-13` prueban el dedicado con otro adaptador, y `S06-09` tiene
-regresiones para orden y concurrencia del almacén. El primer requisito pendiente
-es `S06-07`. La [línea base de memoria del dedicado separado](BENCHMARK_RESULTS.md#memoria-del-dedicado-en-proceso-separado)
-cubre seis ejecuciones reproducibles. Falta medir el tick completo y su retraso frente
-al plazo de 30 Hz para valorar el efecto de la publicación síncrona del estado en `S06-20`.
+regresiones para orden y concurrencia del almacén. `S06-07` y `S06-10` verifican
+la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows).
+`S06-08` comprueba [el progreso bajo contención SQLite](VERIFICATION_REPORT.md#progreso-del-tick-durante-la-contención-de-sqlite).
+El primer criterio pendiente es `S06-16`, inventario de consumidores y pruebas
+de compatibilidad antes de cualquier retirada de código.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

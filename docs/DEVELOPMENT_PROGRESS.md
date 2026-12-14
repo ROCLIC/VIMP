@@ -28,6 +28,12 @@ En `S06`, CTest ejecuta protocolo y SQLite sin iniciar el transporte. El dedicad
 su prueba con un adaptador alternativo. El almacén acepta envíos mientras entrega
 resultados y conserva cuota y orden de los pendientes. [Evidencia de arquitectura](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo).
 
+El dedicado mide el tick completo a 30 Hz y registra el tiempo de publicación de
+estado. Doce ejecuciones con 16 y 500 observadores sumaron 2.120 ticks sin plazos
+incumplidos. Lua siguió avanzando cuando un proceso externo bloqueó cuatro
+escrituras SQLite. [Medición](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows) ·
+[Regresión de contención](VERIFICATION_REPORT.md#progreso-del-tick-durante-la-contención-de-sqlite).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

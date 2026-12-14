@@ -209,8 +209,7 @@ perfil de 30 ticks/s con `maxPlayers` fijado en 16. Ejecuta `vimp-load-bots` con
 `--dedicated-port <puerto> --bots 16 --hold-ms 5500 --disconnect paced --format json`.
 Alterna la presencia de `--status-file` y toma las muestras del PID del dedicado.
 El contador de CPU de esa medición no registró diferencia en las ventanas observadas.
-El conjunto residente no mide la demora de escritura ni el tiempo de un tick. La
-medición del tick completo con una carga fija queda como criterio de arquitectura.
+El perfil siguiente mide la duración del tick y el tramo de escritura por separado.
 
 ## Tick completo del dedicado
 
@@ -231,3 +230,31 @@ El JSON del banco incluye `server_tick_profile` con los datos del dedicado, junt
 los cierres confirmados por clientes y servidor. Las ventanas incluyen conexión y
 cierre de participantes, y las escrituras de arranque y apagado del archivo quedan
 fuera del perfil. El tramo periódico recoge intentos de escritura dentro de la muestra.
+
+### Resultados de 12 ejecuciones en Windows
+
+Revisión [`a81d81d`](https://github.com/ROCLIC/VIMP/commit/a81d81dfa120d6baefad786d531b011d23366714),
+compilada con MinGW y ejecutada en un AMD Ryzen 5 3600. Se usaron el escenario Lua
+del puerto, loopback y procesos separados para el dedicado y los clientes. Se
+alternó la publicación de estado en tres ejecuciones por combinación. En cada una
+se mantuvieron 16 o 500 clientes de observación conectados durante 4 segundos y se
+confirmaron todos los cierres ordenados. El perfil incluyó todos los ticks del
+dedicado en cada ejecución.
+
+Los percentiles de cada fila son la mediana de los tres percentiles por ejecución.
+Los máximos son el mayor valor individual de las tres ejecuciones. Las duraciones
+están en milisegundos.
+
+| Clientes | Estado | Ticks | Trabajo p50 | Trabajo p95 | Trabajo p99 | Trabajo máx. | Retraso de inicio p99 | Retraso de inicio máx. | Plazos incumplidos |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 16 | Desactivado | 384 | 0,020 | 0,149 | 1,658 | 1,943 | 1,967 | 2,005 | 0 |
+| 16 | Activado | 384 | 0,021 | 0,530 | 1,638 | 1,818 | 1,927 | 1,971 | 0 |
+| 500 | Desactivado | 680 | 0,249 | 2,097 | 2,753 | 4,119 | 1,883 | 2,347 | 0 |
+| 500 | Activado | 672 | 0,261 | 1,928 | 2,869 | 3,462 | 1,875 | 1,949 | 0 |
+
+En los 2.120 ticks, el máximo de retraso del final fue 0 ms y el trabajo nunca
+superó los 33,333 ms del periodo. El tramo de publicación periódica registró
+12 intentos con 16 clientes (p99 de 1,235 ms y máximo de 1,243 ms) y 21 con 500
+(p99 de 1,330 ms y máximo de 2,464 ms). Esta medición comprueba el presupuesto
+del tick con clientes de observación en loopback. Queda por medir el efecto de
+contención sostenida de disco y de tráfico de juego entre máquinas.
