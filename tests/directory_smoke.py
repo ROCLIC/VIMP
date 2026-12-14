@@ -79,7 +79,15 @@ def main():
         )
         until(status.is_file)
         guest, _ = spawn([client, "--name", "Probe", "--port", str(port), "--run-for-ms", "3500"], "client.log")
-        until(lambda: json.loads(status.read_text())["players"] == 1)
+
+        def guest_is_visible():
+            try:
+                return json.loads(status.read_text(encoding="utf-8"))["players"] == 1
+            except (FileNotFoundError, PermissionError):
+                # Windows can briefly deny opens during the dedicated server's atomic replacement.
+                return False
+
+        until(guest_is_visible)
         agent = [sys.executable, args.services / "presence_agent.py", "--directory", origin,
                  "--status-file", status, "--once"]
         environment = dict(os.environ, VIMP_DIRECTORY_TOKEN=token)
