@@ -378,6 +378,9 @@ Un PING válido también cuenta como actividad. El timeout mide ausencia de mens
 de aplicación, aunque el transporte continúe conectado. Las frecuencias de polling influyen
 en el RTT. La ventana conserva como máximo los últimos 64 envíos: con heartbeat de 100 ms,
 una muestra puede ser sustituida tras 6,4 segundos aunque el timeout configurado sea mayor.
+Si la cola de envío se llena, se omite esa sonda o respuesta y el ciclo de latidos
+continúa. Las sondas omitidas se retiran del historial de RTT. El plazo de inactividad
+sigue aplicándose durante la congestión.
 
 ### Desfase de reloj
 

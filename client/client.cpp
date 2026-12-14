@@ -137,13 +137,15 @@ void Client::finish(ClientState state, std::string reason, bool retryable) {
 bool Client::ping() {
     if (state_ != ClientState::Active)
         return false;
-    const auto sequence = pings_.issue(Clock::now());
-    if (!network_.send(connection_, p::Ping{session_, sequence})) {
-        finish(ClientState::Failed, "Ping send failed", true);
-        return false;
-    }
     lastPing_ = Clock::now();
-    return true;
+    const auto sequence = pings_.issue(lastPing_);
+    const auto result = network_.send_heartbeat(connection_, p::Ping{session_, sequence});
+    if (result != HeartbeatSend::Queued)
+        pings_.discard_last();
+    if (result == HeartbeatSend::Failed) {
+        finish(ClientState::Failed, "Ping send failed", true);
+    }
+    return result == HeartbeatSend::Queued;
 }
 bool Client::move(MoveDirection direction) {
     if (state_ != ClientState::Active || pendingVehicleAction_ || !prediction_ ||
@@ -460,7 +462,8 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         // A heartbeat may still be queued after the server accepts our close request.
         if (state_ == ClientState::Disconnecting)
             return;
-        if (!network_.send(connection_, p::Pong{session_, ping->sequence})) {
+        if (network_.send_heartbeat(connection_, p::Pong{session_, ping->sequence}) ==
+            HeartbeatSend::Failed) {
             finish(ClientState::Failed, "Pong send failed");
             return;
         }

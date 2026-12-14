@@ -502,7 +502,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         p::Pong reply{peer.session, ping->sequence};
         if (peer.capabilities & p::clock_sync_capability)
             reply.clock = p::PongStamps{clock_microseconds(now), clock_microseconds(Clock::now())};
-        if (!network_.send(connection, reply)) {
+        if (network_.send_heartbeat(connection, reply) == HeartbeatSend::Failed) {
             suspend_or_close(connection, "Pong send failed", false);
             return;
         }
@@ -942,7 +942,10 @@ void Server::poll(ServerPollTiming *timing) {
             // Keep a bounded history so delayed replies survive subsequent heartbeat sends.
             const auto sequence = peer.pings.issue(now);
             peer.lastPing = now;
-            if (!network_.send(connection, p::Ping{peer.session, sequence}))
+            const auto result = network_.send_heartbeat(connection, p::Ping{peer.session, sequence});
+            if (result != HeartbeatSend::Queued)
+                peer.pings.discard_last();
+            if (result == HeartbeatSend::Failed)
                 expired.emplace_back(connection, p::ErrorCode::InternalError);
         }
     }

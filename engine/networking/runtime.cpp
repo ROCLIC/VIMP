@@ -37,6 +37,20 @@ NetworkRuntime::~NetworkRuntime() {
     runtimeOwned.clear();
 }
 bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet &packet) const {
+    return queue_packet(connection, packet) == k_EResultOK;
+}
+
+HeartbeatSend NetworkRuntime::send_heartbeat(HSteamNetConnection connection,
+                                             const protocol::Packet &packet) const {
+    const auto result = queue_packet(connection, packet);
+    if (result == k_EResultOK)
+        return HeartbeatSend::Queued;
+    if (result == k_EResultLimitExceeded)
+        return HeartbeatSend::Deferred;
+    return HeartbeatSend::Failed;
+}
+
+EResult NetworkRuntime::queue_packet(HSteamNetConnection connection, const protocol::Packet &packet) const {
     const auto bytes = protocol::encode(packet);
     const auto kind = protocol::type(packet);
     auto flags = protocol::reliable(kind) ? k_nSteamNetworkingSend_ReliableNoNagle
@@ -44,7 +58,9 @@ bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet
     if (kind == protocol::Type::PositionSnapshot || kind == protocol::Type::PlayerState ||
         kind == protocol::Type::WorldFragment)
         flags = k_nSteamNetworkingSend_UnreliableNoDelay;
-    return send_bytes(connection, bytes, flags);
+    return sockets_->SendMessageToConnection(connection, bytes.data(),
+                                             static_cast<std::uint32_t>(bytes.size()), flags,
+                                             nullptr);
 }
 bool NetworkRuntime::send_world_fragment(HSteamNetConnection connection,
                                          protocol::PreparedWorldFragment &fragment,
@@ -69,12 +85,6 @@ bool NetworkRuntime::prioritize_control(HSteamNetConnection connection) const {
     constexpr std::array priorities{0, 1};
     return sockets_->ConfigureConnectionLanes(connection, static_cast<int>(priorities.size()),
                                               priorities.data(), nullptr) == k_EResultOK;
-}
-bool NetworkRuntime::send_bytes(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
-                                int flags) const {
-    return sockets_->SendMessageToConnection(connection, bytes.data(),
-                                             static_cast<std::uint32_t>(bytes.size()), flags,
-                                             nullptr) == k_EResultOK;
 }
 std::vector<SteamNetworkingConfigValue_t> NetworkRuntime::connection_options() {
     std::vector<SteamNetworkingConfigValue_t> options(7);

@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/synchronization/interpolation.hpp"
+#include "engine/synchronization/interest.hpp"
 #include "engine/synchronization/motion.hpp"
 #include "engine/synchronization/positions.hpp"
 #include <gtest/gtest.h>
@@ -82,6 +83,42 @@ TEST(PositionReplica, ReplacesFullStateAcrossLossAndIgnoresOldSequences) {
     ASSERT_TRUE(vimp::apply_latest_snapshot(state, std::get<p::PositionSnapshot>(*empty)));
     EXPECT_EQ(state->sequence, 9);
     EXPECT_TRUE(state->entities.empty());
+}
+
+TEST(WorldInterest, UsesCircularDistanceAndRetainsPreviouslyVisibleKindsNearTheBoundary) {
+    using vimp::EntityKind;
+    const std::vector<p::WorldEntity> world{
+        {{1, -20000, -12000, 0}, EntityKind::Player},
+        {{2, -12000, -4000, 50000}, EntityKind::Object},
+        {{3, -6000, -6000, 0}, EntityKind::Vehicle},
+        {{4, -12000, -3001, 0}, EntityKind::Unknown},
+        {{5, -12000, -2999, 0}, EntityKind::Object},
+    };
+    vimp::WorldInterest interest(8);
+    interest.rebuild(world);
+    const vimp::MotionPoint center{-12000, -12000, 0};
+    const std::span<const p::WorldEntity> entities(world);
+    EXPECT_TRUE(std::ranges::equal(interest.select(world, center, 0, {}, world.size()),
+                                   entities.first(2)));
+    EXPECT_TRUE(std::ranges::equal(
+        interest.select(world, center, 0, entities.subspan(2), world.size()), entities.first(4)));
+}
+
+TEST(WorldInterest, PinsOwnedAndOccupiedEntitiesWithinTheRecipientLimit) {
+    using vimp::EntityKind;
+    const std::vector<p::WorldEntity> world{
+        {{1, 0, 2000, 0}, EntityKind::Object},
+        {{2, 0, -2000, 0}, EntityKind::Object},
+        {{3, 20000, 0, 0}, EntityKind::Player},
+        {{4, -20000, 0, 0}, EntityKind::Vehicle},
+    };
+    vimp::WorldInterest interest(8);
+    interest.rebuild(world);
+    EXPECT_EQ(interest.select(world, {}, 3, {}, 2, 4),
+              (std::vector<p::WorldEntity>{world[2], world[3]}));
+    EXPECT_EQ(interest.select(world, {}, 4, {}, 2, 4),
+              (std::vector<p::WorldEntity>{world[0], world[3]}));
+    EXPECT_EQ(interest.select(world, {}, 3, {}, 1, 4), (std::vector<p::WorldEntity>{world[2]}));
 }
 
 TEST(WorldInterpolation, InterpolatesSharedEntitiesAndPreservesLifecycleBoundaries) {

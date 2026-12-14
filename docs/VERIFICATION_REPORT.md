@@ -611,6 +611,34 @@ Windows MinGW, recuperó la referencia en 389 ms desde el restablecimiento.
 [Formato de los deltas](PROTOCOL.md#actualizaciones-delta-de-la-vista) ·
 [Casos UDP](../tests/network_tests.cpp) · [Casos de reconstrucción](../tests/world_assembly_tests.cpp).
 
+### Relevancia, suscripción y cruce de área
+
+La selección tolera coordenadas negativas, usa distancia circular en el plano
+horizontal y conserva hasta un 12,5 % de margen para entidades que ya estaban en
+la vista. Las pruebas comprobaron los tipos jugador, vehículo, objeto y sin
+categoría, además de la prioridad para la entidad propia y el vehículo ocupado
+cuando la vista llega a su límite.
+
+Una prueba UDP llenó una vista de 64 entidades, dejó fuera un vehículo y comprobó
+que el vehículo entrara al ocupar su asiento sin mover ninguna entidad del mundo.
+La sesión se conservó y la vista cambió antes del refresco periódico. Otro caso
+movió una entidad a través del límite de entrada, de retención y de salida.
+Los observadores fragmentados y los del formato compacto verificaron la salida
+y el regreso. Tras perder una actualización de salida, el refresco recuperó la
+vista vacía.
+[Reglas de relevancia](PROTOCOL.md#relevancia-por-observador) ·
+[Casos locales](../tests/position_tests.cpp) · [Casos UDP](../tests/network_tests.cpp).
+
+### Latidos con la cola de transporte llena
+
+La prueba de transporte llenó el búfer de envío y comprobó que un latido se
+aplazara cuando quedaba sin espacio. El historial descarta esa sonda sin
+registrar una muestra RTT. La regresión de congestión conservó la entrega del
+evento fiable, el retorno de latidos y la recuperación de la vista en la misma
+sesión. La pérdida total siguió provocando el vencimiento configurado.
+El conjunto dirigido de 17 casos pasó cinco repeticiones en Windows MinGW.
+[Semántica de latidos](PROTOCOL.md#heartbeat-y-rtt) · [Casos UDP](../tests/network_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

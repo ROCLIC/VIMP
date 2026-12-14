@@ -215,6 +215,10 @@ TEST(PingTracker, AcceptsDelayedAndReorderedRepliesExactlyOnce) {
     EXPECT_DOUBLE_EQ(*firstRtt, 150.0);
     EXPECT_FALSE(
         tracker.acknowledge(first, now + std::chrono::milliseconds(160), std::chrono::seconds(1)));
+    const auto discarded = tracker.issue(now + std::chrono::milliseconds(160));
+    tracker.discard_last();
+    EXPECT_FALSE(
+        tracker.acknowledge(discarded, now + std::chrono::milliseconds(170), std::chrono::seconds(1)));
     EXPECT_FALSE(tracker.acknowledge(999, now, std::chrono::seconds(1)));
 }
 TEST(PingTracker, ExpiresRepliesAndBoundsMemoryAfterLoss) {

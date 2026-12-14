@@ -1,6 +1,7 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "client/client.hpp"
+#include "engine/synchronization/positions.hpp"
 #include "server/server.hpp"
 #include "tests/test_support.hpp"
 #include <algorithm>
@@ -739,11 +740,35 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
                    return position.id == entity && position.xMm == 42000;
                });
     })) << "sent=" << server->stats().worldFragmentsSent
-        << " encoded=" << server->stats().worldFragmentsEncoded << " error=" << client.error();
+        << " encoded=" << server->stats().worldFragmentsEncoded
+        << " timeouts=" << server->stats().timeouts << " error=" << client.error();
     EXPECT_EQ(client.session(), critical.session);
     EXPECT_EQ(server->player_count(), 1);
     RecordProperty("recovery_ms", std::to_string(
         std::chrono::duration<double, std::milli>(vimp::Clock::now() - beforeRecovery).count()));
+}
+
+TEST_F(NetworkTest, DefersHeartbeatsWhenTheTransportQueueIsFull) {
+    Raw sender{network, k_HSteamNetConnection_Invalid};
+    Raw receiver{network, k_HSteamNetConnection_Invalid};
+    auto &sockets = network.sockets();
+    ASSERT_TRUE(sockets.CreateSocketPair(&sender.handle, &receiver.handle, true, nullptr, nullptr));
+    constexpr std::int32_t bufferBytes = 4096;
+    ASSERT_TRUE(SteamNetworkingUtils()->SetConfigValue(
+        k_ESteamNetworkingConfig_SendBufferSize, k_ESteamNetworkingConfig_Connection,
+        sender.handle, k_ESteamNetworkingConfig_Int32, &bufferBytes));
+    const NetworkImpairment loss(100, 0);
+    const std::array<std::uint8_t, bufferBytes> data{};
+    EResult result = k_EResultOK;
+    for (int attempt = 0; attempt < 16 && result == k_EResultOK; ++attempt) {
+        result = sockets.SendMessageToConnection(sender.handle, data.data(),
+                                                  static_cast<std::uint32_t>(data.size()),
+                                                  k_nSteamNetworkingSend_ReliableNoNagle, nullptr);
+    }
+    ASSERT_EQ(result, k_EResultLimitExceeded);
+    EXPECT_EQ(network.send_heartbeat(sender.handle, p::Ping{1, 1}), vimp::HeartbeatSend::Deferred);
+    EXPECT_EQ(network.send_heartbeat(k_HSteamNetConnection_Invalid, p::Ping{1, 2}),
+              vimp::HeartbeatSend::Failed);
 }
 
 TEST_F(NetworkTest, MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals) {
@@ -1783,6 +1808,41 @@ TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
     ASSERT_TRUE(until([&] { return !sees(walker, *near) && !sees(legacy, *near); }));
     ASSERT_TRUE(world.update_entity(*near, {-4, 0, 0}));
     ASSERT_TRUE(until([&] { return sees(walker, *near) && sees(legacy, *near); }));
+}
+
+TEST_F(NetworkTest, InterestReevaluatesThePinnedEntityWhenAPlayerBoardsInPlace) {
+    config.interestRadius = 1;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, p::max_world_entities + 2);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    for (std::size_t index = 0; index < p::max_world_entities; ++index)
+        ASSERT_TRUE(world.spawn_entity({}, vimp::EntityKind::Object));
+    const auto vehicle = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(2, &world, vehicle);
+    vimp::Client player(network, logger);
+    constexpr auto capabilities = dynamicVehicleCapabilities | p::world_delta_capability;
+    connect(player, "Driver", {capabilities, capabilities});
+    ASSERT_TRUE(until([&] { return player.player_entity() && player.latest_snapshot(); }));
+    const auto character = *player.player_entity();
+    const auto initial = player.latest_snapshot()->sequence;
+    const auto sees = [&](vimp::EntityId id) {
+        const auto &entities = player.latest_snapshot()->entities;
+        return std::ranges::find(entities, id, &p::EntityPosition::id) != entities.end();
+    };
+    ASSERT_TRUE(sees(character));
+    ASSERT_FALSE(sees(*vehicle));
+    const auto stationary = vimp::capture_world(world.entities(), vimp::max_simulated_entities);
+    ASSERT_TRUE(stationary);
+    const auto session = player.session();
+    ASSERT_TRUE(vehicle_action(player, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    ASSERT_TRUE(until([&] { return sees(*vehicle) && !sees(character); }));
+    EXPECT_EQ(vimp::capture_world(world.entities(), vimp::max_simulated_entities), stationary);
+    EXPECT_EQ(player.session(), session);
+    EXPECT_EQ(player.latest_snapshot()->entities.size(), p::max_world_entities);
+    EXPECT_LT(player.latest_snapshot()->sequence, initial + 6);
 }
 
 TEST_F(NetworkTest, InterestMeasuresFirstFramePayloadWithTheSameWorld) {

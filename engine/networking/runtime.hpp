@@ -8,6 +8,8 @@
 #include <vector>
 
 namespace vimp {
+enum class HeartbeatSend { Queued, Deferred, Failed };
+
 class NetworkRuntime {
   public:
     explicit NetworkRuntime(std::shared_ptr<spdlog::logger> logger);
@@ -17,6 +19,7 @@ class NetworkRuntime {
     ISteamNetworkingSockets &sockets() const { return *sockets_; }
     void pump() const { sockets_->RunCallbacks(); }
     bool send(HSteamNetConnection connection, const protocol::Packet &packet) const;
+    HeartbeatSend send_heartbeat(HSteamNetConnection connection, const protocol::Packet &packet) const;
     bool prioritize_control(HSteamNetConnection connection) const;
     bool send_world_fragment(HSteamNetConnection connection,
                              protocol::PreparedWorldFragment &fragment,
@@ -26,8 +29,7 @@ class NetworkRuntime {
     // ROCLIC
 
   private:
-    bool send_bytes(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
-                    int flags) const;
+    EResult queue_packet(HSteamNetConnection connection, const protocol::Packet &packet) const;
     ISteamNetworkingSockets *sockets_ = nullptr;
     std::shared_ptr<spdlog::logger> logger_;
 };

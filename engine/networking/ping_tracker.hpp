@@ -47,6 +47,10 @@ class PingTracker {
         pending_.reset();
         next_ = 1;
     }
+    void discard_last() {
+        if (next_ != 1)
+            pending_.reset(index(next_ - 1));
+    }
     // ROCLIC
 
   private:

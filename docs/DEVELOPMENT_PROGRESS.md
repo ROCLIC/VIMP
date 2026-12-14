@@ -107,6 +107,11 @@ El dedicado admite una cadencia opcional de reposo y recupera la frecuencia
 activa con la primera conexión. Las seis mediciones del puerto con Lua
 y hasta 500 bots completaron 1.155 ticks dentro de sus plazos.
 [Cadencia medida en ambos modos](BENCHMARK_RESULTS.md#cadencia-adaptable-del-dedicado).
+Las pruebas de relevancia comprobaron el cruce de área y el cambio de suscripción
+al ocupar un asiento con el mundo inmóvil. Los latidos ahora toleran una cola de
+envío llena y mantienen el plazo de inactividad.
+[Cambios de suscripción](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área) ·
+[Congestión en latidos](VERIFICATION_REPORT.md#latidos-con-la-cola-de-transporte-llena).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

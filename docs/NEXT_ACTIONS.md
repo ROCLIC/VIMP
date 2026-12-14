@@ -37,7 +37,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-19` y `S07-20` verifican la [predicción visible y la reconciliación autoritativa](VERIFICATION_REPORT.md#predicción-local-y-reconciliación).
 `S07-21` verifica el [ahorro delta y la recuperación de la referencia perdida](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia).
 `S07-22` verifica la [cadencia adaptable del dedicado con hasta 500 bots](BENCHMARK_RESULTS.md#cadencia-adaptable-del-dedicado).
-El primer criterio abierto es `S07-23`, reglas de relevancia por posiciones, estados y tipos de entidad.
+`S07-23` a `S07-25` verifican [relevancia, cambios de suscripción y cruce de área](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
+El primer criterio abierto es `S07-26`, comparación del coste de la partición espacial con la búsqueda completa.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
