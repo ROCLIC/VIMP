@@ -337,6 +337,7 @@ int main(int argc, char **argv) {
             [&] {
                 const bool measure = profileTicks && tickSamples.size() < tick_profile_capacity;
                 const auto now = vimp::Clock::now();
+                adapter.expire(now);
                 if (scenario)
                     scenario->tick(now - started);
                 const auto luaStarted = measure ? vimp::Clock::now() : vimp::Clock::time_point{};

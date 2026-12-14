@@ -838,6 +838,18 @@ El guardado se solicita por API y la carga por consola es de solo lectura.
 [Prueba UDP](../tests/network_tests.cpp) · [Consola](../tests/cli_smoke.py) ·
 [Uso del adaptador](ADAPTER.md#entidades-persistentes).
 
+## Entidades temporales
+
+En `TemporaryEntitiesExpireAtDeadlineWithoutTouchingReplacement` un cliente
+recibió un prop temporal abierto y un objeto temporal. Se retiró el objeto
+antes de tiempo y un NPC ocupó su plaza. A los 199 ms simulados sobrevivían
+ambos. A los 200 ms venció solo el prop y el cliente recibió la retirada.
+Repetir el paso dejó el NPC intacto y la plaza libre. Se rechazaron plazos
+nulos, desbordamientos y altas sin capacidad. La prueba de persistencia
+también rechazó guardar una entidad temporal. Los 15 casos dirigidos pasaron
+cinco repeticiones en Windows MinGW.
+[Escenario UDP](../tests/network_tests.cpp) · [Adaptador](../adapters/mock/mock_game_adapter.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

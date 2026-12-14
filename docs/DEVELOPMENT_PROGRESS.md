@@ -181,6 +181,10 @@ VIMP guarda las entidades elegidas en una base SQLite independiente. El
 dedicado permite cargar el estado al iniciar con `--restore-world`.
 [Restauración transaccional de entidades](VERIFICATION_REPORT.md#recuperación-de-entidades).
 
+El adaptador caduca entidades por ID y generación según un reloj monotónico.
+El dedicado procesa los vencimientos antes de simular el mundo en cada tick.
+[Alta y vencimiento de entidades temporales](VERIFICATION_REPORT.md#entidades-temporales).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

@@ -81,8 +81,8 @@ void save_checkpoint(const std::filesystem::path &path, const IGameAdapter &worl
     auto insert = prepare(db.get(), "INSERT INTO vimp_world_v1 VALUES(?,?,?,?,?,?)");
     for (const auto &[key, id] : selected) {
         auto node = live.extract(id);
-        if (!key || node.empty())
-            throw std::invalid_argument("Missing or repeated persistent entity");
+        if (!key || node.empty() || world.is_temporary(id))
+            throw std::invalid_argument("Missing, temporary or repeated persistent entity");
         const auto &entity = node.mapped();
         validate(entity);
         auto *stmt = insert.get();

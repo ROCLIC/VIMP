@@ -20,6 +20,7 @@ class IGameAdapter {
     virtual bool update_entity(EntityId id, Position position) = 0;
     virtual std::optional<EntityId> spawn_entity(Position position,
                                                  EntityKind kind = EntityKind::Object) = 0;
+    virtual bool is_temporary(EntityId) const { return false; }
     virtual bool despawn_entity(EntityId id) = 0;
     virtual void process_events(std::span<const GameEvent> events) = 0;
     virtual void shutdown() noexcept = 0;

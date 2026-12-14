@@ -2,6 +2,8 @@
 #pragma once
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/entities/entity_store.hpp"
+#include <chrono>
+#include <map>
 
 namespace vimp {
 class MockGameAdapter final : public IStatefulGameAdapter {
@@ -18,6 +20,11 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     void shutdown() noexcept override;
     std::optional<EntityId> spawn_entity(Position position,
                                          EntityKind kind = EntityKind::Object) override;
+    using Clock = std::chrono::steady_clock;
+    std::optional<EntityId> spawn_temporary(Position position, EntityKind kind,
+                                             Clock::duration lifetime, Clock::time_point now);
+    std::size_t expire(Clock::time_point now);
+    bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
     bool interact_prop(EntityId actor, EntityId target, bool open);
     bool set_state(EntityId id, EntityState state) override {
         require_initialized();
@@ -31,6 +38,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     bool seedObject_;
     bool initialized_ = false;
     EntityStore entities_;
+    std::map<EntityId, Clock::time_point> deadlines_;
 };
 } // namespace vimp
 // ROCLIC

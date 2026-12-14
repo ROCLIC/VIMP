@@ -1995,6 +1995,45 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, TemporaryEntitiesExpireAtDeadlineWithoutTouchingReplacement) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, 2);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(1, &world);
+    vimp::Client viewer(network, logger);
+    connect(viewer, "Observer");
+    ASSERT_TRUE(until([&] { return viewer.latest_snapshot().has_value(); }));
+    const auto now = vimp::Clock::now();
+    EXPECT_THROW(world.spawn_temporary({}, Object, 0ms, now), std::invalid_argument);
+    EXPECT_THROW(world.spawn_temporary({}, Object, 1s, vimp::Clock::time_point::max()),
+                 std::invalid_argument);
+    const auto item = world.spawn_temporary({}, Prop, 200ms, now);
+    const auto other = world.spawn_temporary({}, Object, 100ms, now);
+    ASSERT_TRUE(item && other);
+    EXPECT_FALSE(world.spawn_temporary({}, Object, 20ms, now));
+    ASSERT_TRUE(world.set_state(*item, Open));
+    ASSERT_TRUE(until([&] {
+        return has_state(viewer, *item, Prop, Open) && has_state(viewer, *other, Object, Idle);
+    }));
+    ASSERT_TRUE(world.despawn_entity(*other));
+    const auto replacement = world.spawn_entity({}, Npc);
+    ASSERT_TRUE(replacement && replacement != other);
+    EXPECT_EQ(world.expire(now + 199ms), 0U);
+    ASSERT_TRUE(until([&] {
+        return has_state(viewer, *item, Prop, Open) && has_state(viewer, *replacement, Npc, Idle);
+    }));
+    EXPECT_EQ(world.expire(now + 200ms), 1U);
+    EXPECT_EQ(world.expire(now + 200ms), 0U);
+    ASSERT_TRUE(until([&] {
+        return !rendered_entity(viewer, *item) && has_state(viewer, *replacement, Npc, Idle);
+    }));
+    EXPECT_FALSE(world.position(*item));
+    EXPECT_TRUE(world.spawn_entity({}, Object));
+}
+
 TEST_F(NetworkTest, PersistentStateSurvivesRestartAndRejectedSaves) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;
@@ -2036,6 +2075,9 @@ TEST_F(NetworkTest, PersistentStateSurvivesRestartAndRejectedSaves) {
         clients.clear();
         server.reset();
         vimp::save_checkpoint(path, world, {{70, *door}, {90, *worker}});
+        const auto item = world.spawn_temporary({}, Prop, 1s, vimp::Clock::now());
+        ASSERT_TRUE(item);
+        EXPECT_THROW(vimp::save_checkpoint(path, world, {{70, *item}}), std::invalid_argument);
         ASSERT_TRUE(world.set_state(*door, Idle));
         EXPECT_THROW(vimp::save_checkpoint(path, world, {{70, *door}, {90, *door}}), std::invalid_argument);
     }

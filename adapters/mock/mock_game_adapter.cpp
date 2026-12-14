@@ -41,6 +41,34 @@ std::optional<EntityId> MockGameAdapter::spawn_entity(Position position, EntityK
     require_initialized();
     return entities_.spawn(position, kind);
 }
+std::optional<EntityId> MockGameAdapter::spawn_temporary(Position position, EntityKind kind,
+                                                         Clock::duration lifetime, Clock::time_point now) {
+    require_initialized();
+    if (kind == EntityKind::Player || lifetime <= Clock::duration::zero() ||
+        now > Clock::time_point::max() - lifetime)
+        throw std::invalid_argument("Invalid temporary entity");
+    const auto id = entities_.spawn(position, kind);
+    if (!id)
+        return std::nullopt;
+    try {
+        deadlines_.emplace(*id, now + lifetime);
+    } catch (...) {
+        entities_.despawn(*id);
+        throw;
+    }
+    return id;
+}
+
+std::size_t MockGameAdapter::expire(Clock::time_point now) {
+    require_initialized();
+    return std::erase_if(deadlines_, [&](const auto &deadline) {
+        if (now < deadline.second)
+            return false;
+        entities_.despawn(deadline.first);
+        return true;
+    });
+}
+
 bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) {
     require_initialized();
     const auto player = entities_.find(actor);
@@ -59,6 +87,7 @@ bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) 
 
 bool MockGameAdapter::despawn_entity(EntityId id) {
     require_initialized();
+    deadlines_.erase(id);
     return entities_.despawn(id);
 }
 void MockGameAdapter::process_events(std::span<const GameEvent> events) {
@@ -70,6 +99,7 @@ void MockGameAdapter::process_events(std::span<const GameEvent> events) {
             throw std::invalid_argument("Unknown mock entity");
 }
 void MockGameAdapter::shutdown() noexcept {
+    deadlines_.clear();
     entities_.clear();
     initialized_ = false;
 }
