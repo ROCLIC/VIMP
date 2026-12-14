@@ -210,4 +210,116 @@ TEST(Protocol, IdleWorldCapabilityRequiresFragmentedWorld) {
     ASSERT_TRUE(decoded);
     EXPECT_EQ(*decoded, p::Packet(hello));
 }
+
+TEST(Protocol, VehicleSeatingUsesTheExistingVersionAndRequiresMovementAndSnapshots) {
+    EXPECT_EQ(p::version, 2);
+    EXPECT_EQ(p::world_capabilities, 0x01bfU);
+    EXPECT_EQ(static_cast<std::uint8_t>(p::Type::ResourceEvent), 13);
+    EXPECT_EQ(p::vehicle_seating_capability, 1U << 10);
+    EXPECT_NE(p::supported_capabilities & p::vehicle_seating_capability, 0U);
+
+    const auto capabilities = p::base_capabilities | p::position_snapshot_capability |
+                              p::player_movement_capability | p::vehicle_seating_capability;
+    const p::Packet hello = p::ClientHello{1, "Seat", capabilities, capabilities};
+    const p::Packet welcome = p::ServerWelcome{1, 2, 1000, 10000, capabilities};
+    EXPECT_EQ(p::decode(p::encode(hello)), hello);
+    EXPECT_EQ(p::decode(p::encode(welcome)), welcome);
+    for (const auto dependency : {p::position_snapshot_capability, p::player_movement_capability}) {
+        const auto incomplete = capabilities & ~dependency;
+        EXPECT_THROW(p::encode(p::ClientHello{1, "Seat", incomplete, incomplete}),
+                     std::invalid_argument);
+        EXPECT_THROW(p::encode(p::ServerWelcome{1, 2, 1000, 10000, incomplete}),
+                     std::invalid_argument);
+    }
+}
+
+TEST(Protocol, VehicleMessagesUseReliableFixedNetworkLayouts) {
+    const p::VehicleAction action{0x0102030405060708ULL, 0x1112131415161718ULL,
+                                  p::VehicleActionKind::EnterPassenger, 0x2122232425262728ULL};
+    const p::VehicleActionResult result{1, 2, p::VehicleActionStatus::Occupied, 3, 4, 5, 3,
+                                       {-1, 0x01020304, 42}};
+    const std::vector<std::uint8_t> actionBytes{
+        0x56, 0x49, 0x4d, 0x50, 0, 2, 14, 0, 0, 0, 0, 25,
+        1, 2, 3, 4, 5, 6, 7, 8,
+        0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18,
+        2,
+        0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28};
+    const std::vector<std::uint8_t> resultBytes{
+        0x56, 0x49, 0x4d, 0x50, 0, 2, 15, 0, 0, 0, 0, 54,
+        0, 0, 0, 0, 0, 0, 0, 1,
+        0, 0, 0, 0, 0, 0, 0, 2,
+        5,
+        0, 0, 0, 0, 0, 0, 0, 3,
+        0, 0, 0, 0, 0, 0, 0, 4,
+        0, 0, 0, 0, 0, 0, 0, 5,
+        3,
+        255, 255, 255, 255, 1, 2, 3, 4, 0, 0, 0, 42};
+    EXPECT_TRUE(p::reliable(p::Type::VehicleAction));
+    EXPECT_TRUE(p::reliable(p::Type::VehicleActionResult));
+    EXPECT_EQ(p::encode(action), actionBytes);
+    EXPECT_EQ(p::encode(result), resultBytes);
+    EXPECT_EQ(p::decode(actionBytes), p::Packet{action});
+    EXPECT_EQ(p::decode(resultBytes), p::Packet{result});
+
+    for (auto bytes : {actionBytes, resultBytes}) {
+        bytes.pop_back();
+        --bytes[p::header_size - 1];
+        EXPECT_FALSE(p::decode(bytes));
+        bytes.insert(bytes.end(), {0, 0});
+        bytes[p::header_size - 1] += 2;
+        EXPECT_FALSE(p::decode(bytes));
+    }
+}
+
+TEST(Protocol, VehicleActionsValidateIdentifiersKindsAndTargets) {
+    using Kind = p::VehicleActionKind;
+    const p::VehicleAction valid[]{
+        {1, 2, Kind::EnterDriver, 0},
+        {1, 2, Kind::EnterPassenger, 0},
+        {1, 2, Kind::EnterDriver, 3},
+        {1, 2, Kind::Exit, 0},
+    };
+    for (const auto &action : valid)
+        EXPECT_EQ(p::decode(p::encode(action)), p::Packet{action});
+
+    const p::VehicleAction invalid[]{
+        {0, 2, Kind::EnterDriver, 0},
+        {1, 0, Kind::EnterDriver, 0},
+        {1, 2, static_cast<Kind>(0), 0},
+        {1, 2, static_cast<Kind>(4), 0},
+        {1, 2, Kind::Exit, 3},
+    };
+    for (const auto &action : invalid)
+        EXPECT_THROW(p::encode(action), std::invalid_argument);
+}
+
+TEST(Protocol, VehicleResultsValidateTheCurrentRoleForSuccessAndDenial) {
+    using Status = p::VehicleActionStatus;
+    const p::VehicleActionResult valid[]{
+        {1, 2, Status::Applied, 0, 3, 0, p::no_vehicle_seat, {}},
+        {1, 2, Status::AlreadySeated, 4, 3, 3, p::driver_seat, {}},
+        {1, 2, Status::NotSeated, 4, 3, 0, p::no_vehicle_seat, {}},
+        {1, 2, Status::Unavailable, 4, 3, 0, p::no_vehicle_seat, {}},
+        {1, 2, Status::TooFar, 4, 3, 0, p::no_vehicle_seat, {}},
+        {1, 2, Status::Occupied, 4, 3, 5, 1, {-p::max_position_mm, p::max_position_mm, 0}},
+    };
+    for (const auto &result : valid)
+        EXPECT_EQ(p::decode(p::encode(result)), p::Packet{result});
+
+    const p::VehicleActionResult invalid[]{
+        {0, 2, Status::Applied, 0, 3, 0, p::no_vehicle_seat, {}},
+        {1, 0, Status::Applied, 0, 3, 0, p::no_vehicle_seat, {}},
+        {1, 2, static_cast<Status>(6), 0, 3, 0, p::no_vehicle_seat, {}},
+        {1, 2, Status::Applied, 0, 0, 0, p::no_vehicle_seat, {}},
+        {1, 2, Status::Applied, 0, 3, 0, p::driver_seat, {}},
+        {1, 2, Status::Applied, 0, 3, 0, 1, {}},
+        {1, 2, Status::Applied, 0, 3, 4, p::no_vehicle_seat, {}},
+        {1, 2, Status::Applied, 0, 3, 4, p::driver_seat, {}},
+        {1, 2, Status::Applied, 0, 3, 3, 1, {}},
+        {1, 2, Status::Applied, 0, 3, 4, p::max_passenger_seats + 1, {}},
+        {1, 2, Status::Applied, 0, 3, 0, p::no_vehicle_seat, {p::max_position_mm + 1, 0, 0}},
+    };
+    for (const auto &result : invalid)
+        EXPECT_THROW(p::encode(result), std::invalid_argument);
+}
 // ROCLIC

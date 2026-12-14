@@ -17,6 +17,10 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Flota simulada | Hasta 32 vehículos de demo con asientos exclusivos, movimiento autoritativo y reasignación al desconectarse | Reasignación desde la última posición y ejecución de 32 conductores simultáneos con 32 vehículos distintos y todos los cierres confirmados en el mismo equipo |
 | Persistencia de la flota | Coordenadas por vehículo en SQLite, con guardado transaccional en segundo plano y recuperación al arrancar | Un observador comprobó las tres coordenadas de dos vehículos tras un reinicio normal y tras interrumpir el dedicado de prueba. La prueba de reinicio normal también pasó con el cliente público 0.1.10 Alpha. [Flota de prueba](ADAPTER.md#flota-de-prueba-y-recuperación) |
 | Operación de la flota | El panel supervisa la demo con una flota configurada y su archivo SQLite | Inicio, observación de dos vehículos, reinicio y cierre mediante el panel autenticado. [Configuración del panel](PANEL.md) |
+| Asientos durante una sesión | Entrada y salida fiables con conductor exclusivo y tres pasajeros. El avatar se conserva al volver a pie | Dos consolas reales comprueban teclado, viaje conjunto y reingreso. Las pruebas nativas comprueban cupo, distancia, reasignación y continuidad de los movimientos. [Protocolo de asientos](PROTOCOL.md#entrada-salida-y-pasajeros) |
+
+La conducción al conectar pasó en ambas direcciones entre los binarios de `main` y los
+de la Alpha pública 0.1.10. Los asientos de la sesión usan la capacidad negociada del protocolo 2.
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).
@@ -28,7 +32,7 @@ Linux. [Ejecución de CI](https://github.com/ROCLIC/VIMP/actions/runs/4915873008
 La siguiente medición de escala requiere dos máquinas y tráfico en cuatro zonas durante
 al menos 30 segundos. Los datos de interés son la tasa de pérdida y el tiempo de recuperación
 de la vista tras una interrupción. En el escenario de cierre simultáneo, queda medir las
-llamadas al transporte con dedicado y clientes en máquinas distintas. El siguiente bloque
-de vehículos debe permitir entrar y salir con una sesión ya activa y comprobar la reasignación
-del asiento en ese flujo. La persistencia de entidades completas, las interfaces de juego y
-la voz siguen abiertas.
+llamadas al transporte con dedicado y clientes en máquinas distintas. El siguiente bloque de
+vehículos debe ampliar el estado autoritativo con orientación y velocidad y comprobar su
+replicación e interpolación. La persistencia de entidades completas, las interfaces de juego
+y la voz siguen abiertas.

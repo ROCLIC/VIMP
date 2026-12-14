@@ -5,12 +5,7 @@
 // ROCLIC
 
 namespace vimp {
-std::expected<std::vector<protocol::WorldEntity>, std::string_view>
-capture_world(std::span<const Entity> entities, std::size_t limit) {
-    if (entities.size() > std::min(limit, max_simulated_entities))
-        return std::unexpected("World exceeds configured entity limit");
-    std::vector<protocol::WorldEntity> world;
-    world.reserve(entities.size());
+std::optional<MotionPoint> quantize_position(Position position) noexcept {
     constexpr double coordinateLimit = protocol::max_position_mm / 1000.0;
     const auto valid = [](double value) {
         return std::isfinite(value) && std::abs(value) <= coordinateLimit;
@@ -18,13 +13,24 @@ capture_world(std::span<const Entity> entities, std::size_t limit) {
     const auto quantize = [](double value) {
         return static_cast<std::int32_t>(std::lround(value * 1000.0));
     };
+    if (!valid(position.x) || !valid(position.y) || !valid(position.z))
+        return std::nullopt;
+    return MotionPoint{quantize(position.x), quantize(position.y), quantize(position.z)};
+}
+
+std::expected<std::vector<protocol::WorldEntity>, std::string_view>
+capture_world(std::span<const Entity> entities, std::size_t limit) {
+    if (entities.size() > std::min(limit, max_simulated_entities))
+        return std::unexpected("World exceeds configured entity limit");
+    std::vector<protocol::WorldEntity> world;
+    world.reserve(entities.size());
     for (const auto &entity : entities) {
-        const auto &position = entity.position;
-        if (!entity.id || !valid(position.x) || !valid(position.y) || !valid(position.z))
+        const auto position = quantize_position(entity.position);
+        if (!entity.id || !position)
             return std::unexpected("World contains an invalid entity or position");
         const auto kind = entity.kind <= EntityKind::Vehicle ? entity.kind : EntityKind::Unknown;
         world.push_back(
-            {{entity.id, quantize(position.x), quantize(position.y), quantize(position.z)}, kind});
+            {{entity.id, position->xMm, position->yMm, position->zMm}, kind});
     }
     const auto id = [](const protocol::WorldEntity &entity) { return entity.position.id; };
     std::ranges::sort(world, {}, id);

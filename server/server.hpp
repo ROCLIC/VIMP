@@ -6,6 +6,7 @@
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interest.hpp"
 #include "engine/synchronization/motion.hpp"
+#include <array>
 #include <unordered_map>
 
 namespace vimp {
@@ -43,17 +44,22 @@ class Server {
     // ROCLIC
 
   private:
-    struct VehicleSeat {
+    struct Vehicle {
         EntityId entity;
-        HSteamNetConnection driver = k_HSteamNetConnection_Invalid;
+        std::array<HSteamNetConnection, 1 + protocol::max_passenger_seats> occupants{};
     };
     struct Player {
-        EntityId entity;
+        EntityId character = 0;
         MotionPoint position{};
         std::uint64_t lastReceived = 0, acknowledged = 0;
         Clock::time_point nextMove;
         std::deque<MoveCommand> pending;
-        MoveMode mode = MoveMode::Walk;
+        EntityId vehicle = 0;
+        std::uint8_t seat = protocol::no_vehicle_seat;
+
+        bool driving() const { return seat == protocol::driver_seat; }
+        bool passenger() const { return vehicle && !driving(); }
+        EntityId controlled_entity() const { return driving() ? vehicle : character; }
     };
     struct Peer {
         std::uint64_t session = 0;
@@ -66,6 +72,7 @@ class Server {
         TrafficLimiter resourceOutput{
             protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};
         std::optional<Player> player;
+        std::uint64_t lastVehicleRequest = 0;
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
         Clock::time_point nextWorldRefresh{};
@@ -82,10 +89,16 @@ class Server {
     void broadcast_positions(Clock::time_point now);
     void broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence);
     void broadcast_legacy_world(std::uint64_t sequence);
+    bool send_legacy_view(HSteamNetConnection connection, Peer &peer,
+                          std::span<const protocol::WorldEntity> visible, std::uint64_t sequence);
     void broadcast_interest_world(Clock::time_point now, std::uint64_t sequence);
     bool send_fragments(HSteamNetConnection connection, std::uint64_t session,
                         std::span<protocol::PreparedWorldFragment> fragments);
     bool process_movement(Player &player, Clock::time_point now);
+    void release_seat(const Player &player, HSteamNetConnection connection);
+    void update_seated_characters();
+    protocol::VehicleActionStatus change_seat(Player &player, HSteamNetConnection connection,
+                                               const protocol::VehicleAction &action);
     void drop(HSteamNetConnection connection, protocol::ErrorCode code, const char *reason);
     void close(HSteamNetConnection connection, const char *reason, bool linger,
                int reasonCode = 1000);
@@ -96,7 +109,7 @@ class Server {
     IGameAdapter *world_;
     JoinTickets *tickets_;
     ResourceEventSink resourceEventSink_;
-    std::vector<VehicleSeat> vehicleSeats_;
+    std::vector<Vehicle> vehicles_;
     std::vector<protocol::CatalogEntity> catalog_;
     std::uint64_t catalogRevision_ = 1;
     std::vector<protocol::WorldEntity> lastWorld_;

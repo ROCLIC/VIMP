@@ -12,11 +12,24 @@ namespace {
 bool valid_capability_dependencies(std::uint32_t capabilities) {
     return (!(capabilities & (world_catalog_capability | fragmented_world_capability)) ||
             (capabilities & position_snapshot_capability)) &&
-           (!(capabilities & vehicle_control_capability) ||
+           (!(capabilities & (vehicle_control_capability | vehicle_seating_capability)) ||
             (capabilities & player_movement_capability)) &&
+           (!(capabilities & vehicle_seating_capability) ||
+            (capabilities & position_snapshot_capability)) &&
            (!(capabilities & idle_world_capability) ||
             (capabilities & fragmented_world_capability));
 }
+
+bool valid_vehicle_role(const VehicleActionResult &result) {
+    if (!result.entity)
+        return false;
+    if (!result.vehicle)
+        return result.seat == no_vehicle_seat;
+    if (result.seat == driver_seat)
+        return result.entity == result.vehicle;
+    return result.seat <= max_passenger_seats && result.entity != result.vehicle;
+}
+
 struct Writer {
     std::vector<std::uint8_t> bytes;
     void integer(std::uint64_t value, unsigned count) {
@@ -296,6 +309,29 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
             packet = std::move(event);
             break;
         }
+        case Type::VehicleAction: {
+            const VehicleAction action{reader.integer(8), reader.integer(8),
+                                       static_cast<VehicleActionKind>(reader.integer(1)),
+                                       reader.integer(8)};
+            if (!action.session || !action.request ||
+                action.action < VehicleActionKind::EnterDriver || action.action > VehicleActionKind::Exit ||
+                (action.action == VehicleActionKind::Exit && action.vehicle))
+                return std::unexpected("Invalid vehicle action");
+            packet = action;
+            break;
+        }
+        case Type::VehicleActionResult: {
+            const VehicleActionResult result{
+                reader.integer(8), reader.integer(8),
+                static_cast<VehicleActionStatus>(reader.integer(1)), reader.integer(8),
+                reader.integer(8), reader.integer(8), static_cast<std::uint8_t>(reader.integer(1)),
+                reader.point()};
+            if (!result.session || !result.request ||
+                result.status > VehicleActionStatus::Occupied || !valid_vehicle_role(result))
+                return std::unexpected("Invalid vehicle action result");
+            packet = result;
+            break;
+        }
         default:
             return std::unexpected("Unknown message type");
         }
@@ -392,6 +428,20 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.text(value.resource);
                 payload.text(value.topic);
                 write_event_value(payload, value.value);
+            } else if constexpr (std::is_same_v<T, VehicleAction>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.request, 8);
+                payload.integer(static_cast<std::uint8_t>(value.action), 1);
+                payload.integer(value.vehicle, 8);
+            } else if constexpr (std::is_same_v<T, VehicleActionResult>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.request, 8);
+                payload.integer(static_cast<std::uint8_t>(value.status), 1);
+                payload.integer(value.acknowledged, 8);
+                payload.integer(value.entity, 8);
+                payload.integer(value.vehicle, 8);
+                payload.integer(value.seat, 1);
+                payload.point(value.position);
             }
         },
         packet);

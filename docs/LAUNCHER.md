@@ -22,8 +22,11 @@ Los favoritos y el historial se guardan por usuario en
 El campo de invitación se utiliza solo para iniciar la conexión.
 
 **Observar** sigue el estado del mundo. **Caminar** controla un personaje y
-**Conducir** solicita el vehículo de prueba. El cliente se abre en una consola
+**Conducir** solicita un vehículo disponible al conectar. El cliente se abre en una consola
 con los controles descritos en la [partida de prueba](ALPHA.md).
+Con los binarios de `main`, en **Caminar** o **Conducir** puedes pulsar **E** para
+sentarte al volante, **P** para viajar como pasajero y **F** para salir del coche.
+[Prueba con dos clientes](ADAPTER.md#flota-de-prueba-y-recuperación).
 
 El launcher busca `vimp-client.exe` junto a su propio ejecutable. Conserva ambos
 archivos en la carpeta `bin`. Puedes cerrar el launcher mientras el cliente

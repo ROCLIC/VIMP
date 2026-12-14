@@ -15,6 +15,21 @@ namespace vimp {
 namespace p = protocol;
 namespace {
 constexpr auto idleWorldRefreshInterval = std::chrono::milliseconds(500);
+constexpr std::int64_t boardingRadiusMm = 6000;
+EntityId world_entity_id(const p::WorldEntity &entity) { return entity.position.id; }
+
+std::optional<std::int64_t> boarding_distance(MotionPoint from, MotionPoint to) {
+    const auto dx = std::int64_t{from.xMm} - to.xMm;
+    const auto dy = std::int64_t{from.yMm} - to.yMm;
+    const auto dz = std::int64_t{from.zMm} - to.zMm;
+    if (dx < -boardingRadiusMm || dx > boardingRadiusMm || dy < -boardingRadiusMm ||
+        dy > boardingRadiusMm || dz < -boardingRadiusMm || dz > boardingRadiusMm)
+        return std::nullopt;
+    const auto squared = dx * dx + dy * dy + dz * dz;
+    if (squared > boardingRadiusMm * boardingRadiusMm)
+        return std::nullopt;
+    return squared;
+}
 
 std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::WorldEntity> world,
                                                         std::uint64_t sequence) {
@@ -68,7 +83,7 @@ void Server::set_drivable_vehicles(std::span<const EntityId> vehicles) {
     if (running())
         throw std::logic_error("Cannot reconfigure vehicle seats while the server is running");
     if (vehicles.empty()) {
-        vehicleSeats_.clear();
+        vehicles_.clear();
         return;
     }
     if (!world_)
@@ -76,16 +91,16 @@ void Server::set_drivable_vehicles(std::span<const EntityId> vehicles) {
     const auto entities = world_->entities();
     if (vehicles.size() > entities.size())
         throw std::invalid_argument("Vehicle seats exceed the available entities");
-    std::vector<VehicleSeat> seats;
-    seats.reserve(vehicles.size());
+    std::vector<Vehicle> fleet;
+    fleet.reserve(vehicles.size());
     for (const auto id : vehicles) {
         const auto entity = std::ranges::find(entities, id, &Entity::id);
         if (entity == entities.end() || entity->kind != EntityKind::Vehicle ||
-            std::ranges::find(seats, id, &VehicleSeat::entity) != seats.end())
+            std::ranges::find(fleet, id, &Vehicle::entity) != fleet.end())
             throw std::invalid_argument("Each vehicle seat requires a distinct vehicle entity");
-        seats.push_back({id});
+        fleet.push_back({id});
     }
-    vehicleSeats_ = std::move(seats);
+    vehicles_ = std::move(fleet);
 }
 Server::~Server() {
     try {
@@ -168,13 +183,9 @@ void Server::close(HSteamNetConnection connection, const char *reason, bool ling
     const auto it = peers_.find(connection);
     if (it != peers_.end()) {
         if (const auto &player = it->second.player) {
-            if (player->mode == MoveMode::Drive) {
-                auto seat = std::ranges::find(vehicleSeats_, player->entity, &VehicleSeat::entity);
-                if (seat != vehicleSeats_.end() && seat->driver == connection)
-                    seat->driver = k_HSteamNetConnection_Invalid;
-            } else {
-                world_->despawn_entity(player->entity);
-            }
+            release_seat(*player, connection);
+            if (player->character)
+                world_->despawn_entity(player->character);
         }
         if (it->second.session) {
             // Accepted sessions are appended in ID order and removed here.
@@ -236,8 +247,10 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         auto supported = world_ ? p::world_capabilities : p::base_capabilities;
         if (resourceEventSink_)
             supported |= p::resource_events_capability;
-        if (vehicleSeats_.empty())
+        if (vehicles_.empty())
             supported &= ~p::vehicle_control_capability;
+        else
+            supported |= p::vehicle_seating_capability;
         if (tickets_)
             supported |= p::join_ticket_capability;
         else
@@ -259,22 +272,31 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         if (capabilities & p::vehicle_control_capability) {
-            for (auto &seat : vehicleSeats_) {
-                if (seat.driver != k_HSteamNetConnection_Invalid)
+            for (auto &car : vehicles_) {
+                if (car.occupants[p::driver_seat] != k_HSteamNetConnection_Invalid)
                     continue;
-                const auto position = world_->position(seat.entity);
+                const auto position = world_->position(car.entity);
                 if (!position)
                     continue;
-                const Entity controlled{seat.entity, *position, EntityKind::Vehicle};
-                const auto captured = capture_positions({&controlled, 1});
-                if (!captured) {
+                const auto point = quantize_position(*position);
+                if (!point) {
                     drop(connection, p::ErrorCode::InternalError, "Invalid vehicle position");
                     return;
                 }
-                const auto &start = captured->front();
-                peer.player.emplace(Player{
-                    seat.entity, {start.xMm, start.yMm, start.zMm}, 0, 0, now, {}, MoveMode::Drive});
-                seat.driver = connection;
+                EntityId character = 0;
+                if (capabilities & p::vehicle_seating_capability) {
+                    character = world_->spawn_entity(*position, EntityKind::Player).value_or(0);
+                    if (!character) {
+                        if (hello->requiredCapabilities & p::vehicle_seating_capability) {
+                            ++stats_.handshakeRejected;
+                            drop(connection, p::ErrorCode::ServerFull, "No free player entity slots");
+                            return;
+                        }
+                        capabilities &= ~p::vehicle_seating_capability;
+                    }
+                }
+                peer.player.emplace(Player{character, *point, 0, 0, now, {}, car.entity, p::driver_seat});
+                car.occupants[p::driver_seat] = connection;
                 break;
             }
             if (!peer.player) {
@@ -295,7 +317,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                 drop(connection, p::ErrorCode::ServerFull, "No free player entity slots");
                 return;
             } else {
-                capabilities &= ~p::player_movement_capability;
+                capabilities &= ~(p::player_movement_capability | p::vehicle_seating_capability);
             }
         }
         const auto session = nextSession_++;
@@ -306,7 +328,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         if (peer.player &&
-            !network_.send(connection, p::PlayerAssigned{session, peer.player->entity,
+            !network_.send(connection, p::PlayerAssigned{session, peer.player->controlled_entity(),
                                                          peer.player->position})) {
             close(connection, "Player assignment send failed", false);
             return;
@@ -350,8 +372,31 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         resourceEventSink_(*event);
+    } else if (const auto *action = std::get_if<p::VehicleAction>(&*decoded);
+               action && action->session == peer.session && peer.player &&
+               (peer.capabilities & p::vehicle_seating_capability)) {
+        if (action->request != peer.lastVehicleRequest + 1) {
+            ++stats_.invalidPackets;
+            drop(connection, p::ErrorCode::UnexpectedMessage, "Vehicle request out of order");
+            return;
+        }
+        peer.lastVehicleRequest = action->request;
+        auto &player = *peer.player;
+        const auto status = change_seat(player, connection, *action);
+        if (status == p::VehicleActionStatus::Applied) {
+            player.pending.clear();
+            player.acknowledged = player.lastReceived;
+            player.nextMove = now;
+            peer.interestSent = false;
+        }
+        if (!network_.send(connection,
+                           p::VehicleActionResult{peer.session, action->request, status, player.acknowledged,
+                                                  player.controlled_entity(), player.vehicle,
+                                                  player.seat, player.position}))
+            close(connection, "Vehicle action reply failed", false);
+        return;
     } else if (const auto *input = std::get_if<p::MoveInput>(&*decoded);
-               input && input->session == peer.session && peer.player) {
+               input && input->session == peer.session && peer.player && !peer.player->passenger()) {
         auto &player = *peer.player;
         if (input->sequence != player.lastReceived + 1) {
             ++stats_.invalidPackets;
@@ -370,8 +415,104 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
     }
 }
+void Server::release_seat(const Player &player, HSteamNetConnection connection) {
+    if (!player.vehicle)
+        return;
+    auto car = std::ranges::find(vehicles_, player.vehicle, &Vehicle::entity);
+    if (car != vehicles_.end() && car->occupants[player.seat] == connection)
+        car->occupants[player.seat] = k_HSteamNetConnection_Invalid;
+}
+
+p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection connection,
+                                           const p::VehicleAction &action) {
+    using Status = p::VehicleActionStatus;
+    if (action.action == p::VehicleActionKind::Exit) {
+        if (!player.vehicle)
+            return Status::NotSeated;
+        const auto current = world_->position(player.vehicle);
+        auto exit = current ? quantize_position(*current) : std::nullopt;
+        if (!exit)
+            return Status::Unavailable;
+        constexpr std::int32_t step = 1000;
+        exit->xMm += exit->xMm <= p::max_position_mm - step ? step : -step;
+        if (!world_->update_entity(player.character, world_units(*exit)))
+            return Status::Unavailable;
+        release_seat(player, connection);
+        player.position = *exit;
+        player.vehicle = 0;
+        player.seat = p::no_vehicle_seat;
+        return Status::Applied;
+    }
+    if (player.vehicle)
+        return Status::AlreadySeated;
+
+    Vehicle *chosen = nullptr;
+    std::uint8_t chosenSeat = p::no_vehicle_seat;
+    MotionPoint chosenPosition{};
+    auto bestDistance = std::numeric_limits<std::int64_t>::max();
+    auto failure = Status::Unavailable;
+    const auto driving = action.action == p::VehicleActionKind::EnterDriver;
+    for (auto &car : vehicles_) {
+        if (action.vehicle && action.vehicle != car.entity)
+            continue;
+        const auto position = world_->position(car.entity);
+        const auto point = position ? quantize_position(*position) : std::nullopt;
+        if (!point)
+            continue;
+        const auto distance = boarding_distance(player.position, *point);
+        if (!distance) {
+            if (failure == Status::Unavailable)
+                failure = Status::TooFar;
+            continue;
+        }
+        failure = Status::Occupied;
+        const auto begin = driving ? car.occupants.begin() : car.occupants.begin() + 1;
+        const auto end = driving ? begin + 1 : car.occupants.end();
+        const auto free = std::find(begin, end, k_HSteamNetConnection_Invalid);
+        if (free == end || *distance >= bestDistance)
+            continue;
+        chosen = &car;
+        chosenSeat = static_cast<std::uint8_t>(free - car.occupants.begin());
+        chosenPosition = *point;
+        bestDistance = *distance;
+    }
+    if (!chosen)
+        return failure;
+    if (!world_->update_entity(player.character, world_units(chosenPosition)))
+        return Status::Unavailable;
+    chosen->occupants[chosenSeat] = connection;
+    player.vehicle = chosen->entity;
+    player.seat = chosenSeat;
+    player.position = chosenPosition;
+    return Status::Applied;
+}
+
+void Server::update_seated_characters() {
+    for (const auto &car : vehicles_) {
+        if (std::ranges::all_of(car.occupants, [](auto connection) {
+                return connection == k_HSteamNetConnection_Invalid;
+            }))
+            continue;
+        const auto position = world_->position(car.entity);
+        const auto point = position ? quantize_position(*position) : std::nullopt;
+        for (const auto connection : car.occupants) {
+            if (connection == k_HSteamNetConnection_Invalid)
+                continue;
+            const auto peer = peers_.find(connection);
+            if (peer == peers_.end() || !peer->second.player || !peer->second.player->character)
+                continue;
+            auto &player = *peer->second.player;
+            if (!point || !world_->update_entity(player.character, *position)) {
+                drop(connection, p::ErrorCode::InternalError, "Vehicle seat is no longer available");
+                continue;
+            }
+            player.position = *point;
+        }
+    }
+}
+
 bool Server::process_movement(Player &player, Clock::time_point now) {
-    if (now < player.nextMove)
+    if (player.passenger() || now < player.nextMove)
         return true;
     if (player.pending.empty()) {
         player.nextMove = now;
@@ -380,8 +521,9 @@ bool Server::process_movement(Player &player, Clock::time_point now) {
     // The server clock determines the amount of movement, even if inputs arrive in a burst.
     player.nextMove = std::max(now, player.nextMove + movement_interval);
     const auto command = player.pending.front();
-    const auto position = advance_position(player.position, command.direction, player.mode);
-    if (!world_->update_entity(player.entity, world_units(position)))
+    const auto position = advance_position(player.position, command.direction,
+                                           player.driving() ? MoveMode::Drive : MoveMode::Walk);
+    if (!world_->update_entity(player.controlled_entity(), world_units(position)))
         return false;
     player.pending.pop_front();
     player.position = position;
@@ -403,7 +545,7 @@ void Server::broadcast_positions(Clock::time_point now) {
     nextSnapshot_ = now + std::chrono::milliseconds((1000U + config_.snapshotRateHz - 1) /
                                                     config_.snapshotRateHz);
     for (const auto &[connection, peer] : peers_) {
-        if (peer.player)
+        if (peer.player && !peer.player->passenger())
             network_.send(connection, p::PlayerState{peer.session, peer.player->acknowledged,
                                                      peer.player->position});
     }
@@ -481,10 +623,12 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
         if (maySkip && peer.worldRevisionSent == worldRevision_)
             continue;
         const auto center = peer.player ? peer.player->position : MotionPoint{};
-        const auto owned = peer.player ? peer.player->entity : 0;
+        const auto owned = peer.player ? peer.player->controlled_entity() : 0;
+        const auto vehicle = peer.player ? peer.player->vehicle : 0;
         auto visible =
             interest_->select(lastWorld_, center, owned, peer.interestWorld,
-                              fragmented ? p::max_world_entities : p::max_snapshot_entities);
+                              fragmented ? p::max_world_entities : p::max_snapshot_entities,
+                              vehicle);
         if (fragmented) {
             if (maySkip && visible == peer.interestWorld) {
                 peer.worldRevisionSent = worldRevision_;
@@ -503,20 +647,23 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
             peer.nextWorldRefresh = now + idleWorldRefreshInterval;
             peer.interestSent = true;
             peer.worldRevisionSent = worldRevision_;
-        } else {
-            auto legacy = legacy_world(visible, sequence);
-            if ((peer.capabilities & p::world_catalog_capability) &&
-                legacy.catalog != peer.interestCatalog) {
-                if (!network_.send(connection, p::WorldCatalog{peer.session, legacy.catalog}))
-                    continue;
-                peer.interestCatalog = std::move(legacy.catalog);
-            }
-            legacy.snapshot.session = peer.session;
-            if (!network_.send(connection, legacy.snapshot))
-                continue;
+        } else if (!send_legacy_view(connection, peer, visible, sequence)) {
+            continue;
         }
         peer.interestWorld = std::move(visible);
     }
+}
+
+bool Server::send_legacy_view(HSteamNetConnection connection, Peer &peer,
+                              std::span<const p::WorldEntity> visible, std::uint64_t sequence) {
+    auto legacy = legacy_world(visible, sequence);
+    if ((peer.capabilities & p::world_catalog_capability) && legacy.catalog != peer.interestCatalog) {
+        if (!network_.send(connection, p::WorldCatalog{peer.session, legacy.catalog}))
+            return false;
+        peer.interestCatalog = std::move(legacy.catalog);
+    }
+    legacy.snapshot.session = peer.session;
+    return network_.send(connection, legacy.snapshot);
 }
 
 void Server::broadcast_legacy_world(std::uint64_t sequence) {
@@ -532,6 +679,28 @@ void Server::broadcast_legacy_world(std::uint64_t sequence) {
         if (!(peer.capabilities & p::position_snapshot_capability) ||
             (peer.capabilities & p::fragmented_world_capability))
             continue;
+        if ((peer.capabilities & p::vehicle_seating_capability) && peer.player) {
+            // Keep the seated avatar and its vehicle in the narrow snapshot format.
+            std::array<p::WorldEntity, p::max_snapshot_entities> selected{};
+            std::size_t count = 0;
+            const auto owned = peer.player->controlled_entity();
+            const auto vehicle = peer.player->vehicle;
+            for (const auto id : {owned, vehicle == owned ? EntityId{} : vehicle}) {
+                const auto found = std::ranges::lower_bound(lastWorld_, id, {}, world_entity_id);
+                if (found != lastWorld_.end() && found->position.id == id)
+                    selected[count++] = *found;
+            }
+            for (const auto &entity : lastWorld_) {
+                if (count == selected.size())
+                    break;
+                if (entity.position.id != owned && entity.position.id != vehicle)
+                    selected[count++] = entity;
+            }
+            const auto view = std::span(selected).first(count);
+            std::ranges::sort(view, {}, world_entity_id);
+            send_legacy_view(connection, peer, view, sequence);
+            continue;
+        }
         snapshot.session = peer.session;
         if ((peer.capabilities & p::world_catalog_capability) &&
             peer.catalogSent != catalogRevision_ &&
@@ -592,6 +761,7 @@ void Server::poll() {
              : code == p::ErrorCode::Timeout        ? "Heartbeat timeout"
                                                     : "Session update failed");
     }
+    update_seated_characters();
     broadcast_positions(Clock::now());
 }
 void Server::stop() {

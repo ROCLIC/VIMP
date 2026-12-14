@@ -22,10 +22,12 @@ Position world_units(MotionPoint position);
 
 class LocalPrediction {
   public:
-    explicit LocalPrediction(MotionPoint initial, MoveMode mode = MoveMode::Walk)
-        : authoritative_(initial), predicted_(initial), mode_(mode) {}
+    explicit LocalPrediction(MotionPoint initial, MoveMode mode = MoveMode::Walk,
+                             std::uint64_t acknowledged = 0)
+        : authoritative_(initial), predicted_(initial), mode_(mode),
+          nextSequence_(acknowledged + 1), acknowledged_(acknowledged) {}
 
-    bool ready_to_issue() const { return pending_.size() < max_pending_moves; }
+    bool ready_to_issue() const { return nextSequence_ && pending_.size() < max_pending_moves; }
     std::uint64_t next_sequence() const { return nextSequence_; }
     void record(MoveDirection direction);
     bool reconcile(std::uint64_t acknowledged, MotionPoint authoritative);

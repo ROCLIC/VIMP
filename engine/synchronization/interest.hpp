@@ -14,7 +14,7 @@ class WorldInterest {
     std::vector<protocol::WorldEntity> select(std::span<const protocol::WorldEntity> world,
                                               MotionPoint center, EntityId owned,
                                               std::span<const protocol::WorldEntity> previous,
-                                              std::size_t limit) const;
+                                              std::size_t limit, EntityId occupiedVehicle = 0) const;
 
   private:
     using Cell = std::pair<std::int64_t, std::int64_t>;

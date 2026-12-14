@@ -4,6 +4,7 @@
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include <array>
+#include <cctype>
 #include <csignal>
 #include <cstdlib>
 #include <iostream>
@@ -38,6 +39,20 @@ std::optional<vimp::MoveDirection> direction_for_key(char key) {
         return std::nullopt;
     }
 }
+
+std::optional<vimp::protocol::VehicleActionKind> vehicle_action_for_key(char key) {
+    using vimp::protocol::VehicleActionKind;
+    switch (key) {
+    case 'e':
+        return VehicleActionKind::EnterDriver;
+    case 'p':
+        return VehicleActionKind::EnterPassenger;
+    case 'f':
+        return VehicleActionKind::Exit;
+    default:
+        return std::nullopt;
+    }
+}
 } // namespace
 int main(int argc, char **argv) {
     try {
@@ -54,6 +69,8 @@ int main(int argc, char **argv) {
                    "            [--command resource:name [--command-arg text]]\n"
                    "Directions: north, east, south, west. Ctrl+C "
                    "disconnects; duration starts after handshake.\n"
+                   "Interactive keys: W/A/S/D moves, X stops, Q disconnects.\n"
+                   "Vehicle keys: E enters as driver, P enters as passenger, F exits.\n"
                    "Private servers read the invitation from VIMP_JOIN_TICKET.\n";
             return 0;
         }
@@ -88,6 +105,8 @@ int main(int argc, char **argv) {
             connection.requestedCapabilities |= control;
             connection.requiredCapabilities |= control;
         }
+        if (interactive)
+            connection.requestedCapabilities |= vimp::protocol::vehicle_seating_capability;
         auto logger = vimp::make_logger("client", args.get("--log-level", "info"));
         vimp::Engine engine(logger);
         engine.initialize();
@@ -121,7 +140,8 @@ int main(int argc, char **argv) {
         std::optional<vimp::ConsoleInput> input;
         if (interactive) {
             input.emplace();
-            logger->info("[CONTROL] w/a/s/d changes direction, x stops, q disconnects");
+            logger->info("[CONTROL] W/A/S/D moves, X stops, Q disconnects");
+            logger->info("[CONTROL] E enters as driver, P enters as passenger, F exits");
         }
         std::optional<vimp::Clock::time_point> activeSince;
         vimp::Clock::time_point nextPositionLog{};
@@ -148,12 +168,18 @@ int main(int argc, char **argv) {
                 if (input) {
                     std::array<char, 32> keys{};
                     const auto count = input->read(keys);
-                    for (const auto key : std::span(keys).first(count)) {
+                    for (const auto pressed : std::span(keys).first(count)) {
+                        const auto key =
+                            static_cast<char>(std::tolower(static_cast<unsigned char>(pressed)));
                         if (key == 'q')
                             stopRequested = 1;
                         else if (key == 'x')
                             direction.reset();
-                        else if (const auto selected = direction_for_key(key))
+                        else if (const auto action = vehicle_action_for_key(key)) {
+                            direction.reset();
+                            if (!client.request_vehicle(*action))
+                                logger->warn("[CONTROL] Vehicle action unavailable");
+                        } else if (const auto selected = direction_for_key(key))
                             direction = *selected;
                     }
                     if (input->closed())

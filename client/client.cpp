@@ -3,12 +3,34 @@
 #include "engine/core/config.hpp"
 #include "engine/synchronization/positions.hpp"
 #include <algorithm>
+#include <limits>
 #include <random>
 #include <stdexcept>
 // ROCLIC
 
 namespace vimp {
 namespace p = protocol;
+namespace {
+std::string_view vehicle_status_message(p::VehicleActionStatus status) {
+    using Status = p::VehicleActionStatus;
+    switch (status) {
+    case Status::Applied:
+        return "applied";
+    case Status::AlreadySeated:
+        return "leave your current seat first";
+    case Status::NotSeated:
+        return "you are already on foot";
+    case Status::Unavailable:
+        return "no vehicle is available";
+    case Status::TooFar:
+        return "the vehicle is too far away";
+    case Status::Occupied:
+        return "the requested seats are occupied";
+    }
+    return "unknown result";
+}
+} // namespace
+
 Client::Client(NetworkRuntime &network, std::shared_ptr<spdlog::logger> logger)
     : network_(network), logger_(std::move(logger)) {
     if (!logger_)
@@ -60,6 +82,12 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     catalog_.clear();
     playerEntity_.reset();
     prediction_.reset();
+    vehicle_.reset();
+    vehicleSeat_ = p::no_vehicle_seat;
+    lastVehicleRequest_ = lastMoveSent_ = 0;
+    transitionFence_.reset();
+    pendingVehicleAction_.reset();
+    vehicleActionResult_.reset();
     pings_.reset();
     started_ = lastActivity_ = lastPing_ = Clock::now();
     resourceInput_ = {p::resource_events_per_second, p::resource_event_bytes_per_second, started_};
@@ -91,15 +119,76 @@ bool Client::ping() {
     return true;
 }
 bool Client::move(MoveDirection direction) {
-    if (state_ != ClientState::Active || !prediction_ || !prediction_->ready_to_issue())
+    if (state_ != ClientState::Active || pendingVehicleAction_ || !prediction_ ||
+        !prediction_->ready_to_issue())
         return false;
-    if (!network_.send(connection_,
-                       p::MoveInput{session_, prediction_->next_sequence(), direction})) {
+    const auto sequence = prediction_->next_sequence();
+    if (!network_.send(connection_, p::MoveInput{session_, sequence, direction})) {
         finish(ClientState::Failed, "Movement send failed");
         return false;
     }
     prediction_->record(direction);
+    lastMoveSent_ = sequence;
     return true;
+}
+bool Client::request_vehicle(p::VehicleActionKind action, EntityId target) {
+    if (state_ != ClientState::Active || !(capabilities_ & p::vehicle_seating_capability) ||
+        !playerEntity_ || pendingVehicleAction_ || lastVehicleRequest_ == std::numeric_limits<std::uint64_t>::max())
+        return false;
+    if ((action != p::VehicleActionKind::EnterDriver && action != p::VehicleActionKind::EnterPassenger &&
+         action != p::VehicleActionKind::Exit) || (action == p::VehicleActionKind::Exit && target))
+        return false;
+    const p::VehicleAction request{session_, lastVehicleRequest_ + 1, action, target};
+    if (!network_.send(connection_, request)) {
+        finish(ClientState::Failed, "Vehicle action send failed");
+        return false;
+    }
+    lastVehicleRequest_ = request.request;
+    pendingVehicleAction_.emplace(PendingVehicleAction{request, Clock::now()});
+    vehicleActionResult_.reset();
+    return true;
+}
+
+void Client::receive_vehicle_result(const p::VehicleActionResult &result) {
+    if (!(capabilities_ & p::vehicle_seating_capability) || result.session != session_ ||
+        !pendingVehicleAction_ || result.request != pendingVehicleAction_->action.request ||
+        result.acknowledged > lastMoveSent_) {
+        finish(ClientState::Failed, "Invalid vehicle action response");
+        return;
+    }
+    const auto request = pendingVehicleAction_->action;
+    pendingVehicleAction_.reset();
+    if (state_ != ClientState::Active)
+        return;
+    if (result.status != p::VehicleActionStatus::Applied) {
+        vehicleActionResult_ = result;
+        logger_->info("[VEHICLE] Action declined: {}", vehicle_status_message(result.status));
+        return;
+    }
+    const auto onFoot = result.seat == p::no_vehicle_seat;
+    const auto driving = result.seat == p::driver_seat;
+    if (result.acknowledged != lastMoveSent_ || (request.vehicle && request.vehicle != result.vehicle) ||
+        onFoot != (request.action == p::VehicleActionKind::Exit) ||
+        driving != (request.action == p::VehicleActionKind::EnterDriver)) {
+        finish(ClientState::Failed, "Vehicle action response does not match the request");
+        return;
+    }
+    vehicleActionResult_ = result;
+    vehicleSeat_ = result.seat;
+    playerEntity_ = result.entity;
+    vehicle_ = onFoot ? std::nullopt : std::optional<EntityId>(result.vehicle);
+    // Old unreliable player updates can arrive after the reliable seat transition.
+    transitionFence_ = result.acknowledged;
+    if (onFoot || driving)
+        prediction_.emplace(result.position, driving ? MoveMode::Drive : MoveMode::Walk,
+                            result.acknowledged);
+    else
+        prediction_.reset();
+    if (onFoot)
+        logger_->info("[VEHICLE] On foot");
+    else
+        logger_->info("[VEHICLE] {} entity {} seat {}", driving ? "Driver" : "Passenger",
+                      result.vehicle, result.seat);
 }
 bool Client::send_resource_event(std::string_view resource, std::string_view topic,
                                  ResourceSetting value) {
@@ -251,8 +340,16 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         playerEntity_ = assigned->entity;
         const auto drives = (capabilities_ & p::vehicle_control_capability) != 0;
         prediction_.emplace(assigned->position, drives ? MoveMode::Drive : MoveMode::Walk);
+        if (drives) {
+            vehicle_ = assigned->entity;
+            vehicleSeat_ = p::driver_seat;
+        }
         logger_->info("[PLAYER] Controlling entity {} ({})", *playerEntity_,
                       drives ? "vehicle" : "player");
+        return;
+    }
+    if (const auto *result = std::get_if<p::VehicleActionResult>(&*packet)) {
+        receive_vehicle_result(*result);
         return;
     }
     if (auto *catalog = std::get_if<p::WorldCatalog>(&*packet)) {
@@ -271,12 +368,13 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             finish(ClientState::Failed, "Invalid authoritative player state");
             return;
         }
-        // Unreliable state can arrive before the reliable assignment.
-        if (prediction_ && update->acknowledged >= prediction_->next_sequence()) {
+        // Unreliable state can arrive before a reliable assignment or seat transition.
+        if (update->acknowledged > lastMoveSent_) {
             finish(ClientState::Failed, "Player state acknowledges unsent input");
             return;
         }
-        if (prediction_ && state_ == ClientState::Active)
+        if (prediction_ && state_ == ClientState::Active && !pendingVehicleAction_ &&
+            (!transitionFence_ || update->acknowledged > *transitionFence_))
             prediction_->reconcile(update->acknowledged, update->position);
         return;
     }
@@ -355,6 +453,9 @@ void Client::poll() {
     } else if (state_ == ClientState::Active) {
         if (now - lastActivity_ >= std::chrono::milliseconds(timeoutMs_))
             finish(ClientState::Failed, "Server heartbeat timeout");
+        else if (pendingVehicleAction_ &&
+                 now - pendingVehicleAction_->sent >= std::chrono::milliseconds(timeoutMs_))
+            finish(ClientState::Failed, "Vehicle action acknowledgement timeout");
         else if (now - lastPing_ >= std::chrono::milliseconds(heartbeatMs_))
             ping();
     } else if (state_ == ClientState::Disconnecting &&

@@ -53,6 +53,12 @@ Abre dos clientes con nombres distintos y `--drive east` para ocupar dos vehícu
 Cada asiento se asigna de forma exclusiva. Al terminar una sesión, el siguiente
 conductor recibe ese vehículo desde su última posición aplicada por el servidor.
 
+Para probar los asientos durante una sesión, abre dos clientes con `--interactive walk`
+y nombres distintos. Con ambos cerca del mismo coche, pulsa **E** en uno y **P** en el
+otro. El primero puede conducir con **W/A/S/D** y el pasajero se desplaza con el coche.
+Pulsa **F** en cualquier cliente para volver a caminar dentro de la misma sesión.
+Cada coche admite un conductor y hasta tres pasajeros en la simulación.
+
 Con `--vehicle-db`, el dedicado recupera las coordenadas X, Y y Z por número de
 vehículo al arrancar. Cada arranque comienza con todos los asientos disponibles.
 El servidor comprueba cambios una vez por segundo, guarda la flota en una transacción
@@ -62,4 +68,6 @@ tamaño de la flota se conservan las posiciones de los números que vuelvan a ha
 
 Usa un archivo SQLite de flota por instancia. La prueba `vimp-vehicle-fleet-smoke`
 conduce dos vehículos, comprueba el estado autoritativo con un observador y reinicia
-el dedicado con el mismo archivo. [Protocolo de conducción](PROTOCOL.md#catálogo-y-vehículos).
+el dedicado con el mismo archivo. `vimp-vehicle-seating-smoke` usa el teclado de dos
+clientes para entrar, conducir con un pasajero, salir y volver a entrar.
+[Protocolo de conducción](PROTOCOL.md#catálogo-y-vehículos).

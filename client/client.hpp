@@ -25,6 +25,7 @@ class Client {
     void poll();
     bool ping();
     bool move(MoveDirection direction);
+    bool request_vehicle(protocol::VehicleActionKind action, EntityId target = 0);
     void disconnect();
     using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
     void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
@@ -40,11 +41,21 @@ class Client {
     const std::optional<protocol::PositionSnapshot> &latest_snapshot() const { return snapshot_; }
     std::optional<InterpolatedWorld> render_world(Clock::time_point renderAt) const;
     std::optional<EntityId> player_entity() const { return playerEntity_; }
+    std::optional<EntityId> vehicle() const { return vehicle_; }
+    std::uint8_t vehicle_seat() const { return vehicleSeat_; }
+    const std::optional<protocol::VehicleActionResult> &vehicle_action_result() const {
+        return vehicleActionResult_;
+    }
     const std::optional<LocalPrediction> &prediction() const { return prediction_; }
     // ROCLIC
 
   private:
+    struct PendingVehicleAction {
+        protocol::VehicleAction action;
+        Clock::time_point sent;
+    };
     void handle(const SteamNetworkingMessage_t &message);
+    void receive_vehicle_result(const protocol::VehicleActionResult &result);
     void finish(ClientState state, std::string reason);
     NetworkRuntime &network_;
     std::shared_ptr<spdlog::logger> logger_;
@@ -70,6 +81,12 @@ class Client {
     std::vector<protocol::CatalogEntity> catalog_;
     std::optional<EntityId> playerEntity_;
     std::optional<LocalPrediction> prediction_;
+    std::optional<EntityId> vehicle_;
+    std::uint8_t vehicleSeat_ = protocol::no_vehicle_seat;
+    std::uint64_t lastVehicleRequest_ = 0, lastMoveSent_ = 0;
+    std::optional<std::uint64_t> transitionFence_;
+    std::optional<PendingVehicleAction> pendingVehicleAction_;
+    std::optional<protocol::VehicleActionResult> vehicleActionResult_;
 };
 } // namespace vimp
 // ROCLIC

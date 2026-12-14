@@ -24,6 +24,7 @@ inline constexpr std::uint32_t join_ticket_capability = 1U << 6;
 inline constexpr std::uint32_t fragmented_world_capability = 1U << 7;
 inline constexpr std::uint32_t idle_world_capability = 1U << 8;
 inline constexpr std::uint32_t resource_events_capability = 1U << 9;
+inline constexpr std::uint32_t vehicle_seating_capability = 1U << 10;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
@@ -32,7 +33,8 @@ inline constexpr std::uint32_t observation_capabilities =
 inline constexpr std::uint32_t world_capabilities =
     observation_capabilities | player_movement_capability | vehicle_control_capability;
 inline constexpr std::uint32_t supported_capabilities =
-    world_capabilities | join_ticket_capability | resource_events_capability;
+    world_capabilities | join_ticket_capability | resource_events_capability |
+    vehicle_seating_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -52,7 +54,9 @@ enum class Type : std::uint8_t {
     PlayerState,
     WorldCatalog,
     WorldFragment,
-    ResourceEvent
+    ResourceEvent,
+    VehicleAction,
+    VehicleActionResult
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -174,9 +178,41 @@ struct ResourceEvent {
     bool operator==(const ResourceEvent &) const = default;
 };
 bool valid_resource_event(const ResourceEvent &event);
+
+enum class VehicleActionKind : std::uint8_t { EnterDriver = 1, EnterPassenger, Exit };
+enum class VehicleActionStatus : std::uint8_t {
+    Applied = 0,
+    AlreadySeated,
+    NotSeated,
+    Unavailable,
+    TooFar,
+    Occupied
+};
+inline constexpr std::uint8_t driver_seat = 0;
+inline constexpr std::uint8_t max_passenger_seats = 3;
+inline constexpr std::uint8_t no_vehicle_seat = 255;
+
+struct VehicleAction {
+    std::uint64_t session;
+    std::uint64_t request;
+    VehicleActionKind action;
+    std::uint64_t vehicle;
+    bool operator==(const VehicleAction &) const = default;
+};
+struct VehicleActionResult {
+    std::uint64_t session;
+    std::uint64_t request;
+    VehicleActionStatus status;
+    std::uint64_t acknowledged;
+    std::uint64_t entity;
+    std::uint64_t vehicle;
+    std::uint8_t seat;
+    MotionPoint position;
+    bool operator==(const VehicleActionResult &) const = default;
+};
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
-                            WorldFragment, ResourceEvent>;
+                            WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

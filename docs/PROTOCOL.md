@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..13 |
+| 6 | 1 | Message type | 1..15 |
 | 7 | 1 | Reserved flags | Siempre 0 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -39,6 +39,8 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 11 | WORLD_CATALOG | `u64 session`, `u8 count`, `count` registros `(u64 id, u8 kind)` | 21..120 | Fiable |
 | 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm, u8 kind)` | 31..241 | No fiable |
 | 13 | RESOURCE_EVENT | `u64 session`, `string resource`, `string topic`, `u8 valueType`, valor tipado | 25..216 | Fiable |
+| 14 | VEHICLE_ACTION | `u64 session`, `u64 request`, `u8 action`, `u64 vehicle` | 37 | Fiable |
+| 15 | VEHICLE_ACTION_RESULT | `u64 session`, `u64 request`, `u8 status`, `u64 acknowledged`, `u64 entity`, `u64 vehicle`, `u8 seat`, `i32 xMm, i32 yMm, i32 zMm` | 66 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -63,6 +65,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 7 | `0x00000080` | Estado de mundo fragmentado. Requiere el bit 2 |
 | 8 | `0x00000100` | Reducción de envíos en reposo. Requiere el bit 7 |
 | 9 | `0x00000200` | Eventos de recursos. El dedicado lo ofrece con el gestor de recursos conectado |
+| 10 | `0x00000400` | Asientos durante la sesión activa. Requiere los bits 2 y 3 y una flota en el servidor |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -210,6 +213,31 @@ de movimiento con pasos de 500 mm. Cada vehículo tiene un asiento de conducció
 Cuando la flota está ocupada, el servidor responde con ERROR 3 si el bit es obligatorio.
 Una solicitud opcional puede recibir control a pie si negocia el bit 3. Al cerrar la sesión,
 el asiento vuelve a estar disponible desde la última posición aplicada en el servidor.
+
+### Entrada, salida y pasajeros
+
+Con el bit 10, un cliente activo puede entrar como conductor (`action=1`), entrar
+como pasajero (`2`) o salir (`3`). Cada solicitud fiable usa su propia secuencia `request`,
+que empieza en 1 y aumenta de uno en uno durante la sesión. El cliente espera su respuesta
+antes de enviar otra. Para entrar, se puede seleccionar un ID de vehículo o pasar `0` para
+buscar el vehículo más cercano con un asiento disponible. Salir requiere `vehicle=0`.
+
+El servidor valida hasta 6 unidades de distancia tridimensional para entrar. Cada coche tiene
+el asiento `0` de conductor y tres plazas de pasajero numeradas `1..3`. A pie se usa
+`seat=255` y `vehicle=0`. El conductor controla el ID del vehículo mientras conduce.
+El pasajero conserva su entidad de jugador, se desplaza con el vehículo y carece de control
+sobre la conducción. Al salir, el avatar reaparece al lado del vehículo. Cuando se desocupa
+el volante, los pasajeros conservan sus asientos y otro jugador puede ocupar el del conductor.
+
+La respuesta describe la entidad controlada, el vehículo, el asiento y la posición actuales.
+`status` admite `0` aplicado, `1` ya sentado, `2` a pie, `3` vehículo no disponible, `4`
+distancia excedida y `5` asiento ocupado. Los rechazos se comunican sin cerrar la sesión.
+Al aplicar una transición, el servidor descarta los movimientos pendientes del modo anterior y
+confirma hasta el último número recibido. El cliente comienza desde la posición de la
+respuesta y descarta actualizaciones de movimiento que preceden a esa confirmación.
+La secuencia de movimiento y la sesión continúan al cambiar de asiento.
+La vista por relevancia prioriza el avatar controlado y el vehículo ocupado. El
+formato de once entidades también reserva espacio para ambos cuando se negocia el bit 10.
 
 ## Estados y direcciones
 

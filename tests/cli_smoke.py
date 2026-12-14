@@ -1,6 +1,7 @@
 # ROCLIC
 """Exercise the actual server and two clients in independent OS processes."""
 import argparse
+from contextlib import ExitStack
 import json
 import pathlib
 import re
@@ -8,6 +9,8 @@ import socket
 import subprocess
 import tempfile
 import time
+
+from load_smoke import stop
 
 # ROCLIC
 
@@ -26,7 +29,7 @@ def main():
     processes = []
     outputs = {}
     try:
-        with tempfile.TemporaryDirectory(prefix="vimp-smoke-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="vimp-smoke-") as temporary, ExitStack() as cleanup:
             folder = pathlib.Path(temporary)
             config = json.loads(args.config.read_text(encoding="utf-8"))
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -46,6 +49,7 @@ def main():
                 server = subprocess.Popen(command,
                                           stdout=log, stderr=subprocess.STDOUT)
                 processes.append(server)
+                cleanup.callback(stop, server)
                 deadline = time.monotonic() + 3
                 while "Waiting for connections" not in server_log.read_text(encoding="utf-8"):
                     if server.poll() is not None or time.monotonic() >= deadline:
@@ -62,6 +66,7 @@ def main():
                                               stdin=subprocess.PIPE if manual_driver else None,
                                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
                     processes.append(client)
+                    cleanup.callback(stop, client)
                 if args.interactive:
                     with processes[2].stdin as driver:
                         for key, seconds in (("d", 1.55), ("w", 1.45), ("x", 2.50), ("q", 0)):
@@ -81,7 +86,7 @@ def main():
                     positions = set(re.findall(r"\[WORLD\] Entity 1 position (.*)", output))
                     assert len({sequence for sequence, _ in snapshots}) >= 3 and len(positions) >= 2, output
                     counts = [int(count) for _, count in snapshots]
-                    baseline = 3 if args.script or args.resources else 2
+                    baseline = (3 if args.script or args.resources else 2) + int(args.interactive)
                     assert baseline + 1 in counts and baseline in counts[counts.index(baseline + 1) + 1:], output
                     if args.script or args.resources:
                         height = "2" if args.resources else "1"
@@ -122,15 +127,6 @@ def main():
         for name, output in outputs.items():
             print(f"{name}:\n{output}")
         raise
-    finally:
-        for process in processes:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=3)
 
 
 if __name__ == "__main__":

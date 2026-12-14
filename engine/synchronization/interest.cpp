@@ -31,7 +31,7 @@ void WorldInterest::rebuild(std::span<const protocol::WorldEntity> world) {
 std::vector<protocol::WorldEntity>
 WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint center,
                       EntityId owned, std::span<const protocol::WorldEntity> previous,
-                      std::size_t limit) const {
+                      std::size_t limit, EntityId occupiedVehicle) const {
     if (!limit)
         return {};
     const auto retention = radiusMm_ + radiusMm_ / 8;
@@ -44,7 +44,7 @@ WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint 
     };
     std::vector<Candidate> candidates;
     const auto add = [&](const protocol::WorldEntity &entity) {
-        if (entity.position.id == owned)
+        if (entity.position.id == owned || entity.position.id == occupiedVehicle)
             return;
         const auto dx = std::int64_t{entity.position.xMm} - centerX;
         const auto dy = std::int64_t{entity.position.yMm} - centerY;
@@ -67,9 +67,16 @@ WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint 
     }
 
     std::vector<protocol::WorldEntity> visible;
-    const auto entity = std::ranges::lower_bound(world, owned, {}, entity_id);
-    if (owned && entity != world.end() && entity->position.id == owned)
-        visible.push_back(*entity);
+    const auto pin = [&](EntityId id) {
+        if (!id || visible.size() == limit)
+            return;
+        const auto entity = std::ranges::lower_bound(world, id, {}, entity_id);
+        if (entity != world.end() && entity->position.id == id)
+            visible.push_back(*entity);
+    };
+    pin(owned);
+    if (occupiedVehicle != owned)
+        pin(occupiedVehicle);
     const auto count = std::min(limit - visible.size(), candidates.size());
     const auto nearestEnd = candidates.begin() + static_cast<std::ptrdiff_t>(count);
     std::partial_sort(candidates.begin(), nearestEnd, candidates.end(),

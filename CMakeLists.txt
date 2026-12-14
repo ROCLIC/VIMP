@@ -125,6 +125,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-vehicle-fleet-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/vehicle_fleet_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-vehicle-fleet-smoke PROPERTIES TIMEOUT 35)
+  add_test(NAME vimp-vehicle-seating-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/vehicle_seating_smoke.py"
+    --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
+  set_tests_properties(vimp-vehicle-seating-smoke PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)

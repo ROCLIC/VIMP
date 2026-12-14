@@ -11,6 +11,8 @@
 namespace {
 namespace p = vimp::protocol;
 using namespace std::chrono_literals;
+constexpr auto dynamicVehicleCapabilities =
+    p::observation_capabilities | p::player_movement_capability | p::vehicle_seating_capability;
 struct ResetServerOnExit {
     std::unique_ptr<vimp::Server> &server;
     ~ResetServerOnExit() { server.reset(); }
@@ -61,6 +63,22 @@ class NetworkTest : public ::testing::Test {
                  vimp::ConnectOptions options = {}) {
         clients.push_back(&client);
         client.connect("127.0.0.1", config.port, name, options);
+    }
+    ::testing::AssertionResult vehicle_action(vimp::Client &client, p::VehicleActionKind action,
+                                              p::VehicleActionStatus expected,
+                                              vimp::EntityId target = 0) {
+        if (!client.request_vehicle(action, target))
+            return ::testing::AssertionFailure() << "Vehicle action could not be sent";
+        if (client.vehicle_action_result())
+            return ::testing::AssertionFailure() << "Previous vehicle result was not cleared";
+        if (!until([&] { return client.vehicle_action_result().has_value(); }))
+            return ::testing::AssertionFailure() << "Vehicle action result timed out";
+        const auto status = client.vehicle_action_result()->status;
+        if (status != expected)
+            return ::testing::AssertionFailure()
+                   << "Vehicle action returned " << static_cast<int>(status) << ", expected "
+                   << static_cast<int>(expected);
+        return ::testing::AssertionSuccess();
     }
     struct Raw {
         vimp::NetworkRuntime &network;
@@ -739,6 +757,253 @@ TEST_F(NetworkTest, VehicleFleetKeepsDriversIndependentAndReassignsAnOpenSeat) {
     ASSERT_TRUE(until([&] { return waiting.player_entity() == first; }));
     EXPECT_EQ(waiting.prediction()->authoritative(), (vimp::MotionPoint{-3500, 3000, 0}));
     EXPECT_EQ(two.player_entity(), second);
+}
+
+TEST_F(NetworkTest, DynamicDriverCanDriveExitWalkAndHandOffTheVehicle) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto vehicle = world.spawn_entity({3, 4, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(8, &world, vehicle);
+    vimp::Client driver(network, logger), nextDriver(network, logger);
+    connect(driver, "Driver", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(nextDriver, "NextDriver", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    ASSERT_TRUE(until([&] { return driver.player_entity() && nextDriver.player_entity(); }));
+    const auto avatar = driver.player_entity();
+    const auto session = driver.session();
+    const auto nextSession = nextDriver.session();
+    EXPECT_NE(avatar, vehicle);
+    EXPECT_FALSE(driver.vehicle());
+    EXPECT_EQ(driver.vehicle_seat(), p::no_vehicle_seat);
+
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] {
+        return driver.prediction() &&
+               driver.prediction()->authoritative() == vimp::MotionPoint{250, 0, 0};
+    }));
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    EXPECT_EQ(driver.vehicle(), vehicle);
+    EXPECT_EQ(driver.vehicle_seat(), p::driver_seat);
+    ASSERT_TRUE(vehicle_action(nextDriver, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Occupied, *vehicle));
+    EXPECT_FALSE(nextDriver.vehicle());
+    EXPECT_EQ(nextDriver.state(), vimp::ClientState::Active);
+
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] {
+        return driver.prediction() &&
+               driver.prediction()->authoritative() == vimp::MotionPoint{3500, 4000, 0};
+    }));
+    EXPECT_EQ(world.position(*vehicle), (vimp::Position{3.5, 4, 0}));
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::Exit,
+                               p::VehicleActionStatus::Applied));
+    EXPECT_EQ(driver.player_entity(), avatar);
+    EXPECT_FALSE(driver.vehicle());
+    EXPECT_EQ(driver.vehicle_seat(), p::no_vehicle_seat);
+    EXPECT_EQ(world.position(*avatar), (vimp::Position{4.5, 4, 0}));
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] {
+        return driver.prediction() &&
+               driver.prediction()->authoritative() == vimp::MotionPoint{4750, 4000, 0};
+    }));
+    EXPECT_EQ(world.position(*avatar), (vimp::Position{4.75, 4, 0}));
+
+    ASSERT_TRUE(vehicle_action(nextDriver, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    EXPECT_EQ(nextDriver.vehicle(), vehicle);
+    EXPECT_EQ(nextDriver.vehicle_seat(), p::driver_seat);
+    ASSERT_TRUE(nextDriver.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(until([&] {
+        return nextDriver.prediction() &&
+               nextDriver.prediction()->authoritative() == vimp::MotionPoint{3500, 4500, 0};
+    }));
+    EXPECT_EQ(world.position(*vehicle), (vimp::Position{3.5, 4.5, 0}));
+    EXPECT_EQ(driver.session(), session);
+    EXPECT_EQ(nextDriver.session(), nextSession);
+    EXPECT_EQ(server->stats().sessions, 2U);
+}
+
+TEST_F(NetworkTest, SeatChangeAcknowledgesPendingWalkingInputsWithoutDrivingWithThem) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto vehicle = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(2, &world, vehicle);
+    vimp::Client driver(network, logger);
+    connect(driver, "Driver", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    ASSERT_TRUE(until([&] { return driver.prediction().has_value(); }));
+
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    ASSERT_TRUE(driver.prediction());
+    EXPECT_EQ(driver.prediction()->acknowledged(), 3U);
+    EXPECT_EQ(driver.prediction()->predicted(), (vimp::MotionPoint{1000, 0, 0}));
+    EXPECT_EQ(world.position(*vehicle), (vimp::Position{1, 0, 0}));
+
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] { return driver.prediction()->acknowledged() == 4U; }));
+    EXPECT_EQ(driver.prediction()->authoritative(), (vimp::MotionPoint{1500, 0, 0}));
+    EXPECT_EQ(world.position(*vehicle), (vimp::Position{1.5, 0, 0}));
+}
+
+TEST_F(NetworkTest, InitialDriverWithSeatSupportCanExitToTheReservedAvatar) {
+    vimp::MockGameAdapter world(false, 2);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto vehicle = world.spawn_entity({2, 1, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(2, &world, vehicle);
+    vimp::Client driver(network, logger);
+    constexpr auto capabilities = dynamicVehicleCapabilities | p::vehicle_control_capability;
+    connect(driver, "Driver", {capabilities, capabilities});
+    ASSERT_TRUE(until([&] { return driver.vehicle() == vehicle; }));
+    EXPECT_EQ(driver.player_entity(), vehicle);
+    EXPECT_EQ(driver.vehicle_seat(), p::driver_seat);
+    ASSERT_EQ(world.entities().size(), 2U);
+    const auto session = driver.session();
+
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::Exit, p::VehicleActionStatus::Applied));
+    ASSERT_TRUE(driver.player_entity());
+    EXPECT_NE(driver.player_entity(), vehicle);
+    EXPECT_EQ(driver.session(), session);
+    EXPECT_EQ(world.position(*driver.player_entity()), (vimp::Position{3, 1, 0}));
+    EXPECT_EQ(world.position(*vehicle), (vimp::Position{2, 1, 0}));
+}
+
+TEST_F(NetworkTest, DynamicPassengersFollowTheCarAndAConnectionDropFreesTheirSeat) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto vehicle = world.spawn_entity({2, 0, 1}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(8, &world, vehicle);
+    vimp::Client driver(network, logger), front(network, logger), backTwo(network, logger),
+        waiting(network, logger);
+    auto backOne = std::make_unique<vimp::Client>(network, logger);
+    connect(driver, "Driver", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(front, "Front", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(*backOne, "BackOne", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(backTwo, "BackTwo", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(waiting, "Waiting", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    ASSERT_TRUE(until([&] {
+        return driver.player_entity() && front.player_entity() && backOne->player_entity() &&
+               backTwo.player_entity() && waiting.player_entity();
+    }));
+    const auto frontAvatar = *front.player_entity();
+    const auto backAvatar = *backOne->player_entity();
+    const auto waitingAvatar = *waiting.player_entity();
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    const std::array passengers{&front, backOne.get(), &backTwo};
+    for (std::size_t index = 0; index < passengers.size(); ++index) {
+        SCOPED_TRACE(index);
+        auto &passenger = *passengers[index];
+        ASSERT_TRUE(vehicle_action(passenger, p::VehicleActionKind::EnterPassenger,
+                                   p::VehicleActionStatus::Applied, *vehicle));
+        EXPECT_EQ(passenger.vehicle(), vehicle);
+        EXPECT_EQ(passenger.vehicle_seat(), static_cast<std::uint8_t>(index + 1));
+    }
+    ASSERT_TRUE(vehicle_action(waiting, p::VehicleActionKind::EnterPassenger,
+                               p::VehicleActionStatus::Occupied, *vehicle));
+    EXPECT_EQ(waiting.state(), vimp::ClientState::Active);
+    EXPECT_FALSE(waiting.vehicle());
+    EXPECT_EQ(world.position(waitingAvatar), vimp::Position{});
+
+    EXPECT_EQ(front.player_entity(), frontAvatar);
+    EXPECT_FALSE(front.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(until([&] {
+        const auto &snapshot = front.latest_snapshot();
+        const p::EntityPosition expected{frontAvatar, 2000, 500, 1000};
+        return snapshot &&
+               std::ranges::find(snapshot->entities, expected) != snapshot->entities.end();
+    }));
+    EXPECT_EQ(world.position(frontAvatar), world.position(*vehicle));
+    EXPECT_EQ(world.position(backAvatar), world.position(*vehicle));
+
+    std::erase(clients, backOne.get());
+    backOne.reset();
+    ASSERT_TRUE(until([&] { return server->player_count() == 4 && !world.position(backAvatar); }));
+    EXPECT_EQ(server->stats().disconnectRequests, 0U);
+    ASSERT_TRUE(vehicle_action(waiting, p::VehicleActionKind::EnterPassenger,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    EXPECT_EQ(waiting.player_entity(), waitingAvatar);
+    EXPECT_EQ(waiting.vehicle_seat(), 2);
+    EXPECT_EQ(world.position(waitingAvatar), world.position(*vehicle));
+
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::Exit,
+                               p::VehicleActionStatus::Applied));
+    EXPECT_EQ(front.vehicle(), vehicle);
+    EXPECT_EQ(front.vehicle_seat(), 1);
+    EXPECT_FALSE(front.move(vimp::MoveDirection::East));
+    EXPECT_EQ(world.position(frontAvatar), world.position(*vehicle));
+}
+
+TEST_F(NetworkTest, DynamicVehicleEntryChecksDistanceInThreeDimensionsAndKeepsSessionActive) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto beyond = world.spawn_entity({0, 0, 7}, vimp::EntityKind::Vehicle);
+    const auto atLimit = world.spawn_entity({0, 0, 6}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(beyond && atLimit);
+    const std::array fleet{*beyond, *atLimit};
+    start(8, &world, {}, fleet);
+    vimp::Client walker(network, logger);
+    connect(walker, "Walker", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    ASSERT_TRUE(until([&] { return walker.player_entity().has_value(); }));
+    const auto avatar = *walker.player_entity();
+    const auto session = walker.session();
+
+    ASSERT_TRUE(vehicle_action(walker, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::TooFar, *beyond));
+    EXPECT_FALSE(walker.vehicle());
+    EXPECT_EQ(walker.vehicle_seat(), p::no_vehicle_seat);
+    EXPECT_EQ(world.position(avatar), vimp::Position{});
+    EXPECT_EQ(walker.state(), vimp::ClientState::Active);
+    ASSERT_TRUE(vehicle_action(walker, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied));
+    EXPECT_EQ(walker.vehicle(), atLimit);
+    EXPECT_EQ(walker.vehicle_seat(), p::driver_seat);
+    ASSERT_TRUE(vehicle_action(walker, p::VehicleActionKind::EnterPassenger,
+                               p::VehicleActionStatus::AlreadySeated, *atLimit));
+    EXPECT_EQ(walker.vehicle(), atLimit);
+    EXPECT_EQ(walker.vehicle_seat(), p::driver_seat);
+    EXPECT_EQ(walker.state(), vimp::ClientState::Active);
+    EXPECT_EQ(walker.session(), session);
+}
+
+TEST_F(NetworkTest, NarrowSnapshotKeepsPassengerAndVehicleBeyondTheLowestIds) {
+    vimp::MockGameAdapter world(false, 32);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    for (std::size_t index = 0; index < p::max_snapshot_entities; ++index)
+        ASSERT_TRUE(world.spawn_entity({}));
+    const auto vehicle = world.spawn_entity({2, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(2, &world, vehicle);
+    vimp::Client passenger(network, logger);
+    constexpr auto capabilities =
+        dynamicVehicleCapabilities & ~(p::fragmented_world_capability | p::idle_world_capability);
+    connect(passenger, "Passenger", {capabilities, capabilities});
+    ASSERT_TRUE(until([&] { return passenger.player_entity().has_value(); }));
+    const auto avatar = *passenger.player_entity();
+    ASSERT_TRUE(vehicle_action(passenger, p::VehicleActionKind::EnterPassenger,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    ASSERT_TRUE(until([&] {
+        const auto &snapshot = passenger.latest_snapshot();
+        if (!snapshot || snapshot->entities.size() != p::max_snapshot_entities)
+            return false;
+        return std::ranges::find(snapshot->entities, p::EntityPosition{avatar, 2000, 0, 0}) !=
+                   snapshot->entities.end() &&
+               std::ranges::find(snapshot->entities, p::EntityPosition{*vehicle, 2000, 0, 0}) !=
+                   snapshot->entities.end();
+    }));
 }
 
 TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {

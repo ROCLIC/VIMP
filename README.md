@@ -71,6 +71,9 @@ cada vehículo a una sesión a la vez y conserva su última posición al descone
 En la rama principal, `--demo-vehicles 2` inicia dos vehículos. Cada conductor recibe
 un asiento disponible de la flota simulada. `--vehicle-db flota.sqlite` recupera las
 posiciones de esa flota entre reinicios. [Flota de prueba](docs/ADAPTER.md#flota-de-prueba-y-recuperación).
+Con `--interactive walk`, pulsa **E** cerca de un coche para conducir, **P** para
+entrar como pasajero y **F** para salir sin cerrar la sesión. Cada coche admite tres
+pasajeros además del conductor.
 Para cargar los recursos de demostración, añade `--resources examples/resources` al comando
 del servidor. El recurso de ejemplo mueve un objeto alrededor del origen y ambos clientes
 reciben su posición. Para ejecutar un archivo suelto usa `--script examples/scripts/orbit.lua`.
