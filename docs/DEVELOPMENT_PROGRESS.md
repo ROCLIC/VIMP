@@ -17,6 +17,10 @@ encontró dos fallos reproducibles en el alcance de la verificación, la ausenci
 de procedencia en el paquete y una lectura bloqueada durante la emisión de invitaciones
 en Windows. [Evidencia y correcciones](VERIFICATION_REPORT.md).
 
+El bloque 1 cerró con 60 requisitos y 12 controles verificados después de la aprobación
+independiente y de la CI satisfactoria del mismo SHA. La puerta de VIMP registra el cierre
+en el historial antes de permitir el avance. [Acta de cierre](VERIFICATION_REPORT.md).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

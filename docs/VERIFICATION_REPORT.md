@@ -2,10 +2,10 @@
 
 ## Bloque 1 · revisión de cierre del 14 de diciembre de 2026
 
-**Estado** `BLOCK INCOMPLETE`. **Apartados** 1–5 de los 35 del plan original.
-Los requisitos y los controles de cierre se cuentan por separado. El comando
-`python scripts/check_blocks.py` obtiene los conteos vigentes desde la lista.
-[Requisitos y controles de cierre](BLOCK_01_CHECKLIST.md).
+**Estado** `BLOCK COMPLETED — 100% VERIFIED`. **Apartados** 1–5 de los 35 del plan original.
+Los 60 criterios están verificados, con cero pendientes y cero bloqueados. Los 12 controles
+de cierre también están verificados. La revisión técnica auditada es `427b39a765d7e38fdf8383f74e0fcf1a1347e2fa`.
+[Requisitos y controles de cierre](BLOCK_01_CHECKLIST.md) · [CI de la revisión auditada](https://github.com/ROCLIC/VIMP/actions/runs/49221566738).
 
 ## Objetivos y criterios
 
@@ -118,6 +118,8 @@ y vigencia del estado, firma el código y el dedicado verifica esa firma al admi
 | Windows local | `cmake --build --preset windows-mingw` y `ctest --preset windows-mingw --output-on-failure` | 16 suites, con 126 casos C++ en la suite nativa. Revisión `cdfa82a` y repetición con el incremento de control del 14 de diciembre |
 | Correcciones del catálogo en Windows local | `cmake --build --preset windows-mingw` y `ctest --preset windows-mingw --output-on-failure` | 17 suites, con 126 casos nativos. Instalación, invitaciones, presencia y launcher pasaron en el mismo árbol de código. [Revisión](https://github.com/ROCLIC/VIMP/commit/c5ced69) |
 | Correcciones del catálogo en CI | Compilación, CTest, instalación y sanitizadores según plataforma | 17 suites en Windows MSVC, 16 en Ubuntu y la suite nativa con ASan y UBSan. Cada informe nativo registra 126 casos. [CI de `c5ced69`](https://github.com/ROCLIC/VIMP/actions/runs/49219557947) |
+| Revisión de cierre `427b39a` en Windows local | Build MinGW y CTest. Verificación de marcas y once regresiones de la puerta | 17 suites, con 126 casos nativos. Once regresiones Python aprobadas. [Código de la revisión](https://github.com/ROCLIC/VIMP/commit/427b39a) |
+| Revisión de cierre `427b39a` en CI | Compilación, CTest y puerta de cierre en Windows MSVC y Ubuntu. Paquete instalado y ASan/UBSan en Linux | Los dos trabajos terminaron con éxito. [CI de la revisión auditada](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | Windows y Ubuntu | Compilación, CTest y empaquetado según la configuración de cada plataforma | [GitHub Actions en `cdfa82a`](https://github.com/ROCLIC/VIMP/actions/runs/49215839127) terminó con éxito en ambos trabajos |
 | Sanitizadores de Ubuntu | Suite nativa con AddressSanitizer y UndefinedBehaviorSanitizer | [Trabajo de Ubuntu en `cdfa82a`](https://github.com/ROCLIC/VIMP/actions/runs/49215839127/job/151405954969), satisfactorio |
 | Asientos durante interrupción de transporte | Movimiento, entrada, salida y continuidad de dos sesiones en loopback. Corte simulado de 120 ms y retardo de envío de 40 ms | [Caso de prueba del incremento anterior](https://github.com/ROCLIC/VIMP/commit/cdfa82ad75011f78b0c9b149c04d4a63a23d2ed4). Pasó en la suite de Windows local y en CI |
@@ -139,8 +141,10 @@ transporte y las unidades. [Herramientas de VIMP](../tests/load_bots.cpp) · [Es
 ## Pruebas de la puerta de calidad
 
 `python scripts/check_blocks.py` validó los siete registros y los 35 apartados.
-`python scripts/check_blocks.py --close 1` devolvió 1 porque hay requisitos y controles
-pendientes. `--close 2` devolvió 1 porque el bloque activo es el 1. Las once regresiones
+Durante la auditoría, `python scripts/check_blocks.py --close 1` devolvió 1 mientras
+había requisitos o controles pendientes. Con el informe consolidado devolvió 0 y
+`BLOCK COMPLETED — 100% VERIFIED`. `--close 2` devolvió 1 porque el bloque activo
+es el 1. Las once regresiones
 del control pasaron con `python -m unittest discover -s tests -p block_gate_test.py`.
 Cubren cierre válido, estados incompletos, evidencia faltante, IDs eliminados o duplicados,
 resultado declarado incorrecto, avance con un bloque anterior abierto, aprobación
@@ -214,8 +218,28 @@ código 1 el archivo de 32.769 bytes con un diagnóstico de tamaño.
 
 ## Auditoría independiente del bloque 01
 
-La segunda revisión verificó los hashes y la evidencia de CI de VIMP. Identificó como
-pendientes el inventario exhaustivo por módulo, la trazabilidad de las categorías y de
-los cambios, un banco de pruebas comparable y las fichas de decisión por candidato.
-Confirmó los datos de procedencia de la receta existente. Estos hallazgos mantienen
-abierto el bloque 1. [Reanudación](NEXT_ACTIONS.md).
+**Auditoría independiente bloque 01** `APPROVED` `427b39a765d7e38fdf8383f74e0fcf1a1347e2fa`
+
+La revisión inicial verificó los hashes, el CI de VIMP y la procedencia de la receta.
+Identificó brechas en catálogo, trazabilidad, fichas de candidatos, mediciones y controles
+de cierre. Las revisiones siguientes comprobaron el inventario por módulo, las decisiones
+de procedencia, las pruebas del paquete y de las invitaciones y los controles contra el
+avance prematuro. La revisión final está vinculada al candidato
+[`427b39a765d7e38fdf8383f74e0fcf1a1347e2fa`](https://github.com/ROCLIC/VIMP/commit/427b39a765d7e38fdf8383f74e0fcf1a1347e2fa).
+La revisión independiente aprobó el código y la evidencia técnica de ese SHA. Comprobó
+el vínculo de la aprobación con Git, repitió las once regresiones del control y verificó
+el comparativo del SDK y la emisión de invitaciones. Los resultados de CI de ese SHA
+quedan registrados por separado en las evidencias de compilación e integración.
+[Revisión y pruebas del candidato](https://github.com/ROCLIC/VIMP/actions/runs/49221566738).
+
+## Registro de cambios de la ronda de cierre
+
+| Incremento | Archivos creados o modificados | Resultado |
+|---|---|---|
+| [Catálogo, instalación y estado en Windows](https://github.com/ROCLIC/VIMP/commit/c5ced69) | Nuevos `docs/BLOCK_01_CATALOG.md`, `services/status_file.py`, `tests/install_provenance_smoke.py`. Modificados `CMakeLists.txt`, `scripts/package_linux.sh`, `services/game_invite.py`, `services/presence_agent.py`, `tests/invite_smoke.py`, `docs/ARCHITECTURE.md`, `docs/BLOCK_01_CHECKLIST.md`, `docs/DEVELOPMENT.md`, `docs/DEVELOPMENT_PROGRESS.md`, `docs/INVITATIONS.md` y `docs/VERIFICATION_REPORT.md` | Catálogo por módulo, instalación de seis archivos de procedencia y recuperación de lecturas de estado durante bloqueos breves de Windows |
+| [Catálogo consolidado y control ligado a Git](https://github.com/ROCLIC/VIMP/commit/96dea8e) | Modificados `.github/workflows/build.yml`, `scripts/check_blocks.py`, `tests/block_gate_test.py`, `docs/BLOCK_01_CHECKLIST.md`, `docs/BLOCK_STATUS.md`, `docs/NEXT_ACTIONS.md` y `docs/VERIFICATION_REPORT.md` | Matriz de evidencias, auditoría enlazada al historial y controles de código revisado. [CI del incremento](https://github.com/ROCLIC/VIMP/actions/runs/49220669764) |
+| [Archivo verificable de cierre](https://github.com/ROCLIC/VIMP/commit/427b39a) | Modificados `scripts/check_blocks.py`, `tests/block_gate_test.py`, `docs/BLOCK_01_CHECKLIST.md`, `docs/BLOCK_STATUS.md` y `docs/VERIFICATION_REPORT.md` | Inicio de bloque sujeto a cierre archivado del anterior, revisión ligada a su sección exacta y once regresiones del control |
+
+La receta incorporada con anterioridad a esta ronda conserva su licencia y su contenido.
+El empaquetado corrige la instalación de ese material. El catálogo, el lector temporal,
+el control de cierre y sus regresiones son trabajo de VIMP. [Registro de procedencia](../THIRD_PARTY.md).

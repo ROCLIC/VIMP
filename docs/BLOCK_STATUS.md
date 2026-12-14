@@ -2,9 +2,10 @@
 
 **Bloque activo** 1
 
-**Resultado del bloque activo** `BLOCK INCOMPLETE`. La revisión de cierre del 14 de diciembre
-de 2026 vuelve al bloque 1. Los avances técnicos del bloque 2 siguen registrados con las
-pruebas que ya pasaron. [Informe de verificación](VERIFICATION_REPORT.md) · [Orden de reanudación](NEXT_ACTIONS.md).
+**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`. El bloque 1 cerró el 14 de
+diciembre de 2026 con 60 requisitos y 12 controles verificados sobre la revisión `427b39a`.
+La siguiente etapa es la revisión de entrada del bloque 2.
+[Informe de verificación](VERIFICATION_REPORT.md) · [Orden de reanudación](NEXT_ACTIONS.md).
 
 **Revisión del bloque 1 · 13 de diciembre de 2026.** La línea base del inventario es
 [`041270c`](https://github.com/ROCLIC/VIMP/tree/041270c9679bd4dc6beeeaa35d6bd294bea9bcbe).

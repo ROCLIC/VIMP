@@ -1,10 +1,12 @@
 # Reanudación de VIMP
 
-**Bloque activo** 1. [Lista vigente](BLOCK_01_CHECKLIST.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
+**Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
+[Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Reanudación actual** confirmar las compilaciones y las pruebas de la revisión de
-cierre, cotejar la evidencia de los controles pendientes y pedir la auditoría independiente
-de ese SHA. El control de avance mantiene el bloque 1 activo mientras quede una condición abierta.
+**Reanudación** revisar la [lista de entrada del bloque 2](BLOCK_02_CHECKLIST.md),
+registrar los controles de esa etapa y referenciar el commit documental donde se cerró
+el bloque 1 como cierre archivado antes de activar el siguiente. La revisión técnica
+aprobada y comprobada en CI para el bloque 1 es `427b39a765d7e38fdf8383f74e0fcf1a1347e2fa`.
 
 ## Secuencia de la auditoría
 
