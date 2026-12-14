@@ -1994,6 +1994,49 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, PropInteractionsTargetOnlyTheReachableInstance) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto left = world.spawn_entity({-2, 0, 0}, Prop);
+    const auto right = world.spawn_entity({2, 0, 0}, Prop);
+    const auto distant = world.spawn_entity({0, 0, 2.01}, Prop);
+    ASSERT_TRUE(left && right && distant);
+    start(2, &world);
+    vimp::Client actor(network, logger), watcher(network, logger);
+    constexpr auto playing = p::observation_capabilities | p::player_movement_capability |
+                             p::prop_state_capability;
+    connect(actor, "Actor", {playing, playing});
+    connect(watcher, "Watcher");
+    const auto both = [&](vimp::EntityState state) {
+        for (const auto *viewer : {&actor, &watcher})
+            if (!has_state(*viewer, *left, Prop, state) || !has_state(*viewer, *right, Prop, Idle) ||
+                !has_state(*viewer, *distant, Prop, Idle))
+                return false;
+        return true;
+    };
+    ASSERT_TRUE(until([&] { return actor.player_entity() && both(Idle); }));
+    const auto player = *actor.player_entity();
+    EXPECT_FALSE(world.interact_prop(*left, *right, true));
+    EXPECT_FALSE(world.interact_prop(player, player, true));
+    EXPECT_FALSE(world.interact_prop(player, *distant, true));
+    ASSERT_TRUE(world.interact_prop(player, *left, true));
+    ASSERT_TRUE(world.interact_prop(player, *left, true));
+    ASSERT_TRUE(until([&] { return both(Open); }));
+    ASSERT_TRUE(world.interact_prop(player, *left, false));
+    ASSERT_TRUE(until([&] { return both(Idle); }));
+    ASSERT_TRUE(world.despawn_entity(*left));
+    const auto replacement = world.spawn_entity({-2, 0, 0}, Prop);
+    ASSERT_TRUE(replacement && replacement != left);
+    EXPECT_FALSE(world.interact_prop(player, *left, true));
+    ASSERT_TRUE(until([&] {
+        return !rendered_entity(watcher, *left) && has_state(watcher, *replacement, Prop, Idle);
+    }));
+}
+
 TEST_F(NetworkTest, ObjectStateAndPositionStayInsideTheRelevantView) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

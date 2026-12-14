@@ -37,11 +37,10 @@ inline constexpr std::uint32_t traffic_state_capability = 1U << 17;
 inline constexpr std::uint32_t officer_state_capability = 1U << 18;
 inline constexpr std::uint32_t animal_state_capability = 1U << 19;
 inline constexpr std::uint32_t object_state_capability = 1U << 20;
-inline constexpr std::uint32_t entity_capabilities = pedestrian_state_capability | npc_state_capability |
-    traffic_state_capability |
-    officer_state_capability |
-    animal_state_capability |
-    object_state_capability;
+inline constexpr std::uint32_t prop_state_capability = 1U << 21;
+inline constexpr std::uint32_t entity_capabilities =
+    pedestrian_state_capability | npc_state_capability | traffic_state_capability |
+    officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability;
 constexpr std::uint32_t required_entity_capability(EntityKind kind, EntityState state) {
     switch (kind) {
     case EntityKind::Object:
@@ -56,6 +55,8 @@ constexpr std::uint32_t required_entity_capability(EntityKind kind, EntityState 
         return officer_state_capability;
     case EntityKind::Animal:
         return animal_state_capability;
+    case EntityKind::Prop:
+        return prop_state_capability;
     default:
         return 0;
     }

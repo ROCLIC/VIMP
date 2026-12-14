@@ -15,6 +15,7 @@ class EntityStore {
     static void validate_position(Position position);
     bool set_state(EntityId id, EntityState state);
     bool update(EntityId id, Position position);
+    std::optional<Entity> find(EntityId id) const;
     std::optional<Position> position(EntityId id) const;
     std::vector<Entity> entities() const;
     void clear() noexcept;

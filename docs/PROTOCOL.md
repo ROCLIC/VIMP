@@ -78,6 +78,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 18 | `0x00040000` | Agentes policiales simulados. Requiere el bit 7 |
 | 19 | `0x00080000` | Actividad animal. Requiere el bit 7 |
 | 20 | `0x00100000` | Estado activo de objetos. Requiere el bit 7 |
+| 21 | `0x00200000` | Estado de props. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -254,6 +255,13 @@ El bit 20 habilita el estado activo (`0x91`) en los objetos.
 Un objeto inactivo usa el byte original `0x01` con cualquier versión.
 Cuando un cliente carece del bit 20, mantiene ID, posición y tipo del
 objeto sin recibir su actividad.
+
+### Interacción con props
+
+El bit 21 habilita props cerrados (`0x09`) o abiertos (`0xa9`).
+El adaptador simulado aplica la interacción en el servidor para un jugador
+y un prop a una distancia máxima de 2 m en tres dimensiones. La operación
+es idempotente y la red replica el resultado.
 
 ### Actualizaciones delta de la vista
 

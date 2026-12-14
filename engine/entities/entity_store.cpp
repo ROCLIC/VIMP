@@ -29,7 +29,7 @@ EntityStore::Handle EntityStore::handle_from_id(EntityId id) {
 
 std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     validate_position(position);
-    if (kind < EntityKind::Object || kind > EntityKind::Animal)
+    if (kind < EntityKind::Object || kind > last_entity_kind)
         throw std::invalid_argument("Invalid entity kind");
     if (size_ >= capacity_)
         return std::nullopt;
@@ -91,6 +91,15 @@ bool EntityStore::update(EntityId id, Position position) {
         return false;
     *current = position;
     return true;
+}
+
+std::optional<Entity> EntityStore::find(EntityId id) const {
+    const auto handle = handle_from_id(id);
+    if (!registry_.valid(handle) || !registry_.all_of<Position, EntityKind>(handle))
+        return std::nullopt;
+    const auto *state = registry_.try_get<EntityState>(handle);
+    return Entity{id, registry_.get<Position>(handle), registry_.get<EntityKind>(handle),
+                  state ? *state : EntityState::Idle};
 }
 
 std::optional<Position> EntityStore::position(EntityId id) const {

@@ -165,6 +165,10 @@ El almacén conserva el estado como componente opcional y lo libera al volver
 al reposo. El cliente muestra la actividad de los objetos de su área.
 [Objetos activos por zona](VERIFICATION_REPORT.md#objetos-activos).
 
+El escenario simulado identifica cada prop por ID y generación y comprueba
+el alcance de la interacción antes de abrir o cerrar la instancia elegida.
+[Interacción dirigida por ID de prop](VERIFICATION_REPORT.md#interacción-con-props).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

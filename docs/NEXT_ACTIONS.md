@@ -52,7 +52,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-06` · [Agentes según la zona de cada observador](VERIFICATION_REPORT.md#agentes-por-zona).
 `S08-07` · [Movimiento y actividad de animales](VERIFICATION_REPORT.md#animales-simulados).
 `S08-08` · [Objetos activos por zona](VERIFICATION_REPORT.md#objetos-activos).
-El primer criterio abierto es `S08-09`, props identificables e interacciones.
+`S08-09` · [Interacción dirigida por ID de prop](VERIFICATION_REPORT.md#interacción-con-props).
+El primer criterio abierto es `S08-10`, estado durante el movimiento de entidades dinámicas.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

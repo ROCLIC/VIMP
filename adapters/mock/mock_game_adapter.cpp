@@ -41,6 +41,22 @@ std::optional<EntityId> MockGameAdapter::spawn_entity(Position position, EntityK
     require_initialized();
     return entities_.spawn(position, kind);
 }
+bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) {
+    require_initialized();
+    const auto player = entities_.find(actor);
+    const auto prop = entities_.find(target);
+    if (!player || player->kind != EntityKind::Player || !prop || prop->kind != EntityKind::Prop)
+        return false;
+    const double x = player->position.x - prop->position.x;
+    const double y = player->position.y - prop->position.y;
+    const double z = player->position.z - prop->position.z;
+    constexpr double reach = 2.0;
+    if (x * x + y * y + z * z > reach * reach)
+        return false;
+    const auto desired = open ? EntityState::Open : EntityState::Idle;
+    return prop->state == desired || entities_.set_state(target, desired);
+}
+
 bool MockGameAdapter::despawn_entity(EntityId id) {
     require_initialized();
     return entities_.despawn(id);

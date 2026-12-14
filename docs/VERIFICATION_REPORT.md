@@ -787,6 +787,17 @@ comprueba las dos etiquetas. Los diez casos dirigidos pasaron cinco
 repeticiones en Windows MinGW.
 [Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#objetos-activos).
 
+## Interacción con props
+
+En `PropInteractionsTargetOnlyTheReachableInstance` el adaptador recibió
+el ID del avatar de una sesión activa. El jugador y un observador vieron
+abrirse y cerrarse solo el prop seleccionado entre tres. Repetir la apertura
+mantuvo el estado. Se rechazaron un actor y un objetivo de tipo incorrecto,
+un objetivo a 2,01 m en vertical y el ID retirado tras crear un reemplazo.
+El caso y diez regresiones pasaron cinco veces en Windows MinGW.
+[Interacción en el adaptador](../adapters/mock/mock_game_adapter.cpp).
+[Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#interacción-con-props).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

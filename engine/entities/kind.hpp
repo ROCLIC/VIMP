@@ -4,8 +4,13 @@
 #include <string_view>
 
 namespace vimp {
-enum class EntityKind : std::uint8_t { Unknown = 0, Object, Player, Vehicle, Pedestrian, Npc, Traffic, Officer, Animal };
-enum class EntityState : std::uint8_t { Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active };
+enum class EntityKind : std::uint8_t {
+    Unknown = 0, Object, Player, Vehicle, Pedestrian, Npc, Traffic, Officer, Animal, Prop
+};
+inline constexpr auto last_entity_kind = EntityKind::Prop;
+enum class EntityState : std::uint8_t {
+    Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active, Open
+};
 
 constexpr bool valid_state(EntityKind kind, EntityState state) {
     if (state == EntityState::Idle)
@@ -24,6 +29,8 @@ constexpr bool valid_state(EntityKind kind, EntityState state) {
     case EntityKind::Animal:
         return state == EntityState::Grazing || state == EntityState::Running ||
                state == EntityState::Walking;
+    case EntityKind::Prop:
+        return state == EntityState::Open;
     default:
         return false;
     }
@@ -48,6 +55,8 @@ constexpr std::string_view entity_kind_name(EntityKind kind) {
         return "officer";
     case EntityKind::Animal:
         return "animal";
+    case EntityKind::Prop:
+        return "prop";
     default:
         return "entity";
     }
