@@ -7,10 +7,12 @@
 registra los 178 requisitos y los 12 controles de esta etapa. El cierre archivado del
 bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
 
-`S06-03` ya cuenta con una entrada de protocolo y ensamblado sin transporte, y
-`S06-04` y `S06-13` tienen una prueba del dedicado con otro adaptador. Quedan en
-revisión el ciclo de vida de los recursos y la entrega de resultados de SQLite
-durante trabajo concurrente.
+`S06-03` tiene entradas independientes para protocolo, ensamblado y SQLite.
+`S06-04` y `S06-13` prueban el dedicado con otro adaptador, y `S06-09` tiene
+regresiones para orden y concurrencia del almacén. El primer requisito pendiente
+es `S06-07`. Medir el tick completo, el retraso frente a su plazo y la memoria del
+dedicado separado en una carga reproducible. Ese perfil también permite evaluar
+la publicación síncrona del archivo de estado en `S06-20`.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

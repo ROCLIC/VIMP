@@ -24,6 +24,10 @@ en el historial antes de permitir el avance. [Acta de cierre](VERIFICATION_REPOR
 El bloque 2 comienza por la arquitectura de VIMP. El [informe de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
 fija los cinco apartados, la línea base de pruebas y el primer criterio de aislamiento.
 
+En `S06`, CTest ejecuta protocolo y SQLite sin iniciar el transporte. El dedicado pasó
+su prueba con un adaptador alternativo. El almacén acepta envíos mientras entrega
+resultados y conserva cuota y orden de los pendientes. [Evidencia de arquitectura](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

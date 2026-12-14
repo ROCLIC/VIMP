@@ -53,6 +53,12 @@ adaptadores se ejecutan desde el hilo principal. GNS mantiene sus hilos internos
 Los módulos de aplicación no son una API concurrente: acceder desde varios hilos requiere una
 capa explícita de despacho, aún no implementada.
 
+El trabajador SQLite de recursos escribe y consulta fuera del hilo principal. El hilo de
+aplicación recibe un lote terminado y ejecuta su consumidor fuera del mutex del trabajador.
+Se pueden encolar operaciones nuevas durante esa entrega. Los resultados pendientes por
+rechazo o excepción conservan su orden y su cuota hasta que el consumidor los acepta.
+[Pruebas de concurrencia y cierre](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite).
+
 El servidor recibe cambios de conexión por callback. El callback obtiene el userdata actual
 de la conexión, no su copia histórica. Antes de cerrar una conexión, el servidor invalida esa
 referencia; durante el cierre procesa los callbacks pendientes antes de destruirse.

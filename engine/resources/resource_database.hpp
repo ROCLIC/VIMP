@@ -5,6 +5,7 @@
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <list>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -19,6 +20,7 @@ class ResourceDatabase final : public ResourceStorage {
     std::optional<std::uint64_t> submit(std::uint64_t generation, std::string_view resource,
                                         StorageOperation operation, std::string_view key,
                                         std::optional<ResourceSetting> value) override;
+    // Consumers may submit new work. An active delivery owns its batch until it returns.
     void deliver(const std::function<bool(const StorageResult &)> &consumer) override;
 
   private:
@@ -33,9 +35,10 @@ class ResourceDatabase final : public ResourceStorage {
     std::mutex mutex_;
     std::condition_variable ready_;
     std::deque<Request> requests_;
-    std::deque<StorageResult> completed_;
+    std::list<StorageResult> completed_;
     std::map<std::string, unsigned, std::less<>> pendingByResource_;
     std::uint64_t nextId_ = 1;
+    bool deliveryActive_ = false;
     std::jthread worker_;
 };
 } // namespace vimp

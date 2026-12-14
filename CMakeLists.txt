@@ -111,6 +111,12 @@ if(VIMP_BUILD_TESTS)
     --gtest_output=xml:${CMAKE_BINARY_DIR}/protocol-test-results.xml)
   set_tests_properties(vimp-protocol-tests PROPERTIES TIMEOUT 20)
 
+  add_executable(vimp-storage-tests tests/resource_database_tests.cpp)
+  target_link_libraries(vimp-storage-tests PRIVATE vimp_resource_database GTest::gtest_main)
+  add_test(NAME vimp-storage-tests COMMAND vimp-storage-tests
+    --gtest_output=xml:${CMAKE_BINARY_DIR}/storage-test-results.xml)
+  set_tests_properties(vimp-storage-tests PROPERTIES TIMEOUT 20)
+
   add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/network_tests.cpp
     tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
     tests/vehicle_position_store_tests.cpp $<TARGET_OBJECTS:vimp_protocol_cases>)

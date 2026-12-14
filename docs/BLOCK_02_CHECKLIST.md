@@ -10,13 +10,13 @@ revisan en el orden del plan, después del apartado de arquitectura.
 |---|---|---|---|
 | S06-01 | Conservar la arquitectura existente y registrar las mejoras incrementales verificadas frente a la línea base. | VERIFIED | [Línea base y orden](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada) · [Historial de incrementos](DEVELOPMENT_PROGRESS.md) |
 | S06-02 | Compilar los componentes del motor con C++23 en las plataformas soportadas. | VERIFIED | [Estándar C++23](../CMakeLists.txt) · [Compilación de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
-| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | IN_PROGRESS | [32 casos de protocolo y sincronización aislados](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo). Continúa la comprobación aislada de almacenamiento |
+| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | VERIFIED | [Protocolo y sincronización aislados](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) · [Suite SQLite independiente](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite) |
 | S06-04 | Probar que una implementación concreta puede sustituirse mediante una interfaz desacoplada. | VERIFIED | [Adaptador alternativo frente al dedicado y a dos clientes](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) |
-| S06-05 | Verificar que RAII libera los recursos al salir normalmente y durante excepciones. | PENDING | Pruebas de ciclo de vida y manejo de errores |
+| S06-05 | Verificar que RAII libera los recursos al salir normalmente y durante excepciones. | VERIFIED | [Cierre y reapertura de SQLite tras excepción](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite) · [Ciclo del núcleo](../tests/core_tests.cpp) · [Reversión de recursos](../tests/resource_tests.cpp) |
 | S06-06 | Ejecutar las pruebas del núcleo con comprobaciones de seguridad de memoria. | VERIFIED | [Suite nativa con ASan y UBSan del punto de partida](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-07 | Perfilar el uso de recursos del motor y comprobar que se respetan los presupuestos definidos. | PENDING | Perfiles de CPU, E/S y asignaciones |
-| S06-08 | Verificar que el trabajo asíncrono completa o cancela operaciones sin detener el bucle central. | PENDING | Pruebas de finalización, cancelación y tiempos de tick |
-| S06-09 | Comprobar que las operaciones concurrentes conservan el orden y la consistencia de los datos compartidos. | PENDING | Pruebas de concurrencia y revisión de sincronización |
+| S06-08 | Verificar que el trabajo asíncrono completa o cancela operaciones sin detener el bucle central. | IN_PROGRESS | [Entrega sin bloquear nuevos envíos](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite). Queda comprobar cancelación y retraso del tick completo |
+| S06-09 | Comprobar que las operaciones concurrentes conservan el orden y la consistencia de los datos compartidos. | VERIFIED | [Orden, cuota y entregas pendientes de SQLite](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite) · [Transacción y reintento de flota](../tests/vehicle_position_store_tests.cpp) |
 | S06-10 | Medir la latencia del bucle y de las operaciones críticas frente al presupuesto publicado. | PENDING | BENCHMARK_RESULTS.md |
 | S06-11 | Comprobar que la misma arquitectura compila y ejecuta las pruebas en las plataformas soportadas. | VERIFIED | [Windows MSVC y Ubuntu del punto de partida](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-12 | Verificar que las responsabilidades e interfaces permiten localizar y corregir cambios sin modificar módulos ajenos. | VERIFIED | [Cambios representativos en los límites de prueba y simulación](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) |
@@ -27,10 +27,10 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S06-17 | Medir y reducir el acoplamiento innecesario entre módulos. | VERIFIED | [Prueba independiente y comparación de símbolos de transporte](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) |
 | S06-18 | Identificar duplicaciones de lógica y verificar que su consolidación preserve los contratos de los consumidores. | PENDING | Inventario de duplicaciones y regresión |
 | S06-19 | Medir y reducir el consumo excesivo de memoria en cargas representativas. | PENDING | Perfiles de memoria y BENCHMARK_RESULTS.md |
-| S06-20 | Detectar y reducir esperas que bloquean hilos en rutas de ejecución críticas. | PENDING | Perfiles de bloqueos y tiempos de tick |
+| S06-20 | Detectar y reducir esperas que bloquean hilos en rutas de ejecución críticas. | IN_PROGRESS | [Bloqueo del almacenamiento reproducido y corregido](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite). Queda medir el efecto de la publicación síncrona del estado |
 | S06-21 | Detectar y corregir condiciones de carrera en rutas concurrentes. | PENDING | Pruebas de concurrencia y análisis de carreras |
-| S06-22 | Verificar que las secuencias repetidas de creación y limpieza mantienen la memoria acotada y no pierden asignaciones. | PENDING | Pruebas de ciclo de vida y perfiles de fugas |
-| S06-23 | Detectar dependencias circulares en el grafo de módulos y eliminarlas. | PENDING | Grafo de dependencias de CMake |
+| S06-22 | Verificar que las secuencias repetidas de creación y limpieza mantienen la memoria acotada y no pierden asignaciones. | IN_PROGRESS | [Tres ciclos de cierre por excepción y reapertura del almacén](VERIFICATION_REPORT.md#entrega-concurrente-de-resultados-sqlite). Queda ampliar la evidencia de memoria al dedicado completo |
+| S06-23 | Detectar dependencias circulares en el grafo de módulos y eliminarlas. | VERIFIED | [Comprobación topológica de los targets internos](VERIFICATION_REPORT.md#grafo-de-dependencias-interno) |
 | S06-24 | Localizar cuellos de botella con perfiles reproducibles y medir el efecto de cada corrección. | PENDING | Perfiles de CPU y BENCHMARK_RESULTS.md |
 
 ## 7. Motor de networking superior

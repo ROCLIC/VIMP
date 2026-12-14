@@ -169,6 +169,8 @@ publicaciones de posiciones desde un cliente.
   en un ejecutable independiente del transporte. Puede construirse con
   `cmake --build --preset windows-mingw --target vimp-protocol-tests` y ejecutarse
   con `ctest --preset windows-mingw -R '^vimp-protocol-tests$'`.
+- `build/<preset>/storage-test-results.xml`: concurrencia, orden, cuotas y reapertura
+  de SQLite en un ejecutable de prueba independiente del transporte.
 - `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.
 - `build/<preset>/Testing/Temporary/LastTest.log`: salida de CTest.
 

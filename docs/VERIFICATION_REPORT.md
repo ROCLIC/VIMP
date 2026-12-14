@@ -297,6 +297,32 @@ La compilación MinGW y las 18 entradas CTest pasaron localmente. El XML integra
 registra 127 casos nativos, uno más por la prueba de sustitución. El XML independiente
 registra 32 de esos casos ejecutados sin el transporte.
 
+### Entrega concurrente de resultados SQLite
+
+El backend de recursos ejecuta SQLite en un trabajador. La prueba anterior a la
+corrección mostró que un envío concurrente de una consulta esperaba los dos segundos
+completos de la ventana de prueba mientras el consumidor estaba en `deliver`. El cambio
+retira el lote terminado bajo el mutex y llama al consumidor fuera de él. Los resultados
+rechazados o pendientes después de una excepción vuelven delante de los más recientes.
+Cada solicitud conserva su cuota hasta que el consumidor acepta su resultado.
+[Implementación](../engine/resources/resource_database.cpp) · [Pruebas independientes](../tests/resource_database_tests.cpp).
+
+El caso concurrente permite encolar antes de que vuelva el consumidor. Las regresiones
+comprueban además resultados aceptados y pendientes tras una excepción, el límite de ocho
+solicitudes pendientes por recurso y tres ciclos de escritura, cierre al propagar una
+excepción y reapertura de la base. `vimp-storage-tests` aporta cuatro casos de SQLite
+sin enlazar el transporte. Las pruebas del dedicado de perfil y almacenamiento recorren
+la misma API desde procesos reales en loopback. [Reglas de CTest](../CMakeLists.txt).
+
+### Grafo de dependencias interno
+
+La revisión generó el grafo con `cmake --graphviz=<salida> -S . -B build/windows-mingw`.
+Se ordenaron topológicamente 22 targets propios de VIMP y 41 enlaces entre targets
+distintos, con cero ciclos. El DOT emite ocho autorreferencias de ejecutables. La
+revisión separó esas marcas del grafo entre módulos y comprobó cero enlaces explícitos
+de un target a sí mismo en las declaraciones de CMake. El alcance de esta medición es
+el grafo interno de compilación. [Declaraciones de targets](../CMakeLists.txt).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

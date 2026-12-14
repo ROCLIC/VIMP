@@ -169,17 +169,40 @@ std::optional<std::uint64_t> ResourceDatabase::submit(std::uint64_t generation,
 }
 
 void ResourceDatabase::deliver(const std::function<bool(const StorageResult &)> &consumer) {
-    std::lock_guard lock(mutex_);
-    for (auto result = completed_.begin(); result != completed_.end();) {
-        if (!consumer(*result)) {
-            ++result;
-            continue;
-        }
-        const auto pending = pendingByResource_.find(result->resource);
-        if (--pending->second == 0)
-            pendingByResource_.erase(pending);
-        result = completed_.erase(result);
+    std::list<StorageResult> batch;
+    {
+        std::lock_guard lock(mutex_);
+        if (deliveryActive_ || completed_.empty())
+            return;
+        deliveryActive_ = true;
+        batch.splice(batch.end(), completed_);
     }
+
+    const auto restore = [&] {
+        std::lock_guard lock(mutex_);
+        // Undelivered results stay ahead of completions that arrived during the callback.
+        completed_.splice(completed_.begin(), batch);
+        deliveryActive_ = false;
+    };
+    try {
+        for (auto result = batch.begin(); result != batch.end();) {
+            if (!consumer(*result)) {
+                ++result;
+                continue;
+            }
+            {
+                std::lock_guard lock(mutex_);
+                const auto pending = pendingByResource_.find(result->resource);
+                if (--pending->second == 0)
+                    pendingByResource_.erase(pending);
+            }
+            result = batch.erase(result);
+        }
+    } catch (...) {
+        restore();
+        throw;
+    }
+    restore();
 }
 
 void ResourceDatabase::run(std::stop_token token, std::u8string path) {
