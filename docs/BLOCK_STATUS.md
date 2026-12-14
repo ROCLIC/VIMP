@@ -1,5 +1,11 @@
 # Estado de VIMP por bloques
 
+**Bloque activo** 1
+
+**Resultado del bloque activo** `BLOCK INCOMPLETE`. La revisión de cierre del 14 de diciembre
+de 2026 vuelve al bloque 1. Los avances técnicos del bloque 2 siguen registrados con las
+pruebas que ya pasaron. [Informe de verificación](VERIFICATION_REPORT.md) · [Orden de reanudación](NEXT_ACTIONS.md).
+
 **Revisión del bloque 1 · 13 de diciembre de 2026.** La línea base del inventario es
 [`041270c`](https://github.com/ROCLIC/VIMP/tree/041270c9679bd4dc6beeeaa35d6bd294bea9bcbe).
 La versión descargable revisada es [VIMP 0.1.10 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha).
@@ -33,3 +39,28 @@ adaptador simulado, el dedicado y los clientes propios de VIMP.
 
 La revisión de procedencia conserva el baseline de las dependencias y el aviso del
 material de terceros que sí vive en el repositorio. [Registro de procedencia](../THIRD_PARTY.md).
+
+## Control de finalización
+
+| Bloque | Apartados originales | Lista de control |
+|---|---|---|
+| 1 | 1–5 | [Auditoría y procedencia](BLOCK_01_CHECKLIST.md) |
+| 2 | 6–10 | [Arquitectura, red y simulación](BLOCK_02_CHECKLIST.md) |
+| 3 | 11–15 | [Recursos, SDK de juego, interfaz y voz](BLOCK_03_CHECKLIST.md) |
+| 4 | 16–20 | [Persistencia, roleplay y servicios](BLOCK_04_CHECKLIST.md) |
+| 5 | 21–25 | [Operación, herramientas y escala](BLOCK_05_CHECKLIST.md) |
+| 6 | 26–30 | [Rendimiento, calidad y documentación](BLOCK_06_CHECKLIST.md) |
+| 7 | 31–35 | [Secuencia, evaluación y cierre](BLOCK_07_CHECKLIST.md) |
+
+Solo `VERIFIED` cuenta como requisito completado. Los estados restantes son `PENDING`,
+`IN_PROGRESS`, `IMPLEMENTED`, `TESTING`, `FAILED` y `BLOCKED`. Las listas de bloques
+posteriores conservan sus criterios como inventario para la futura revisión de entrada.
+
+Desde la raíz de VIMP, `python scripts/check_blocks.py` comprueba los 35 apartados,
+los identificadores, los enlaces de evidencias y el orden del bloque activo. Para intentar
+cerrar el bloque 1, ejecuta `python scripts/check_blocks.py --close 1`. El comando devuelve
+un código distinto de cero si falta un requisito, un control de cierre o un bloque previo.
+La segunda auditoría determina si la evidencia demuestra el criterio. Para verificar
+`G11`, registra el SHA completo revisado en su evidencia y una línea con el formato
+``**Auditoría independiente bloque 01** `APPROVED` `<SHA>` `` en el informe de verificación
+tras la aprobación independiente. El control comprueba que el bloque y la revisión coincidan.

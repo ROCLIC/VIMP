@@ -23,6 +23,10 @@ jobs:
           python-version: '3.13'
       - name: Check ROCLIC source marks
         run: python scripts/check_source_marks.py
+      - name: Validate block requirements
+        run: python scripts/check_blocks.py
+      - name: Test block completion gate
+        run: python -m unittest discover -s tests -p block_gate_test.py
       - name: Linux build tools
         if: runner.os == 'Linux'
         run: |

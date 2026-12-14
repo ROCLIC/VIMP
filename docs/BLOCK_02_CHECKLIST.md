@@ -1,0 +1,206 @@
+# VIMP · Lista de comprobación del bloque 02
+
+Secciones 6 a 10 de la directiva por bloques. Todos los criterios quedan pendientes de la auditoría de entrada.
+
+## 6. Arquitectura central de VIMP
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S06-01 | Conservar la arquitectura existente y registrar las mejoras incrementales verificadas frente a la línea base. | PENDING | Inventario de módulos, decisiones y regresión |
+| S06-02 | Compilar los componentes del motor con C++23 en las plataformas soportadas. | PENDING | CMakeLists.txt y compilaciones de CI |
+| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | PENDING | Mapa de módulos y pruebas de componentes |
+| S06-04 | Probar que una implementación concreta puede sustituirse mediante una interfaz desacoplada. | PENDING | ARCHITECTURE.md y pruebas de adaptadores |
+| S06-05 | Verificar que RAII libera los recursos al salir normalmente y durante excepciones. | PENDING | Pruebas de ciclo de vida y manejo de errores |
+| S06-06 | Ejecutar las pruebas del núcleo con comprobaciones de seguridad de memoria. | PENDING | CI con ASan y UBSan |
+| S06-07 | Perfilar el uso de recursos del motor y comprobar que se respetan los presupuestos definidos. | PENDING | Perfiles de CPU, E/S y asignaciones |
+| S06-08 | Verificar que el trabajo asíncrono completa o cancela operaciones sin detener el bucle central. | PENDING | Pruebas de finalización, cancelación y tiempos de tick |
+| S06-09 | Comprobar que las operaciones concurrentes conservan el orden y la consistencia de los datos compartidos. | PENDING | Pruebas de concurrencia y revisión de sincronización |
+| S06-10 | Medir la latencia del bucle y de las operaciones críticas frente al presupuesto publicado. | PENDING | BENCHMARK_RESULTS.md |
+| S06-11 | Comprobar que la misma arquitectura compila y ejecuta las pruebas en las plataformas soportadas. | PENDING | CI Windows y Ubuntu |
+| S06-12 | Verificar que las responsabilidades e interfaces permiten localizar y corregir cambios sin modificar módulos ajenos. | PENDING | Revisión de cambios representativos y ARCHITECTURE.md |
+| S06-13 | Añadir una implementación de prueba por un punto de extensión y comprobar que el núcleo conserva su comportamiento. | PENDING | Pruebas de interfaces y adaptadores |
+| S06-14 | Exigir una justificación técnica verificable para sustituir toda la arquitectura. | PENDING | Registro de decisiones y comparación con la evolución incremental |
+| S06-15 | Preservar las funciones existentes mediante pruebas de regresión en sus puntos de entrada habituales. | PENDING | Suite CTest y pruebas de CLI |
+| S06-16 | Comprobar las dependencias y ejecutar sus pruebas antes de retirar código obsoleto. | PENDING | Inventario de consumidores y regresión |
+| S06-17 | Medir y reducir el acoplamiento innecesario entre módulos. | PENDING | Grafo de dependencias y revisión de interfaces |
+| S06-18 | Identificar duplicaciones de lógica y verificar que su consolidación preserve los contratos de los consumidores. | PENDING | Inventario de duplicaciones y regresión |
+| S06-19 | Medir y reducir el consumo excesivo de memoria en cargas representativas. | PENDING | Perfiles de memoria y BENCHMARK_RESULTS.md |
+| S06-20 | Detectar y reducir esperas que bloquean hilos en rutas de ejecución críticas. | PENDING | Perfiles de bloqueos y tiempos de tick |
+| S06-21 | Detectar y corregir condiciones de carrera en rutas concurrentes. | PENDING | Pruebas de concurrencia y análisis de carreras |
+| S06-22 | Verificar que las secuencias repetidas de creación y limpieza mantienen la memoria acotada y no pierden asignaciones. | PENDING | Pruebas de ciclo de vida y perfiles de fugas |
+| S06-23 | Detectar dependencias circulares en el grafo de módulos y eliminarlas. | PENDING | Grafo de dependencias de CMake |
+| S06-24 | Localizar cuellos de botella con perfiles reproducibles y medir el efecto de cada corrección. | PENDING | Perfiles de CPU y BENCHMARK_RESULTS.md |
+
+## 7. Motor de networking superior
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S07-01 | Establecer sesiones cliente-servidor por UDP en escenarios de prueba propios. | PENDING | tests/cli_smoke.py |
+| S07-02 | Verificar la integración de GameNetworkingSockets para aceptar, mantener y cerrar conexiones. | PENDING | engine/networking y pruebas de transporte |
+| S07-03 | Comprobar que el servidor autoritativo valida las acciones y replica el estado aceptado. | PENDING | server/server.cpp y pruebas de red |
+| S07-04 | Comprobar que el protocolo binario negocia las versiones vigentes y rechaza versiones incompatibles. | PENDING | PROTOCOL.md y pruebas de protocolo |
+| S07-05 | Medir el tamaño, el tiempo de codificación y el coste de decodificación de mensajes representativos. | PENDING | Pruebas de serialización y banco de red |
+| S07-06 | Verificar que la compresión adaptativa selecciona el modo adecuado para la carga y respeta los límites de expansión. | PENDING | Pruebas con datos compresibles e incompresibles |
+| S07-07 | Probar la entrega por canales fiables y no fiables con pérdida y reordenamiento controlados. | PENDING | Pruebas de transporte en entorno propio |
+| S07-08 | Demostrar que la prioridad de paquetes protege el tráfico crítico bajo saturación. | PENDING | Medición de colas y demora por clase |
+| S07-09 | Verificar la fragmentación y el reensamblado con límites de recursos y rechazo seguro de fragmentos inválidos. | PENDING | Pruebas de ensamblado y PROTOCOL.md |
+| S07-10 | Comprobar que el control de congestión limita las colas y se recupera al restablecerse la capacidad. | PENDING | Pruebas de red con ancho de banda limitado |
+| S07-11 | Medir la pérdida de paquetes y verificar la recuperación según la clase de mensaje. | PENDING | Banco de pérdida con clientes propios |
+| S07-12 | Comprobar que el cliente intenta reconectar automáticamente tras un corte recuperable. | PENDING | Prueba de reconexión en procesos propios |
+| S07-13 | Restaurar la sesión válida y el estado autorizado después de reconectar. | PENDING | Prueba de recuperación de sesión |
+| S07-14 | Comprobar que los heartbeats mantienen vivas las sesiones válidas y permiten detectar la pérdida de contacto. | PENDING | Pruebas de heartbeat |
+| S07-15 | Verificar los timeouts de conexión y de sesión y la liberación de sus recursos. | PENDING | Pruebas de red y ciclo de vida |
+| S07-16 | Estimar el desfase temporal en clientes y servidor y comprobar su convergencia bajo retardo. | PENDING | Pruebas de relojes y mediciones RTT |
+| S07-17 | Medir cómo el cliente ajusta su margen de interpolación ante variaciones sostenidas de latencia. | PENDING | Pruebas con perfiles de retardo |
+| S07-18 | Comprobar que el cliente interpola instantáneas válidas y mantiene continuidad ante irregularidades de llegada. | PENDING | Pruebas de interpolación |
+| S07-19 | Comprobar que el cliente predice el movimiento antes de su confirmación. | PENDING | Pruebas de predicción local |
+| S07-20 | Comprobar que el cliente reconcilia la predicción con el estado autoritativo y reaplica entradas pendientes válidas. | PENDING | Pruebas de reconciliación |
+| S07-21 | Demostrar el ahorro de la compresión delta y la recuperación cuando falta su referencia. | PENDING | Pruebas de instantáneas base y delta |
+| S07-22 | Verificar que el tick adaptable responde al escenario y se mantiene dentro de sus límites operativos. | PENDING | Banco de carga y mediciones de tick |
+| S07-23 | Probar las reglas de relevancia de red para distintas posiciones, estados y tipos de entidad. | PENDING | Pruebas de relevancia |
+| S07-24 | Verificar que la gestión de interés actualiza la suscripción al cambiar la relación entre cliente y entidad. | PENDING | engine/synchronization/interest.cpp y pruebas |
+| S07-25 | Comprobar entrada y salida de entidades en el área de interés del cliente. | PENDING | Escenarios de cruce de fronteras del área |
+| S07-26 | Medir el coste de consultar la partición espacial frente a una búsqueda completa en condiciones equivalentes. | PENDING | Pruebas de índice espacial y mediciones |
+| S07-27 | Comprobar que cada cliente recibe únicamente las actualizaciones seleccionadas por la política de replicación. | PENDING | Pruebas con múltiples observadores |
+| S07-28 | Verificar que la política de ancho de banda respeta su presupuesto y mantiene el tráfico crítico. | PENDING | Banco de carga y contadores por conexión |
+| S07-29 | Diagnosticar rechazos, cortes y congestión mediante mensajes y códigos de estado identificables. | PENDING | Pruebas de diagnóstico y PROTOCOL.md |
+| S07-30 | Mostrar estadísticas de red actualizadas durante una sesión y contrastarlas con los contadores del escenario. | PENDING | Telemetría de sesión y capturas propias |
+| S07-31 | Comparar los protocolos y algoritmos de dos plataformas de referencia con VIMP bajo condiciones equivalentes. | PENDING | Auditoría interna comparativa con revisiones fijadas |
+| S07-32 | Justificar las comparaciones con resultados medidos y propiedades del diseño, con independencia del lenguaje de implementación. | PENDING | Metodología de comparación y perfiles |
+| S07-33 | Registrar configuración, carga y métricas reproducibles que respalden cada mejora del motor de red. | PENDING | BENCHMARK_RESULTS.md y herramientas de carga |
+
+## 8. Motor de sincronización del mundo
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S08-01 | Replicar el alta, posición y retirada de jugadores entre observadores relevantes. | PENDING | Adaptador simulado y pruebas de jugadores |
+| S08-02 | Replicar el estado de vehículos en sesiones con conductor y observadores. | PENDING | Pruebas de flota y de asientos |
+| S08-03 | Replicar peatones simulados y verificar la continuidad de sus estados al cambiar de zona. | PENDING | Escenario de peatones en adaptador simulado |
+| S08-04 | Distinguir y replicar NPC con estados propios en un escenario de prueba. | PENDING | Escenario de NPC en adaptador simulado |
+| S08-05 | Replicar generación, movimiento y retirada de entidades de tráfico. | PENDING | Escenario de tráfico en adaptador simulado |
+| S08-06 | Replicar el estado de agentes policiales simulados según la relevancia de cada observador. | PENDING | Escenario de policía en adaptador simulado |
+| S08-07 | Replicar estados y movimiento de animales simulados. | PENDING | Escenario de animales en adaptador simulado |
+| S08-08 | Sincronizar posición y estado de objetos genéricos entre observadores relevantes. | PENDING | Pruebas de entidades y replicación |
+| S08-09 | Replicar props identificables e interacciones con ellos en el escenario simulado. | PENDING | Pruebas de catálogo y props |
+| S08-10 | Verificar que las entidades dinámicas actualizan su estado durante el movimiento. | PENDING | Pruebas de transformaciones dinámicas |
+| S08-11 | Verificar el alta y la consistencia de entidades estáticas para clientes nuevos y existentes. | PENDING | Pruebas de catálogo estático |
+| S08-12 | Recuperar entidades persistentes y su estado después de una sesión o reinicio. | PENDING | Pruebas de persistencia y replicación inicial |
+| S08-13 | Verificar creación y caducidad de entidades temporales. | PENDING | Pruebas de temporizadores y ciclo de vida |
+| S08-14 | Sincronizar animaciones y comprobar que los observadores alcanzan el estado autorizado. | PENDING | Escenario de animaciones simuladas |
+| S08-15 | Replicar los estados de movimiento y sus transiciones. | PENDING | Pruebas de locomoción y sincronización |
+| S08-16 | Replicar estados de salud tras cambios validados por el servidor. | PENDING | Pruebas de salud simulada |
+| S08-17 | Sincronizar cambios de equipamiento entre observadores relevantes. | PENDING | Pruebas de equipamiento simulado |
+| S08-18 | Replicar acciones autorizadas y verificar su orden visible. | PENDING | Pruebas de acciones de entidad |
+| S08-19 | Replicar daños validados y comprobar la coherencia del estado resultante. | PENDING | Pruebas de daños simulados |
+| S08-20 | Replicar condiciones ambientales y sus cambios entre clientes. | PENDING | Escenario ambiental simulado |
+| S08-21 | Sincronizar la hora del mundo para clientes que entran en momentos diferentes. | PENDING | Pruebas del reloj del mundo |
+| S08-22 | Replicar cambios de clima y convergencia al estado del servidor. | PENDING | Pruebas de clima simulado |
+| S08-23 | Sincronizar interacciones entre actores y entidades participantes. | PENDING | Pruebas de interacciones simuladas |
+| S08-24 | Publicar y replicar eventos del mundo al conjunto de clientes pertinente. | PENDING | Pruebas de eventos del mundo |
+| S08-25 | Validar la propiedad de entidades y rechazar escrituras de propietarios no autorizados. | PENDING | Pruebas de ownership |
+| S08-26 | Migrar autoridad con un traspaso coherente del estado y un único responsable activo. | PENDING | Pruebas de migración de autoridad |
+| S08-27 | Verificar que el streaming incorpora y retira entidades al cambiar su disponibilidad para un cliente. | PENDING | Pruebas de streaming espacial |
+| S08-28 | Demostrar que el culling descarta entidades irrelevantes y las recupera al volver a necesitarlas. | PENDING | Pruebas de relevancia y reentrada |
+| S08-29 | Dar prioridad a entidades relevantes bajo un presupuesto limitado de actualizaciones. | PENDING | Banco de replicación con entidades de prioridad distinta |
+| S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | PENDING | Pruebas de reutilización y ciclo de vida |
+| S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | PENDING | Pruebas de la máquina de estados |
+| S08-32 | Garantizar identificadores de red únicos y referencias coherentes durante su vigencia. | PENDING | Pruebas de asignación de IDs y reconexión |
+| S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | PENDING | Pruebas de replicación y conexión tardía |
+| S08-34 | Resolver actualizaciones incompatibles según una regla autoritativa reproducible. | PENDING | Pruebas de escrituras en conflicto |
+| S08-35 | Recuperar una entidad o su estado válido tras pérdida de contexto o restauración del servidor. | PENDING | Pruebas de recuperación de entidades |
+| S08-36 | Eliminar entidades y referencias asociadas sin dejar observadores o propietarios inconsistentes. | PENDING | Pruebas de eliminación segura |
+| S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | PENDING | Pruebas simultáneas con vistas y estados distintos |
+| S08-38 | Comprobar que el servidor mantiene un mundo consistente tras cambios concurrentes y desconexiones. | PENDING | Pruebas de invariantes del mundo autoritativo |
+| S08-39 | Ejercitar todos los sistemas de sincronización del apartado con el adaptador simulado de VIMP. | PENDING | ADAPTER.md y matriz de pruebas simuladas |
+| S08-40 | Comparar las capacidades del mundo con una referencia documentada y demostrar avances medibles en escenarios equivalentes. | PENDING | Auditoría comparativa interna y evidencia reproducible |
+
+## 9. Sistema avanzado de vehículos
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S09-01 | Crear vehículos y verificar que su eliminación retira la entidad y las referencias a ella. | PENDING | Pruebas de ciclo de vida de flota |
+| S09-02 | Mantener el identificador persistente de cada vehículo tras reiniciar y reasociarlo a su entidad activa. | PENDING | Pruebas de flota y base de datos |
+| S09-03 | Replicar posición y rotación del vehículo y confirmar ambas transformaciones en observadores. | PENDING | Pruebas de instantáneas de vehículos |
+| S09-04 | Replicar velocidad y verificar que los observadores convergen al valor autoritativo. | PENDING | Escenario de velocidad simulada |
+| S09-05 | Simular aceleración y validar su efecto sobre la velocidad y el desplazamiento. | PENDING | Pruebas de aceleración simulada |
+| S09-06 | Verificar que un cambio autorizado de dirección deja rumbo y trayectoria coherentes. | PENDING | Pruebas de dirección simulada |
+| S09-07 | Aplicar el frenado validado y comprobar la reducción de velocidad. | PENDING | Pruebas de frenado simulado |
+| S09-08 | Replicar el estado del motor y verificar las transiciones de encendido y apagado. | PENDING | Pruebas de motor simulado |
+| S09-09 | Mantener el combustible dentro de sus límites y sincronizar su consumo y reposición. | PENDING | Pruebas de combustible simulado |
+| S09-10 | Validar y replicar los daños y su efecto en el estado del vehículo. | PENDING | Pruebas de daños simulados |
+| S09-11 | Replicar de forma independiente el estado de las puertas. | PENDING | Pruebas de puertas |
+| S09-12 | Replicar de forma independiente el estado de las ventanas. | PENDING | Pruebas de ventanas |
+| S09-13 | Replicar los estados de luces y sus cambios autorizados. | PENDING | Pruebas de luces |
+| S09-14 | Registrar cambios de estado de cada rueda y replicarlos en el vehículo correcto. | PENDING | Pruebas de ruedas |
+| S09-15 | Validar y sincronizar el estado de los componentes instalados. | PENDING | Pruebas de componentes |
+| S09-16 | Aplicar y replicar personalizaciones válidas del vehículo. | PENDING | Pruebas de personalización |
+| S09-17 | Asignar conductor y comprobar que únicamente su sesión puede conducir. | PENDING | Pruebas de autoridad del conductor |
+| S09-18 | Transportar pasajeros y replicar su posición durante el desplazamiento del vehículo. | PENDING | tests/vehicle_seating_smoke.py |
+| S09-19 | Asignar asientos distintos dentro de la capacidad prevista y liberar los que queden vacantes. | PENDING | Pruebas de ocupación y liberación |
+| S09-20 | Comprobar entrada y salida del vehículo con transiciones válidas y sin cambiar de sesión. | PENDING | Pruebas de entrada y salida |
+| S09-21 | Transferir la autoridad de conducción al nuevo titular sin conservar permisos del anterior. | PENDING | Pruebas de traspaso de control |
+| S09-22 | Guardar y restaurar el estado persistente del vehículo tras un reinicio ordenado. | PENDING | tests/vehicle_fleet_smoke.py y pruebas de almacenamiento |
+| S09-23 | Recuperar vehículos válidos tras una interrupción y comprobar la integridad de los datos. | PENDING | Pruebas de recuperación de flota |
+| S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | PENDING | Escenario de abandono y desconexión |
+| S09-25 | Prevenir la duplicación de vehículos por reintentos de creación o restauración. | PENDING | Pruebas de idempotencia de flota |
+| S09-26 | Interpolar instantáneas de vehículos conservando continuidad en sus transformaciones. | PENDING | Pruebas de interpolación de vehículos |
+| S09-27 | Reconciliar la predicción del vehículo con el estado del servidor bajo retardo o pérdida. | PENDING | Pruebas de reconciliación de conducción |
+| S09-28 | Resolver solicitudes simultáneas de control exclusivo con un solo ganador. | PENDING | Pruebas de concurrencia de asientos y autoridad |
+| S09-29 | Simular colisiones de vehículos mediante adaptadores de prueba y validar sus efectos. | PENDING | Pruebas de colisión simulada |
+| S09-30 | Representar estados físicos relevantes en el adaptador de prueba y comprobar sus transiciones. | PENDING | Pruebas de física simulada |
+| S09-31 | Identificar en las pruebas y en la documentación qué comportamiento corresponde al adaptador simulado y cuál requerirá integración real. | PENDING | ADAPTER.md y alcance de validación |
+
+## 10. Sistema profesional de scripting Lua
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S10-01 | Ejecutar scripts Lua de servidor en el contexto dedicado. | PENDING | SCRIPTING.md y pruebas de recursos |
+| S10-02 | Ejecutar scripts Lua de cliente con capacidades acordes a ese contexto. | PENDING | Pruebas de recursos de cliente |
+| S10-03 | Ejecutar módulos Lua compartidos en cliente y servidor y verificar el orden de carga. | PENDING | Pruebas de scripts compartidos |
+| S10-04 | Planificar trabajo Lua mediante un scheduler con tiempos y orden observables. | PENDING | Pruebas del scheduler |
+| S10-05 | Crear, suspender y reanudar coroutines conservando su estado. | PENDING | Pruebas de coroutines |
+| S10-06 | Ejecutar hilos cooperativos sin bloquear el tick principal. | PENDING | Pruebas de planificación cooperativa |
+| S10-07 | Programar temporizadores y comprobar su activación y cancelación. | PENDING | Pruebas de temporizadores |
+| S10-08 | Completar o cancelar tareas asíncronas y entregar su resultado al recurso correcto. | PENDING | Pruebas de cola asíncrona |
+| S10-09 | Emitir y recibir eventos locales en el contexto previsto. | PENDING | Pruebas de despacho local |
+| S10-10 | Transmitir eventos de red entre clientes y servidor con origen y destino comprobables. | PENDING | Pruebas de eventos de red |
+| S10-11 | Invocar callbacks y entregar resultados o errores al solicitante adecuado. | PENDING | Pruebas de callbacks |
+| S10-12 | Publicar y consumir exports entre recursos conforme a su contrato. | PENDING | Pruebas de exports |
+| S10-13 | Registrar y ejecutar comandos según el contexto y los permisos previstos. | PENDING | Pruebas de comandos |
+| S10-14 | Mantener State Bags y replicar sus cambios a los suscriptores autorizados. | PENDING | Pruebas de estado y replicación |
+| S10-15 | Serializar los tipos de datos admitidos y rechazar entradas fuera del contrato. | PENDING | Pruebas de ida y vuelta y límites |
+| S10-16 | Gestionar errores de Lua y registrar su origen sin detener recursos sanos. | PENDING | Pruebas de manejo de errores |
+| S10-17 | Detectar trabajo Lua problemático e interrumpirlo mediante el watchdog. | PENDING | Pruebas del watchdog |
+| S10-18 | Imponer límites de tiempo o instrucciones por ejecución y verificar su cumplimiento. | PENDING | Pruebas de presupuestos de ejecución |
+| S10-19 | Imponer límites de memoria por recurso y recuperarse de su agotamiento. | PENDING | Pruebas de cuotas de memoria |
+| S10-20 | Aislar estado, funciones y fallos entre recursos. | PENDING | Pruebas de aislamiento de Lua |
+| S10-21 | Aplicar permisos efectivos a operaciones de scripts y rechazar las no autorizadas. | PENDING | Pruebas de permisos de recursos |
+| S10-22 | Medir tiempo y memoria por recurso y verificar el informe de profiling. | PENDING | tests/resource_profile_smoke.py |
+| S10-23 | Permitir depurar una incidencia con información del punto de ejecución y del contexto del recurso. | PENDING | Pruebas de herramientas de depuración |
+| S10-24 | Recargar código Lua en ejecución y comprobar la transición del recurso y sus suscripciones. | PENDING | Pruebas de hot reload |
+| S10-25 | Comprobar que RegisterNetEvent o su equivalente declara un evento apto para la red. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-26 | Comprobar que AddEventHandler o su equivalente registra un manejador y lo invoca una vez por evento. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-27 | Comprobar que RemoveEventHandler o su equivalente retira el manejador correcto. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-28 | Comprobar que TriggerEvent o su equivalente despacha eventos locales con sus argumentos. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-29 | Comprobar que TriggerServerEvent o su equivalente entrega el evento del cliente al servidor. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-30 | Comprobar que TriggerClientEvent o su equivalente entrega el evento a los clientes previstos. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-31 | Comprobar que RegisterCommand o su equivalente registra un comando y entrega sus argumentos. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-32 | Comprobar que CreateThread o su equivalente inicia trabajo cooperativo. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-33 | Comprobar que Wait o su equivalente suspende la tarea durante el intervalo solicitado. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-34 | Comprobar que SetTimeout o su equivalente activa la devolución de llamada al vencer el plazo. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-35 | Comprobar que Exports o su equivalente conserva la resolución y la invocación esperadas por el recurso consumidor. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-36 | Comprobar que GetPlayerIdentifiers o su equivalente devuelve los identificadores de jugador permitidos por el contrato. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-37 | Comprobar que GetPlayers o su equivalente enumera las sesiones de jugadores previstas. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-38 | Comprobar que GetPlayerName o su equivalente consulta el nombre del jugador indicado. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-39 | Comprobar que GetPlayerPing o su equivalente devuelve la latencia disponible de la sesión indicada. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-40 | Comprobar que GetEntityCoords o su equivalente devuelve las coordenadas de la entidad solicitada. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-41 | Comprobar que SetEntityCoords o su equivalente actualiza coordenadas con las validaciones previstas. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-42 | Comprobar que DoesEntityExist o su equivalente distingue entidades vigentes y retiradas. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-43 | Comprobar que CreateVehicle o su equivalente crea un vehículo mediante el adaptador autorizado. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-44 | Comprobar que DeleteEntity o su equivalente elimina solo entidades permitidas y limpia referencias. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-45 | Comprobar que NetworkGetEntityOwner o su equivalente identifica el propietario de red vigente. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-46 | Verificar la semántica de lectura, escritura y propagación de State Bags que esperan los recursos migrados. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-47 | Clasificar la aplicabilidad técnica de cada API de referencia y registrar las diferencias de comportamiento de VIMP. | PENDING | Matriz de alcance y SCRIPTING.md |
+| S10-48 | Definir contratos de entrada, salida y error para las APIs que dependerán del videojuego. | PENDING | Interfaces del adaptador y contratos de APIs |
+| S10-49 | Validar los contratos de las APIs dependientes del videojuego con adaptadores simulados. | PENDING | ADAPTER.md y pruebas de contratos |
+| S10-50 | Vincular cualquier afirmación de compatibilidad completa con resultados reproducibles para todo el alcance que declare. | PENDING | Matriz de compatibilidad y pruebas de recursos |

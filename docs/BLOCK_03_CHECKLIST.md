@@ -1,0 +1,146 @@
+# VIMP · Lista de comprobación del bloque 03
+
+Secciones 11 a 15 de la directiva por bloques. Todos los criterios quedan pendientes de la auditoría de entrada.
+
+## 11. Compatibilidad progresiva con recursos Lua
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S11-01 | Inventariar herramientas y contratos observables de recursos Lua de dos ecosistemas de referencia y su correspondencia con VIMP. | PENDING | Auditoría interna de migración con revisiones fijadas |
+| S11-02 | Demostrar la migración de recursos Lua independientes del videojuego mediante una capa de compatibilidad de VIMP. | PENDING | Conjunto reproducible de recursos de migración |
+| S11-03 | Interpretar fxmanifest.lua y emitir diagnósticos en las declaraciones fuera del alcance admitido. | PENDING | sdk/manifest_audit.cpp y pruebas de manifiestos Lua |
+| S11-04 | Leer y validar el manifiesto nativo de VIMP. | PENDING | sdk/resource.schema.json y pruebas del SDK |
+| S11-05 | Resolver server_script y ejecutar los scripts en el contexto del servidor. | PENDING | Pruebas de migración de scripts de servidor |
+| S11-06 | Resolver client_script y ejecutar los scripts en el contexto del cliente. | PENDING | Pruebas de migración de scripts de cliente |
+| S11-07 | Resolver shared_script y garantizar que se carga en ambos contextos. | PENDING | Pruebas de migración de scripts compartidos |
+| S11-08 | Interpretar dependencies y verificar el orden de las dependencias declaradas. | PENDING | Pruebas de manifiestos con dependencias |
+| S11-09 | Importar exports y comprobar que se publican en el contexto previsto. | PENDING | Pruebas de migración de exports |
+| S11-10 | Importar server_exports y comprobar su exposición en el servidor. | PENDING | Pruebas de migración de exports de servidor |
+| S11-11 | Validar files y comprobar que los archivos declarados quedan disponibles para el recurso. | PENDING | Pruebas de manifiestos y archivos de recursos |
+| S11-12 | Resolver ui_page y comprobar la carga de su interfaz en el entorno aislado. | PENDING | Pruebas del manifiesto y del entorno NUI |
+| S11-13 | Migrar la configuración de recursos y conservar sus valores y tipos compatibles. | PENDING | Pruebas de configuración y valores predeterminados |
+| S11-14 | Migrar eventos y comprobar los ámbitos y la entrega esperada. | PENDING | Pruebas de equivalencia de eventos |
+| S11-15 | Migrar callbacks y comprobar la semántica de respuesta y error. | PENDING | Pruebas de equivalencia de callbacks |
+| S11-16 | Migrar comandos y verificar su ejecución en el contexto correcto. | PENDING | Pruebas de equivalencia de comandos |
+| S11-17 | Migrar State Bags y verificar operaciones y replicación esperadas. | PENDING | Pruebas de equivalencia de estado |
+| S11-18 | Hacer que el analizador identifique funciones compatibles en recursos existentes. | PENDING | Pruebas del analizador con funciones soportadas |
+| S11-19 | Hacer que el analizador identifique funciones parcialmente compatibles y precise el alcance disponible. | PENDING | Pruebas del analizador con equivalencias parciales |
+| S11-20 | Hacer que el analizador señale natives dependientes del videojuego de origen. | PENDING | Pruebas del analizador con natives dependientes del adaptador |
+| S11-21 | Hacer que el analizador informe dependencias ausentes con su recurso de origen. | PENDING | Pruebas del analizador con dependencias ausentes |
+| S11-22 | Hacer que el analizador enumere cambios necesarios para migrar cada recurso. | PENDING | Pruebas del analizador y diagnóstico de migración |
+| S11-23 | Hacer que el analizador identifique problemas de seguridad en permisos, archivos y funciones de recursos. | PENDING | Pruebas defensivas del analizador con recursos propios |
+| S11-24 | Hacer que el analizador identifique incompatibilidades funcionales, distintas de los casos parciales. | PENDING | Pruebas del analizador con funciones o contratos incompatibles |
+| S11-25 | Evaluar la viabilidad de migrar el primer framework de roleplay de referencia de la directiva con recursos Lua representativos. | PENDING | Caso 1 del apartado 11 y matriz privada de migración |
+| S11-26 | Evaluar por separado la viabilidad de migrar el segundo framework de roleplay de referencia de la directiva. | PENDING | Caso 2 del apartado 11 y matriz privada de migración |
+| S11-27 | Evaluar la viabilidad de migrar la biblioteca de utilidades Lua de referencia y su API utilizada por otros recursos. | PENDING | Caso 3 del apartado 11 y pruebas de utilidades |
+| S11-28 | Evaluar la viabilidad de migrar la biblioteca de inventario de referencia y sus contratos con recursos consumidores. | PENDING | Caso 4 del apartado 11 y pruebas de inventario |
+| S11-29 | Evaluar la viabilidad de migrar la biblioteca de acceso SQL de referencia y sus dependencias. | PENDING | Caso 5 del apartado 11 y pruebas de acceso a datos |
+| S11-30 | Exigir pruebas reales por caso antes de declarar que un framework o una biblioteca migrados funciona completamente. | PENDING | Matriz de compatibilidad y resultados con alcance definido |
+| S11-31 | Medir el esfuerzo de migración de recursos representativos de comunidades de roleplay y verificar una reducción significativa frente al proceso manual. | PENDING | Cambios, tiempo y pasos de migración comparables |
+
+## 12. Gestor profesional de recursos
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S12-01 | Descubrir automáticamente los recursos válidos en una raíz configurada. | PENDING | Pruebas de descubrimiento y RESOURCES.md |
+| S12-02 | Cargar y comprobar los manifiestos de los recursos descubiertos. | PENDING | Esquema de recursos y pruebas de manifiestos |
+| S12-03 | Construir el grafo de dependencias y detectar referencias ausentes o circulares. | PENDING | Pruebas de dependencias |
+| S12-04 | Resolver versiones de recursos y diagnosticar restricciones incompatibles. | PENDING | Pruebas de resolución de versiones |
+| S12-05 | Ejecutar la carga en un orden que satisfaga las dependencias. | PENDING | Pruebas de inicio ordenado |
+| S12-06 | Iniciar un recurso y comprobar su activación y sus registros asociados. | PENDING | Pruebas de arranque del gestor |
+| S12-07 | Detener un recurso y liberar sus manejadores, tareas y presupuesto. | PENDING | Pruebas de detención del gestor |
+| S12-08 | Reiniciar un recurso y comprobar el ciclo de detención e inicio y la disponibilidad posterior. | PENDING | Pruebas de reinicio individual |
+| S12-09 | Recargar el recurso actualizado y comprobar la transición de código y referencias activas. | PENDING | Pruebas de recarga individual |
+| S12-10 | Instalar un recurso validado y verificar su disponibilidad en el gestor. | PENDING | Pruebas de instalación de paquetes |
+| S12-11 | Actualizar un recurso y comprobar la versión activa y las dependencias resultantes. | PENDING | Pruebas de actualización de paquetes |
+| S12-12 | Desinstalar un recurso y comprobar el estado de sus dependientes y los archivos gestionados. | PENDING | Pruebas de desinstalación de paquetes |
+| S12-13 | Validar el contenido de un recurso antes de habilitar su ejecución. | PENDING | Pruebas de validación de recursos |
+| S12-14 | Aislar el estado y la ejecución de recursos distintos. | PENDING | Pruebas de aislamiento por recurso |
+| S12-15 | Aplicar la configuración y sus valores predeterminados en el recurso correcto. | PENDING | Pruebas de configuración de recursos |
+| S12-16 | Controlar permisos por recurso y contexto. | PENDING | Pruebas de autorización de recursos |
+| S12-17 | Imponer límites de CPU por recurso y verificar el comportamiento cuando se agotan. | PENDING | Pruebas de presupuesto de CPU |
+| S12-18 | Imponer límites de memoria por recurso y verificar el comportamiento cuando se agotan. | PENDING | Pruebas de presupuesto de memoria |
+| S12-19 | Registrar y gestionar fallos de recursos con un estado observable. | PENDING | Pruebas de errores contenibles |
+| S12-20 | Recuperar o desactivar controladamente un recurso después de un fallo. | PENDING | Pruebas de políticas de recuperación |
+| S12-21 | Proporcionar diagnósticos de dependencias, estado y causa de fallo para la operación de recursos. | PENDING | Pruebas de diagnóstico y RESOURCES.md |
+| S12-22 | Verificar firmas e integridad de recursos antes de aceptar su instalación o actualización. | PENDING | Pruebas de artefactos válidos y alterados |
+| S12-23 | Mantener el dedicado y los recursos sanos operativos cuando otro recurso falle. | PENDING | Pruebas con fallo inyectado en un recurso propio |
+| S12-24 | Cubrir en la suite recursos defectuosos, límites agotados y recuperación posterior. | PENDING | Matriz de pruebas de recursos problemáticos |
+
+## 13. Sistema de natives
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S13-01 | Registrar funciones nativas en un registro modular y añadir una mediante su punto de extensión. | PENDING | Pruebas del Native Registry |
+| S13-02 | Conservar identificadores de natives estables al añadir o actualizar otras funciones. | PENDING | Pruebas de estabilidad de identificadores |
+| S13-03 | Validar argumentos antes de ejecutar una native. | PENDING | Pruebas de entradas válidas e inválidas |
+| S13-04 | Validar los retornos de las natives según el contrato publicado. | PENDING | Pruebas de tipos y valores de retorno |
+| S13-05 | Exponer tipos definidos para los parámetros y retornos del registro. | PENDING | Esquema de tipos y pruebas de contratos |
+| S13-06 | Generar documentación automática a partir del mismo registro usado en ejecución. | PENDING | SDK y prueba de generación reproducible |
+| S13-07 | Versionar los contratos de natives y comunicar cambios en sus metadatos. | PENDING | Pruebas de metadatos de versiones |
+| S13-08 | Aplicar permisos efectivos antes de invocar funciones nativas. | PENDING | Pruebas de autorización |
+| S13-09 | Devolver errores diagnosticables sin comprometer la ejecución del recurso. | PENDING | Pruebas de errores de natives |
+| S13-10 | Verificar la compatibilidad de las versiones soportadas y el comportamiento ante una versión incompatible. | PENDING | Matriz y pruebas entre versiones |
+| S13-11 | Exponer cada native únicamente en los contextos cliente o servidor permitidos. | PENDING | Pruebas de disponibilidad por contexto |
+| S13-12 | Invocar las natives registradas desde Lua mediante bindings documentados. | PENDING | Pruebas Lua de registro e invocación |
+| S13-13 | Demostrar que la interfaz del registro se puede conectar a futuros lenguajes sin acoplar el núcleo al runtime de Lua. | PENDING | Prueba de interfaz alternativa |
+| S13-14 | Clasificar y probar por separado las natives independientes del videojuego y las que requieren futura integración. | PENDING | ADAPTER.md y matriz de contratos |
+| S13-15 | Exigir procedencia verificable para cualquier dirección de memoria, offset o función interna asociada a GTA VI y limitar el catálogo actual a los contratos comprobables. | PENDING | Auditoría de contratos y procedencia del adaptador |
+
+## 14. Sistema NUI avanzado
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S14-01 | Cargar y renderizar una interfaz HTML en el entorno NUI. | PENDING | Demostración HTML aislada |
+| S14-02 | Aplicar estilos CSS a la interfaz y comprobar su presentación. | PENDING | Demostración de estilos |
+| S14-03 | Ejecutar JavaScript en una interfaz NUI y comprobar la interacción. | PENDING | Demostración de interacción JavaScript |
+| S14-04 | Compilar TypeScript y ejecutar el resultado en una interfaz NUI. | PENDING | Demostración TypeScript y proceso reproducible de compilación |
+| S14-05 | Permitir que un recurso use React de forma opcional y demostrar una interfaz equivalente sin esa dependencia. | PENDING | Ejemplos NUI con y sin React |
+| S14-06 | Establecer el puente Lua-NUI y verificar la entrega al recurso que lo abrió. | PENDING | Pruebas de integración del puente |
+| S14-07 | Intercambiar mensajes bidireccionales con tipos, destinatario y orden verificables. | PENDING | Pruebas de mensajes NUI |
+| S14-08 | Completar callbacks entre la interfaz y Lua con resultados y errores previstos. | PENDING | Pruebas de callbacks NUI |
+| S14-09 | Adquirir, transferir y devolver el foco según el estado de la interfaz. | PENDING | Pruebas de teclado y foco NUI |
+| S14-10 | Abrir, actualizar y cerrar ventanas según el contrato de la interfaz. | PENDING | Pruebas de gestión de ventanas |
+| S14-11 | Verificar alta, suspensión y cierre de la interfaz durante el ciclo de vida del recurso. | PENDING | Pruebas de ciclo de vida NUI |
+| S14-12 | Cargar los archivos declarados por el recurso mediante rutas permitidas. | PENDING | Pruebas de archivos y carga NUI |
+| S14-13 | Aislar interfaces de recursos diferentes y comprobar la separación de sus datos. | PENDING | Pruebas de instancias aisladas |
+| S14-14 | Validar el origen de la navegación y de los mensajes en el puente. | PENDING | Pruebas defensivas de orígenes en VIMP |
+| S14-15 | Aplicar los permisos de cada interfaz al invocar operaciones del cliente o de Lua. | PENDING | Pruebas de permisos NUI |
+| S14-16 | Demostrar herramientas de desarrollo para inspeccionar, ejecutar y probar una interfaz de recursos. | PENDING | SDK y entorno de pruebas NUI |
+| S14-17 | Depurar un fallo de interfaz mediante registros, inspección y trazas del puente. | PENDING | Pruebas de diagnóstico NUI |
+| S14-18 | Recargar una interfaz activa y comprobar la actualización y limpieza de su estado según el contrato. | PENDING | Pruebas de hot reload NUI |
+| S14-19 | Comparar el rendimiento de Chromium Embedded Framework y WebView2 bajo la misma carga de interfaces. | PENDING | Banco reproducible de inicio, interacción y renderizado |
+| S14-20 | Comparar la compatibilidad de Chromium Embedded Framework y WebView2 con plataformas y APIs requeridas. | PENDING | Matriz de plataformas y funciones NUI |
+| S14-21 | Comparar el consumo de memoria de Chromium Embedded Framework y WebView2 con el mismo conjunto de interfaces. | PENDING | Perfiles de memoria y escenarios equivalentes |
+| S14-22 | Evaluar las licencias y condiciones de redistribución de Chromium Embedded Framework y WebView2. | PENDING | Inventario de dependencias y revisión de licencias |
+| S14-23 | Ejecutar las demostraciones NUI en un entorno de prueba independiente del videojuego. | PENDING | Adaptador simulado o entorno NUI autónomo |
+| S14-24 | Demostrar que la interfaz de inventario presenta y modifica el estado por el puente autorizado. | PENDING | Demostración de inventario |
+| S14-25 | Demostrar que el HUD muestra datos actualizados durante el escenario. | PENDING | Demostración de HUD |
+| S14-26 | Demostrar el funcionamiento de la interfaz de teléfono. | PENDING | Demostración de teléfono |
+| S14-27 | Demostrar el menú administrativo con operaciones acordes a los permisos del usuario. | PENDING | Demostración de administración |
+| S14-28 | Demostrar listado y selección de personajes mediante la interfaz. | PENDING | Demostración del selector de personajes |
+| S14-29 | Demostrar la interfaz de garaje y acciones sobre vehículos autorizados. | PENDING | Demostración de garaje |
+| S14-30 | Demostrar que la interfaz bancaria muestra saldo y tramita operaciones de prueba. | PENDING | Demostración bancaria |
+
+## 15. Sistema de voz multijugador
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S15-01 | Transmitir voz por proximidad y verificar el cambio de audibilidad al cruzar el radio configurado. | PENDING | Pruebas de audio entre clientes propios |
+| S15-02 | Restringir la escucha de un canal privado a sus miembros autorizados. | PENDING | Pruebas de canales privados |
+| S15-03 | Transmitir voz por canales de radio con selección de canal verificable. | PENDING | Pruebas de comunicación por radio |
+| S15-04 | Ofrecer push-to-talk y comprobar los estados de pulsación, liberación y apagado. | PENDING | Pruebas de entrada de voz |
+| S15-05 | Silenciar audio local o remoto según el control seleccionado. | PENDING | Pruebas de silenciamiento |
+| S15-06 | Ajustar el volumen individual y verificar el efecto sobre el participante correspondiente. | PENDING | Pruebas de mezcla y volumen |
+| S15-07 | Seleccionar un micrófono y verificar que la captura usa el dispositivo elegido. | PENDING | Pruebas de dispositivos de entrada |
+| S15-08 | Seleccionar un dispositivo de salida y verificar el destino de la reproducción. | PENDING | Pruebas de dispositivos de salida |
+| S15-09 | Comprimir audio y medir la relación entre calidad, consumo y tasa de bits. | PENDING | Banco de audio grabado para pruebas |
+| S15-10 | Medir latencia de voz y verificar el cumplimiento del presupuesto definido. | PENDING | Mediciones de extremo a extremo en entorno propio |
+| S15-11 | Ajustar el jitter buffer y verificar la continuidad del audio con variaciones de retardo. | PENDING | Pruebas con jitter controlado |
+| S15-12 | Mantener la reproducción y recuperar la continuidad tras pérdida de paquetes de audio. | PENDING | Pruebas de pérdida controlada |
+| S15-13 | Aplicar permisos de transmisión, escucha y administración de canales de voz. | PENDING | Pruebas de autorización de voz |
+| S15-14 | Verificar medidas de protección contra abuso de los canales y del tráfico de voz. | PENDING | Pruebas defensivas de tasas, cuotas y moderación |
+| S15-15 | Evaluar Opus como opción abierta para codificación de voz y medir sus compromisos. | PENDING | Comparación de códecs y revisión de licencia |
+| S15-16 | Evaluar Mumble como opción abierta para transporte o servicio de voz. | PENDING | Prototipo aislado y revisión de integración |
+| S15-17 | Estudiar implementaciones de voz de referencia y registrar alternativas aplicables a VIMP. | PENDING | Auditoría interna de voz |
+| S15-18 | Separar la voz del tráfico crítico y comprobar que audio intenso no degrada la sincronización del mundo fuera de su presupuesto. | PENDING | Pruebas concurrentes de audio y sincronización |

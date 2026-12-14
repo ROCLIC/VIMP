@@ -1,0 +1,154 @@
+# VIMP · Lista de comprobación del bloque 04
+
+Secciones 16 a 20 de la directiva por bloques. Todos los criterios quedan pendientes de la auditoría de entrada.
+
+## 16. Base de datos y persistencia
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S16-01 | Ejecutar el contrato de almacenamiento mediante un adaptador SQLite. | PENDING | Pruebas de conformidad de adaptadores |
+| S16-02 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador PostgreSQL. | PENDING | Pruebas de conformidad de adaptadores |
+| S16-03 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MySQL. | PENDING | Pruebas de conformidad de adaptadores |
+| S16-04 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MariaDB. | PENDING | Pruebas de conformidad de adaptadores |
+| S16-05 | Ejecutar consultas asíncronas y entregar resultados o errores al solicitante correcto. | PENDING | Pruebas de cola y operaciones asíncronas |
+| S16-06 | Limitar y reutilizar conexiones mediante un pool y gestionar su agotamiento. | PENDING | Pruebas de pool y concurrencia |
+| S16-07 | Confirmar y revertir transacciones conservando las invariantes de datos. | PENDING | Pruebas de confirmación y rollback |
+| S16-08 | Ejecutar sentencias preparadas con parámetros tipados y validar su reutilización. | PENDING | Pruebas de sentencias preparadas |
+| S16-09 | Ejecutar migraciones sobre datos existentes y verificar el resultado y la recuperación ante errores. | PENDING | Pruebas de migración con bases de versiones previas |
+| S16-10 | Comprobar los índices requeridos y su efecto en consultas representativas. | PENDING | Planes de consulta y mediciones |
+| S16-11 | Verificar la lectura, invalidación y consistencia de la caché de datos. | PENDING | Pruebas de coherencia de caché |
+| S16-12 | Generar copias de seguridad consistentes durante la operación prevista. | PENDING | Pruebas de copia de seguridad |
+| S16-13 | Restaurar una copia y comprobar la integridad y disponibilidad de los datos. | PENDING | Pruebas de recuperación y restauración |
+| S16-14 | Reconectar el adaptador tras la pérdida de la conexión y validar el tratamiento de operaciones pendientes. | PENDING | Pruebas de interrupción y reconexión |
+| S16-15 | Clasificar errores de almacenamiento y devolver resultados diagnósticos al recurso consumidor. | PENDING | Pruebas de errores e interfaces de persistencia |
+| S16-16 | Identificar la versión del esquema y controlar la apertura de versiones incompatibles. | PENDING | Pruebas de metadatos y compatibilidad |
+| S16-17 | Persistir usuarios y verificar su recuperación posterior. | PENDING | Pruebas de persistencia de usuarios |
+| S16-18 | Persistir personajes y restaurar sus atributos y asociaciones. | PENDING | Pruebas de persistencia de personajes |
+| S16-19 | Persistir inventarios y comprobar la recuperación de artículos y cantidades. | PENDING | Pruebas de persistencia de inventarios |
+| S16-20 | Persistir vehículos y restaurar el estado asociado a cada identificador. | PENDING | Pruebas de flota y almacenamiento |
+| S16-21 | Persistir economía y verificar saldos y registros de operaciones. | PENDING | Pruebas de persistencia de economía |
+| S16-22 | Persistir propiedades y restaurar sus relaciones de titularidad. | PENDING | Pruebas de persistencia de propiedades |
+| S16-23 | Persistir organizaciones y comprobar sus miembros y datos asociados. | PENDING | Pruebas de persistencia de organizaciones |
+| S16-24 | Persistir configuraciones y recuperar los valores esperados tras reiniciar. | PENDING | Pruebas de persistencia de configuración |
+| S16-25 | Persistir estados del mundo y restaurar una representación consistente. | PENDING | Pruebas de persistencia del mundo |
+| S16-26 | Verificar que las operaciones de almacenamiento mantienen el hilo principal dentro del presupuesto de tick incluso bajo carga de E/S. | PENDING | Perfiles de tiempo del servidor y pruebas de carga |
+| S16-27 | Verificar consistencia de los datos después de un reinicio ordenado. | PENDING | Pruebas de persistencia entre procesos |
+| S16-28 | Verificar consistencia ante desconexiones durante operaciones de almacenamiento. | PENDING | Pruebas de interrupción y comprobación de invariantes |
+| S16-29 | Verificar consistencia después de fallos inesperados durante la escritura o recuperación. | PENDING | Pruebas de fallo controlado y reinicio |
+
+## 17. Framework de roleplay modular
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S17-01 | Publicar un framework oficial de referencia como conjunto de recursos ejecutables de VIMP. | PENDING | Distribución de ejemplo y guía de instalación |
+| S17-02 | Verificar que el framework es independiente del núcleo y que el servidor arranca sin sus recursos. | PENDING | Pruebas de dependencias y arranque del núcleo |
+| S17-03 | Demostrar que una comunidad puede sustituir el framework completo por recursos propios mediante APIs públicas. | PENDING | Escenario de reemplazo sin cambios del motor |
+| S17-04 | Ofrecer un recurso separado de selección y gestión de varios personajes por cuenta. | PENDING | Pruebas de múltiples personajes |
+| S17-05 | Ofrecer un recurso separado que permita guardar, consultar y cambiar un inventario. | PENDING | Pruebas del recurso de inventario |
+| S17-06 | Ofrecer un recurso separado de economía con operaciones coherentes y verificables. | PENDING | Pruebas del recurso de economía |
+| S17-07 | Ofrecer un recurso separado de bancos con consulta y movimientos de cuenta. | PENDING | Pruebas del recurso bancario |
+| S17-08 | Ofrecer un recurso separado que asigne trabajos y gestione sus acciones. | PENDING | Pruebas del recurso de trabajos |
+| S17-09 | Ofrecer un recurso separado de policía y sus flujos autorizados. | PENDING | Pruebas del recurso policial |
+| S17-10 | Ofrecer un recurso separado de servicios médicos y sus flujos de atención. | PENDING | Pruebas del recurso de servicios médicos |
+| S17-11 | Ofrecer un recurso separado que gestione organizaciones y miembros. | PENDING | Pruebas del recurso de organizaciones |
+| S17-12 | Ofrecer un recurso separado que gestione bandas y sus miembros. | PENDING | Pruebas del recurso de bandas |
+| S17-13 | Ofrecer un recurso separado que gestione propiedades y titularidad. | PENDING | Pruebas del recurso de propiedades |
+| S17-14 | Ofrecer un recurso separado que registre, almacene y recupere vehículos de un garaje. | PENDING | Pruebas del recurso de garajes |
+| S17-15 | Ofrecer un recurso separado de gestión de vehículos y sus relaciones de propiedad. | PENDING | Pruebas del recurso de vehículos |
+| S17-16 | Ofrecer un recurso separado de tiendas con compras y modificaciones de inventario verificables. | PENDING | Pruebas del recurso de tiendas |
+| S17-17 | Ofrecer un recurso separado de administración con acciones autorizadas. | PENDING | Pruebas del recurso de administración |
+| S17-18 | Ofrecer un recurso separado que aplique permisos a las acciones de roleplay. | PENDING | Pruebas del recurso de permisos |
+| S17-19 | Ofrecer un recurso separado que registre eventos y acciones de los módulos de roleplay. | PENDING | Pruebas del recurso de logs |
+| S17-20 | Ejecutar un escenario completo de roleplay que conecte los módulos de referencia exclusivamente mediante APIs públicas de VIMP. | PENDING | Prueba integral de recursos públicos |
+
+## 18. Anticheat y seguridad
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S18-01 | Mantener la autoridad sobre estados y acciones en el servidor y verificar su aplicación en cada frontera de confianza. | PENDING | SECURITY.md y pruebas de autoridad |
+| S18-02 | Validar estrictamente los paquetes antes de procesarlos y comprobar el rechazo seguro de datos inválidos. | PENDING | Pruebas defensivas del protocolo de VIMP |
+| S18-03 | Autenticar clientes y operadores mediante el mecanismo previsto para cada frontera. | PENDING | Pruebas de autenticación de VIMP |
+| S18-04 | Comprobar que la repetición de mensajes que requieren unicidad no produce un efecto adicional. | PENDING | Pruebas defensivas de protección contra replay |
+| S18-05 | Validar esquema, origen y autorización de eventos antes de entregarlos. | PENDING | Pruebas defensivas de eventos de VIMP |
+| S18-06 | Aplicar límites de tasa y verificar la recuperación al terminar el exceso. | PENDING | Pruebas defensivas de rate limiting |
+| S18-07 | Aplicar límites de tamaño o cantidad de mensajes según el contrato del canal. | PENDING | Pruebas de límites del protocolo |
+| S18-08 | Controlar permisos y registrar rechazos de operaciones no autorizadas. | PENDING | Pruebas de autorización por rol y contexto |
+| S18-09 | Validar movimientos respecto a la posición, el tiempo y las reglas del servidor. | PENDING | Pruebas defensivas de movimiento propio |
+| S18-10 | Validar que cada acción respeta sus precondiciones autoritativas. | PENDING | Pruebas defensivas de acciones de VIMP |
+| S18-11 | Prevenir la duplicación de entidades al repetir o superponer solicitudes legítimas. | PENDING | Pruebas defensivas de idempotencia y concurrencia |
+| S18-12 | Proteger las transacciones frente a operaciones no autorizadas o parciales y comprobar las invariantes resultantes. | PENDING | Pruebas de transacciones y autorización |
+| S18-13 | Rechazar cambios de estado que llegan desde un origen sin autoridad sobre ese estado. | PENDING | Pruebas defensivas de replicación |
+| S18-14 | Establecer, renovar e invalidar sesiones con controles verificables de identidad y expiración. | PENDING | Pruebas del ciclo seguro de sesiones |
+| S18-15 | Persistir y aplicar baneos conforme al ámbito y la duración configurados. | PENDING | Pruebas de moderación y persistencia |
+| S18-16 | Aplicar y revertir sanciones conforme a los permisos y reglas de operación. | PENDING | Pruebas de sanciones administrativas |
+| S18-17 | Registrar los eventos de seguridad necesarios para investigar incidentes. | PENDING | Pruebas de registro de seguridad |
+| S18-18 | Registrar y consultar acciones administrativas con identidad, acción y momento verificables. | PENDING | Pruebas de auditoría del panel |
+| S18-19 | Aislar recursos y limitar su acceso a estados o funciones de otros recursos. | PENDING | Pruebas de aislamiento de recursos |
+| S18-20 | Almacenar y utilizar credenciales con controles de acceso y exclusión de registros sensibles. | PENDING | Pruebas de manejo de credenciales |
+| S18-21 | Proteger las APIs con autenticación, permisos y validación según su ámbito de exposición. | PENDING | Pruebas defensivas de APIs de VIMP |
+| S18-22 | Verificar integridad de artefactos y datos que requieren un origen verificable. | PENDING | Pruebas de integridad y SECURITY.md |
+| S18-23 | Ejecutar las pruebas defensivas dentro del entorno autorizado de VIMP y registrar su alcance. | PENDING | VALIDATION.md y configuración del entorno propio |
+| S18-24 | Aplicar fuzzing defensivo a parsers y comprobar que fallan de forma controlada. | PENDING | Pruebas de parsers de VIMP |
+| S18-25 | Aplicar fuzzing defensivo a los límites de serialización y deserialización. | PENDING | Pruebas de serialización de VIMP |
+| S18-26 | Aplicar fuzzing defensivo a mensajes y transiciones del protocolo de VIMP. | PENDING | Pruebas del protocolo en un entorno propio |
+| S18-27 | Aplicar fuzzing defensivo a otras entradas no confiables de VIMP y medir cobertura de sus validaciones. | PENDING | Inventario de fronteras de entrada y pruebas propias |
+| S18-28 | Comprobar que las protecciones recurren a mecanismos y controladores no invasivos y preservan la privacidad de los usuarios. | PENDING | SECURITY.md y revisión de permisos, dependencias y datos recolectados |
+
+## 19. Launcher profesional
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S19-01 | Comparar el alcance y el rendimiento del launcher de VIMP con referencias documentadas y mostrar mejoras medibles en recorridos de uso equivalentes. | PENDING | Auditoría interna de funciones y mediciones |
+| S19-02 | Validar una interfaz actual del launcher con recorridos claros de búsqueda, selección y conexión. | PENDING | Pruebas visuales y funcionales del launcher |
+| S19-03 | Medir inicio, respuesta y consumo del launcher con un directorio representativo. | PENDING | Banco reproducible del launcher |
+| S19-04 | Autenticar al usuario y verificar el estado de autenticación y cierre. | PENDING | Pruebas de autenticación del launcher |
+| S19-05 | Crear, elegir y recuperar perfiles de usuario. | PENDING | Pruebas de perfiles persistentes |
+| S19-06 | Consultar y mostrar un directorio de servidores utilizable desde el launcher. | PENDING | tests/launcher_smoke.py y DIRECTORY.md |
+| S19-07 | Buscar servidores mediante términos y comprobar coincidencias reproducibles. | PENDING | Pruebas de búsqueda |
+| S19-08 | Combinar filtros avanzados y verificar el conjunto de resultados. | PENDING | Pruebas de filtros combinados |
+| S19-09 | Añadir, recuperar y retirar servidores favoritos. | PENDING | Pruebas de favoritos persistentes |
+| S19-10 | Consultar el historial de conexiones registradas. | PENDING | Pruebas de historial del launcher |
+| S19-11 | Conectar con Quick Join según la selección rápida configurada. | PENDING | Pruebas de conexión rápida |
+| S19-12 | Conectar directamente mediante un host y un puerto válidos. | PENDING | Pruebas de conexión directa |
+| S19-13 | Aceptar una invitación válida y tramitar la conexión al destino indicado. | PENDING | Pruebas de invitaciones del launcher |
+| S19-14 | Conectar a servidores privados conforme a su requisito de acceso. | PENDING | Pruebas de servidores privados |
+| S19-15 | Mostrar el estado actualizado de cada servidor y su transición offline. | PENDING | Pruebas de presencia mostrada |
+| S19-16 | Mostrar ping o latencia observada y distinguir muestras no disponibles. | PENDING | Pruebas de ping del launcher |
+| S19-17 | Mostrar la cantidad de jugadores y comprobar su actualización. | PENDING | Pruebas de datos de ocupación |
+| S19-18 | Verificar la selección de los idiomas ofrecidos por el launcher y su efecto en la interfaz o en los servidores presentados según el control utilizado. | PENDING | Pruebas de idiomas del launcher |
+| S19-19 | Mostrar y usar las categorías de servidores para navegar. | PENDING | Pruebas de categorías |
+| S19-20 | Detectar y aplicar actualizaciones automáticamente según la política configurada. | PENDING | Pruebas del flujo de actualización |
+| S19-21 | Verificar los archivos instalados e identificar ausencias o cambios inesperados. | PENDING | Pruebas de integridad de archivos |
+| S19-22 | Reanudar descargas interrumpidas y comprobar la integridad del archivo final. | PENDING | Pruebas de descarga reanudable |
+| S19-23 | Revertir a una versión válida tras una actualización fallida. | PENDING | Pruebas de rollback del launcher |
+| S19-24 | Gestionar la caché local y comprobar su invalidación y limpieza. | PENDING | Pruebas de caché del launcher |
+| S19-25 | Mostrar diagnósticos accionables de errores de conexión, directorio y actualización. | PENDING | Pruebas de diagnóstico del launcher |
+| S19-26 | Modificar y recuperar la configuración del launcher. | PENDING | Pruebas de configuración persistente |
+| S19-27 | Validar accesibilidad de los recorridos principales mediante teclado, foco y nombres accesibles. | PENDING | Pruebas de accesibilidad del launcher |
+| S19-28 | Firmar y verificar actualizaciones antes de activarlas y comprobar el rechazo de artefactos no verificables. | PENDING | Pruebas de firma de actualizaciones |
+| S19-29 | Medir y comprobar que el actualizador solo descarga los archivos necesarios para el cambio solicitado. | PENDING | Pruebas de actualizaciones parciales y tráfico descargado |
+
+## 20. Masterlist y servicios centrales
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| S20-01 | Registrar un servidor válido y comprobar su aparición conforme a las reglas de publicación. | PENDING | DIRECTORY.md y tests/directory_smoke.py |
+| S20-02 | Actualizar presencia mediante heartbeats autenticados. | PENDING | Pruebas del agente de presencia |
+| S20-03 | Detectar y publicar transiciones online y offline según vigencia del heartbeat. | PENDING | Pruebas de presencia y expiración |
+| S20-04 | Validar y publicar la información de jugadores definida por el servicio. | PENDING | Pruebas de datos de jugadores y ocupación |
+| S20-05 | Validar y exponer los metadatos de cada servidor. | PENDING | Pruebas de esquema del directorio |
+| S20-06 | Publicar y consultar las etiquetas asignadas a servidores. | PENDING | Pruebas de metadatos y etiquetas |
+| S20-07 | Publicar y consultar los idiomas anunciados por los servidores. | PENDING | Pruebas de metadatos e idiomas |
+| S20-08 | Publicar y consultar regiones de servidores. | PENDING | Pruebas de metadatos y regiones |
+| S20-09 | Buscar servidores mediante términos y verificar resultados esperados. | PENDING | Pruebas de búsqueda del directorio |
+| S20-10 | Paginar los resultados con orden estable y límites comprobados. | PENDING | Pruebas de paginación |
+| S20-11 | Aplicar filtros y verificar sus combinaciones válidas. | PENDING | Pruebas de filtros del directorio |
+| S20-12 | Registrar y descubrir servidores privados únicamente según sus reglas de visibilidad y acceso. | PENDING | Pruebas de privacidad en el directorio |
+| S20-13 | Emitir y validar invitaciones válidas para el servidor correspondiente. | PENDING | INVITATIONS.md y pruebas de invitaciones |
+| S20-14 | Publicar una API de directorio documentada y probar sus contratos con clientes propios. | PENDING | DIRECTORY.md y pruebas de API |
+| S20-15 | Aplicar rate limiting a los puntos de entrada del servicio y comprobar el tratamiento del exceso. | PENDING | Pruebas defensivas de tasas en el directorio |
+| S20-16 | Verificar la identidad del servidor que registra o actualiza su anuncio. | PENDING | Pruebas de credenciales y presencia |
+| S20-17 | Rechazar información falsificada o actualizaciones emitidas por un actor sin autoridad sobre el registro. | PENDING | Pruebas defensivas de integridad de anuncios |
+| S20-18 | Usar y actualizar la caché del directorio sin servir datos fuera de la vigencia definida. | PENDING | Pruebas de caché y expiración |
+| S20-19 | Monitorizar salud, errores y métricas del servicio de descubrimiento. | PENDING | Pruebas de monitorización y operación |
+| S20-20 | Adoptar la arquitectura más simple que cumpla los requisitos de descubrimiento y medir la necesidad de cada componente distribuido propuesto. | PENDING | Decisión de arquitectura y pruebas de operación y capacidad |

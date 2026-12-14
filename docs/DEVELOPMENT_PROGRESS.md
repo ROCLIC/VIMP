@@ -8,6 +8,10 @@ El [inventario por bloques](BLOCK_STATUS.md) fija la línea base y distingue las
 capacidades comprobadas de las pendientes. El [registro de procedencia](../THIRD_PARTY.md)
 identifica el material incorporado y los avisos aplicables.
 
+El control de cierre devuelve el foco al bloque 1. El [informe de verificación](VERIFICATION_REPORT.md)
+recoge la auditoría independiente, la evidencia por revisión y los pendientes. Las
+[acciones de reanudación](NEXT_ACTIONS.md) mantienen su orden de ejecución.
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
