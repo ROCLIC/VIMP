@@ -121,3 +121,15 @@ El servidor rota los callbacks activos. Deja de empezar callbacks al alcanzar el
 presupuesto aproximado de 5 ms del conjunto, aunque el último callback puede terminar
 después del límite. Un recurso diferido acumula hasta 250 ms de tiempo simulado. Las
 cuotas de Lua se aplican también a cada callback individual.
+
+## Medir recursos durante una sesión
+
+Con `--resources` activo, configura `resourceProfileIntervalMs` entre 1000 y 60000 en
+el JSON del dedicado. Cada intervalo añade al registro una línea `[LUA-PROFILE]` por
+recurso con el número de ticks ejecutados, el tiempo acumulado y máximo por tick,
+y los bytes de memoria Lua vivos y de pico. Los contadores se acumulan desde que
+arranca cada recurso. Si el watchdog detiene uno, su línea conserva el pico y muestra
+`active=false` y cero bytes vivos. Los recursos independientes siguen ejecutándose.
+
+Con `0` o al omitir el campo, el dedicado deja el cronometraje por recurso desactivado.
+El registro del perfil usa el nivel `info`. [Perfil local desde el SDK](SDK.md#perfil-de-ejecución-lua).

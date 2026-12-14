@@ -25,6 +25,7 @@ struct ServerConfig {
     std::uint32_t handshakeTimeoutMs = 5000;
     std::uint32_t maxMessagesPerSecond = 60;
     std::uint32_t maxBytesPerSecond = 16384;
+    std::uint32_t resourceProfileIntervalMs = 0;
     std::optional<std::vector<std::string>> startResources;
     ResourceProfiles resourceSettings;
     void validate() const;

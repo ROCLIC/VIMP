@@ -32,6 +32,7 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
         raise ValueError("The server configuration must be a JSON object")
     config.pop("startResources", None)
     config.pop("resourceSettings", None)
+    config.pop("resourceProfileIntervalMs", None)
     config.update(host="127.0.0.1", port=port, maxPlayers=args.bots, logLevel="info")
     config_path = folder / "server.json"
     config_path.write_text(json.dumps(config), encoding="utf-8")

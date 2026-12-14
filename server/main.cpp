@@ -56,6 +56,8 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("startResources requires --resources directory");
         if (!config.resourceSettings.empty() && !args.has("--resources"))
             throw std::invalid_argument("resourceSettings requires --resources directory");
+        if (config.resourceProfileIntervalMs && !args.has("--resources"))
+            throw std::invalid_argument("resourceProfileIntervalMs requires --resources directory");
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         const auto worldMode = args.get("--world", "demo");
         if (worldMode != "demo" && worldMode != "empty")
@@ -121,6 +123,8 @@ int main(int argc, char **argv) {
         }
         if (args.has("--resources")) {
             const auto root = args.get("--resources", "");
+            if (config.resourceProfileIntervalMs)
+                resources.enable_tick_profiling();
             if (config.startResources)
                 resources.start(root, *config.startResources);
             else
@@ -169,6 +173,8 @@ int main(int argc, char **argv) {
         const auto started = vimp::Clock::now();
         auto lastTick = started;
         auto nextStatus = started + std::chrono::seconds(1);
+        const auto profileInterval = std::chrono::milliseconds(config.resourceProfileIntervalMs);
+        auto nextResourceReport = started + profileInterval;
         auto nextSupervisorCheck = started;
         bool statusFailed = false;
         engine.run(
@@ -190,6 +196,15 @@ int main(int argc, char **argv) {
                     logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                 lastTick = now;
                 server.poll();
+                if (profileInterval.count() && now >= nextResourceReport) {
+                    nextResourceReport = now + profileInterval;
+                    for (const auto &sample : resources.resource_metrics())
+                        logger->info("[LUA-PROFILE] name={} active={} ticks={} tick_wall_ns={} "
+                                     "max_tick_wall_ns={} lua_heap_bytes={} lua_peak_heap_bytes={}",
+                                     sample.name, sample.active, sample.ticks.count,
+                                     sample.ticks.wallNanoseconds, sample.ticks.maxWallNanoseconds,
+                                     sample.heap.bytes, sample.heap.peakBytes);
+                }
                 if (status && now >= nextStatus) {
                     nextStatus = now + std::chrono::seconds(1);
                     try {

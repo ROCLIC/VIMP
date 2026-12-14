@@ -44,6 +44,10 @@ Para probar la replicación ampliada en una instancia local, añade `--manage-wo
 Con `interestRadius` habilitado en el JSON del servidor, `--manage-world-capacity` admite hasta
 1024 entidades simuladas. [Reglas de relevancia por observador](PROTOCOL.md#relevancia-por-observador).
 
+Las mediciones Lua periódicas aparecen en el registro del mismo panel si el dedicado
+carga recursos con `--manage-resources` y su JSON configura `resourceProfileIntervalMs`.
+[Perfilado durante una sesión](RESOURCES.md#medir-recursos-durante-una-sesión).
+
 En Linux, ejecuta el mismo servicio con rutas Unix desde la raíz del paquete. Para desarrollar
 desde el repositorio, añade `--manage-bin <directorio-de-binarios>`. Las rutas de la configuración,
 recursos y clave se eligen al arrancar el servicio.

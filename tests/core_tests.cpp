@@ -78,6 +78,15 @@ TEST(Config, ValidatesOptionalInterestRadius) {
                                R"({"interestRadius":0.5})", R"({"interestRadius":"250"})"})
         EXPECT_THROW(vimp::ServerConfig::parse(invalid), std::invalid_argument);
 }
+TEST(Config, ValidatesOptionalResourceProfilingInterval) {
+    EXPECT_EQ(vimp::ServerConfig::parse("{}").resourceProfileIntervalMs, 0U);
+    EXPECT_EQ(vimp::ServerConfig::parse(R"({"resourceProfileIntervalMs":1000})")
+                  .resourceProfileIntervalMs, 1000U);
+    for (const auto invalid : {R"({"resourceProfileIntervalMs":999})",
+                               R"({"resourceProfileIntervalMs":60001})",
+                               R"({"resourceProfileIntervalMs":"1000"})"})
+        EXPECT_THROW(vimp::ServerConfig::parse(invalid), std::invalid_argument);
+}
 TEST(Config, ValidatesAnOptionalResourceStartupList) {
     EXPECT_FALSE(vimp::ServerConfig::parse("{}").startResources);
     const auto empty = vimp::ServerConfig::parse(R"({"startResources":[]})");

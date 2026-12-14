@@ -13,7 +13,7 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Movimiento en carga | Cuatro grupos activos, comprobación de visibilidad en cada cliente y reutilización de fragmentos codificados para vistas idénticas | Prueba de CI con 16 personajes, ejecución local de 256 personajes durante 30 segundos y contadores de serialización |
 | Recuperación de relevancia | Un estado periódico completo reemplaza una vista obsoleta tras perder el mensaje que retira la última entidad | Prueba de pérdida temporal en el transporte durante una salida de zona |
 | Cierres simultáneos | Banco reproducible con dedicado en un proceso separado, comprobación del registro del servidor y diagnóstico al primer fallo | CTest con 16 sesiones y pruebas locales de 1.000. La intermitencia sigue presente cuando se comparte el proceso |
-| Rendimiento Lua | Perfil local por recurso para servidor y cliente con tiempo por tick, memoria actual y máxima, y fallos del watchdog | Prueba de un recurso detenido sin afectar a otro y 120 ticks del puerto en ambos modos. [Comandos del SDK](SDK.md#perfil-de-ejecución-lua) |
+| Rendimiento Lua | Perfil local por recurso para servidor y cliente con tiempo por tick, memoria y fallos. El dedicado puede publicar las métricas periódicamente en su registro | Un recurso detenido sin afectar a otro, 120 ticks del puerto en ambos modos del SDK y una sesión del puerto con métricas periódicas. [Comandos del SDK](SDK.md#perfil-de-ejecución-lua) |
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).

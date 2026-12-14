@@ -26,7 +26,7 @@ def main():
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
-        config.update(port=port, logLevel="info")
+        config.update(port=port, logLevel="info", resourceProfileIntervalMs=1000)
         config["resourceSettings"]["harbor-beacon"].update(height=9, amplitude=0.5, speed=1.3)
         config_file = folder / "server.json"
         config_file.write_text(json.dumps(config), encoding="utf-8")
@@ -73,6 +73,16 @@ def main():
         server_output = log.read_text(encoding="utf-8")
         loaded = re.findall(r"\[RESOURCE\] Loaded (\S+)", server_output)
         assert loaded == ["harbor-layout", "harbor-beacon"], loaded
+        samples = re.findall(
+            r"\[LUA-PROFILE\] name=(\S+) active=true ticks=(\d+) tick_wall_ns=(\d+) "
+            r"max_tick_wall_ns=(\d+) lua_heap_bytes=(\d+) lua_peak_heap_bytes=(\d+)", server_output,
+        )
+        assert {name for name, *_ in samples} == set(loaded), server_output
+        for name in loaded:
+            counts = [int(ticks) for resource, ticks, *_ in samples if resource == name]
+            assert len(counts) >= 2 and 0 < counts[0] < counts[-1], samples
+        for _, _, elapsed, maximum, current, peak in samples:
+            assert 0 < int(maximum) <= int(elapsed) and 0 < int(current) <= int(peak), samples
         assert "[RESOURCE:harbor-beacon] Dock marker height: 0" in server_output, server_output
         activity = re.findall(r"\[RESOURCE:harbor-beacon\] (Harbor[^\n]+)", server_output)
         assert activity == ["Harbor occupied: 1", "Harbor idle"], server_output

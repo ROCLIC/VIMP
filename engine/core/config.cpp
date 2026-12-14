@@ -64,6 +64,9 @@ void ServerConfig::validate() const {
             "maxMessagesPerSecond: expected 4..1000");
     require(maxBytesPerSecond >= 256 && maxBytesPerSecond <= 1048576,
             "maxBytesPerSecond: expected 256..1048576");
+    require(resourceProfileIntervalMs == 0 ||
+                (resourceProfileIntervalMs >= 1000 && resourceProfileIntervalMs <= 60000),
+            "resourceProfileIntervalMs: expected 0 or 1000..60000");
     if (startResources)
         validate_resource_names(*startResources);
     require(resourceSettings.size() <= max_resources,
@@ -115,6 +118,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "handshakeTimeoutMs",
                                                   "maxMessagesPerSecond",
                                                   "maxBytesPerSecond",
+                                                  "resourceProfileIntervalMs",
                                                   "startResources",
                                                   "resourceSettings"};
     for (auto it = json.begin(); it != json.end(); ++it)
@@ -154,6 +158,8 @@ ServerConfig ServerConfig::parse(std::string_view text) {
     config.handshakeTimeoutMs = number("handshakeTimeoutMs", config.handshakeTimeoutMs, 30000);
     config.maxMessagesPerSecond = number("maxMessagesPerSecond", config.maxMessagesPerSecond, 1000);
     config.maxBytesPerSecond = number("maxBytesPerSecond", config.maxBytesPerSecond, 1048576);
+    config.resourceProfileIntervalMs =
+        number("resourceProfileIntervalMs", config.resourceProfileIntervalMs, 60000);
     if (const auto selection = json.find("startResources"); selection != json.end()) {
         if (!selection->is_array() || selection->size() > max_resources)
             throw std::invalid_argument("startResources: expected an array of up to eight names");
