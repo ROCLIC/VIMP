@@ -352,6 +352,37 @@ que la respuesta anterior se consume sin llamar a Lua y que la respuesta de la
 instancia vigente sí llega al script. Las escrituras ya enviadas mantienen el
 contrato existente del almacén. [Prueba de reinicio](../tests/resource_tests.cpp).
 
+### Consumidores de las rutas de compatibilidad
+
+| Ruta | Consumidores comprobados | Pruebas que debe pasar un cambio |
+|---|---|---|
+| Negociación de capacidades base y opcionales | Clientes sin observación, clientes con capacidades parciales y clientes actuales | Casos nativos de bits opcionales desconocidos, capacidades requeridas, cliente sin instantáneas y cierre del transporte |
+| Instantáneas compactas y catálogo | Observadores sin fragmentación, con y sin relevancia espacial | Casos nativos de visibilidad por zona y de observadores en un mundo que supera la capacidad de una instantánea compacta |
+| CLI `--script` y `--resources` | Consola del dedicado y ejemplos Lua distribuidos con VIMP | `cli_smoke.py` con dos clientes y el script distribuido, más las pruebas del perfil del puerto y persistencia de recursos |
+
+La revisión `3e6e704` pasó nueve casos nativos de protocolo y red y el recorrido
+de `--script` con dos clientes. La prueba bidireccional conectó el cliente del
+[paquete público Windows 0.1.10](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha)
+al dedicado de la rama y después el cliente de la rama al dedicado del paquete.
+Las dos sesiones negociaron capacidades, recibieron instantáneas y RTT, y
+confirmaron el cierre ordenado. Se comprobó la suma SHA-256 del ZIP Windows
+`d5f2df0d70fe5955ab9552f6c1ba422d39c531dab924c390b320cdb91a1d24b6`.
+Los consumidores comprobados siguen usando estas rutas. Cualquier retirada
+futura requiere repetir la prueba del consumidor afectado.
+[Protocolo](../engine/protocol/protocol.hpp) · [Regresiones de red](../tests/network_tests.cpp).
+
+### Duplicación en la publicación de instantáneas
+
+La revisión de `S06-18` identificó dos pares de rutas. La publicación fragmentada
+con y sin relevancia comparte la codificación y el envío de fragmentos. Ambas
+registran la revisión enviada y el siguiente refresco tras un envío completo.
+La ruta con relevancia mantiene también la vista del observador y omite cambios
+ajenos a ella. La publicación compacta comparte la conversión de entidades y
+mantiene un catálogo global o uno por observador según la ruta. Una consolidación
+debe preservar el reintento cuando falla el catálogo y la renovación periódica
+de la vista. Queda comprobar esos contratos frente a una consolidación concreta.
+[Publicación del mundo](../server/server.cpp) · [Pruebas de red](../tests/network_tests.cpp).
+
 ### Grafo de dependencias interno
 
 La revisión generó el grafo con `cmake --graphviz=<salida> -S . -B build/windows-mingw`.

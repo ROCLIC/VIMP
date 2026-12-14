@@ -34,6 +34,10 @@ incumplidos. Lua siguió avanzando cuando un proceso externo bloqueó cuatro
 escrituras SQLite. [Medición](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows) ·
 [Regresión de contención](VERIFICATION_REPORT.md#progreso-del-tick-durante-la-contención-de-sqlite).
 
+El inventario de compatibilidad conserva las rutas de capacidades, instantáneas
+compactas y Lua por CLI. Pasaron las pruebas en ambas direcciones entre la
+rama principal y la Alpha pública 0.1.10. [Consumidores y regresiones](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

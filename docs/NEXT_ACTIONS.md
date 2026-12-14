@@ -12,8 +12,9 @@ bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
 regresiones para orden y concurrencia del almacén. `S06-07` y `S06-10` verifican
 la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-ejecuciones-en-windows).
 `S06-08` comprueba [el progreso bajo contención SQLite](VERIFICATION_REPORT.md#progreso-del-tick-durante-la-contención-de-sqlite).
-El primer criterio pendiente es `S06-16`, inventario de consumidores y pruebas
-de compatibilidad antes de cualquier retirada de código.
+`S06-16` documenta los [consumidores comprobados en protocolo y CLI](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
+El primer criterio pendiente es `S06-18`. La [revisión de instantáneas](VERIFICATION_REPORT.md#duplicación-en-la-publicación-de-instantáneas)
+fija los contratos que debe preservar una consolidación.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
