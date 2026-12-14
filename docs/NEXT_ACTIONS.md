@@ -15,9 +15,9 @@
    La declaración de licencia general de VIMP es una dependencia para `S05-04` al
    evaluar incorporaciones directas. Las fichas y las implementaciones propias de
    conceptos generales pueden avanzar en paralelo dentro del bloque 1.
-4. Completar el examen de benchmarks disponibles en `S04-11` y documentar qué métricas
-   admiten comparación. La ejecución sostenida y las conclusiones comparativas se
-   verifican en los requisitos posteriores `S25`, `S32` y `S34`.
+4. Mantener la [ficha de benchmarks](VERIFICATION_REPORT.md#auditoría-de-benchmarks)
+   de `S04-11` al ampliar el catálogo. La ejecución sostenida y los resultados
+   comparativos se verifican en los requisitos posteriores `S25`, `S32` y `S34`.
 5. Repetir compilaciones y pruebas aplicables sobre la revisión de cierre, actualizar
    el informe y pasar la segunda auditoría. Ejecutar `python scripts/check_blocks.py --close 1`
    antes de cambiar el bloque activo.

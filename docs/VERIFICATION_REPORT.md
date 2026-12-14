@@ -3,7 +3,7 @@
 ## Bloque 1 · revisión de cierre del 14 de diciembre de 2026
 
 **Estado** `BLOCK INCOMPLETE`. **Apartados** 1–5 de los 35 del plan original.
-Esta revisión contabiliza **27 de 60 criterios verificados (45 %)**, 26 en curso y
+Esta revisión contabiliza **28 de 60 criterios verificados (46,7 %)**, 25 en curso y
 7 pendientes. Los 12 controles de cierre siguen abiertos. El comando
 `python scripts/check_blocks.py` obtiene los conteos vigentes desde la lista.
 [Requisitos y controles de cierre](BLOCK_01_CHECKLIST.md).
@@ -55,6 +55,16 @@ verificó que el directorio retira el servidor. [Implementación y prueba](https
 
 Los resultados funcionales anteriores conservan el alcance de su revisión. La puerta del
 bloque exige además validar las entregas pendientes y registrar una auditoría final satisfactoria.
+
+## Auditoría de benchmarks
+
+Se inspeccionaron los bancos de las revisiones fijadas y se registraron en la matriz
+interna sus herramientas, configuración, métricas y resultados publicados. El banco
+de VIMP mide sesiones y movimiento sobre UDP local con bots y el dedicado. Los
+escenarios inspeccionados también incluyen perfiles de red simulados y ensayos que
+miden exclusivamente el coste por ciclo o paquete. Antes de comparar resultados, hay
+que igualar el número de clientes, el movimiento, la duración, las condiciones de
+transporte y las unidades. [Herramientas de VIMP](../tests/load_bots.cpp) · [Escenarios medidos](BENCHMARK_RESULTS.md).
 
 ## Pruebas de la puerta de calidad
 
