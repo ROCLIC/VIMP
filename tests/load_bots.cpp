@@ -153,7 +153,7 @@ std::unique_ptr<vimp::Server> listen(vimp::NetworkRuntime &network, vimp::Server
 
 // ROCLIC
 void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect, bool json,
-         std::optional<std::uint32_t> zoneRadius) {
+         std::optional<std::uint32_t> zoneRadius, std::optional<std::uint16_t> dedicatedPort) {
     auto logger = vimp::make_logger("load-bots", "off");
     vimp::NetworkRuntime network(logger);
     vimp::ServerConfig config;
@@ -165,9 +165,16 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
         world.emplace(false, count);
         world->initialize();
     }
-    auto server = listen(network, config, logger, world ? &*world : nullptr);
+    std::unique_ptr<vimp::Server> server;
+    if (dedicatedPort)
+        config.port = *dedicatedPort;
+    else
+        server = listen(network, config, logger, world ? &*world : nullptr);
     Bots bots;
     bots.reserve(count);
+    const auto all_in_state = [&bots](ClientState state) {
+        return std::ranges::all_of(bots, [state](const auto &bot) { return bot->state() == state; });
+    };
 
     namespace p = vimp::protocol;
     const auto capabilities = zoneRadius ? p::observation_capabilities | p::player_movement_capability
@@ -176,25 +183,30 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     bool disconnectPhase = false;
     double closeSubmitMs = 0, closeLongestPollMs = 0;
     const auto pump = [&] {
-        const auto pollStarted = vimp::Clock::now();
-        server->poll();
-        const auto serverPollMs = milliseconds(vimp::Clock::now() - pollStarted);
-        if (disconnectPhase)
-            closeLongestPollMs = std::max(closeLongestPollMs, serverPollMs);
+        double serverPollMs = 0;
+        if (server) {
+            const auto pollStarted = vimp::Clock::now();
+            server->poll();
+            serverPollMs = milliseconds(vimp::Clock::now() - pollStarted);
+            if (disconnectPhase)
+                closeLongestPollMs = std::max(closeLongestPollMs, serverPollMs);
+        }
         for (const auto &bot : bots) {
             bot->poll();
             if (bot->state() == ClientState::Failed) {
                 const auto closed = std::ranges::count_if(bots, [](const auto &client) {
                     return client->state() == ClientState::Closed;
                 });
-                throw std::runtime_error(
-                    "Benchmark client session " + std::to_string(bot->session()) + " failed: " +
-                    bot->error() + "; disconnect requests accepted " +
-                    std::to_string(server->stats().disconnectRequests) + "; clients closed " +
-                    std::to_string(closed) + "; sessions still active on server " +
-                    std::to_string(server->player_count()) + "; submit ms " +
-                    std::to_string(closeSubmitMs) + "; longest server poll ms " +
-                    std::to_string(closeLongestPollMs));
+                auto detail = "Benchmark client session " + std::to_string(bot->session()) +
+                              " failed: " + bot->error() + "; clients closed " +
+                              std::to_string(closed) + "; submit ms " + std::to_string(closeSubmitMs);
+                if (server)
+                    detail += "; disconnect requests accepted " +
+                              std::to_string(server->stats().disconnectRequests) +
+                              "; sessions still active on server " +
+                              std::to_string(server->player_count()) + "; longest server poll ms " +
+                              std::to_string(closeLongestPollMs);
+                throw std::runtime_error(detail);
             }
         }
         std::this_thread::sleep_for(4ms);
@@ -215,9 +227,8 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
             nextBatch = vimp::Clock::now() + batch_interval;
         }
         pump();
-        if (bots.size() == count && server->player_count() == count &&
-            std::ranges::all_of(
-                bots, [](const auto &bot) { return bot->state() == ClientState::Active; }))
+        if (bots.size() == count && (!server || server->player_count() == count) &&
+            all_in_state(ClientState::Active))
             break;
     }
     std::set<std::uint64_t> sessions;
@@ -225,7 +236,7 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
         if (bot->state() == ClientState::Active)
             sessions.insert(bot->session());
     }
-    if (sessions.size() != count || server->player_count() != count)
+    if (sessions.size() != count || (server && server->player_count() != count))
         throw std::runtime_error("Only " + std::to_string(sessions.size()) + " bots connected");
 
     const auto connectElapsedMs = milliseconds(vimp::Clock::now() - connectStarted);
@@ -252,7 +263,7 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     pongsBeforeHold.reserve(count);
     for (const auto &bot : bots)
         pongsBeforeHold.push_back(bot->pong_count());
-    const auto serverBeforeHold = server->stats();
+    const auto serverBeforeHold = server ? server->stats() : vimp::ServerStats{};
     const auto usageBeforeHold = process_usage();
     const auto holdStarted = vimp::Clock::now();
     const auto holdUntil = holdStarted + hold;
@@ -263,23 +274,25 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
             move_zones(bots);
             nextMove = vimp::Clock::now() + zone_move_interval;
         }
-        serverPolls.push_back(pump());
-        if (server->player_count() != count)
+        const auto pollMs = pump();
+        if (server)
+            serverPolls.push_back(pollMs);
+        if (!all_in_state(ClientState::Active) || (server && server->player_count() != count))
             throw std::runtime_error("A bot disconnected during the hold period");
     }
     const auto holdElapsedMs = milliseconds(vimp::Clock::now() - holdStarted);
     const auto usageAfterHold = process_usage();
-    const auto serverPongs = server->stats().pongs - serverBeforeHold.pongs;
-    const auto receivedMessages =
-        server->stats().receivedMessages - serverBeforeHold.receivedMessages;
-    const auto receiveCalls = server->stats().receiveCalls - serverBeforeHold.receiveCalls;
+    const auto serverAfterHold = server ? server->stats() : vimp::ServerStats{};
+    const auto serverPongs = serverAfterHold.pongs - serverBeforeHold.pongs;
+    const auto receivedMessages = serverAfterHold.receivedMessages - serverBeforeHold.receivedMessages;
+    const auto receiveCalls = serverAfterHold.receiveCalls - serverBeforeHold.receiveCalls;
     std::size_t visibleEntities = 0;
     std::uint64_t worldBytes = 0, worldFragments = 0, encodedFragments = 0, minAcknowledged = 0;
     if (zoneRadius) {
         visibleEntities = verify_zone_views(bots, *zoneRadius != 0);
-        worldBytes = server->stats().worldFragmentBytes - serverBeforeHold.worldFragmentBytes;
-        worldFragments = server->stats().worldFragmentsSent - serverBeforeHold.worldFragmentsSent;
-        encodedFragments = server->stats().worldFragmentsEncoded - serverBeforeHold.worldFragmentsEncoded;
+        worldBytes = serverAfterHold.worldFragmentBytes - serverBeforeHold.worldFragmentBytes;
+        worldFragments = serverAfterHold.worldFragmentsSent - serverBeforeHold.worldFragmentsSent;
+        encodedFragments = serverAfterHold.worldFragmentsEncoded - serverBeforeHold.worldFragmentsEncoded;
         const auto leastActive = std::ranges::min_element(bots, {}, [](const auto &bot) {
             return bot->prediction()->acknowledged();
         });
@@ -298,7 +311,7 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
         clientPongs += bot->pong_count() - pongsBeforeHold[i];
         rtt.push_back(*bot->rtt_ms());
     }
-    if (serverPongs == 0)
+    if (server && serverPongs == 0)
         throw std::runtime_error(
             "The server did not receive heartbeat responses during the hold period");
     const auto disconnectStarted = vimp::Clock::now();
@@ -317,43 +330,49 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
             closeSubmitMs += milliseconds(vimp::Clock::now() - submitStarted);
         }
         pump();
-        if (server->player_count() == 0 && std::ranges::all_of(bots, [](const auto &bot) {
-                return bot->state() == ClientState::Closed;
-            }))
+        if ((!server || server->player_count() == 0) && all_in_state(ClientState::Closed))
             break;
     }
-    if (server->stats().disconnectRequests != count || server->player_count() != 0 ||
-        !std::ranges::all_of(bots,
-                             [](const auto &bot) { return bot->state() == ClientState::Closed; }))
+    if (!all_in_state(ClientState::Closed) ||
+        (server && (server->stats().disconnectRequests != count || server->player_count() != 0)))
         throw std::runtime_error("Some bots did not complete graceful disconnect");
 
     const auto disconnectElapsedMs = milliseconds(vimp::Clock::now() - disconnectStarted);
     const auto rttStats = distribution(rtt);
-    const auto pollStats = distribution(serverPolls);
+    const auto pollStats = server ? distribution(serverPolls) : Distribution{};
     const auto pollsPerSecond = static_cast<double>(pollStats.count) * 1000.0 / holdElapsedMs;
     std::optional<double> cpuMs;
     if (usageAfterHold.cpuMs && usageBeforeHold.cpuMs)
         cpuMs = *usageAfterHold.cpuMs - *usageBeforeHold.cpuMs;
     if (json) {
+        const char *benchmark = "loopback_sessions";
+        if (dedicatedPort)
+            benchmark = "loopback_dedicated";
+        else if (zoneRadius)
+            benchmark = "loopback_zones";
         std::cout.imbue(std::locale::classic());
         std::cout << std::fixed << std::setprecision(3)
-                  << "{\"benchmark\":\"" << (zoneRadius ? "loopback_zones" : "loopback_sessions")
+                  << "{\"benchmark\":\"" << benchmark
                   << "\",\"bots\":" << count
                   << ",\"hold_requested_ms\":" << hold.count()
                   << ",\"hold_elapsed_ms\":" << holdElapsedMs
                   << ",\"connect_elapsed_ms\":" << connectElapsedMs
                   << ",\"disconnect_elapsed_ms\":" << disconnectElapsedMs
                   << ",\"disconnect_submit_ms\":" << closeSubmitMs
-                  << ",\"disconnect_server_poll_max_ms\":" << closeLongestPollMs
                   << ",\"disconnect_pattern\":\"" << (pacedDisconnect ? "paced" : "burst")
-                  << "\",\"graceful_disconnects\":" << server->stats().disconnectRequests
-                  << ",\"client_pongs\":" << clientPongs << ",\"server_pongs\":" << serverPongs
-                  << ",\"server_received_messages\":" << receivedMessages
-                  << ",\"server_receive_calls\":" << receiveCalls << ",\"rtt_ms\":";
+                  << "\",\"graceful_disconnects\":" << count
+                  << ",\"client_pongs\":" << clientPongs << ",\"rtt_ms\":";
         json_distribution(rttStats);
-        std::cout << ",\"server_poll_ms\":";
-        json_distribution(pollStats);
-        std::cout << ",\"server_polls_per_second\":" << pollsPerSecond << ",\"process_cpu_ms\":";
+        if (server) {
+            std::cout << ",\"disconnect_server_poll_max_ms\":" << closeLongestPollMs
+                      << ",\"server_pongs\":" << serverPongs
+                      << ",\"server_received_messages\":" << receivedMessages
+                      << ",\"server_receive_calls\":" << receiveCalls
+                      << ",\"server_poll_ms\":";
+            json_distribution(pollStats);
+            std::cout << ",\"server_polls_per_second\":" << pollsPerSecond;
+        }
+        std::cout << ",\"process_cpu_ms\":";
         json_optional(cpuMs);
         std::cout << ",\"process_peak_resident_bytes\":";
         json_optional(usageAfterHold.peakResidentBytes);
@@ -370,11 +389,11 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     std::cout << count << " concurrent loopback bots for " << hold.count()
               << " ms, all disconnected cleanly. RTT median " << rttStats.median << " ms, p95 "
               << rttStats.p95 << " ms. Session and heartbeat benchmark.\n"
-              << "RTT p99 " << rttStats.p99 << " ms. Server poll p99 " << pollStats.p99
-              << " ms across " << pollStats.count << " polls (" << pollsPerSecond
-              << " polls/s). Hold elapsed " << holdElapsedMs << " ms.\n"
-              << "Server received " << receivedMessages << " messages in " << receiveCalls
-              << " transport calls during the hold period.\n";
+              << "RTT p99 " << rttStats.p99 << " ms. Hold elapsed " << holdElapsedMs << " ms.\n";
+    if (server)
+        std::cout << "Server poll p99 " << pollStats.p99 << " ms across " << pollStats.count
+                  << " polls (" << pollsPerSecond << " polls/s).\nServer received " << receivedMessages
+                  << " messages in " << receiveCalls << " transport calls during the hold period.\n";
     if (zoneRadius)
         std::cout << "Four moving zones, " << visibleEntities << " entities per observer, "
                   << worldFragments << " fragments and " << worldBytes << " fragment bytes.\n";
@@ -383,12 +402,12 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
 
 int main(int argc, char **argv) {
     try {
-        vimp::Arguments arguments(argc, argv,
-                                  {"--bots", "--hold-ms", "--disconnect", "--format", "--zones-radius"});
+        vimp::Arguments arguments(argc, argv, {"--bots", "--hold-ms", "--disconnect", "--format",
+                                              "--zones-radius", "--dedicated-port"});
         if (arguments.has("--help")) {
             std::cout << "vimp-load-bots [--bots 1..1000] [--hold-ms 2000..30000]\n"
                          "               [--disconnect burst|paced] [--format text|json]\n"
-                         "               [--zones-radius 0|6 (four moving groups)]\n";
+                         "               [--zones-radius 0|6 | --dedicated-port 1..65535]\n";
             return 0;
         }
         if (arguments.has("--version")) {
@@ -406,6 +425,13 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("Expected --disconnect burst or --disconnect paced");
         if (format != "text" && format != "json")
             throw std::invalid_argument("Expected --format text or --format json");
+        std::optional<std::uint16_t> dedicatedPort;
+        if (arguments.has("--dedicated-port")) {
+            const auto port = arguments.number("--dedicated-port", 0, 65535);
+            if (!port || arguments.has("--zones-radius"))
+                throw std::invalid_argument("Dedicated sessions require a nonzero loopback port and no zones");
+            dedicatedPort = static_cast<std::uint16_t>(port);
+        }
         std::optional<std::uint32_t> zoneRadius;
         if (arguments.has("--zones-radius")) {
             zoneRadius = arguments.number("--zones-radius", 0, zone_interest_radius);
@@ -418,7 +444,7 @@ int main(int argc, char **argv) {
                                             "radius 0 or 256 with radius 6");
         }
         run(count, std::chrono::milliseconds(hold), disconnect == "paced", format == "json",
-            zoneRadius);
+            zoneRadius, dedicatedPort);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "[LOAD] " << error.what() << '\n';

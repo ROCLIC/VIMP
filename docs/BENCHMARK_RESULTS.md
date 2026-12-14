@@ -105,6 +105,30 @@ frecuencia predeterminada del dedicado y tres segundos de espera, se solicitaron
 solicitudes y los clientes confirmaron los 1.000 cierres. El banco con servidor y
 clientes en un solo proceso sigue siendo útil para reproducir su propio fallo de cierre.
 
+### Repetir la prueba con el dedicado separado
+
+`tests/load_dedicated.py` inicia el dedicado en una dirección de loopback y un puerto
+temporal. Una vez confirmada la escucha, inicia los clientes como otro proceso. El
+resultado exige una respuesta de heartbeat reciente por cliente, cuenta los cierres
+confirmados por los clientes y verifica ese total en el registro del dedicado.
+
+```powershell
+python tests/load_dedicated.py --server build/windows-mingw/bin/vimp-server.exe `
+  --bots-tool build/windows-mingw/bin/vimp-load-bots.exe --config configs/server.json `
+  --bots 1000 --hold-ms 3000 --disconnect burst
+```
+
+En Linux, usa los ejecutables de `build/linux/bin/` y elimina la extensión `.exe`.
+CTest ejecuta el escenario con 16 sesiones. En el JSON de este modo, el campo
+`server_accepted_disconnects` procede del registro del dedicado. Los contadores de
+CPU y memoria corresponden al proceso de los clientes y los campos de sondeo y
+recepción del servidor quedan fuera de ese resultado.
+
+Con este comando, 1.000 sesiones confirmaron todos los cierres simultáneos tras
+3 y 30 segundos de actividad. En la pasada de 30 segundos, los 1.000 cierres se
+confirmaron en 239,52 ms y el RTT p99 fue de 39,055 ms. La frecuencia del dedicado
+era de 30 Hz y ambos procesos corrían en un único equipo Windows.
+
 ## Tráfico de sincronización por observador
 
 `NetworkTest.InterestMeasuresFirstFramePayloadWithTheSameWorld` comprueba el primer

@@ -12,7 +12,7 @@ pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus 
 | Escalabilidad | Banco en loopback para 1000 sesiones con mediciones de RTT, tiempo de ciclo, CPU y memoria | Resultados con las condiciones exactas del ensayo |
 | Movimiento en carga | Cuatro grupos activos, comprobación de visibilidad en cada cliente y reutilización de fragmentos codificados para vistas idénticas | Prueba de CI con 16 personajes, ejecución local de 256 personajes durante 30 segundos y contadores de serialización |
 | Recuperación de relevancia | Un estado periódico completo reemplaza una vista obsoleta tras perder el mensaje que retira la última entidad | Prueba de pérdida temporal en el transporte durante una salida de zona |
-| Cierres simultáneos | Diagnóstico de solicitudes aceptadas, clientes cerrados, sesiones activas y tiempo de sondeo al primer fallo | Tres cierres simultáneos de 1.000 con dedicado aparte, intermitencia con los clientes y el servidor en el mismo proceso |
+| Cierres simultáneos | Banco reproducible con dedicado en un proceso separado, comprobación del registro del servidor y diagnóstico al primer fallo | CTest con 16 sesiones y pruebas locales de 1.000. La intermitencia sigue presente cuando se comparte el proceso |
 
 La fase de simulación mide por separado las sesiones y la replicación de entidades.
 [Método y resultados de carga](BENCHMARK_RESULTS.md).
