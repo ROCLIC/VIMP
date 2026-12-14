@@ -19,7 +19,7 @@ class NetworkRuntime {
     bool send(HSteamNetConnection connection, const protocol::Packet &packet) const;
     bool send_world_fragment(HSteamNetConnection connection,
                              protocol::PreparedWorldFragment &fragment,
-                             std::uint64_t session) const;
+                             std::uint64_t session, bool allowCompression) const;
     static std::vector<SteamNetworkingConfigValue_t> connection_options();
     // ROCLIC
 

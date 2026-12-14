@@ -12,7 +12,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
 | 6 | 1 | Message type | 1..15 |
-| 7 | 1 | Reserved flags | Siempre 0 |
+| 7 | 1 | Flags | 0. El valor 1 identifica un WORLD_FRAGMENT comprimido cuando se negoció el bit 11 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
 Tamaño total admitido: 12..256 bytes antes de validar el tipo. Los tamaños concretos de cada
@@ -37,7 +37,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 9 | PLAYER_ASSIGNED | `u64 session`, `u64 entity`, `i32 xMm, i32 yMm, i32 zMm` | 40 | Fiable |
 | 10 | PLAYER_STATE | `u64 session`, `u64 acknowledged`, `i32 xMm, i32 yMm, i32 zMm` | 40 | No fiable |
 | 11 | WORLD_CATALOG | `u64 session`, `u8 count`, `count` registros `(u64 id, u8 kind)` | 21..120 | Fiable |
-| 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm, u8 kind)` | 31..241 | No fiable |
+| 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm, u8 kind)` | 31..241 sin compresión | No fiable |
 | 13 | RESOURCE_EVENT | `u64 session`, `string resource`, `string topic`, `u8 valueType`, valor tipado | 25..216 | Fiable |
 | 14 | VEHICLE_ACTION | `u64 session`, `u64 request`, `u8 action`, `u64 vehicle` | 37 | Fiable |
 | 15 | VEHICLE_ACTION_RESULT | `u64 session`, `u64 request`, `u8 status`, `u64 acknowledged`, `u64 entity`, `u64 vehicle`, `u8 seat`, `i32 xMm, i32 yMm, i32 zMm` | 66 | Fiable |
@@ -66,6 +66,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 8 | `0x00000100` | Reducción de envíos en reposo. Requiere el bit 7 |
 | 9 | `0x00000200` | Eventos de recursos. El dedicado lo ofrece con el gestor de recursos conectado |
 | 10 | `0x00000400` | Asientos durante la sesión activa. Requiere los bits 2 y 3 y una flota en el servidor |
+| 11 | `0x00000800` | Compresión adaptativa de WORLD_FRAGMENT. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -154,6 +155,23 @@ tiene una secuencia nueva y permite recuperar paquetes perdidos sin pedir una re
 Si falla el encolado de algún fragmento, el siguiente ciclo vuelve a intentar el estado
 completo. Con solo el bit 7, el servidor conserva la frecuencia configurada en todos los casos.
 El heartbeat y las confirmaciones de movimiento mantienen sus ciclos de envío.
+
+### Compresión adaptativa de fragmentos
+
+Con el bit 11 negociado, el dedicado puede marcar el fragmento con el valor
+`0x01` en el byte de flags. La cabecera y el identificador de sesión inicial
+mantienen su formato. El resto del fragmento se representa mediante bloques
+de 1 a 128 bytes. Los siete bits bajos del byte de control indican la longitud
+menos uno. Con el bit alto a cero siguen los bytes literales. Con el bit alto
+a uno se expande ese número de bytes a cero.
+
+El dedicado selecciona esta representación únicamente si reduce el tamaño
+total. La variante se prepara una vez por vista y conserva el identificador
+de sesión de cada destinatario. Los clientes con el bit 7 solo reciben el
+formato de siempre. El cliente limita el paquete expandido a 256 bytes y
+vuelve a aplicar todas las validaciones de WORLD_FRAGMENT tras expandirlo.
+La prueba compara ambos formatos por UDP y conserva la misma vista.
+[Pruebas del protocolo](../tests/protocol_tests.cpp) · [Prueba UDP](../tests/network_tests.cpp).
 
 Con clientes que no negocian el bit 7, el servidor envía POSITION_SNAPSHOT y WORLD_CATALOG
 según sus capacidades. En la vista común, si el mundo supera once entidades, contiene

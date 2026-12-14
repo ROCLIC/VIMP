@@ -211,6 +211,47 @@ TEST(Protocol, IdleWorldCapabilityRequiresFragmentedWorld) {
     EXPECT_EQ(*decoded, p::Packet(hello));
 }
 
+TEST(Protocol, WorldCompressionRequiresNegotiationAndSmallerWireData) {
+    const auto incomplete =
+        p::base_capabilities | p::position_snapshot_capability | p::compressed_world_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Incomplete", incomplete, p::base_capabilities}),
+                 std::invalid_argument);
+    const p::WorldFragment compressible{4, 2, 1, 0, {{{1, 0, 0, 0}, vimp::EntityKind::Object}}};
+    p::PreparedWorldFragment prepared(compressible);
+    const auto compressed = prepared.for_session(4, true);
+    EXPECT_LT(compressed.size(), p::encode(compressible).size());
+    EXPECT_FALSE(p::decode(compressed));
+    EXPECT_EQ(p::decode(compressed, true), p::Packet(compressible));
+    auto nextRecipient = compressible;
+    nextRecipient.session = 9;
+    EXPECT_EQ(p::decode(prepared.for_session(9, true), true), p::Packet(nextRecipient));
+    EXPECT_EQ(p::decode(prepared.for_session(4)), p::Packet(compressible));
+
+    const p::WorldFragment dense{4, 0x1111111111111111ULL, 1, 0,
+                               {{{0x1111111111111111ULL, 0x11111111, 0x22222222, 0x33333333},
+                                 vimp::EntityKind::Vehicle}}};
+    const auto canonical = p::encode(dense);
+    p::PreparedWorldFragment fallback(dense);
+    const auto selected = fallback.for_session(dense.session, true);
+    EXPECT_EQ((std::vector<std::uint8_t>{selected.begin(), selected.end()}), canonical);
+}
+
+TEST(Protocol, RejectsInvalidCompressedWorldRunsAndPacketTypes) {
+    const p::WorldFragment fragment{4, 2, 1, 0, {{{1, 0, 0, 0}, vimp::EntityKind::Object}}};
+    auto bytes = p::encode(fragment);
+    bytes.resize(p::header_size + 8);
+    bytes[7] = 1;
+    bytes[11] = 10;
+    bytes.insert(bytes.end(), {0xff, 0xff});
+    EXPECT_FALSE(p::decode(bytes, true));
+    bytes.back() = 10;
+    bytes[bytes.size() - 2] = 1;
+    EXPECT_FALSE(p::decode(bytes, true));
+    auto ping = p::encode(p::Ping{1, 2});
+    ping[7] = 1;
+    EXPECT_FALSE(p::decode(ping, true));
+}
+
 TEST(Protocol, VehicleSeatingUsesTheExistingVersionAndRequiresMovementAndSnapshots) {
     EXPECT_EQ(p::version, 2);
     EXPECT_EQ(p::world_capabilities, 0x01bfU);

@@ -5,6 +5,7 @@
 #include "engine/protocol/movement.hpp"
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -25,6 +26,7 @@ inline constexpr std::uint32_t fragmented_world_capability = 1U << 7;
 inline constexpr std::uint32_t idle_world_capability = 1U << 8;
 inline constexpr std::uint32_t resource_events_capability = 1U << 9;
 inline constexpr std::uint32_t vehicle_seating_capability = 1U << 10;
+inline constexpr std::uint32_t compressed_world_capability = 1U << 11;
 inline constexpr std::uint32_t base_capabilities =
     heartbeat_capability | graceful_disconnect_capability;
 inline constexpr std::uint32_t observation_capabilities =
@@ -34,7 +36,7 @@ inline constexpr std::uint32_t world_capabilities =
     observation_capabilities | player_movement_capability | vehicle_control_capability;
 inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
-    vehicle_seating_capability;
+    vehicle_seating_capability | compressed_world_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -217,17 +219,22 @@ Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);
 std::vector<std::uint8_t> encode(const Packet &packet);
-std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes);
+std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
+                                        bool allowCompressedWorld = false);
 
 class PreparedWorldFragment {
   public:
     explicit PreparedWorldFragment(WorldFragment fragment);
     // The view remains valid until the next call or until this packet is destroyed.
-    std::span<const std::uint8_t> for_session(std::uint64_t session);
-    std::size_t size() const { return bytes_.size(); }
+    std::span<const std::uint8_t> for_session(std::uint64_t session, bool allowCompression = false);
+    std::size_t size(bool allowCompression = false) const {
+        return allowCompression && compressed_ && !compressed_->empty() ? compressed_->size()
+                                                                         : bytes_.size();
+    }
 
   private:
     std::vector<std::uint8_t> bytes_;
+    std::optional<std::vector<std::uint8_t>> compressed_;
 };
 } // namespace vimp::protocol
 // ROCLIC

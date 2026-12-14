@@ -460,3 +460,15 @@ Para el escenario simulado usar `--world demo` y omitir `--resources`.
 
 El banco aislado se ejecuta con `build/windows-mingw/bin/vimp-protocol-bench.exe`.
 Compara compilaciones Release y ejecuta las variantes de forma intercalada.
+
+### Compresión negociada por UDP
+
+La prueba `NetworkTest.CompressesFragmentsForNegotiatedClientsOnly` ejecutó
+un dedicado local con el mismo mundo en las dos variantes. El primer
+estado de una entidad ocupó **52 bytes** en formato original y **33 bytes**
+con compresión negociada, un ahorro de **36,5 %** en el paquete VIMP. El
+cliente aplicó las mismas posiciones en ambos casos. La prueba de protocolo
+confirma que un fragmento denso que no reduce su tamaño conserva los bytes
+del formato original. También se prueban tramos truncados, expansión por
+encima de 256 bytes y flags de compresión en otros tipos de paquete.
+[Prueba UDP](../tests/network_tests.cpp) · [Casos de protocolo](../tests/protocol_tests.cpp).

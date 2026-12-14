@@ -23,7 +23,9 @@ y la reducción de esperas en SQLite. `S06-21` verifica el
 `S06-24` verifica el [perfil por fase del tick y la comparación del codificador](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
 Los 24 criterios de arquitectura están verificados. `S07-01` a `S07-05`
 cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red).
-El primer criterio abierto es `S07-06`, compresión adaptativa con límites de expansión.
+`S07-06` verifica [compresión negociada y expansión acotada](BENCHMARK_RESULTS.md#compresión-negociada-por-udp).
+El primer criterio abierto es `S07-07`, entrega fiable y no fiable bajo
+pérdida y reordenamiento controlados.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

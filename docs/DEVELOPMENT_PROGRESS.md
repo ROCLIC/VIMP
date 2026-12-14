@@ -63,6 +63,9 @@ comparación del tick completo. [Mediciones](BENCHMARK_RESULTS.md#perfil-por-fas
 La entrada al motor de red comprobó sesiones UDP, publicación autoritativa,
 compatibilidad con la Alpha pública y el banco de cuatro tipos de mensajes.
 [Evidencia de entrada](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red).
+El dedicado selecciona la compresión de fragmentos por destinatario y por
+carga. El primer estado de la prueba UDP pasó de 52 a 33 bytes con la
+misma vista en el cliente. [Medición y límites](BENCHMARK_RESULTS.md#compresión-negociada-por-udp).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

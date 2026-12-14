@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
 
 namespace {
 namespace p = vimp::protocol;
@@ -614,7 +615,7 @@ TEST_F(NetworkTest, StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients
         ASSERT_TRUE(world.spawn_entity({static_cast<double>(i), 0, 0}));
     start(32, &world);
     vimp::Client current(network, logger), previous(network, logger);
-    connect(current, "Current");
+    connect(current, "Current", {p::observation_capabilities, p::base_capabilities});
     constexpr auto previousCapabilities = p::observation_capabilities & ~p::idle_world_capability;
     connect(previous, "Previous", {previousCapabilities, previousCapabilities});
     ASSERT_TRUE(until([&] { return current.latest_snapshot() && previous.latest_snapshot(); }));
@@ -659,6 +660,38 @@ TEST_F(NetworkTest, StaticWorldSendsFewerFramesAndSharesEncodingWithOlderClients
     const auto changed = previous.latest_snapshot()->sequence;
     ASSERT_TRUE(until([&] { return current.latest_snapshot()->entities.front().xMm == 7500; }));
     EXPECT_EQ(current.latest_snapshot()->sequence, changed);
+}
+
+TEST_F(NetworkTest, CompressesFragmentsForNegotiatedClientsOnly) {
+    config.snapshotRateHz = 1;
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const auto firstFrame = [&](vimp::ConnectOptions options) {
+        start(32, &world);
+        vimp::Client observer(network, logger);
+        connect(observer, "Observer", options);
+        EXPECT_TRUE(until([&] { return observer.latest_snapshot().has_value(); }));
+        const auto positions = observer.latest_snapshot()
+                                   ? observer.latest_snapshot()->entities
+                                   : std::vector<p::EntityPosition>{};
+        const auto bytes = server->stats().worldFragmentBytes;
+        const auto negotiated = observer.capabilities();
+        observer.disconnect();
+        EXPECT_TRUE(until([&] { return observer.state() == vimp::ClientState::Closed; }));
+        clients.clear();
+        server->stop();
+        return std::tuple{positions, bytes, negotiated};
+    };
+    const auto [originalPositions, originalBytes, originalCapabilities] =
+        firstFrame({p::observation_capabilities, p::base_capabilities});
+    const auto [compressedPositions, compressedBytes, compressedCapabilities] = firstFrame({});
+    ASSERT_FALSE(originalPositions.empty());
+    EXPECT_EQ(compressedPositions, originalPositions);
+    EXPECT_EQ(originalCapabilities & p::compressed_world_capability, 0U);
+    EXPECT_NE(compressedCapabilities & p::compressed_world_capability, 0U);
+    EXPECT_LT(compressedBytes, originalBytes);
+    RecordProperty("original_bytes", std::to_string(originalBytes));
+    RecordProperty("compressed_bytes", std::to_string(compressedBytes));
 }
 
 TEST_F(NetworkTest, LateObserverReceivesAnEmptyWorldAtTheNextScheduledTick) {
@@ -1195,7 +1228,7 @@ TEST_F(NetworkTest, InterestMeasuresFirstFramePayloadWithTheSameWorld) {
         config.interestRadius = radius;
         start(32, &world);
         vimp::Client observer(network, logger);
-        connect(observer);
+        connect(observer, "Observer", {p::observation_capabilities, p::base_capabilities});
         const auto received = until([&] { return observer.latest_snapshot().has_value(); });
         EXPECT_TRUE(received);
         const auto count =

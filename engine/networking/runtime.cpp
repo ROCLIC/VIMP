@@ -46,8 +46,8 @@ bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet
 }
 bool NetworkRuntime::send_world_fragment(HSteamNetConnection connection,
                                          protocol::PreparedWorldFragment &fragment,
-                                         std::uint64_t session) const {
-    return send_bytes(connection, fragment.for_session(session),
+                                         std::uint64_t session, bool allowCompression) const {
+    return send_bytes(connection, fragment.for_session(session, allowCompression),
                       k_nSteamNetworkingSend_UnreliableNoDelay);
 }
 bool NetworkRuntime::send_bytes(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,

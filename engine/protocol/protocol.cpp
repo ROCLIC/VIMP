@@ -1,6 +1,7 @@
 // ROCLIC
 #include "engine/protocol/protocol.hpp"
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <stdexcept>
 #include <type_traits>
@@ -17,6 +18,8 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
            (!(capabilities & vehicle_seating_capability) ||
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & idle_world_capability) ||
+            (capabilities & fragmented_world_capability)) &&
+           (!(capabilities & compressed_world_capability) ||
             (capabilities & fragmented_world_capability));
 }
 
@@ -52,6 +55,64 @@ void overwrite_integer(std::span<std::uint8_t> bytes, std::uint64_t value) {
         bytes[i - 1] = static_cast<std::uint8_t>(value);
         value >>= 8;
     }
+}
+
+constexpr std::size_t flags_offset = 7;
+constexpr std::size_t world_prefix_size = header_size + sizeof(std::uint64_t);
+constexpr std::uint8_t compressed_world_flag = 1;
+constexpr std::uint8_t zero_run = 0x80;
+
+std::vector<std::uint8_t> compress_world(std::span<const std::uint8_t> input) {
+    std::vector<std::uint8_t> output;
+    output.reserve(input.size());
+    const auto prefix = input.first(world_prefix_size);
+    output.insert(output.end(), prefix.begin(), prefix.end());
+    for (auto tail = input.subspan(world_prefix_size); !tail.empty();) {
+        const bool zeros = tail.front() == 0;
+        std::size_t count = 1;
+        while (count < std::min<std::size_t>(tail.size(), zero_run) &&
+               (tail[count] == 0) == zeros)
+            ++count;
+        if (output.size() + 1 + (zeros ? 0 : count) >= input.size())
+            return {};
+        output.push_back(static_cast<std::uint8_t>(count - 1 + (zeros ? zero_run : 0)));
+        const auto run = tail.first(count);
+        if (!zeros)
+            output.insert(output.end(), run.begin(), run.end());
+        tail = tail.subspan(count);
+    }
+    output[flags_offset] = compressed_world_flag;
+    overwrite_integer(std::span(output).subspan(header_size - 4, 4), output.size() - header_size);
+    return output;
+}
+
+std::expected<Packet, std::string> decode_compressed_world(std::span<const std::uint8_t> input) {
+    if (input.size() <= world_prefix_size)
+        return std::unexpected("Missing compressed world fragment body");
+    std::array<std::uint8_t, max_packet_size> expanded;
+    std::copy_n(input.begin(), world_prefix_size, expanded.begin());
+    auto destination = std::span(expanded).subspan(world_prefix_size);
+    auto source = input.subspan(world_prefix_size);
+    while (!source.empty()) {
+        const auto control = source.front();
+        source = source.subspan(1);
+        const auto count = static_cast<std::size_t>(control & (zero_run - 1)) + 1;
+        if (count > destination.size() || (!(control & zero_run) && count > source.size()))
+            return std::unexpected("Invalid compressed world fragment run");
+        if (control & zero_run) {
+            std::ranges::fill(destination.first(count), 0);
+        } else {
+            std::ranges::copy(source.first(count), destination.begin());
+            source = source.subspan(count);
+        }
+        destination = destination.subspan(count);
+    }
+    const auto size = expanded.size() - destination.size();
+    if (size <= input.size())
+        return std::unexpected("Compressed world fragment did not shrink");
+    expanded[flags_offset] = 0;
+    overwrite_integer(std::span(expanded).subspan(header_size - 4, 4), size - header_size);
+    return decode(std::span(expanded).first(size));
 }
 
 struct Reader {
@@ -142,7 +203,8 @@ bool valid_resource_event(const ResourceEvent &event) {
            valid_resource_name(event.topic) && valid_resource_event_value(event.value);
 }
 
-std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
+std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
+                                        bool allowCompressedWorld) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
         return std::unexpected("Packet length outside bounds");
     try {
@@ -152,10 +214,14 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
         if (reader.integer(2) != version)
             return std::unexpected("Unsupported protocol version");
         const auto kind = static_cast<Type>(reader.integer(1));
-        if (reader.integer(1) != 0)
+        const auto flags = reader.integer(1);
+        if (flags && (!allowCompressedWorld || kind != Type::WorldFragment ||
+                      flags != compressed_world_flag))
             return std::unexpected("Reserved flags must be zero");
         if (reader.integer(4) != bytes.size() - header_size)
             return std::unexpected("Payload length mismatch");
+        if (flags)
+            return decode_compressed_world(bytes);
         Packet packet;
         switch (kind) {
         case Type::ClientHello: {
@@ -473,12 +539,16 @@ PreparedWorldFragment::PreparedWorldFragment(WorldFragment fragment) {
     bytes_ = encode(Packet{std::move(fragment)});
 }
 
-std::span<const std::uint8_t> PreparedWorldFragment::for_session(std::uint64_t session) {
+std::span<const std::uint8_t> PreparedWorldFragment::for_session(std::uint64_t session,
+                                                               bool allowCompression) {
     if (session == 0 || bytes_.empty())
         throw std::invalid_argument("Expected a prepared world fragment and a nonzero session");
+    if (allowCompression && !compressed_)
+        compressed_ = compress_world(bytes_);
+    auto &wire = allowCompression && !compressed_->empty() ? *compressed_ : bytes_;
     // The payload starts with the recipient's big-endian session ID.
-    overwrite_integer(std::span(bytes_).subspan(header_size, sizeof(session)), session);
-    return bytes_;
+    overwrite_integer(std::span(wire).subspan(header_size, sizeof(session)), session);
+    return wire;
 }
 } // namespace vimp::protocol
 // ROCLIC

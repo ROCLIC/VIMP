@@ -245,8 +245,11 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         finish(ClientState::Failed, "Negative packet size");
         return;
     }
+    const bool awaitingWelcome = state_ == ClientState::Connecting || state_ == ClientState::Handshaking;
+    const auto capabilities = awaitingWelcome ? options_.requestedCapabilities : capabilities_;
     auto packet = p::decode({static_cast<const std::uint8_t *>(message.m_pData),
-                             static_cast<std::size_t>(message.m_cbSize)});
+                             static_cast<std::size_t>(message.m_cbSize)},
+                            (capabilities & p::compressed_world_capability) != 0);
     if (!packet ||
         (p::reliable(p::type(*packet)) && !(message.m_nFlags & k_nSteamNetworkingSend_Reliable))) {
         finish(ClientState::Failed, "Invalid server packet");

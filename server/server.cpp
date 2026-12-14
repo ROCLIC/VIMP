@@ -244,7 +244,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::UnexpectedMessage, "Expected CLIENT_HELLO");
             return;
         }
-        auto supported = world_ ? p::world_capabilities : p::base_capabilities;
+        auto supported = world_ ? p::world_capabilities | p::compressed_world_capability
+                                : p::base_capabilities;
         if (resourceEventSink_)
             supported |= p::resource_events_capability;
         if (vehicles_.empty())
@@ -598,11 +599,12 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
 }
 bool Server::send_fragments(HSteamNetConnection connection, Peer &peer,
                             std::span<p::PreparedWorldFragment> fragments, Clock::time_point now) {
+    const bool compress = (peer.capabilities & p::compressed_world_capability) != 0;
     for (auto &fragment : fragments) {
-        if (!network_.send_world_fragment(connection, fragment, peer.session))
+        if (!network_.send_world_fragment(connection, fragment, peer.session, compress))
             return false;
         ++stats_.worldFragmentsSent;
-        stats_.worldFragmentBytes += fragment.size();
+        stats_.worldFragmentBytes += fragment.size(compress);
     }
     peer.worldRevisionSent = worldRevision_;
     peer.nextWorldRefresh = now + idleWorldRefreshInterval;

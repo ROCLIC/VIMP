@@ -10,7 +10,8 @@
 namespace vimp {
 enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed };
 struct ConnectOptions {
-    std::uint32_t requestedCapabilities = protocol::observation_capabilities;
+    std::uint32_t requestedCapabilities =
+        protocol::observation_capabilities | protocol::compressed_world_capability;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
 };
