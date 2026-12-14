@@ -603,6 +603,11 @@ dirigido de nueve casos pasó cuatro repeticiones. Un caso adicional dentro de e
 conjunto comprobó que dos clientes con capacidades distintas reciben la misma
 vista espacial, incluidos los límites de relevancia.
 Las pruebas cruzadas con el paquete público 0.1.10 Alpha pasaron en ambos sentidos.
+El primer ensayo en Linux mostró que retirar la pérdida justo al encolar los
+fragmentos podía permitir su envío asíncrono. La regresión mantiene ahora el
+corte 120 ms después de encolarlos y comprueba que el cliente conserva su
+vista previa antes de reabrir el enlace. En la última de doce repeticiones en
+Windows MinGW, recuperó la referencia en 389 ms desde el restablecimiento.
 [Formato de los deltas](PROTOCOL.md#actualizaciones-delta-de-la-vista) ·
 [Casos UDP](../tests/network_tests.cpp) · [Casos de reconstrucción](../tests/world_assembly_tests.cpp).
 

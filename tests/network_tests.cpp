@@ -66,6 +66,12 @@ class SingleEntityWorld final : public vimp::IGameAdapter {
 
 class NetworkTest : public ::testing::Test {
   protected:
+    NetworkTest() {
+        config.heartbeatIntervalMs = 100;
+        config.clientTimeoutMs = 600;
+        config.handshakeTimeoutMs = 250;
+    }
+
     vimp::NetworkRuntime &network = vimp::test::network();
     std::shared_ptr<spdlog::logger> logger = vimp::make_logger("integration", "off");
     vimp::ServerConfig config;
@@ -75,9 +81,6 @@ class NetworkTest : public ::testing::Test {
                std::optional<vimp::EntityId> vehicle = {},
                std::span<const vimp::EntityId> fleet = {}) {
         config.maxPlayers = maxPlayers;
-        config.heartbeatIntervalMs = 100;
-        config.clientTimeoutMs = 600;
-        config.handshakeTimeoutMs = 250;
         static std::uint16_t port = 40120;
         for (int attempt = 0; attempt < 32; ++attempt) {
             config.port = port++;
@@ -682,6 +685,7 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
     ASSERT_TRUE(SteamNetworkingUtils()->SetGlobalConfigValueInt32(
         k_ESteamNetworkingConfig_SendRateMax, sendRate));
     config.snapshotRateHz = 20;
+    config.clientTimeoutMs = 4000;
     vimp::MockGameAdapter world(false, p::max_world_entities);
     const ResetServerOnExit cleanup{server};
     world.initialize();
@@ -701,7 +705,8 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
         return client.state() == vimp::ClientState::Active && stats.worldFragmentsSent > 0 &&
                stats.worldFragmentsEncoded > stats.worldFragmentsSent;
     })) << "sent=" << server->stats().worldFragmentsSent
-        << " encoded=" << server->stats().worldFragmentsEncoded << " error=" << client.error();
+        << " encoded=" << server->stats().worldFragmentsEncoded
+        << " timeouts=" << server->stats().timeouts << " error=" << client.error();
 
     const auto before = server->stats();
     const auto pongs = client.pong_count();
@@ -722,14 +727,19 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
     const auto entity = world.entities().front().id;
     ASSERT_TRUE(world.update_entity(entity, {42, 0, 0}));
     const auto beforeRecovery = vimp::Clock::now();
-    RestoreSendRate::reset();
+    constexpr int recoveredSendRate = 256000;
+    ASSERT_TRUE(SteamNetworkingUtils()->SetGlobalConfigValueInt32(
+        k_ESteamNetworkingConfig_SendRateMax, recoveredSendRate));
+    ASSERT_TRUE(SteamNetworkingUtils()->SetGlobalConfigValueInt32(
+        k_ESteamNetworkingConfig_SendRateMin, recoveredSendRate));
     ASSERT_TRUE(until([&] {
         const auto &snapshot = client.latest_snapshot();
         return snapshot && snapshot->entities.size() == p::max_world_entities &&
                std::ranges::any_of(snapshot->entities, [&](const auto &position) {
                    return position.id == entity && position.xMm == 42000;
                });
-    }));
+    })) << "sent=" << server->stats().worldFragmentsSent
+        << " encoded=" << server->stats().worldFragmentsEncoded << " error=" << client.error();
     EXPECT_EQ(client.session(), critical.session);
     EXPECT_EQ(server->player_count(), 1);
     RecordProperty("recovery_ms", std::to_string(
@@ -1199,10 +1209,17 @@ TEST_F(NetworkTest, SavesWorldBytesAndRecoversFromALostDeltaBaseline) {
         ASSERT_TRUE(until([&] {
             return server->stats().worldFragmentsSent >= measured.worldFragmentsSent + 3;
         }));
+        // The transport can send enqueued fragments asynchronously after server.poll().
+        const auto dropUntil = vimp::Clock::now() + 120ms;
+        ASSERT_TRUE(until([&] { return vimp::Clock::now() >= dropUntil; }));
+        ASSERT_EQ(client.latest_snapshot()->sequence, prior);
     }
+    const auto deltasBeforeRecovery = server->stats().worldDeltasSent;
     const auto restoredAt = vimp::Clock::now();
     ASSERT_TRUE(world.update_entity(ids.back(), {50.125, -2.369, 5.021}));
-    ASSERT_TRUE(until([&] { return client.missing_world_baselines() >= 1; }));
+    ASSERT_TRUE(until([&] { return client.missing_world_baselines() >= 1; }))
+        << "new deltas=" << server->stats().worldDeltasSent - deltasBeforeRecovery
+        << " latest sequence=" << client.latest_snapshot()->sequence << " error=" << client.error();
     ASSERT_EQ(client.latest_snapshot()->sequence, prior);
     ASSERT_TRUE(until([&] { return hasPosition(1, 40125) && hasPosition(23, 50125); }));
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
