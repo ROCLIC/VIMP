@@ -23,6 +23,7 @@ struct ServerStats {
     std::uint64_t worldFragmentsEncoded = 0, worldFragmentsSent = 0, worldFragmentBytes = 0;
     std::uint64_t worldDeltasSent = 0, worldDeltaBytes = 0, worldDeltaFullBytes = 0;
     std::uint64_t worldBudgetReservedBytes = 0, worldBudgetDeferred = 0;
+    std::uint64_t worldTransportDeferred = 0;
 };
 struct ServerPollTiming {
     Clock::duration receive{}, sessions{}, replication{};

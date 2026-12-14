@@ -44,6 +44,7 @@ class Client {
     std::optional<ClockOffsetEstimate> clock_offset() const { return clockOffset_.estimate(); }
     const std::string &error() const { return error_; }
     std::optional<protocol::ErrorCode> error_code() const { return errorCode_; }
+    std::optional<int> transport_end_reason() const { return transportEndReason_; }
     std::uint32_t capabilities() const { return capabilities_; }
     const std::optional<protocol::PositionSnapshot> &latest_snapshot() const { return snapshot_; }
     std::optional<InterpolatedWorld> render_world(Clock::time_point renderAt) const;
@@ -92,6 +93,7 @@ class Client {
     PingTracker pings_;
     ClockOffsetTracker clockOffset_;
     std::optional<protocol::ErrorCode> errorCode_;
+    std::optional<int> transportEndReason_;
     std::uint32_t heartbeatMs_ = 1000, timeoutMs_ = 10000;
     Clock::time_point started_{}, lastActivity_{}, lastPing_{}, disconnectStarted_{};
     std::optional<double> rttMs_;

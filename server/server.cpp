@@ -268,6 +268,8 @@ void Server::expire_suspended(Clock::time_point now) {
     }
 }
 void Server::drop(HSteamNetConnection connection, p::ErrorCode code, const char *reason) {
+    logger_->debug("[NET] Closing connection {} with VIMP code {} ({})", connection,
+                   static_cast<unsigned>(code), reason);
     network_.send(connection, p::Error{code, reason});
     network_.sockets().FlushMessagesOnConnection(connection);
     close(connection, reason, true, 1000 + static_cast<int>(code));
@@ -793,9 +795,12 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
             const auto bytes = p::encode(p::Packet{std::move(*delta)});
             const auto fullBytes = measureFull();
             if (bytes.size() < fullBytes) {
-                if (!reserve_world_bytes(peer, bytes.size(), now) ||
-                    !network_.send_world(connection, bytes))
+                if (!reserve_world_bytes(peer, bytes.size(), now))
                     return false;
+                if (!network_.send_world(connection, bytes)) {
+                    ++stats_.worldTransportDeferred;
+                    return false;
+                }
                 ++stats_.worldDeltasSent;
                 stats_.worldDeltaBytes += bytes.size();
                 stats_.worldDeltaFullBytes += fullBytes;
@@ -807,8 +812,10 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
     if (peer.worldBudget && !reserve_world_bytes(peer, measureFull(), now))
         return false;
     for (auto &fragment : fragments) {
-        if (!network_.send_world_fragment(connection, fragment, peer.session, compress))
+        if (!network_.send_world_fragment(connection, fragment, peer.session, compress)) {
+            ++stats_.worldTransportDeferred;
             return false;
+        }
         ++stats_.worldFragmentsSent;
         stats_.worldFragmentBytes += fragment.size(compress);
     }

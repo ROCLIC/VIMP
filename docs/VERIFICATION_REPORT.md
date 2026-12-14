@@ -649,6 +649,19 @@ la cola con las propias sondas bajo una tasa de envío acotada. Pasó
 30 repeticiones en Windows MinGW.
 [Semántica de latidos](PROTOCOL.md#heartbeat-y-rtt) · [Casos UDP](../tests/network_tests.cpp).
 
+### Diagnóstico de rechazos, cortes y congestión
+
+Los casos UDP comprobaron el rechazo por capacidades requeridas con código
+VIMP 9 y su motivo de aplicación. Un dedicado con el cupo completo cerró el
+transporte con código 1003 y devolvió el motivo al cliente. La pérdida total
+de paquetes produjo un vencimiento local identificado con el código VIMP 5.
+
+El dedicado cuenta los aplazamientos por cuota de réplica y los rechazos de
+encolado del transporte. Las pruebas reprodujeron ambos escenarios, comprobaron
+sus contadores y conservaron el tráfico crítico. El conjunto dirigido de
+seis casos pasó ocho repeticiones en Windows MinGW.
+[Códigos y motivos](PROTOCOL.md#errores) · [Pruebas UDP](../tests/network_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

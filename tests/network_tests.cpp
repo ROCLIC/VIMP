@@ -472,6 +472,7 @@ TEST_F(NetworkTest, RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry) {
     connect(client, "Unsupported", {0x80000003U, 0x80000003U});
     ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Failed; }));
     EXPECT_EQ(client.error_code(), p::ErrorCode::UnsupportedCapabilities);
+    EXPECT_NE(client.error().find("Required capabilities unavailable"), std::string::npos);
     EXPECT_EQ(server->stats().handshakeRejected, 1);
     EXPECT_EQ(server->stats().sessions, 0);
     client.connect("127.0.0.1", config.port, "Retry");
@@ -480,6 +481,21 @@ TEST_F(NetworkTest, RejectsUnsupportedRequiredCapabilitiesAndAllowsRetry) {
     ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
     EXPECT_EQ(client.session(), 1);
 }
+
+TEST_F(NetworkTest, ReportsTheTransportRejectionReasonWhenTheListenerIsFull) {
+    start(1);
+    vimp::Client incumbent(network, logger), rejected(network, logger);
+    connect(incumbent, "Incumbent");
+    ASSERT_TRUE(until([&] { return incumbent.state() == vimp::ClientState::Active; }));
+    connect(rejected, "Rejected");
+    ASSERT_TRUE(until([&] { return rejected.state() == vimp::ClientState::Failed; }));
+    EXPECT_EQ(rejected.error_code(), p::ErrorCode::ServerFull);
+    EXPECT_EQ(rejected.transport_end_reason(), 1000 + static_cast<int>(p::ErrorCode::ServerFull));
+    EXPECT_NE(rejected.error().find("Server full or stopping"), std::string::npos);
+    EXPECT_EQ(incumbent.state(), vimp::ClientState::Active);
+    EXPECT_EQ(server->player_count(), 1U);
+}
+
 TEST_F(NetworkTest, ReconnectsSameClientWithFreshSessionAndMetrics) {
     start();
     vimp::Client client(network, logger);
@@ -721,6 +737,7 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
     }, 450ms)) << "events=" << received.size() << " new pongs=" << client.pong_count() - pongs
                << " error=" << client.error();
     EXPECT_EQ(received.front(), critical);
+    EXPECT_GT(server->stats().worldTransportDeferred, 0U);
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
     RecordProperty("completion_ms", std::to_string(
         std::chrono::duration<double, std::milli>(vimp::Clock::now() - started).count()));
@@ -951,6 +968,7 @@ TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
     }));
     EXPECT_EQ(server->connection_count(), 0);
     EXPECT_EQ(client.error(), "Server heartbeat timeout");
+    EXPECT_EQ(client.error_code(), p::ErrorCode::Timeout);
 }
 
 TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {

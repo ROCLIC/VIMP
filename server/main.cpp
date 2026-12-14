@@ -406,6 +406,8 @@ int main(int argc, char **argv) {
         if (config.worldBytesPerSecond)
             logger->debug("[WORLD] Reserved {} VIMP bytes and deferred {} views under the world budget",
                           stats.worldBudgetReservedBytes, stats.worldBudgetDeferred);
+        if (stats.worldTransportDeferred)
+            logger->debug("[WORLD] Transport deferred {} world updates", stats.worldTransportDeferred);
         if (status) {
             try {
                 status->publish(0, config.maxPlayers, false);

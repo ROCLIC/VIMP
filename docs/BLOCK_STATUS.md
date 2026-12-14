@@ -5,8 +5,8 @@
 **Resultado del bloque activo** `BLOCK INCOMPLETE`. La revisión de entrada del bloque 2
 abarca 178 requisitos en los apartados 6 a 10. El primer apartado de ejecución es
 `S06`, arquitectura central. Sus 24 requisitos están verificados. El primer
-apartado abierto es `S07`, motor de red. Se verificaron veintiocho de sus criterios,
-para un total de 52 requisitos y un control de cierre aprobado.
+apartado abierto es `S07`, motor de red. Se verificaron veintinueve de sus criterios,
+para un total de 53 requisitos y un control de cierre aprobado.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 **Cierre archivado del bloque 01** `9ee85a3ef946c976924a16af344f43e184b3c2ef`

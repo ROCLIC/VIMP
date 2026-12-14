@@ -41,7 +41,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-26` verifica el [coste del índice espacial frente a una búsqueda completa](BENCHMARK_RESULTS.md#coste-de-consultar-la-partición-espacial).
 `S07-27` verifica la [entrega selectiva a observadores con vistas distintas](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
 `S07-28` verifica el [presupuesto de réplica por conexión con tráfico crítico activo](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico).
-El primer criterio abierto es `S07-29`, diagnóstico de rechazos, cortes y congestión.
+`S07-29` verifica los [diagnósticos de rechazos, cortes y congestión](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión).
+El primer criterio abierto es `S07-30`, estadísticas de red actualizadas durante la sesión.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

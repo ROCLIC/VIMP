@@ -122,6 +122,10 @@ El presupuesto de réplica reserva la actualización completa por conexión.
 La prueba conservó el evento fiable y los latidos mientras la vista agotaba su
 cuota, y recibió el cambio al empezar la ventana siguiente.
 [Prueba bajo presupuesto](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico).
+Los rechazos y cierres conservan el motivo y los códigos que entrega el
+dedicado. El cliente identifica el vencimiento local y el dedicado registra
+los aplazamientos de la réplica.
+[Diagnósticos verificados](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

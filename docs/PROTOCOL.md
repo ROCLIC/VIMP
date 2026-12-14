@@ -415,6 +415,12 @@ monotónicos y no representan hora civil.
 
 ## Errores
 
+Los rechazos de aplicación conservan el código VIMP y el motivo recibido.
+Cuando el cierre remoto llega primero, el cliente conserva el código de
+transporte y su motivo. Los códigos de cierre del dedicado se expresan
+como 1.000 más el código VIMP. El vencimiento local de los latidos se
+identifica con el código VIMP 5.
+
 | Código | Nombre | Uso |
 |---|---|---|
 | 1 | InvalidPacket | Paquete, cabecera o fiabilidad inválidos |

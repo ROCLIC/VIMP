@@ -29,6 +29,15 @@ std::string_view vehicle_status_message(p::VehicleActionStatus status) {
     }
     return "unknown result";
 }
+
+std::string transport_failure(const SteamNetConnectionInfo_t &info) {
+    std::string detail(info.m_szEndDebug, std::ranges::find(info.m_szEndDebug, '\0'));
+    std::ranges::replace_if(detail, [](unsigned char ch) { return ch < 32 || ch == 127; }, '?');
+    auto reason = "Transport closed (reason " + std::to_string(info.m_eEndReason) + ")";
+    if (!detail.empty())
+        reason += " " + detail;
+    return reason;
+}
 } // namespace
 
 Client::Client(NetworkRuntime &network, std::shared_ptr<spdlog::logger> logger)
@@ -90,6 +99,7 @@ void Client::open_connection(ConnectOptions options) {
     timeoutMs_ = 10000;
     error_.clear();
     errorCode_.reset();
+    transportEndReason_.reset();
     rttMs_.reset();
     snapshot_.reset();
     worldAssembly_ = {};
@@ -130,7 +140,10 @@ void Client::finish(ClientState state, std::string reason, bool retryable) {
     state_ = state;
     if (state == ClientState::Failed) {
         error_ = std::move(reason);
-        logger_->error("[CLIENT] {}", error_);
+        if (errorCode_)
+            logger_->error("[CLIENT] {} (VIMP code {})", error_, static_cast<unsigned>(*errorCode_));
+        else
+            logger_->error("[CLIENT] {}", error_);
     } else
         logger_->info("[CLIENT] {}", reason);
 }
@@ -542,26 +555,29 @@ void Client::poll() {
         const bool acknowledged = state_ == ClientState::Disconnecting &&
                                   info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer &&
                                   info.m_eEndReason == 1000;
-        const auto remoteCode = info.m_eEndReason - 1000;
-        if (remoteCode >= 1 && remoteCode <= static_cast<int>(p::ErrorCode::ResumePending))
-            errorCode_ = static_cast<p::ErrorCode>(remoteCode);
+        transportEndReason_ = info.m_eEndReason;
+        if (info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer &&
+            info.m_eEndReason > 1000 &&
+            info.m_eEndReason <= 1000 + static_cast<int>(p::ErrorCode::ResumePending))
+            errorCode_ = static_cast<p::ErrorCode>(info.m_eEndReason - 1000);
         const bool retryable = errorCode_ ? *errorCode_ == p::ErrorCode::Timeout
                                          : info.m_eState ==
                                                k_ESteamNetworkingConnectionState_ProblemDetectedLocally;
         finish(acknowledged ? ClientState::Closed : ClientState::Failed,
-               acknowledged ? "Disconnected cleanly"
-                            : "Transport closed without disconnect acknowledgement",
+               acknowledged ? "Disconnected cleanly" : transport_failure(info),
                retryable);
         return;
     }
     const auto now = Clock::now();
     if ((state_ == ClientState::Connecting || state_ == ClientState::Handshaking) &&
         now - started_ >= std::chrono::seconds(6)) {
+        errorCode_ = p::ErrorCode::HandshakeTimeout;
         finish(ClientState::Failed, "Connection or handshake timeout", true);
     } else if (state_ == ClientState::Active) {
-        if (now - lastActivity_ >= std::chrono::milliseconds(timeoutMs_))
+        if (now - lastActivity_ >= std::chrono::milliseconds(timeoutMs_)) {
+            errorCode_ = p::ErrorCode::Timeout;
             finish(ClientState::Failed, "Server heartbeat timeout", true);
-        else if (pendingVehicleAction_ &&
+        } else if (pendingVehicleAction_ &&
                  now - pendingVehicleAction_->sent >= std::chrono::milliseconds(timeoutMs_))
             finish(ClientState::Failed, "Vehicle action acknowledgement timeout");
         else if (now - lastPing_ >= std::chrono::milliseconds(heartbeatMs_))
