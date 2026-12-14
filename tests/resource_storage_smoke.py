@@ -9,6 +9,9 @@ import socket
 import sqlite3
 import subprocess
 import tempfile
+import time
+
+from load_smoke import stop
 
 
 def write_resource(root, name, lua_value, expected):
@@ -95,32 +98,48 @@ def main():
         config = folder / "server.json"
         database = folder / "resource data.sqlite"
 
-        def run(resources_path=resources, *extra):
+        def run(markers, resources_path=resources, *, profile=False):
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
                 probe.bind(("127.0.0.1", 0))
                 port = probe.getsockname()[1]
             config.write_text(json.dumps({"port": port, "logLevel": "info"}), encoding="utf-8")
-            result = subprocess.run(
-                [server, "--config", config, "--world", "empty", "--resources", resources_path,
-                 "--resource-db", database, "--run-for-ms", "1200", *extra],
-                capture_output=True, text=True, timeout=9,
-            )
-            assert result.returncode == 0, result.stdout + result.stderr
-            return result.stdout
+            lease, log = folder / "supervisor.lease", folder / "server.log"
+            lease.touch()
+            command = [server, "--config", config, "--world", "empty", "--resources",
+                       resources_path, "--resource-db", database, "--supervisor-lease", lease]
+            if profile:
+                command += ["--tick-profile", "1"]
+            with log.open("wb") as output:
+                process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 6
+                ready_at = None
+                while True:
+                    now = time.monotonic()
+                    text = log.read_text(encoding="utf-8", errors="replace")
+                    assert process.poll() is None and now < deadline, text
+                    if ready_at is None and "Waiting for connections" in text:
+                        ready_at = now
+                    if (all(marker in text for marker in markers) and
+                            (not profile or (ready_at is not None and now - ready_at >= 1.2))):
+                        break
+                    time.sleep(0.025)
+                lease.unlink()
+                assert process.wait(timeout=4) == 0, log.read_text(encoding="utf-8")
+                return log.read_text(encoding="utf-8")
+            finally:
+                stop(process)
+                lease.unlink(missing_ok=True)
 
-        initial = run()
-        for name in ("ledger", "warehouse"):
-            assert f"[RESOURCE:{name}] stored" in initial, initial
-            assert f"[RESOURCE:{name}] removed" in initial, initial
+        run([f"[RESOURCE:{name}] {event}"
+             for name in ("ledger", "warehouse") for event in ("stored", "removed")])
         with closing(sqlite3.connect(database)) as connection:
             rows = connection.execute(
                 "SELECT resource, key, value FROM resource_values ORDER BY resource, key"
             ).fetchall()
         assert rows == [("ledger", "balance", 14.25),
                         ("warehouse", "balance", b"stock\x00data")], rows
-        restarted = run()
-        for name in ("ledger", "warehouse"):
-            assert f"[RESOURCE:{name}] recovered" in restarted, restarted
+        run([f"[RESOURCE:{name}] recovered" for name in ("ledger", "warehouse")])
 
         probe_resources = folder / "probe-resources"
         probe_resources.mkdir()
@@ -131,9 +150,8 @@ def main():
                     "INSERT INTO resource_values VALUES ('contention', 'balance', 7.0)"
                 )
             connection.execute("BEGIN IMMEDIATE")
-            contended = run(probe_resources, "--tick-profile", "1")
             marker = "[RESOURCE:contention] ticks advanced while four writes were blocked"
-            assert marker in contended, contended
+            contended = run([marker], probe_resources, profile=True)
             prefix = "VIMP_TICK_PROFILE "
             profile = next(json.loads(line[len(prefix):]) for line in contended.splitlines()
                            if line.startswith(prefix))
