@@ -43,7 +43,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-28` verifica el [presupuesto de réplica por conexión con tráfico crítico activo](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico).
 `S07-29` verifica los [diagnósticos de rechazos, cortes y congestión](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión).
 `S07-30` verifica las [estadísticas de red en sesión y su correspondencia con los contadores](VERIFICATION_REPORT.md#estadísticas-de-red-durante-la-sesión).
-El primer criterio abierto es `S07-31`, comparación interna de protocolos y algoritmos bajo condiciones equivalentes.
+`S07-31` a `S07-33` verifican el [perfil UDP comparable y la reproducción de las mediciones del motor de red](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles).
+El primer criterio abierto es `S08-01`, alta, posición y retirada de jugadores entre observadores relevantes.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

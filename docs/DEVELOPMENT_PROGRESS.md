@@ -130,6 +130,11 @@ El cliente de consola muestra estadísticas periódicas durante la sesión.
 Las pruebas contrastaron el RTT, los contadores y la última vista con los
 mensajes observados por el cliente y el dedicado.
 [Verificación de estadísticas](VERIFICATION_REPORT.md#estadísticas-de-red-durante-la-sesión).
+El apartado de red completó sus 33 criterios. La auditoría con revisiones
+fijadas midió un perfil UDP común y el banco reúne las condiciones y
+mediciones de los incrementos del apartado.
+[Perfil de VIMP](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles) ·
+[Reproducción de las pruebas](BENCHMARK_RESULTS.md#reproducción-de-la-verificación-de-red).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

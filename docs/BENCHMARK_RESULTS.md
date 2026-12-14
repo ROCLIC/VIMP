@@ -604,3 +604,54 @@ con cargo a su propia cuota. También se comprobó la actualización del
 cliente compacto al comenzar su siguiente ventana.
 [Contrato del presupuesto](PROTOCOL.md#presupuesto-de-réplica-por-conexión) ·
 [Pruebas UDP](../tests/network_tests.cpp).
+
+### Perfil UDP con cuatro jugadores inmóviles
+
+La auditoría de protocolos usó ejecutables Release en un equipo Windows y
+revisiones fijadas. VIMP ejecutó un dedicado y cuatro clientes en procesos
+separados, todos en el adaptador simulado, con el mundo vacío, los jugadores
+inmóviles en el origen, un tick de 100 Hz y un máximo de 20 ciclos de
+instantáneas por segundo.
+
+El arnés reenvía UDP por loopback y registra los segundos 1,25 a 5,25
+después de iniciar los clientes. El perfil con perturbación aplica 35 ms
+por sentido y pérdida total entre los segundos 2,75 y 2,90. Cuenta la
+carga útil de los datagramas UDP antes de aplicar la pérdida. Esa unidad
+incluye los datos que el transporte añade al paquete de aplicación.
+
+| Perfil de VIMP | Repeticiones | Mediana de subida en 4 s | Mediana de bajada en 4 s | Datagramas perdidos en bajada |
+|---|---:|---:|---:|---:|
+| Loopback base | 3 | 2.016 bytes | 27.113 bytes | 0 |
+| Retardo y corte breve | 3 | 1.929 bytes | 27.673 bytes | 12 a 14 |
+
+Las seis ejecuciones de VIMP verificaron 24 ingresos y 24 cierres limpios
+sin altas repetidas. La auditoría interna completó las dos condiciones y
+las tres repeticiones para cada revisión examinada.
+[Capturas de VIMP por ejecución](validation/s07-31-udp-loopback.csv) ·
+[Revisión de VIMP medida](https://github.com/ROCLIC/VIMP/commit/5295495cc828cd3b3f6793b5fece68b03baed998).
+
+```powershell
+python tests/profile_udp.py --bin-dir build/windows-mingw/bin --runs 3
+```
+
+El tráfico observado depende de los mensajes que cada sesión genera para
+representar un mismo estado lógico. La medición se limita al coste en el
+enlace del escenario inmóvil. La validación de la compresión delta, el
+ancho de banda bajo cuota y el tick dedicado conserva sus propios
+escenarios y mediciones.
+
+### Reproducción de la verificación de red
+
+| Criterios | Escenario reproducible | Resultado observado |
+|---|---|---|
+| S07-01 a S07-06 | Suite de protocolo aislada, CLI y codificador de paquetes | [Compatibilidad y tamaños](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red) · [Banco de codificación](#perfil-por-fase-y-coste-de-codificación) |
+| S07-07 a S07-11 | UDP local con pérdida, retardo, fragmentación y tasa de envío controlada | [Orden y entrega](VERIFICATION_REPORT.md#transporte-fiable-y-no-fiable-bajo-pérdida-y-retardo) · [Saturación](#prioridad-bajo-saturación-de-fragmentos) · [Tiempos de recuperación](#recuperación-por-clase-con-pérdida-controlada) |
+| S07-12 a S07-16 | Cierre y reanudación de sesiones, expiración de plazas, reloj con retardo inducido | [Restauración de sesión](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión) · [Vencimientos](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos) · [Desfase](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo) |
+| S07-17 a S07-21 | Reloj de interpolación, predicción, pérdida de instantáneas y referencia delta | [Margen temporal](VERIFICATION_REPORT.md#interpolación-con-latencia-variable) · [Reconciliación](VERIFICATION_REPORT.md#predicción-local-y-reconciliación) · [Bytes y recuperación delta](VERIFICATION_REPORT.md#ahorro-delta-y-recuperación-de-la-referencia) |
+| S07-22 a S07-27 | Puerto con Lua, 16 y 500 bots, recorridos con dos vistas y banco espacial Release | [Cadencia y plazos](#cadencia-adaptable-del-dedicado) · [Coste por consulta](#coste-de-consultar-la-partición-espacial) · [Selección de vistas](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área) |
+| S07-28 a S07-30 | Cuota de réplica, pérdida total y CLI en procesos independientes | [Presupuesto y control](#presupuesto-de-réplica-con-tráfico-crítico) · [Códigos de diagnóstico](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión) · [Estadísticas de sesión](VERIFICATION_REPORT.md#estadísticas-de-red-durante-la-sesión) |
+| S07-31 a S07-33 | Perfiles equivalentes de cuatro sesiones y registro de la carga | [Condiciones y mediciones de VIMP](#perfil-udp-con-cuatro-jugadores-inmóviles) |
+
+La suite de UDP se ejecuta con el filtro de GoogleTest `NetworkTest.*`
+en `vimp-tests`. Cada fila enlaza las condiciones, los métodos o comandos
+y los resultados de su recorrido.

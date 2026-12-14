@@ -1,0 +1,7 @@
+run,delay_per_direction_ms,outage_ms,capture_duration_s,clients,up_datagrams,up_udp_bytes,up_dropped_datagrams,down_datagrams,down_udp_bytes,down_dropped_datagrams
+1,0,0,4,4,32,2016,0,335,26859,0
+1,35,150,4,4,29,1929,0,355,27831,14
+2,0,0,4,4,32,2016,0,346,27546,0
+2,35,150,4,4,22,1698,0,346,27210,12
+3,0,0,4,4,28,1884,0,345,27113,0
+3,35,150,4,4,31,1995,0,351,27673,14

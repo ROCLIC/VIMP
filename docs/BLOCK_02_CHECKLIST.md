@@ -67,9 +67,9 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S07-28 | Verificar que la política de ancho de banda respeta su presupuesto y mantiene el tráfico crítico. | VERIFIED | [Cuota de 2.048 bytes VIMP, control fiable y latidos durante el aplazamiento y cuotas independientes](BENCHMARK_RESULTS.md#presupuesto-de-réplica-con-tráfico-crítico) |
 | S07-29 | Diagnosticar rechazos, cortes y congestión mediante mensajes y códigos de estado identificables. | VERIFIED | [Códigos de rechazo y vencimiento, motivo de transporte y contadores de aplazamiento](VERIFICATION_REPORT.md#diagnóstico-de-rechazos-cortes-y-congestión) |
 | S07-30 | Mostrar estadísticas de red actualizadas durante una sesión y contrastarlas con los contadores del escenario. | VERIFIED | [Muestras de consola, RTT bajo retardo y comparación con contadores UDP](VERIFICATION_REPORT.md#estadísticas-de-red-durante-la-sesión) |
-| S07-31 | Comparar los protocolos y algoritmos de dos plataformas de referencia con VIMP bajo condiciones equivalentes. | PENDING | Auditoría interna comparativa con revisiones fijadas |
-| S07-32 | Justificar las comparaciones con resultados medidos y propiedades del diseño, con independencia del lenguaje de implementación. | PENDING | Metodología de comparación y perfiles |
-| S07-33 | Registrar configuración, carga y métricas reproducibles que respalden cada mejora del motor de red. | PENDING | BENCHMARK_RESULTS.md y herramientas de carga |
+| S07-31 | Comparar los protocolos y algoritmos de dos plataformas de referencia con VIMP bajo condiciones equivalentes. | VERIFIED | [Auditoría interna de revisiones fijadas y perfil UDP equivalente](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles) |
+| S07-32 | Justificar las comparaciones con resultados medidos y propiedades del diseño, con independencia del lenguaje de implementación. | VERIFIED | [Carga, unidad observada y alcance de los resultados](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles) |
+| S07-33 | Registrar configuración, carga y métricas reproducibles que respalden cada mejora del motor de red. | VERIFIED | [Inventario de reproducción de los criterios del motor de red](BENCHMARK_RESULTS.md#reproducción-de-la-verificación-de-red) |
 
 ## 8. Motor de sincronización del mundo
 
