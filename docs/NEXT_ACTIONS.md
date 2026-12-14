@@ -39,7 +39,8 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-22` verifica la [cadencia adaptable del dedicado con hasta 500 bots](BENCHMARK_RESULTS.md#cadencia-adaptable-del-dedicado).
 `S07-23` a `S07-25` verifican [relevancia, cambios de suscripción y cruce de área](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
 `S07-26` verifica el [coste del índice espacial frente a una búsqueda completa](BENCHMARK_RESULTS.md#coste-de-consultar-la-partición-espacial).
-El primer criterio abierto es `S07-27`, entrega de actualizaciones según la política de replicación de cada cliente.
+`S07-27` verifica la [entrega selectiva a observadores con vistas distintas](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
+El primer criterio abierto es `S07-28`, respeto del presupuesto de ancho de banda con tráfico crítico activo.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

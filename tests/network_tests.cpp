@@ -1760,6 +1760,7 @@ TEST_F(NetworkTest, NarrowSnapshotKeepsPassengerAndVehicleBeyondTheLowestIds) {
 
 TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
     config.interestRadius = 6;
+    config.snapshotRateHz = 20;
     vimp::MockGameAdapter world(false, vimp::max_simulated_entities);
     const ResetServerOnExit cleanup{server};
     world.initialize();
@@ -1796,6 +1797,7 @@ TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
     EXPECT_FALSE(sees(driver, *near));
     EXPECT_FALSE(sees(legacy, *vehicle));
 
+    const auto otherView = driver.latest_snapshot()->sequence;
     ASSERT_TRUE(world.update_entity(*near, {-6.5, 0, 0}));
     ASSERT_TRUE(until([&] {
         const auto &frame = walker.latest_snapshot();
@@ -1804,6 +1806,8 @@ TEST_F(NetworkTest, InterestSeparatesPlayersAndSupportsLegacyObservers) {
         const auto found = std::ranges::find(frame->entities, *near, &p::EntityPosition::id);
         return found != frame->entities.end() && found->xMm == -6500;
     }));
+    EXPECT_EQ(driver.latest_snapshot()->sequence, otherView);
+    EXPECT_FALSE(sees(driver, *near));
     ASSERT_TRUE(world.update_entity(*near, {-7, 0, 0}));
     ASSERT_TRUE(until([&] { return !sees(walker, *near) && !sees(legacy, *near); }));
     ASSERT_TRUE(world.update_entity(*near, {-4, 0, 0}));

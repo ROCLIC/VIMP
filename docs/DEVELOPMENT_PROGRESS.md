@@ -115,6 +115,9 @@ envío llena y mantienen el plazo de inactividad.
 El banco de relevancia comprobó las mismas vistas con índice y búsqueda completa.
 El índice redujo el coste por consulta en el mundo disperso de 1.024 entidades.
 [Resultados por tamaño y densidad](BENCHMARK_RESULTS.md#coste-de-consultar-la-partición-espacial).
+Las pruebas UDP comprobaron que un cambio se entrega al observador que lo
+tiene en su área mientras la vista distante conserva su secuencia anterior.
+[Verificación de la entrega selectiva](VERIFICATION_REPORT.md#relevancia-suscripción-y-cruce-de-área).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

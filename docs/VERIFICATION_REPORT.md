@@ -626,6 +626,12 @@ movió una entidad a través del límite de entrada, de retención y de salida.
 Los observadores fragmentados y los del formato compacto verificaron la salida
 y el regreso. Tras perder una actualización de salida, el refresco recuperó la
 vista vacía.
+
+Al mover una entidad visible para el peatón, este recibió la posición nueva
+y el conductor lejano conservó su secuencia previa. Los observadores con y sin
+delta recibieron las mismas entidades cuando compartían una vista. El dedicado
+reutilizó la codificación de vistas idénticas con identificadores de sesión
+distintos. Los siete casos UDP de relevancia pasaron diez repeticiones en Windows MinGW.
 [Reglas de relevancia](PROTOCOL.md#relevancia-por-observador) ·
 [Casos locales](../tests/position_tests.cpp) · [Casos UDP](../tests/network_tests.cpp).
 
