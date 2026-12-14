@@ -136,6 +136,19 @@ Cada snapshot sustituye por completo al anterior. Los IDs ausentes se eliminan d
 local y los nuevos se incorporan. Un ID es opaco para el cliente. La simulación puede reutilizar
 la ranura de una entidad destruida con una generación nueva y, por tanto, con otro ID.
 
+### Reproducción en el cliente
+
+El cliente conserva hasta 32 instantáneas completas y ordenadas. La reproducción parte de
+un margen objetivo de 150 ms. Las respuestas de heartbeat válidas ajustan el margen con
+la media suavizada de RTT y su variación, hasta un máximo de 300 ms. El reloj de reproducción
+avanza entre el 75 % y el 125 % del tiempo local mientras converge al nuevo margen.
+El búfer y sus estimaciones se reinician al abrir la conexión o reanudarla.
+
+El cliente interpola posiciones compartidas y aplica altas y bajas en el límite entre
+instantáneas. Cuando el búfer se agota, mantiene la última posición. Al llegar el siguiente
+estado, retoma la interpolación desde la posición que ya estaba mostrando. El movimiento
+propio se muestra según la predicción local y se corrige con las confirmaciones del dedicado.
+
 ## Estado del mundo fragmentado
 
 Cuando ambos extremos negocian el bit 7, el servidor envía WORLD_FRAGMENT con posiciones

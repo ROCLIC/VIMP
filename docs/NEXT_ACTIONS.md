@@ -33,7 +33,9 @@ cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización
 `S07-13` verifica la [restauración de la sesión y del estado autorizado](VERIFICATION_REPORT.md#restauración-autorizada-de-la-sesión).
 `S07-14` y `S07-15` verifican [latidos, vencimientos y liberación de recursos](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos).
 `S07-16` verifica la [estimación del desfase bajo retardo](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo).
-El primer criterio abierto es `S07-17`, ajuste del margen de interpolación ante variaciones sostenidas de latencia.
+`S07-17` y `S07-18` verifican el [ajuste del margen y la continuidad bajo llegadas irregulares](VERIFICATION_REPORT.md#interpolación-con-latencia-variable).
+`S07-19` y `S07-20` verifican la [predicción visible y la reconciliación autoritativa](VERIFICATION_REPORT.md#predicción-local-y-reconciliación).
+El primer criterio abierto es `S07-21`, ahorro de la compresión delta y recuperación cuando falta su referencia.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

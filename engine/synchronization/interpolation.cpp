@@ -6,12 +6,15 @@
 
 namespace vimp {
 namespace {
+using namespace std::chrono_literals;
+
 Position units(const protocol::EntityPosition &position) {
     return {position.xMm / 1000.0, position.yMm / 1000.0, position.zMm / 1000.0};
 }
 } // namespace
 
 void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival) {
+    auto blendNotBefore = arrival;
     if (!frames_.empty()) {
         const auto &last = frames_.back();
         if (snapshot.sequence <= last.snapshot.sequence || arrival < last.arrival)
@@ -20,12 +23,53 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
             frames_.back().snapshot = snapshot;
             return;
         }
+        blendNotBefore = last.arrival;
+        // When playback has held a frame, begin the next blend at the displayed position.
+        if (playback_)
+            blendNotBefore = std::clamp(playback_->position, blendNotBefore, arrival);
     }
-    frames_.push_back({arrival, snapshot});
+    frames_.push_back({arrival, blendNotBefore, snapshot});
     if (frames_.size() > capacity)
         frames_.pop_front();
 }
 // ROCLIC
+
+void WorldInterpolation::observe_round_trip(Clock::duration elapsed) {
+    elapsed = std::clamp(elapsed, Clock::duration::zero(), Clock::duration(600ms));
+    if (!roundTrip_) {
+        roundTrip_ = elapsed;
+        return;
+    }
+    const auto difference = elapsed - *roundTrip_;
+    *roundTrip_ += difference / 8;
+    const auto magnitude = difference < Clock::duration::zero() ? -difference : difference;
+    variation_ += (magnitude - variation_) / 4;
+}
+
+WorldInterpolation::Clock::duration WorldInterpolation::playback_delay() const {
+    const auto delay = 150ms + roundTrip_.value_or(Clock::duration::zero()) / 2 + variation_ * 2;
+    return std::min(delay, Clock::duration(300ms));
+}
+
+WorldInterpolation::TimePoint WorldInterpolation::playback_time(TimePoint now) {
+    const auto desired = now - playback_delay();
+    if (!playback_) {
+        playback_ = Playback{now, desired};
+    } else if (now > playback_->updatedAt) {
+        const auto elapsed = now - playback_->updatedAt;
+        const auto natural = playback_->position + elapsed;
+        // Slew within 0.75–1.25× real time so changes in the buffer never rewind playback.
+        playback_ = Playback{now, std::clamp(desired, natural - elapsed / 4, natural + elapsed / 4)};
+    }
+    return playback_->position;
+}
+
+void WorldInterpolation::reset() {
+    frames_.clear();
+    roundTrip_.reset();
+    variation_ = {};
+    playback_.reset();
+}
 
 std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
                                                             Clock::duration maxBlend) const {
@@ -41,7 +85,7 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
         return world;
     }
 
-    const auto blend = std::min(right->arrival - left->arrival, maxBlend);
+    const auto blend = std::min(right->arrival - right->blendNotBefore, maxBlend);
     const auto start = right->arrival - std::max(blend, Clock::duration::zero());
     const double mix = time <= start ? 0.0
                                      : std::chrono::duration<double>(time - start) /

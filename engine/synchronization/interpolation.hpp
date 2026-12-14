@@ -20,16 +20,27 @@ class WorldInterpolation {
     // ROCLIC
 
     void receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival);
+    void observe_round_trip(Clock::duration elapsed);
+    Clock::duration playback_delay() const;
+    TimePoint playback_time(TimePoint now);
     std::optional<InterpolatedWorld>
     sample(TimePoint time, Clock::duration maxBlend = Clock::duration::max()) const;
-    void reset() { frames_.clear(); }
+    void reset();
 
   private:
     struct Frame {
         TimePoint arrival;
+        TimePoint blendNotBefore;
         protocol::PositionSnapshot snapshot;
     };
+    struct Playback {
+        TimePoint updatedAt;
+        TimePoint position;
+    };
     std::deque<Frame> frames_;
+    std::optional<Clock::duration> roundTrip_;
+    Clock::duration variation_{};
+    std::optional<Playback> playback_;
 };
 } // namespace vimp
 // ROCLIC

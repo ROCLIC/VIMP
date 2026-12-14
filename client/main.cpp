@@ -198,7 +198,7 @@ int main(int argc, char **argv) {
                     direction && now >= nextMove && client.move(*direction))
                     nextMove = now + vimp::movement_interval;
                 if (client.state() == vimp::ClientState::Active && now >= nextPositionLog) {
-                    const auto world = client.render_world(now - std::chrono::milliseconds(150));
+                    const auto world = client.render_buffered_world(now);
                     if (world && world->sequence != loggedSnapshot) {
                         logger->info("[WORLD] Snapshot {} ({} entities)", world->sequence,
                                      world->entities.size());

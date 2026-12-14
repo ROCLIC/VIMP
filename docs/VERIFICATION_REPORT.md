@@ -554,6 +554,39 @@ dirigido. Se verificaron el reinicio de la estimación al conectar y
 el formato de 28 bytes del PONG para clientes sin la capacidad.
 [Protocolo de reloj](PROTOCOL.md#desfase-de-reloj) · [Pruebas UDP](../tests/network_tests.cpp).
 
+### Interpolación con latencia variable
+
+En dos recorridos UDP en Windows MinGW, el margen objetivo se midió tras cinco
+respuestas iniciales, tras otras dieciséis con 60 ms de retardo inducido en cada sentido
+y tras veinticuatro respuestas de recuperación. Los dos recorridos conservaron la sesión.
+
+| Ejecución | Inicial | Con retardo | Recuperación |
+|---|---:|---:|---:|
+| 1 | 152,940 ms | 256,833 ms | 173,033 ms |
+| 2 | 154,240 ms | 257,285 ms | 173,341 ms |
+
+La prueba de reloj sintético comprueba que el cursor conserva el sentido de avance,
+el margen converge y el reinicio lo devuelve a 150 ms. Una secuencia irregular
+incluye una pausa de 410 ms, una actualización atrasada, un duplicado y una sustitución
+con idéntico instante de llegada. Se verificaron el punto intermedio, la continuidad
+al reanudar y el alta de una entidad al alcanzar la nueva instantánea. Las pruebas UDP
+recuperaron la vista completa y la vista vacía después de perder una actualización.
+Las pruebas cruzadas con el paquete público 0.1.10 Alpha conservaron el saludo,
+el RTT, la primera vista y la desconexión limpia en ambas direcciones.
+[Contrato del cliente](PROTOCOL.md#reproducción-en-el-cliente) ·
+[Casos de interpolación](../tests/position_tests.cpp) · [Casos UDP](../tests/network_tests.cpp).
+
+### Predicción local y reconciliación
+
+El cliente UDP muestra el avance propio de 0,25 m en cada uno de dos ejes con cero
+entradas confirmadas y antes de que el dedicado aplique el movimiento. Tras recibir
+ambas confirmaciones, la predicción coincide con la posición autoritativa y el
+observador recibe las coordenadas correctas. El caso de reconciliación corrige el
+primer movimiento a 100 mm, reaplica el segundo y rechaza confirmaciones atrasadas
+o fuera de secuencia. También se verificaron el límite de entradas pendientes y
+el recorrido del dedicado con el adaptador alternativo.
+[Casos de movimiento UDP](../tests/network_tests.cpp) · [Casos de reconciliación](../tests/position_tests.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

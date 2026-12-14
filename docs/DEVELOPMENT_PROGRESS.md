@@ -94,6 +94,11 @@ El cliente puede estimar el desfase de su reloj monotónico respecto del
 dedicado mediante las marcas negociadas de heartbeat. Se verificó con
 desfases conocidos y con retardo inducido en UDP.
 [Medición de reloj](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo).
+El cliente ajusta el margen de interpolación bajo retardo sostenido y reanuda
+el movimiento desde la última posición mostrada después de una pausa.
+La prueba UDP también verifica la posición predicha antes de confirmar el movimiento.
+[Mediciones de interpolación](VERIFICATION_REPORT.md#interpolación-con-latencia-variable) ·
+[Evidencia de predicción y reconciliación](VERIFICATION_REPORT.md#predicción-local-y-reconciliación).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

@@ -246,6 +246,11 @@ std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt
     }
     return rendered;
 }
+
+std::optional<InterpolatedWorld> Client::render_buffered_world(Clock::time_point now) {
+    return render_world(interpolation_.playback_time(now));
+}
+
 void Client::disconnect() {
     if (state_ == ClientState::Closed || state_ == ClientState::Failed ||
         state_ == ClientState::Disconnecting)
@@ -458,6 +463,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             ++pongs_;
             lastActivity_ = received;
             rttMs_ = *rtt;
+            interpolation_.observe_round_trip(received - sent);
             if (const auto &clock = pong->clock)
                 clockOffset_.record(clock_microseconds(sent), clock->receivedUs, clock->sentUs,
                                     clock_microseconds(received));

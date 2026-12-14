@@ -47,6 +47,8 @@ class Client {
     std::uint32_t capabilities() const { return capabilities_; }
     const std::optional<protocol::PositionSnapshot> &latest_snapshot() const { return snapshot_; }
     std::optional<InterpolatedWorld> render_world(Clock::time_point renderAt) const;
+    std::optional<InterpolatedWorld> render_buffered_world(Clock::time_point now);
+    Clock::duration interpolation_delay() const { return interpolation_.playback_delay(); }
     std::optional<EntityId> player_entity() const { return playerEntity_; }
     std::optional<EntityId> vehicle() const { return vehicle_; }
     std::uint8_t vehicle_seat() const { return vehicleSeat_; }

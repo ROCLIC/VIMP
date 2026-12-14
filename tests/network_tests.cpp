@@ -773,6 +773,41 @@ TEST_F(NetworkTest, EstimatesClockOffsetWithNegotiatedHeartbeatsUnderDelay) {
     RecordProperty("uncertainty_us", std::to_string(estimate->uncertaintyUs));
 }
 
+TEST_F(NetworkTest, AdjustsInterpolationDelayUnderSustainedLatency) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    start(32, &world);
+    vimp::Client client(network, logger);
+    connect(client);
+    ASSERT_TRUE(until([&] { return client.pong_count() >= 5 && client.latest_snapshot(); }));
+    const auto session = client.session();
+    const auto initial = client.interpolation_delay();
+    ASSERT_TRUE(client.render_buffered_world(vimp::Clock::now()));
+    const auto delayedPongs = client.pong_count() + 16;
+    {
+        const NetworkImpairment delay(0, 60);
+        ASSERT_TRUE(until([&] { return client.pong_count() >= delayedPongs; }, 3500ms));
+    }
+    const auto delayed = client.interpolation_delay();
+    EXPECT_GT(delayed - initial, 45ms);
+    EXPECT_LE(delayed, 300ms);
+    const auto recoveredPongs = client.pong_count() + 24;
+    ASSERT_TRUE(until([&] { return client.pong_count() >= recoveredPongs; }, 4000ms));
+    const auto recovered = client.interpolation_delay();
+    EXPECT_GT(delayed - recovered, 35ms);
+    EXPECT_LT(recovered - initial, 30ms);
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    EXPECT_EQ(client.session(), session);
+    EXPECT_TRUE(client.render_buffered_world(vimp::Clock::now()));
+    RecordProperty("initial_us",
+                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(initial).count()));
+    RecordProperty("delayed_us",
+                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(delayed).count()));
+    RecordProperty("recovered_us",
+                   std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(recovered).count()));
+}
+
 TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
     start();
     vimp::Client client(network, logger);
@@ -1208,11 +1243,22 @@ TEST_F(NetworkTest, PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition)
     const auto options = p::observation_capabilities | p::player_movement_capability;
     connect(player, "Player", {options, options});
     connect(observer, "Observer");
-    ASSERT_TRUE(until([&] { return player.player_entity() && observer.latest_snapshot(); }));
+    ASSERT_TRUE(until([&] {
+        const auto scene = player.render_buffered_world(vimp::Clock::now());
+        return player.player_entity() && observer.latest_snapshot() && scene &&
+               std::ranges::find(scene->entities, *player.player_entity(), &vimp::Entity::id) !=
+                   scene->entities.end();
+    }));
     const auto id = *player.player_entity();
     ASSERT_TRUE(player.move(vimp::MoveDirection::East));
     ASSERT_TRUE(player.move(vimp::MoveDirection::North));
     EXPECT_EQ(player.prediction()->predicted(), (vimp::MotionPoint{250, 250, 0}));
+    EXPECT_EQ(player.prediction()->acknowledged(), 0U);
+    const auto predictedScene = player.render_buffered_world(vimp::Clock::now());
+    ASSERT_TRUE(predictedScene);
+    const auto local = std::ranges::find(predictedScene->entities, id, &vimp::Entity::id);
+    ASSERT_NE(local, predictedScene->entities.end());
+    EXPECT_EQ(local->position, (vimp::Position{0.25, 0.25, 0}));
     EXPECT_EQ(world.position(id), vimp::Position{});
     ASSERT_TRUE(until([&] { return player.prediction()->acknowledged() == 2; }));
     EXPECT_EQ(player.prediction()->predicted(), player.prediction()->authoritative());

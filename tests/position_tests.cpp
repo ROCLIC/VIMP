@@ -131,6 +131,65 @@ TEST(WorldInterpolation, ClampsToOldestRetainedFrameAndResets) {
     EXPECT_FALSE(interpolation.sample(now + 100ms));
 }
 
+TEST(WorldInterpolation, AdjustsItsTargetWithoutRewindingPlayback) {
+    using namespace std::chrono_literals;
+    vimp::WorldInterpolation interpolation;
+    const auto now = vimp::WorldInterpolation::TimePoint{};
+    EXPECT_EQ(interpolation.playback_delay(), 150ms);
+    EXPECT_EQ(interpolation.playback_time(now), now - 150ms);
+    interpolation.observe_round_trip(20ms);
+    EXPECT_EQ(interpolation.playback_delay(), 160ms);
+    for (int i = 0; i < 12; ++i)
+        interpolation.observe_round_trip(220ms);
+    EXPECT_GT(interpolation.playback_delay(), 250ms);
+    EXPECT_LE(interpolation.playback_delay(), 300ms);
+    const auto slowed = interpolation.playback_time(now + 20ms);
+    EXPECT_EQ(slowed, now - 135ms);
+    EXPECT_EQ(interpolation.playback_time(now + 19ms), slowed);
+    for (int i = 0; i < 80; ++i)
+        interpolation.observe_round_trip(20ms);
+    const auto settled = std::chrono::duration<double, std::milli>(interpolation.playback_delay());
+    EXPECT_NEAR(settled.count(), 160.0, 0.1);
+    EXPECT_EQ(interpolation.playback_time(now + 2s), now + 2s - interpolation.playback_delay());
+    interpolation.reset();
+    EXPECT_EQ(interpolation.playback_delay(), 150ms);
+    EXPECT_EQ(interpolation.playback_time(now), now - 150ms);
+}
+
+TEST(WorldInterpolation, ResumesContinuouslyAfterHoldingAnIrregularStream) {
+    using namespace std::chrono_literals;
+    vimp::WorldInterpolation interpolation;
+    const auto now = vimp::WorldInterpolation::TimePoint{};
+    interpolation.receive({1, 1, {{1, 0, 0, 0}}}, now);
+    interpolation.receive({1, 3, {{1, 1000, 0, 0}}}, now + 70ms);
+    interpolation.receive({1, 2, {{1, 9000, 0, 0}}}, now + 100ms);
+    const auto midway = interpolation.sample(interpolation.playback_time(now + 185ms));
+    ASSERT_TRUE(midway);
+    EXPECT_EQ(midway->sequence, 1);
+    EXPECT_DOUBLE_EQ(midway->entities.front().position.x, 0.5);
+
+    const auto heldTime = interpolation.playback_time(now + 475ms);
+    const auto held = interpolation.sample(heldTime);
+    ASSERT_TRUE(held);
+    EXPECT_EQ(held->sequence, 3);
+    EXPECT_DOUBLE_EQ(held->entities.front().position.x, 1.0);
+    interpolation.receive({1, 6, {{1, 3000, 0, 0}, {2, 0, 0, 0}}}, now + 480ms);
+    interpolation.receive({1, 7, {{1, 4100, 0, 0}, {2, 0, 0, 0}}}, now + 480ms);
+    interpolation.receive({1, 7, {{1, 9000, 0, 0}}}, now + 490ms);
+    const auto anchor = interpolation.sample(heldTime);
+    const auto resumed = interpolation.sample(interpolation.playback_time(now + 480ms));
+    ASSERT_TRUE(anchor && resumed);
+    ASSERT_EQ(resumed->entities.size(), 1);
+    EXPECT_DOUBLE_EQ(anchor->entities.front().position.x, held->entities.front().position.x);
+    EXPECT_DOUBLE_EQ(resumed->entities.front().position.x, 1.1);
+    const auto complete = interpolation.sample(interpolation.playback_time(now + 630ms));
+    ASSERT_TRUE(complete);
+    EXPECT_EQ(complete->sequence, 7);
+    ASSERT_EQ(complete->entities.size(), 2);
+    EXPECT_DOUBLE_EQ(complete->entities.front().position.x, 4.1);
+    EXPECT_EQ(complete->entities.back().id, 2);
+}
+
 TEST(MotionPrediction, CorrectsStateAndReplaysOnlyUnacknowledgedCommands) {
     vimp::LocalPrediction prediction({0, 0, 0});
     prediction.record(vimp::MoveDirection::East);

@@ -53,10 +53,10 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S07-14 | Comprobar que los heartbeats mantienen vivas las sesiones válidas y permiten detectar la pérdida de contacto. | VERIFIED | [Latidos en ambos sentidos, sesión inactiva, respuestas retrasadas y pérdida total](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos) |
 | S07-15 | Verificar los timeouts de conexión y de sesión y la liberación de sus recursos. | VERIFIED | [Saludo vencido, sesión silenciosa, plaza, avatar y asiento recuperados](VERIFICATION_REPORT.md#latidos-vencimientos-y-liberación-de-recursos) |
 | S07-16 | Estimar el desfase temporal en clientes y servidor y comprobar su convergencia bajo retardo. | VERIFIED | [Pruebas con desfase conocido, muestras caducadas y latencia UDP controlada](VERIFICATION_REPORT.md#desfase-de-reloj-bajo-retardo) |
-| S07-17 | Medir cómo el cliente ajusta su margen de interpolación ante variaciones sostenidas de latencia. | PENDING | Pruebas con perfiles de retardo |
-| S07-18 | Comprobar que el cliente interpola instantáneas válidas y mantiene continuidad ante irregularidades de llegada. | PENDING | Pruebas de interpolación |
-| S07-19 | Comprobar que el cliente predice el movimiento antes de su confirmación. | PENDING | Pruebas de predicción local |
-| S07-20 | Comprobar que el cliente reconcilia la predicción con el estado autoritativo y reaplica entradas pendientes válidas. | PENDING | Pruebas de reconciliación |
+| S07-17 | Medir cómo el cliente ajusta su margen de interpolación ante variaciones sostenidas de latencia. | VERIFIED | [Margen inicial, aumento y recuperación con latencia UDP controlada](VERIFICATION_REPORT.md#interpolación-con-latencia-variable) |
+| S07-18 | Comprobar que el cliente interpola instantáneas válidas y mantiene continuidad ante irregularidades de llegada. | VERIFIED | [Pausa, duplicados y continuidad al retomar la reproducción](VERIFICATION_REPORT.md#interpolación-con-latencia-variable) |
+| S07-19 | Comprobar que el cliente predice el movimiento antes de su confirmación. | VERIFIED | [Posición local visible antes de la confirmación UDP](VERIFICATION_REPORT.md#predicción-local-y-reconciliación) |
+| S07-20 | Comprobar que el cliente reconcilia la predicción con el estado autoritativo y reaplica entradas pendientes válidas. | VERIFIED | [Corrección autoritativa, reaplicación selectiva y convergencia](VERIFICATION_REPORT.md#predicción-local-y-reconciliación) |
 | S07-21 | Demostrar el ahorro de la compresión delta y la recuperación cuando falta su referencia. | PENDING | Pruebas de instantáneas base y delta |
 | S07-22 | Verificar que el tick adaptable responde al escenario y se mantiene dentro de sus límites operativos. | PENDING | Banco de carga y mediciones de tick |
 | S07-23 | Probar las reglas de relevancia de red para distintas posiciones, estados y tipos de entidad. | PENDING | Pruebas de relevancia |
