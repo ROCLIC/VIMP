@@ -708,9 +708,10 @@ void Server::broadcast_legacy_world(std::uint64_t sequence) {
         network_.send(connection, packet);
     }
 }
-void Server::poll() {
+void Server::poll(ServerPollTiming *timing) {
     if (!running())
         return;
+    const auto started = timing ? Clock::now() : Clock::time_point{};
     network_.pump();
     constexpr int batchSize = 32;
     // The per-tick budget is independent of the number of transport calls.
@@ -759,7 +760,13 @@ void Server::poll() {
                                                     : "Session update failed");
     }
     update_seated_characters();
-    broadcast_positions(Clock::now());
+    const auto replicationStarted = Clock::now();
+    broadcast_positions(replicationStarted);
+    if (timing) {
+        timing->receive = now - started;
+        timing->sessions = replicationStarted - now;
+        timing->replication = Clock::now() - replicationStarted;
+    }
 }
 void Server::stop() {
     if (!running())

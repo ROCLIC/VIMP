@@ -187,12 +187,18 @@ Los percentiles p50, p95 y p99 usan rango más próximo dentro de la muestra.
   suceso ocurre a tiempo. El plazo se compara antes de que el planificador reajuste la cadencia.
 - `deadline_misses` cuenta los ticks muestreados que terminaron tarde. `work_overruns`
   cuenta aquellos cuyo propio trabajo superó el periodo, aunque el arranque se mida por separado.
+- `simulation_ns` mide el escenario simulado dedicado y vale cero con `--world empty`.
+  `lua_ns` incluye el script independiente, si existe, y el administrador de recursos Lua.
+- `receive_ns` abarca callbacks, recepción y despacho de mensajes. `sessions_ns` mide
+  heartbeats, vencimientos, movimiento y posiciones de ocupantes. `replication_ns`
+  mide la captura y publicación de instantáneas. Los percentiles se calculan para
+  cada tramo por separado. El total también incluye mantenimiento y comprobación de cierre.
 - `status_write_ns` describe el tramo de publicación periódica en los `status_writes`
   ticks que lo ejecutaron. El periodo de sueño y las escrituras de arranque y cierre
   quedan fuera de las duraciones de trabajo.
 
 El [banco del dedicado](BENCHMARK_RESULTS.md#tick-completo-del-dedicado) recoge el mismo
-reporte con `--tick-profile` y permite alternar `--publish-status` manteniendo la carga.
+reporte con `--tick-profile` y permite alternar `--publish-status` y `--world` manteniendo la carga.
 - `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.
 - `build/<preset>/Testing/Temporary/LastTest.log`: salida de CTest.
 

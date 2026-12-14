@@ -65,16 +65,22 @@ std::vector<vimp::Position> fleet_positions(const vimp::IGameAdapter &world,
 
 constexpr std::size_t tick_profile_capacity = 8192;
 
-void write_tick_profile(std::span<const vimp::TickTiming> samples,
+struct DedicatedTickSample {
+    vimp::TickTiming tick;
+    vimp::Clock::duration simulation{}, lua{};
+    vimp::ServerPollTiming poll;
+};
+
+void write_tick_profile(std::span<const DedicatedTickSample> samples,
                         std::span<const vimp::Clock::duration> statusWrites,
                         std::uint64_t total, std::uint32_t rate) {
     using Nanoseconds = std::chrono::nanoseconds;
     const auto period = Nanoseconds{1000000000 / rate};
     const auto misses = std::ranges::count_if(samples, [](const auto &sample) {
-        return sample.finishDelay > vimp::Clock::duration::zero();
+        return sample.tick.finishDelay > vimp::Clock::duration::zero();
     });
     const auto overruns = std::ranges::count_if(samples, [&](const auto &sample) {
-        return sample.work > period;
+        return sample.tick.work > period;
     });
     std::cout << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
               << ",\"period_ns\":" << period.count() << ",\"total_ticks\":" << total
@@ -91,15 +97,20 @@ void write_tick_profile(std::span<const vimp::TickTiming> samples,
                   << ",\"p95\":" << percentile(95) << ",\"p99\":" << percentile(99)
                   << ",\"max\":" << percentile(100) << '}';
     };
-    const auto summarizeTicks = [&](std::string_view name, auto field) {
+    const auto summarizeTicks = [&](std::string_view name, auto duration) {
         values.clear();
         for (const auto &sample : samples)
-            values.push_back(std::chrono::duration_cast<Nanoseconds>(sample.*field).count());
+            values.push_back(std::chrono::duration_cast<Nanoseconds>(duration(sample)).count());
         summarize(name);
     };
-    summarizeTicks("work_ns", &vimp::TickTiming::work);
-    summarizeTicks("start_delay_ns", &vimp::TickTiming::startDelay);
-    summarizeTicks("finish_delay_ns", &vimp::TickTiming::finishDelay);
+    summarizeTicks("work_ns", [](const auto &sample) { return sample.tick.work; });
+    summarizeTicks("start_delay_ns", [](const auto &sample) { return sample.tick.startDelay; });
+    summarizeTicks("finish_delay_ns", [](const auto &sample) { return sample.tick.finishDelay; });
+    summarizeTicks("simulation_ns", [](const auto &sample) { return sample.simulation; });
+    summarizeTicks("lua_ns", [](const auto &sample) { return sample.lua; });
+    summarizeTicks("receive_ns", [](const auto &sample) { return sample.poll.receive; });
+    summarizeTicks("sessions_ns", [](const auto &sample) { return sample.poll.sessions; });
+    summarizeTicks("replication_ns", [](const auto &sample) { return sample.poll.replication; });
     values.clear();
     for (const auto elapsed : statusWrites)
         values.push_back(std::chrono::duration_cast<Nanoseconds>(elapsed).count());
@@ -261,7 +272,8 @@ int main(int argc, char **argv) {
         auto nextResourceReport = started + profileInterval;
         auto nextSupervisorCheck = started;
         bool statusFailed = false;
-        std::vector<vimp::TickTiming> tickSamples;
+        std::vector<DedicatedTickSample> tickSamples;
+        DedicatedTickSample phaseSample{};
         std::vector<vimp::Clock::duration> statusSamples;
         std::function<void(const vimp::TickTiming &)> observeTick;
         if (profileTicks) {
@@ -269,16 +281,22 @@ int main(int argc, char **argv) {
             if (status)
                 statusSamples.reserve(tick_profile_capacity);
             observeTick = [&](const vimp::TickTiming &sample) {
-                if (tickSamples.size() < tick_profile_capacity)
-                    tickSamples.push_back(sample);
+                if (tickSamples.size() < tick_profile_capacity) {
+                    phaseSample.tick = sample;
+                    tickSamples.push_back(phaseSample);
+                }
             };
         }
         engine.run(
             config.tickRate,
             [&] {
+                const bool measure = profileTicks && tickSamples.size() < tick_profile_capacity;
                 const auto now = vimp::Clock::now();
                 if (scenario)
                     scenario->tick(now - started);
+                const auto luaStarted = measure ? vimp::Clock::now() : vimp::Clock::time_point{};
+                if (measure)
+                    phaseSample.simulation = scenario ? luaStarted - now : vimp::Clock::duration{};
                 const auto tickSeconds = std::chrono::duration<double>(now - lastTick).count();
                 const auto roster = server.player_roster();
                 if (script.active()) {
@@ -291,7 +309,9 @@ int main(int argc, char **argv) {
                 for (const auto &failure : resources.tick(tickSeconds, roster))
                     logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                 lastTick = now;
-                server.poll();
+                if (measure)
+                    phaseSample.lua = vimp::Clock::now() - luaStarted;
+                server.poll(measure ? &phaseSample.poll : nullptr);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
                     nextVehicleCheckpoint = now + std::chrono::seconds(1);
                     vehicleDatabase->submit(fleet_positions(adapter, *scenario));
@@ -309,8 +329,7 @@ int main(int argc, char **argv) {
                 }
                 if (status && now >= nextStatus) {
                     nextStatus = now + std::chrono::seconds(1);
-                    const bool measureWrite = profileTicks && tickSamples.size() < tick_profile_capacity;
-                    const auto beforeWrite = measureWrite ? vimp::Clock::now() : vimp::Clock::time_point{};
+                    const auto beforeWrite = measure ? vimp::Clock::now() : vimp::Clock::time_point{};
                     try {
                         status->publish(server.player_count(), config.maxPlayers, true);
                         if (statusFailed)
@@ -321,7 +340,7 @@ int main(int argc, char **argv) {
                             logger->error("[STATUS] Could not publish: {}", error.what());
                         statusFailed = true;
                     }
-                    if (measureWrite)
+                    if (measure)
                         statusSamples.push_back(vimp::Clock::now() - beforeWrite);
                 }
             },

@@ -20,6 +20,9 @@ struct ServerStats {
     std::uint64_t receivedMessages = 0, receiveCalls = 0;
     std::uint64_t worldFragmentsEncoded = 0, worldFragmentsSent = 0, worldFragmentBytes = 0;
 };
+struct ServerPollTiming {
+    Clock::duration receive{}, sessions{}, replication{};
+};
 class Server {
   public:
     Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spdlog::logger> logger,
@@ -29,7 +32,7 @@ class Server {
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
     void start();
-    void poll();
+    void poll(ServerPollTiming *timing = nullptr);
     void stop();
     void set_drivable_vehicles(std::span<const EntityId> vehicles);
     using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;

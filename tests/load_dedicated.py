@@ -37,10 +37,13 @@ def read_tick_profile(output, rate, publish_status):
             raise RuntimeError(f"Tick profile has an invalid {key} count")
     if bool(profile["status_writes"]) != publish_status:
         raise RuntimeError("Tick profile disagrees with the status publication mode")
-    for key in ("work_ns", "start_delay_ns", "finish_delay_ns", "status_write_ns"):
+    phases = ("simulation_ns", "lua_ns", "receive_ns", "sessions_ns", "replication_ns")
+    for key in ("work_ns", "start_delay_ns", "finish_delay_ns", "status_write_ns", *phases):
         p50, p95, p99, maximum = (profile[key][rank] for rank in ("p50", "p95", "p99", "max"))
         if not 0 <= p50 <= p95 <= p99 <= maximum:
             raise RuntimeError(f"Tick profile has unordered {key} percentiles")
+        if key in phases and maximum > profile["work_ns"]["max"]:
+            raise RuntimeError(f"Tick profile has a {key} phase longer than the complete tick")
     if profile["work_ns"]["max"] <= 0:
         raise RuntimeError("Tick profile did not measure any work")
     return profile
@@ -66,7 +69,7 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
     # Allow time for the bots to connect, hold, and drain the entire batch.
     bots_timeout = args.hold_ms / 1000 + 35
     server_command = [
-        args.server, "--config", config_path, "--world", "empty",
+        args.server, "--config", config_path, "--world", args.world,
         "--supervisor-lease", lease, "--run-for-ms", str(int((bots_timeout + 15) * 1000)),
     ]
     status = folder / "status.json"
@@ -147,6 +150,8 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
     if args.tick_profile:
         result["server_tick_profile"] = read_tick_profile(
             server_output, config.get("tickRate", 30), args.publish_status)
+        if args.world == "demo" and result["server_tick_profile"]["simulation_ns"]["max"] <= 0:
+            raise RuntimeError("Tick profile did not measure the demo simulation")
         result["server_published_status"] = args.publish_status
     return result
 
@@ -162,6 +167,7 @@ def main():
     parser.add_argument("--tick-profile", action="store_true", help="Measure the complete dedicated tick")
     parser.add_argument("--publish-status", action="store_true", help="Publish status during the benchmark")
     parser.add_argument("--resources", type=Path, help="Load server Lua resources during the benchmark")
+    parser.add_argument("--world", choices=("empty", "demo"), default="empty")
     args = parser.parse_args()
     if not 4 <= args.bots <= 1000:
         parser.error("--bots must be in 4..1000")
