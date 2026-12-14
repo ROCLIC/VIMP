@@ -16,8 +16,9 @@ la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-e
 `S06-18` comparte el [registro de envíos fragmentados](VERIFICATION_REPORT.md#duplicación-en-la-publicación-de-instantáneas)
 entre la vista global y la vista espacial. `S06-19` atribuye el consumo y
 verifica la [reducción de memoria con 500 observadores](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después).
-El primer criterio pendiente es `S06-20`. Queda medir el coste de publicar
-el estado mientras un lector impide reemplazar temporalmente el archivo.
+`S06-20` verifica la [publicación de estado bajo contención de lectura](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente)
+y la reducción de esperas en SQLite. El primer criterio pendiente es
+`S06-21`, revisión de condiciones de carrera en trabajadores y ciclos de cierre.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

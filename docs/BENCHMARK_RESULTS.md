@@ -353,3 +353,20 @@ El tick máximo fue de 2,990 ms antes y 3,030 ms después. Se confirmaron
 los 500 cierres en cada una de las diez ejecuciones. Las
 mediciones corresponden a observadores locales con recursos de Lua del
 puerto. [Datos por ejecución](validation/s06-19-memory-ab.csv).
+
+### Publicación de estado con un lector concurrente
+
+En tres ejecuciones del dedicado optimizado en Windows MinGW, otro proceso
+mantuvo abierto `status.json` unos 2.400 ms desde la publicación de arranque.
+El lector impidió el reemplazo temporal del archivo. Al soltarlo, el
+dedicado registró la recuperación y volvió a publicar el estado. Cada
+ejecución usó 500 observadores, Lua del puerto, 4 segundos de permanencia,
+desconexión escalonada y `--tick-profile --publish-status`.
+
+En total se confirmaron los 500 cierres por ejecución y se midieron **672
+ticks sin plazos incumplidos**. El tramo de publicación tuvo máximos de
+12,697 ms, 0,958 ms y 0,973 ms en las tres ejecuciones. El tick más largo
+fue de 12,820 ms frente al periodo de 33,333 ms. La prueba de directorio
+abre el archivo en Windows, comprueba que otro cliente pueda conectarse
+mientras el reemplazo está bloqueado y verifica la recuperación al liberar
+la lectura. [Prueba de integración](../tests/directory_smoke.py).

@@ -99,6 +99,18 @@ def main():
             "id": "local", "name": "Local VIMP", "host": "127.0.0.1", "port": port,
             "players": 1, "capacity": 16, "online": True,
         }]
+        if os.name == "nt":
+            # Holding an online snapshot open prevents atomic replacement on Windows.
+            with status.open("rb") as held:
+                assert json.load(held)["online"] is True
+                until(lambda: "[STATUS] Could not publish" in dedicated_log.read_text(encoding="utf-8"))
+                observer, observer_log = spawn(
+                    [client, "--name", "WhileRead", "--port", str(port), "--run-for-ms", "750"],
+                    "reader-contention-client.log",
+                )
+                assert observer.wait(timeout=5) == 0
+                assert "Handshake complete" in observer_log.read_text(encoding="utf-8")
+            until(lambda: "[STATUS] Recovered status file" in dedicated_log.read_text(encoding="utf-8"))
         assert guest.wait(timeout=6) == 0
         # On Windows the open status reader temporarily prevents atomic replacement.
         with status.open("rb") if os.name == "nt" else nullcontext():

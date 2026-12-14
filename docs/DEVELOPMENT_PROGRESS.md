@@ -48,6 +48,8 @@ En `S06-19`, el historial de pings del dedicado se ajusta al intervalo y
 al plazo configurados. Con 500 observadores, la mediana del pico privado
 bajó 432 KiB y se cumplieron los plazos de los 2.240 ticks medidos.
 [Perfil de asignaciones y comparación](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después).
+El dedicado mantuvo sus sesiones y recuperó la publicación de estado tras
+un bloqueo temporal de lectura en Windows. [Perfil durante la contención](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|
