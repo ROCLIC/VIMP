@@ -46,6 +46,14 @@ struct Writer {
         integer(static_cast<std::uint32_t>(value.zMm), 4);
     }
 };
+
+void overwrite_integer(std::span<std::uint8_t> bytes, std::uint64_t value) {
+    for (std::size_t i = bytes.size(); i > 0; --i) {
+        bytes[i - 1] = static_cast<std::uint8_t>(value);
+        value >>= 8;
+    }
+}
+
 struct Reader {
     std::span<const std::uint8_t> bytes;
     std::size_t offset = 0;
@@ -344,6 +352,13 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes) {
 }
 std::vector<std::uint8_t> encode(const Packet &packet) {
     Writer payload;
+    // Reserve the header and most control packets in a single buffer.
+    payload.bytes.reserve(64);
+    payload.integer(0x56494d50, 4);
+    payload.integer(version, 2);
+    payload.integer(static_cast<std::uint8_t>(type(packet)), 1);
+    payload.integer(0, 1);
+    payload.integer(0, 4);
     std::visit(
         [&payload](const auto &value) {
             using T = std::decay_t<decltype(value)>;
@@ -445,17 +460,12 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
             }
         },
         packet);
-    Writer output;
-    output.integer(0x56494d50, 4);
-    output.integer(version, 2);
-    output.integer(static_cast<std::uint8_t>(type(packet)), 1);
-    output.integer(0, 1);
-    output.integer(payload.bytes.size(), 4);
-    output.bytes.insert(output.bytes.end(), payload.bytes.begin(), payload.bytes.end());
-    const auto validation = decode(output.bytes);
+    auto bytes = std::span(payload.bytes);
+    overwrite_integer(bytes.subspan(header_size - 4, 4), bytes.size() - header_size);
+    const auto validation = decode(bytes);
     if (!validation)
         throw std::invalid_argument(validation.error());
-    return output.bytes;
+    return std::move(payload.bytes);
 }
 
 PreparedWorldFragment::PreparedWorldFragment(WorldFragment fragment) {
@@ -467,10 +477,7 @@ std::span<const std::uint8_t> PreparedWorldFragment::for_session(std::uint64_t s
     if (session == 0 || bytes_.empty())
         throw std::invalid_argument("Expected a prepared world fragment and a nonzero session");
     // The payload starts with the recipient's big-endian session ID.
-    for (std::size_t i = sizeof(session); i > 0; --i) {
-        bytes_[header_size + i - 1] = static_cast<std::uint8_t>(session);
-        session >>= 8;
-    }
+    overwrite_integer(std::span(bytes_).subspan(header_size, sizeof(session)), session);
     return bytes_;
 }
 } // namespace vimp::protocol
