@@ -24,5 +24,9 @@ class IGameAdapter {
     virtual void process_events(std::span<const GameEvent> events) = 0;
     virtual void shutdown() noexcept = 0;
 };
+class IStatefulGameAdapter : public IGameAdapter {
+  public:
+    virtual bool set_state(EntityId id, EntityState state) = 0;
+};
 } // namespace vimp
 // ROCLIC

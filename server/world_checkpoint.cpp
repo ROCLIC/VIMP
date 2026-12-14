@@ -1,0 +1,141 @@
+// ROCLIC
+#include "server/world_checkpoint.hpp"
+#include <cmath>
+#include <limits>
+#include <memory>
+#include <sqlite3.h>
+#include <stdexcept>
+#include <string_view>
+
+namespace vimp {
+namespace {
+using Database = std::unique_ptr<sqlite3, decltype(&sqlite3_close)>;
+using Statement = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
+constexpr char schema[] =
+    "CREATE TABLE vimp_world_v1("
+    "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
+    "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL) STRICT";
+
+void check(int result) {
+    if (result != SQLITE_OK)
+        throw std::runtime_error(sqlite3_errstr(result));
+}
+
+Statement prepare(sqlite3 *db, const char *sql) {
+    sqlite3_stmt *raw = nullptr;
+    const int result = sqlite3_prepare_v2(db, sql, -1, &raw, nullptr);
+    Statement stmt(raw, sqlite3_finalize);
+    check(result);
+    return stmt;
+}
+
+Database open_checkpoint(const std::filesystem::path &path, bool writing) {
+    if (path.empty())
+        throw std::invalid_argument("Empty checkpoint path");
+    const auto utf8 = path.u8string();
+    sqlite3 *raw = nullptr;
+    const auto flags = writing ? SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE : SQLITE_OPEN_READONLY;
+    const int result = sqlite3_open_v2(reinterpret_cast<const char *>(utf8.c_str()), &raw, flags, nullptr);
+    Database db(raw, sqlite3_close);
+    check(result);
+    check(sqlite3_busy_timeout(raw, 150));
+    check(sqlite3_exec(raw, writing ? "BEGIN IMMEDIATE" : "BEGIN", nullptr, nullptr, nullptr));
+    auto tables = prepare(raw, "SELECT sql FROM main.sqlite_schema LIMIT 2");
+    const int first = sqlite3_step(tables.get());
+    if (first == SQLITE_DONE && writing) {
+        check(sqlite3_exec(raw, schema, nullptr, nullptr, nullptr));
+        return db;
+    }
+    if (first != SQLITE_ROW || sqlite3_column_type(tables.get(), 0) != SQLITE_TEXT)
+        throw std::runtime_error("Missing world checkpoint schema");
+    const auto *sql = reinterpret_cast<const char *>(sqlite3_column_text(tables.get(), 0));
+    const auto length = static_cast<std::size_t>(sqlite3_column_bytes(tables.get(), 0));
+    if (!sql || std::string_view(sql, length) != schema || sqlite3_step(tables.get()) != SQLITE_DONE)
+        throw std::runtime_error("Incompatible world checkpoint");
+    return db;
+}
+
+void validate(const Entity &entity) {
+    if (entity.kind < EntityKind::Object || entity.kind > last_entity_kind ||
+        entity.kind == EntityKind::Player || entity.kind == EntityKind::Traffic ||
+        !valid_state(entity.kind, entity.state))
+        throw std::invalid_argument("Invalid persistent entity");
+    for (const double v : {entity.position.x, entity.position.y, entity.position.z})
+        if (!std::isfinite(v) || std::abs(v) > 1'000'000.0)
+            throw std::invalid_argument("Invalid persistent position");
+}
+} // namespace
+
+// ROCLIC
+void save_checkpoint(const std::filesystem::path &path, const IGameAdapter &world,
+                     const PersistentEntities &selected) {
+    if (selected.size() > max_simulated_entities)
+        throw std::invalid_argument("Too many persistent entities");
+    std::map<EntityId, Entity> live;
+    for (const auto &entity : world.entities())
+        if (!entity.id || !live.emplace(entity.id, entity).second || live.size() > max_simulated_entities)
+            throw std::invalid_argument("Invalid world inventory");
+    auto db = open_checkpoint(path, true);
+    // Closing the connection rolls back the transaction if any row fails.
+    check(sqlite3_exec(db.get(), "DELETE FROM vimp_world_v1", nullptr, nullptr, nullptr));
+    auto insert = prepare(db.get(), "INSERT INTO vimp_world_v1 VALUES(?,?,?,?,?,?)");
+    for (const auto &[key, id] : selected) {
+        auto node = live.extract(id);
+        if (!key || node.empty())
+            throw std::invalid_argument("Missing or repeated persistent entity");
+        const auto &entity = node.mapped();
+        validate(entity);
+        auto *stmt = insert.get();
+        check(sqlite3_bind_int64(stmt, 1, key));
+        check(sqlite3_bind_int(stmt, 2, static_cast<int>(entity.kind)));
+        check(sqlite3_bind_int(stmt, 3, static_cast<int>(entity.state)));
+        check(sqlite3_bind_double(stmt, 4, entity.position.x));
+        check(sqlite3_bind_double(stmt, 5, entity.position.y));
+        check(sqlite3_bind_double(stmt, 6, entity.position.z));
+        if (sqlite3_step(stmt) != SQLITE_DONE)
+            throw std::runtime_error("Cannot write world checkpoint");
+        check(sqlite3_reset(stmt));
+    }
+    check(sqlite3_exec(db.get(), "COMMIT", nullptr, nullptr, nullptr));
+}
+
+PersistentEntities restore_checkpoint(const std::filesystem::path &path, IStatefulGameAdapter &world) {
+    auto db = open_checkpoint(path, false);
+    auto query = prepare(db.get(), "SELECT key,kind,state,x,y,z FROM vimp_world_v1 ORDER BY key");
+    auto *stmt = query.get();
+    PersistentEntities restored;
+    try {
+        for (;;) {
+            const int result = sqlite3_step(stmt);
+            if (result == SQLITE_DONE)
+                break;
+            if (result != SQLITE_ROW || restored.size() >= max_simulated_entities)
+                throw std::runtime_error("Invalid world checkpoint length");
+            const auto key = sqlite3_column_int64(stmt, 0);
+            const auto kind = sqlite3_column_int64(stmt, 1);
+            const auto state = sqlite3_column_int64(stmt, 2);
+            if (key <= 0 || key > std::numeric_limits<std::uint32_t>::max() ||
+                kind < 0 || kind > 255 || state < 0 || state > 255)
+                throw std::runtime_error("Invalid world checkpoint row");
+            const Entity entry{0, {sqlite3_column_double(stmt, 3), sqlite3_column_double(stmt, 4),
+                                   sqlite3_column_double(stmt, 5)},
+                               static_cast<EntityKind>(kind), static_cast<EntityState>(state)};
+            validate(entry);
+            auto &slot = restored[static_cast<std::uint32_t>(key)];
+            const auto id = world.spawn_entity(entry.position, entry.kind);
+            if (!id)
+                throw std::runtime_error("World cannot hold checkpoint");
+            slot = *id;
+            if (entry.state != EntityState::Idle && !world.set_state(slot, entry.state))
+                throw std::runtime_error("World rejected persisted activity");
+        }
+    } catch (...) {
+        for (const auto &[key, id] : restored)
+            if (id)
+                world.despawn_entity(id);
+        throw;
+    }
+    return restored;
+}
+} // namespace vimp
+// ROCLIC

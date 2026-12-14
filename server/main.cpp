@@ -9,6 +9,7 @@
 #include "server/server.hpp"
 #include "server/status_file.hpp"
 #include "server/vehicle_position_store.hpp"
+#include "server/world_checkpoint.hpp"
 #include <algorithm>
 #include <atomic>
 #include <csignal>
@@ -35,7 +36,7 @@ std::filesystem::path separate_database_path(const vimp::Arguments &args, const 
         throw std::invalid_argument(option + " requires a file path");
     const auto resolved = std::filesystem::weakly_canonical(path);
     for (const auto name : {"--config", "--status-file", "--join-key", "--supervisor-lease",
-                            "--script", "--resource-db", "--vehicle-db"}) {
+                            "--script", "--resource-db", "--vehicle-db", "--restore-world"}) {
         if (option == name)
             continue;
         const auto value =
@@ -149,13 +150,13 @@ int main(int argc, char **argv) {
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
-                              "--command-arg", "--resource-db", "--tick-profile"});
+                              "--command-arg", "--resource-db", "--tick-profile", "--restore-world"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
-                         "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite]\n"
+                         "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite] [--restore-world path.sqlite]\n"
                          "            [--command resource:name [--command-arg text]]\n"
                          "            [--resource-db path.sqlite] [--tick-profile 0|1]\n"
                          "Ctrl+C stops the server.\n";
@@ -219,6 +220,11 @@ int main(int argc, char **argv) {
             const auto positions = vehicleDatabase ? vehicleDatabase->initial_positions()
                                                    : std::span<const std::optional<vimp::Position>>{};
             scenario.emplace(adapter, vehicleCount, positions);
+        }
+        if (args.has("--restore-world")) {
+            const auto path = separate_database_path(args, "--restore-world");
+            const auto restored = vimp::restore_checkpoint(path, adapter);
+            logger->info("[WORLD] Restored {} persistent entities", restored.size());
         }
         vimp::ScriptRuntime script(
             adapter, [&logger](std::string_view message) { logger->info("[SCRIPT] {}", message); });

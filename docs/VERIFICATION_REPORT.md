@@ -821,6 +821,23 @@ en el refresco completo posterior. Cinco repeticiones de los 13 casos
 dirigidos pasaron en Windows MinGW.
 [Prueba UDP](../tests/network_tests.cpp).
 
+## Recuperación de entidades
+
+En `PersistentStateSurvivesRestartAndRejectedSaves` una sesión observó un
+prop abierto y un NPC trabajando. Se cerró el servidor, se guardaron dos
+claves estables y se provocó un guardado inválido con un ID repetido.
+La transacción preservó el estado anterior. En un mundo de dos plazas con
+una ya ocupada se revirtió la restauración parcial, conservando la entidad
+original. Al iniciar un nuevo servidor con otro adaptador, la clave 70 recibió
+un ID de red distinto. Una sesión nueva vio el prop abierto y el NPC trabajando
+en (−4,5, 2, 1). Se repitieron cinco veces los 14 casos dirigidos en Windows MinGW.
+
+La prueba de consola lanzó dos procesos sucesivos con el mismo archivo
+y verificó que el dedicado rechazara usar la configuración como base.
+El guardado se solicita por API y la carga por consola es de solo lectura.
+[Prueba UDP](../tests/network_tests.cpp) · [Consola](../tests/cli_smoke.py) ·
+[Uso del adaptador](ADAPTER.md#entidades-persistentes).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

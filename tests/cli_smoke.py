@@ -6,6 +6,7 @@ import json
 import pathlib
 import re
 import socket
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -38,6 +39,21 @@ def main():
             config.update(port=port, logLevel="info")
             config_path = folder / "server.json"
             config_path.write_text(json.dumps(config), encoding="utf-8")
+            checkpoint = folder / "world.sqlite"
+            with sqlite3.connect(checkpoint) as db:
+                db.execute("CREATE TABLE vimp_world_v1("
+                           "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
+                           "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL) STRICT")
+                db.execute("INSERT INTO vimp_world_v1 VALUES(70,9,10,2,1,0)")
+            db.close()
+            restore = [server_exe, "--config", str(config_path), "--world", "empty",
+                       "--run-for-ms", "150", "--restore-world", str(checkpoint)]
+            for _ in range(2):
+                run = subprocess.run(restore, capture_output=True, text=True, timeout=5)
+                assert run.returncode == 0 and "Restored 1 persistent entities" in run.stdout, run
+            invalid = subprocess.run([*restore[:-1], str(config_path)], capture_output=True,
+                                     text=True, timeout=5)
+            assert invalid.returncode != 0 and "requires a separate file" in invalid.stderr, invalid
             server_log = folder / "server.log"
             with server_log.open("w", encoding="utf-8") as log:
                 server_duration = "8000" if args.interactive else "7000"

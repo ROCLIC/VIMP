@@ -177,6 +177,10 @@ Los clientes nuevos y existentes muestran el mismo catálogo estático incluso
 cuando abarca varios fragmentos.
 [Alta y coherencia de entidades estáticas](VERIFICATION_REPORT.md#entidades-estáticas).
 
+VIMP guarda las entidades elegidas en una base SQLite independiente. El
+dedicado permite cargar el estado al iniciar con `--restore-world`.
+[Restauración transaccional de entidades](VERIFICATION_REPORT.md#recuperación-de-entidades).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

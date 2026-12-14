@@ -71,3 +71,29 @@ conduce dos vehículos, comprueba el estado autoritativo con un observador y rei
 el dedicado con el mismo archivo. `vimp-vehicle-seating-smoke` usa el teclado de dos
 clientes para entrar, conducir con un pasajero, salir y volver a entrar.
 [Protocolo de conducción](PROTOCOL.md#catálogo-y-vehículos).
+
+## Entidades persistentes
+
+La [API de persistencia](../server/world_checkpoint.hpp) recibe una selección
+explícita de entidades. Cada clave persistente es un entero positivo de 32 bits
+elegido por el escenario. Su valor es el ID de red actual. Por ejemplo, antes
+de apagar el adaptador con dos entidades existentes se puede ejecutar
+
+```cpp
+vimp::save_checkpoint("mundo.sqlite", adapter, {{70, doorId}, {90, workerId}});
+```
+
+La operación reemplaza la selección anterior en una transacción SQLite. Guarda
+tipo, actividad y coordenadas de hasta 1024 entidades. No admite jugadores ni
+tráfico temporal. Usa un archivo independiente de las bases de flota y recursos.
+Ejecuta estas operaciones al iniciar o cerrar el mundo, fuera del ciclo de ticks.
+
+```powershell
+.\bin\vimp-server.exe --world empty --world-capacity 32 --restore-world .\mundo.sqlite
+```
+
+El dedicado lee la copia antes de iniciar los scripts. La opción de consola
+no escribe al cerrar. En modo demo, reserva espacio también para la flota y el
+objeto inicial. Si faltan plazas, se revierte la incorporación y falla el inicio.
+La función `restore_checkpoint` devuelve la relación de claves persistentes
+con los IDs asignados por el nuevo mundo. No reutilices IDs de sesiones previas.

@@ -4,6 +4,7 @@
 #include "client/client.hpp"
 #include "engine/synchronization/positions.hpp"
 #include "server/server.hpp"
+#include "server/world_checkpoint.hpp"
 #include "tests/test_support.hpp"
 #include <algorithm>
 #include <array>
@@ -1992,6 +1993,74 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
                vimp::EntityState state) {
     const auto entity = rendered_entity(viewer, id);
     return entity && entity->kind == kind && entity->state == state;
+}
+
+TEST_F(NetworkTest, PersistentStateSurvivesRestartAndRejectedSaves) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+                      ("vimp-checkpoint-" + std::to_string(vimp::Clock::now().time_since_epoch().count()));
+    ASSERT_TRUE(fs::create_directory(root));
+    struct Cleanup {
+        fs::path root;
+        ~Cleanup() {
+            std::error_code ec;
+            for (const auto *name : {"world.sqlite", "world.sqlite-journal"})
+                fs::remove(root / name, ec);
+            fs::remove(root, ec);
+        }
+    } cleanup{root};
+    const auto path = root / "world.sqlite";
+    vimp::EntityId original{};
+    {
+        vimp::MockGameAdapter world(false);
+        world.initialize();
+        const ResetServerOnExit reset{server};
+        const auto door = world.spawn_entity({1, 0, 0}, Prop);
+        const auto worker = world.spawn_entity({3, 2, 0}, Npc);
+        ASSERT_TRUE(door && worker);
+        original = *door;
+        start(1, &world);
+        vimp::Client first(network, logger);
+        connect(first, "First");
+        ASSERT_TRUE(until([&] { return has_state(first, *door, Prop, Idle); }));
+        ASSERT_TRUE(world.set_state(*door, Open));
+        ASSERT_TRUE(world.set_state(*worker, Working));
+        ASSERT_TRUE(world.update_entity(*worker, {-4.5, 2, 1}));
+        ASSERT_TRUE(until([&] {
+            return has_state(first, *door, Prop, Open) && has_state(first, *worker, Npc, Working);
+        }));
+        first.disconnect();
+        ASSERT_TRUE(until([&] { return first.state() == vimp::ClientState::Closed; }));
+        clients.clear();
+        server.reset();
+        vimp::save_checkpoint(path, world, {{70, *door}, {90, *worker}});
+        ASSERT_TRUE(world.set_state(*door, Idle));
+        EXPECT_THROW(vimp::save_checkpoint(path, world, {{70, *door}, {90, *door}}), std::invalid_argument);
+    }
+    vimp::MockGameAdapter small(true, 2);
+    small.initialize();
+    const auto existing = small.entities().front().id;
+    EXPECT_THROW(vimp::restore_checkpoint(path, small), std::runtime_error);
+    ASSERT_EQ(small.entities().size(), 1U);
+    EXPECT_TRUE(small.position(existing));
+
+    vimp::MockGameAdapter restored(true);
+    restored.initialize();
+    const ResetServerOnExit reset{server};
+    const auto ids = vimp::restore_checkpoint(path, restored);
+    ASSERT_EQ(ids.size(), 2U);
+    EXPECT_NE(ids.at(70), original);
+    start(1, &restored);
+    vimp::Client late(network, logger);
+    connect(late, "Restored");
+    ASSERT_TRUE(until([&] {
+        const auto worker = rendered_entity(late, ids.at(90));
+        return worker && worker->position == vimp::Position{-4.5, 2, 1} &&
+               worker->kind == Npc && worker->state == Working &&
+               has_state(late, ids.at(70), Prop, Open);
+    }));
 }
 
 TEST_F(NetworkTest, StaticEntitiesMatchForExistingAndJoiningClientsAcrossFragments) {
