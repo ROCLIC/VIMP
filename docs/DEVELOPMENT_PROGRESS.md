@@ -41,7 +41,8 @@ registro de revisión y refresco entre las vistas globales y espaciales.
 [Consumidores y regresiones](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
 La medición de memoria con el puerto Lua registró el conjunto residente y la
 memoria privada del proceso del dedicado en tres ejecuciones con 16 observadores
-y tres con 500. [Línea base de memoria](BENCHMARK_RESULTS.md#memoria-del-dedicado-con-lua-y-hasta-500-observadores).
+y tres con 500. Otras tres ejecuciones con 500 observadores midieron el mismo
+proceso con el mundo vacío. [Línea base de memoria](BENCHMARK_RESULTS.md#memoria-del-dedicado-con-lua-y-hasta-500-observadores).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

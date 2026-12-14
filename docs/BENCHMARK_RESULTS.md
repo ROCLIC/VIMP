@@ -274,7 +274,13 @@ el cierre. Las seis ejecuciones confirmaron todas las desconexiones.
 | 16 | 3 | 38 | 4,14–4,20 s | 10.985.472–11.014.144 | 3.084.288–3.108.864 |
 | 500 | 3 | 69–70 | 7,63–7,66 s | 17.612.800–17.633.280 | 9.871.360–9.912.320 |
 
-Las cifras corresponden al proceso del dedicado, incluidos transporte y Lua. El
-muestreo caracteriza el aumento de memoria con más sesiones. Para atribuir ese
-aumento a asignaciones concretas y comprobar la retención tras desconexiones
-repetidas hace falta un perfil por asignador y ciclos sucesivos en el mismo proceso.
+Tres ejecuciones adicionales con 500 observadores omitieron `--resources` y
+mantuvieron el resto de los parámetros. Con 66–67 muestras en 7,26–7,36 segundos,
+el pico residente fue de 16.941.056–16.990.208 bytes y el pico privado de
+9.662.464–9.748.480 bytes. La mediana del pico privado con el puerto Lua fue
+188 KiB mayor. En esta carga, la mayor parte del consumo observado también
+aparece con el mundo vacío.
+
+Las cifras corresponden al proceso del dedicado. Para atribuir el consumo a
+asignaciones concretas y comprobar la retención tras desconexiones repetidas
+hace falta un perfil por asignador y ciclos sucesivos en el mismo proceso.
