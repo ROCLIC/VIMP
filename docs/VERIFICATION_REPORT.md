@@ -23,14 +23,16 @@ requiere una demo. [Contrato de simulación](ADAPTER.md) · [Prueba del launcher
 
 ## Alcance de la auditoría
 
-El árbol base de VIMP contiene 175 archivos versionados en
-[`cdfa82ad75011f78b0c9b149c04d4a63a23d2ed4`](https://github.com/ROCLIC/VIMP/tree/cdfa82ad75011f78b0c9b149c04d4a63a23d2ed4).
+El árbol inicial de la auditoría contiene 175 archivos versionados en
+[`cdfa82a`](https://github.com/ROCLIC/VIMP/tree/cdfa82ad75011f78b0c9b149c04d4a63a23d2ed4).
+El catálogo funcional fija las 186 rutas de
+[`01e2c0b`](https://github.com/ROCLIC/VIMP/tree/01e2c0b06701d103e06862be70ee35f03da1192d).
 Se cotejaron protocolos, detalles de transporte, pruebas, flujos de compilación y documentación.
 El registro técnico interno conserva los hashes comprobados con `git ls-remote` el
 14 de diciembre, los árboles de archivos y el desglose de evidencias por revisión.
 
-La matriz interna cubre áreas prioritarias. El catálogo exhaustivo, las categorías por
-módulo y la trazabilidad de historial, configuraciones y experimentos siguen pendientes.
+La matriz interna cubre cada módulo y conserva las clases y la trazabilidad de historial,
+configuraciones y experimentos por revisión.
 La auditoría usa las pruebas independientes del videojuego y separa inspección de código,
 ejecución funcional y mediciones publicadas. Cualquier comparación de rendimiento requiere
 una carga y métricas equivalentes. [Contrato de VIMP](ADAPTER.md) · [Mediciones de VIMP](BENCHMARK_RESULTS.md).
@@ -65,13 +67,17 @@ de evidencia. Este es un inventario funcional por módulo y revisión.
 
 | Área | Base comprobada en VIMP | Criterio para cerrar la brecha funcional |
 |---|---|---|
-| Admisión, sesiones y reloj | Protocolo negociado, RTT, plazos y sesión nueva al reconectar | Registrar el desfase y el error con reloj y latencia controlados. Comparar recuperación de sesiones con escenarios equivalentes |
+| Admisión, sesiones y reloj | Protocolo negociado, RTT, plazos y reconexión manual con una sesión nueva | Registrar el desfase y el error con reloj y latencia controlados. Comparar recuperación de sesiones con escenarios equivalentes |
+| Admisión diferida | El dedicado autentica y valida durante su protocolo de admisión. Los eventos Lua documentados se emiten después de asignar sesión | Probar un contrato de admisión diferida con límites de tiempo y decisión previa a la sesión. [Contrato actual](PROTOCOL.md#negociación-de-capacidades) |
 | Replicación y transporte | Autoridad del dedicado, instantáneas, AOI, histéresis e interpolación local del cliente | Medir incorporación tardía, latencia de eventos, error espacial y recuperación tras reordenamiento o ráfagas con la misma trayectoria |
 | Entidades y vehículos | Mundo simulado, posiciones de flota y asientos durante la sesión | Replicar orientación, velocidad y estado autorizado con dos observadores, transferencia de control y compatibilidad documentada |
+| Instancias de mundo | La relevancia separa vistas dentro del mismo mundo autoritativo | Aislar dos instancias con entidades en las mismas coordenadas y verificar que sus eventos y estados no se mezclen. [Relevancia actual](PROTOCOL.md#relevancia-por-observador) |
+| Grabación y reproducción | Los clientes conservan un búfer temporal de estados, y SQLite guarda posiciones de flota | Conservar una secuencia auditable y comprobar su reproducción determinista y el coste de almacenamiento. [Alcance actual](ARCHITECTURE.md#adaptador-simulado) |
 | Recursos, SDK y NUI | Lua aislado, eventos, watchdog y análisis estático | Verificar recarga con dependientes, diagnóstico compatible con rutas declaradas y pruebas de mensajes e interfaz con el adaptador simulado |
 | Voz y estado persistente | SQLite de recursos y de posiciones de flota. Voz de proximidad prevista | Validar un canal de voz sintético, el aislamiento por ámbito y la persistencia transaccional de perfiles de roleplay |
 | Operación y seguridad | Directorio, invitaciones, panel, launcher nativo y controles de entrada documentados | Comprobar roles, moderación, identidad de servidores remotos y límites con escenarios defensivos reproducibles |
-| Distribución y escala | Paquetes Alpha con sumas, instalación comprobable y laboratorios locales de sesión y movimiento | Validar firma, instalación y reversión en ventanas de actualización. Medir capacidad sostenida con procesos en equipos distintos |
+| Firma y distribución | Paquetes Alpha con sumas de integridad e instalación comprobable | Distinguir integridad, procedencia y firma verificable. Validar el recorrido de actualización y reversión. [Paquete público](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha) |
+| Escala | Laboratorios locales de sesión y movimiento | Medir capacidad sostenida con procesos en equipos distintos y perfiles de red reproducibles. [Banco de VIMP](BENCHMARK_RESULTS.md) |
 
 Las prioridades y sus dependencias completas permanecen en las listas de los bloques
 correspondientes. La matriz define qué falta, su evidencia actual y cómo verificarlo.
@@ -92,6 +98,8 @@ de CMake ahora instala ambos avisos, la licencia y los archivos de referencia us
 los enlaces relativos. La prueba falló en la instalación de la revisión anterior. Con
 la nueva regla, compara los archivos byte por byte y resuelve los enlaces en un prefijo
 temporal cuyo nombre contiene espacios. [Regla de instalación](../CMakeLists.txt) · [Regresión](../tests/install_provenance_smoke.py).
+También se inspeccionó el tar publicado por la CI de Ubuntu de `c5ced69`. Los seis
+archivos coinciden byte por byte con su revisión fuente. [Artefactos de CI](https://github.com/ROCLIC/VIMP/actions/runs/49219557947#artifacts).
 
 ## Lectura de estado en Windows
 
@@ -109,6 +117,7 @@ y vigencia del estado, firma el código y el dedicado verifica esa firma al admi
 |---|---|---|
 | Windows local | `cmake --build --preset windows-mingw` y `ctest --preset windows-mingw --output-on-failure` | 16 suites, con 126 casos C++ en la suite nativa. Revisión `cdfa82a` y repetición con el incremento de control del 14 de diciembre |
 | Correcciones del catálogo en Windows local | `cmake --build --preset windows-mingw` y `ctest --preset windows-mingw --output-on-failure` | 17 suites, con 126 casos nativos. Instalación, invitaciones, presencia y launcher pasaron en el mismo árbol de código. [Revisión](https://github.com/ROCLIC/VIMP/commit/c5ced69) |
+| Correcciones del catálogo en CI | Compilación, CTest, instalación y sanitizadores según plataforma | 17 suites en Windows MSVC, 16 en Ubuntu y la suite nativa con ASan y UBSan. Cada informe nativo registra 126 casos. [CI de `c5ced69`](https://github.com/ROCLIC/VIMP/actions/runs/49219557947) |
 | Windows y Ubuntu | Compilación, CTest y empaquetado según la configuración de cada plataforma | [GitHub Actions en `cdfa82a`](https://github.com/ROCLIC/VIMP/actions/runs/49215839127) terminó con éxito en ambos trabajos |
 | Sanitizadores de Ubuntu | Suite nativa con AddressSanitizer y UndefinedBehaviorSanitizer | [Trabajo de Ubuntu en `cdfa82a`](https://github.com/ROCLIC/VIMP/actions/runs/49215839127/job/151405954969), satisfactorio |
 | Asientos durante interrupción de transporte | Movimiento, entrada, salida y continuidad de dos sesiones en loopback. Corte simulado de 120 ms y retardo de envío de 40 ms | [Caso de prueba del incremento anterior](https://github.com/ROCLIC/VIMP/commit/cdfa82ad75011f78b0c9b149c04d4a63a23d2ed4). Pasó en la suite de Windows local y en CI |
@@ -131,11 +140,12 @@ transporte y las unidades. [Herramientas de VIMP](../tests/load_bots.cpp) · [Es
 
 `python scripts/check_blocks.py` validó los siete registros y los 35 apartados.
 `python scripts/check_blocks.py --close 1` devolvió 1 porque hay requisitos y controles
-pendientes. `--close 2` devolvió 1 porque el bloque activo es el 1. Las diez regresiones
+pendientes. `--close 2` devolvió 1 porque el bloque activo es el 1. Las once regresiones
 del control pasaron con `python -m unittest discover -s tests -p block_gate_test.py`.
 Cubren cierre válido, estados incompletos, evidencia faltante, IDs eliminados o duplicados,
 resultado declarado incorrecto, avance con un bloque anterior abierto, aprobación
-independiente ligada a la revisión evaluada, historial de Git y cambios de código sin auditar.
+independiente ligada a la sección y a la revisión evaluada, historial de Git, cambios
+de código sin auditar y prueba del cierre almacenado antes de una transición.
 [Implementación](../scripts/check_blocks.py) · [Pruebas](../tests/block_gate_test.py) · [CI](../.github/workflows/build.yml).
 
 ## Procedencia
@@ -145,9 +155,10 @@ y aviso. VIMP usa C++23 en el núcleo. El filtrado por relevancia y el análisis
 usan implementaciones propias sobre sus contratos. El incremento de cierre y este control
 se desarrollaron en VIMP. [Registro de procedencia](../THIRD_PARTY.md) · [Relevancia](../engine/synchronization/interest.cpp) · [SDK](SDK.md).
 
-La revisión por archivo y dependencia de las incorporaciones candidatas sigue abierta.
-La licencia general de VIMP es una dependencia de la evaluación de compatibilidad para
-reutilización directa. [Criterios de procedencia](BLOCK_01_CHECKLIST.md#05-reutilización-y-adaptación).
+Las fichas documentan las licencias y dependencias de los cuatro candidatos seleccionados.
+La receta MIT sigue siendo el material incorporado directamente en ese conjunto. Las
+ideas de red y manifiestos se aplican con código propio y referencias de procedencia.
+[Criterios de procedencia](BLOCK_01_CHECKLIST.md#05-reutilización-y-adaptación).
 
 ## Fichas de decisión del bloque 1
 
@@ -189,16 +200,19 @@ funcional, respectivamente. [Mediciones y condiciones](BENCHMARK_RESULTS.md#cuat
 
 Para aislar el coste habitual de emitir invitaciones, se alternaron seis lotes de 500
 lecturas y firmas por versión en el mismo Windows local con Python 3.13, un archivo JSON
-válido y una clave de prueba. Se obtuvo una mediana de 105,867 µs por llamada en
-`01e2c0b` y 105,809 µs en `c5ced69`. Las mediciones muestran el orden de magnitud
-del recorrido sin bloqueo. Bajo una apertura exclusiva real, el caso pasa de error de
+válido y una clave de prueba. La repetición archivada produjo una mediana de 117,722 µs
+por llamada en `01e2c0b` y 118,471 µs en `c5ced69`, dentro de la dispersión observada entre
+lotes. El expediente interno conserva el comando, la herramienta y muestras por lote.
+Bajo una apertura exclusiva real, el caso pasa de error de
 lectura a un código aceptado. La instalación pasa de omitir los dos registros raíz y el
-aviso de la receta a verificar seis archivos. El SDK se incorporó como una capacidad
-nueva, con resultados de diagnóstico comprobados para una entrada válida, otra dinámica
-y una que excede el límite. [Prueba de invitación](../tests/invite_smoke.py)
+aviso de la receta a verificar seis archivos. Con los mismos tres manifiestos, el SDK de
+la Alpha compilada en `e91b158` devolvió el error de uso para `audit`. El SDK de `c5ced69`
+aceptó el literal con código 0, pidió revisión del caso dinámico con código 2 y rechazó con
+código 1 el archivo de 32.769 bytes con un diagnóstico de tamaño.
+[Prueba de invitación](../tests/invite_smoke.py)
 · [Prueba de instalación](../tests/install_provenance_smoke.py) · [Prueba del SDK](../tests/sdk_smoke.py).
 
-## Auditoría independiente
+## Auditoría independiente del bloque 01
 
 La segunda revisión verificó los hashes y la evidencia de CI de VIMP. Identificó como
 pendientes el inventario exhaustivo por módulo, la trazabilidad de las categorías y de

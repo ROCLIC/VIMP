@@ -67,3 +67,7 @@ tras la aprobación independiente. La fila de `G11` debe enlazar la sección del
 El control exige que el SHA aprobado esté en el historial de Git. Para cerrar el bloque
 activo, también comprueba que los archivos fuera de `docs/` coincidan con la revisión
 auditada.
+La sección del informe se titula `Auditoría independiente del bloque 01`. Al avanzar,
+registra el commit donde el bloque anterior quedó cerrado con
+``**Cierre archivado del bloque 01** `<SHA>` ``. El control verifica el estado histórico
+y comprueba que ese cierre se guardó con el código auditado.

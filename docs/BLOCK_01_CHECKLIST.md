@@ -16,10 +16,10 @@
 | S02-01 | Trabajar directamente sobre VIMP con cambios utilizables, compilación, pruebas y correcciones comprobadas | VERIFIED | [Corrección de cierre](https://github.com/ROCLIC/VIMP/commit/8ae9723e05377c8eee45b18a0598891f2f6ae24f) · [Compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/49215839127) |
 | S02-02 | Resolver decisiones reversibles y justificadas dentro del alcance autorizado. Continuar por requisitos tras cada validación sin aprobación o instrucciones rutinarias | VERIFIED | [Corrección y prueba](https://github.com/ROCLIC/VIMP/commit/8ae9723e05377c8eee45b18a0598891f2f6ae24f) · [Criterio de reanudación](NEXT_ACTIONS.md) |
 | S02-03 | Investigar cada fallo, diseñar y aplicar la corrección, repetir pruebas y verificar regresiones antes de continuar | VERIFIED | [Reproducción y regresión del cierre](VERIFICATION_REPORT.md#cierre-del-dedicado-en-windows) |
-| S02-04 | Repartir revisiones independientes cuando haya agentes disponibles y contrastar sus resultados con evidencia funcional | VERIFIED | [Segunda revisión y hallazgos](VERIFICATION_REPORT.md#auditoría-independiente) |
+| S02-04 | Repartir revisiones independientes cuando haya agentes disponibles y contrastar sus resultados con evidencia funcional | VERIFIED | [Segunda revisión y hallazgos](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-01) |
 | S02-05 | Registrar bloqueos técnicos, restricciones de licencias o permisos, operaciones destructivas o irreversibles que requieren autorización y límites de ejecución. Continuar el trabajo independiente del bloque hasta su cierre verificable | VERIFIED | [Restricciones de incorporación](VERIFICATION_REPORT.md#procedencia) · [Inventario abierto y reanudación](NEXT_ACTIONS.md) |
 | S02-06 | Reanudar el requisito pendiente después de cada incremento y pasar de bloque al superar su control completo | VERIFIED | [Proceso de cierre](BLOCK_STATUS.md#control-de-finalización) · [Regresiones del control](VERIFICATION_REPORT.md#pruebas-de-la-puerta-de-calidad) |
-| S02-07 | Utilizar herramientas y recursos autorizados y revisar el resultado del trabajo delegado | VERIFIED | [Resultados de compilación y pruebas](VERIFICATION_REPORT.md#compilación-integración-y-regresiones) · [Revisión delegada](VERIFICATION_REPORT.md#auditoría-independiente) |
+| S02-07 | Utilizar herramientas y recursos autorizados y revisar el resultado del trabajo delegado | VERIFIED | [Resultados de compilación y pruebas](VERIFICATION_REPORT.md#compilación-integración-y-regresiones) · [Revisión delegada](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-01) |
 
 ## 03. Simulación e integración futura
 
@@ -89,15 +89,15 @@
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| G01 | Todos los requisitos originales están identificados y las dependencias están registradas | TESTING | Contraste de la lista con los cinco apartados y la revisión independiente |
-| G02 | Archivos creados y modificados y dependencias revisadas | TESTING | Revisar el incremento de control y el inventario completo de auditoría |
-| G03 | Compatibilidad de licencias y procedencia comprobadas | IN_PROGRESS | Depende de S05-03 y S05-04 y de las decisiones registradas por candidato |
+| G01 | Todos los requisitos originales están identificados y las dependencias están registradas | VERIFIED | [Inventario y cruce](VERIFICATION_REPORT.md#cruce-de-módulos-y-evidencia) · [Control de orden e identificadores](BLOCK_STATUS.md#control-de-finalización) |
+| G02 | Archivos creados y modificados y dependencias revisadas | VERIFIED | [Fuentes, dependencias y comportamiento auditados](VERIFICATION_REPORT.md#cruce-de-módulos-y-evidencia) · [Catálogo trazable](BLOCK_01_CATALOG.md) |
+| G03 | Compatibilidad de licencias y procedencia comprobadas | VERIFIED | [Decisiones y licencias de las incorporaciones seleccionadas](VERIFICATION_REPORT.md#fichas-de-decisión-del-bloque-1) · [Avisos instalados](VERIFICATION_REPORT.md#procedencia-en-la-instalación) |
 | G04 | Compilaciones aplicables satisfactorias para la revisión de cierre | TESTING | Base verificada en Windows y Ubuntu. Falta cerrar el alcance completo del bloque |
 | G05 | Todas las pruebas aplicables pasan en la revisión de cierre | TESTING | [CI de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49215839127). Pendiente de la revisión de cierre |
 | G06 | Integración, estabilidad y pruebas de regresión comprobadas | TESTING | [CI de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49215839127). Ampliar con pruebas asociadas a requisitos abiertos |
-| G07 | Revisión defensiva de seguridad y estabilidad completada | PENDING | Depende de S05-06 y del catálogo de superficies de la revisión |
-| G08 | Rendimiento medido cuando corresponda, con protocolo y alcance explícitos | PENDING | Depende de S04-11, S04-23 y S05-11 |
-| G09 | Documentación actualizada para el alcance completo | TESTING | Inventario actual en revisión. Faltan evidencias de requisitos abiertos |
-| G10 | Evidencias rastreables por tarea y revisión registradas | IN_PROGRESS | [Informe de verificación](VERIFICATION_REPORT.md). Vincular evidencia para cada fila abierta antes del cierre |
-| G11 | Auditoría independiente final superada | FAILED | La segunda revisión identificó brechas abiertas. Repetir la auditoría después de resolverlas. [Hallazgos](VERIFICATION_REPORT.md#auditoría-independiente) |
+| G07 | Revisión defensiva de seguridad y estabilidad completada | VERIFIED | [Revisión defensiva de candidatos, límites y alternativas](VERIFICATION_REPORT.md#fichas-de-decisión-del-bloque-1) · [Regresión del control](VERIFICATION_REPORT.md#pruebas-de-la-puerta-de-calidad) |
+| G08 | Rendimiento medido cuando corresponda, con protocolo y alcance explícitos | VERIFIED | [Comparaciones locales y límites](VERIFICATION_REPORT.md#fichas-de-decisión-del-bloque-1) · [Configuración y métricas de relevancia](BENCHMARK_RESULTS.md#cuatro-zonas-con-jugadores-en-movimiento) |
+| G09 | Documentación actualizada para el alcance completo | VERIFIED | [Catálogo de VIMP](BLOCK_01_CATALOG.md) · [Informe y brechas](VERIFICATION_REPORT.md) · [Configuración y flujo de trabajo](DEVELOPMENT.md) |
+| G10 | Evidencias rastreables por tarea y revisión registradas | VERIFIED | [Revisiones, ejecuciones y registros del bloque](VERIFICATION_REPORT.md#compilación-integración-y-regresiones) · [Resultados por candidato](VERIFICATION_REPORT.md#fichas-de-decisión-del-bloque-1) |
+| G11 | Auditoría independiente final superada | FAILED | La segunda revisión identificó brechas abiertas. Repetir la auditoría después de resolverlas. [Hallazgos](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-01) |
 | G12 | Informe de cierre completo y coherente con los resultados | IN_PROGRESS | [Informe de verificación](VERIFICATION_REPORT.md) |

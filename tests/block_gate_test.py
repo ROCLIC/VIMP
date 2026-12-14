@@ -11,6 +11,9 @@ import unittest
 from scripts import check_blocks as gate
 
 
+AUDIT_LINK = "VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-01"
+
+
 class BlockGateTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -20,14 +23,14 @@ class BlockGateTest(unittest.TestCase):
         self.source = self.root / "source.txt"
         self.source.write_text("Reviewed baseline\n", encoding="utf-8")
         self.git("add", "source.txt")
-        self.git("-c", "user.name=VIMP test", "-c", "user.email=test@example.invalid",
-                 "-c", "commit.gpgsign=false", "commit", "-qm", "Reviewed baseline")
+        self.commit("Reviewed baseline")
         self.revision = self.git("rev-parse", "HEAD").strip()
         self.docs = self.root / "docs"
         self.docs.mkdir()
         self.report = self.docs / "VERIFICATION_REPORT.md"
         self.report.write_text(
-            f"# Auditoría independiente\n\n**Auditoría independiente bloque 01** `APPROVED` `{self.revision}`\n",
+            f"## Auditoría independiente del bloque 01\n\n"
+            f"**Auditoría independiente bloque 01** `APPROVED` `{self.revision}`\n\n## Other section\n",
             encoding="utf-8",
         )
         self.status(1, gate.INCOMPLETE)
@@ -38,9 +41,14 @@ class BlockGateTest(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.root, text=True)
 
-    def status(self, active, result):
+    def commit(self, message):
+        self.git("-c", "user.name=VIMP test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", message)
+
+    def status(self, active, result, archive=None):
+        historic = f"**Cierre archivado del bloque 01** `{archive}`\n" if archive else ""
         (self.docs / "BLOCK_STATUS.md").write_text(
-            f"**Bloque activo** {active}\n**Resultado del bloque activo** `{result}`\n", encoding="utf-8"
+            f"**Bloque activo** {active}\n**Resultado del bloque activo** `{result}`\n{historic}", encoding="utf-8"
         )
 
     def write_block(self, number, requirement_state, gate_state=None):
@@ -49,7 +57,7 @@ class BlockGateTest(unittest.TestCase):
                 for key in gate.requirement_ids(number)]
         if gate_state is not None:
             rows.extend(f"| {key} | Control | {gate_state} | `{self.revision}` "
-                        "[Proof](VERIFICATION_REPORT.md#auditoría-independiente) |"
+                        f"[Proof]({AUDIT_LINK if key == 'G11' else 'VERIFICATION_REPORT.md'}) |"
                         for key in gate.GATE_IDS)
         path.write_text("\n".join(rows) + "\n", encoding="utf-8")
         return path
@@ -114,7 +122,10 @@ class BlockGateTest(unittest.TestCase):
         self.write_block(1, "VERIFIED", "VERIFIED")
         self.status(1, gate.COMPLETED)
         approved = self.report.read_text(encoding="utf-8")
-        for invalid in ("# Auditoría independiente", approved.replace(self.revision, "b" * 40)):
+        marker = f"**Auditoría independiente bloque 01** `APPROVED` `{self.revision}`"
+        without_approval = approved.replace(marker, "")
+        for invalid in (without_approval, without_approval + marker + "\n",
+                        approved.replace(self.revision, "b" * 40)):
             self.report.write_text(invalid, encoding="utf-8")
             self.assertIn("independent audit requires an approved report", self.run_gate()[1])
         self.report.write_text(approved, encoding="utf-8")
@@ -141,17 +152,35 @@ class BlockGateTest(unittest.TestCase):
 
     def test_archived_audit_allows_source_work_in_the_next_block(self):
         self.write_block(1, "VERIFIED", "VERIFIED")
+        self.status(1, gate.COMPLETED)
+        self.git("add", "docs")
+        self.commit("Archive the closed block")
+        closure = self.git("rev-parse", "HEAD").strip()
         self.write_block(2, "PENDING", "PENDING")
-        self.status(2, gate.INCOMPLETE)
+        self.status(2, gate.INCOMPLETE, archive=closure)
         self.source.write_text("Work on the active block\n", encoding="utf-8")
         self.assertEqual(self.run_gate()[0], 0)
+
+    def test_rejects_premature_transition_and_mixed_archive(self):
+        self.write_block(1, "VERIFIED", "VERIFIED")
+        self.write_block(2, "PENDING", "PENDING")
+        self.status(2, gate.INCOMPLETE)
+        self.assertIn("must identify one archived closure commit", self.run_gate()[1])
+
+        self.status(1, gate.COMPLETED)
+        self.source.write_text("Unreviewed change in the closure commit\n", encoding="utf-8")
+        self.git("add", "docs", "source.txt")
+        self.commit("Mix unreviewed code with the closure")
+        closure = self.git("rev-parse", "HEAD").strip()
+        self.status(2, gate.INCOMPLETE, archive=closure)
+        self.assertIn("archived closure has unreviewed changes outside docs", self.run_gate()[1])
 
     def test_requires_independent_report_link(self):
         path = self.write_block(1, "VERIFIED", "VERIFIED")
         self.status(1, gate.COMPLETED)
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
         path.write_text(
-            "".join(line.replace("VERIFICATION_REPORT.md#auditoría-independiente", "BLOCK_STATUS.md")
+            "".join(line.replace(AUDIT_LINK, "VERIFICATION_REPORT.md#other-section")
                     if line.startswith("| G11 ") else line for line in lines), encoding="utf-8"
         )
         self.assertIn("independent audit requires an approved report", self.run_gate()[1])
