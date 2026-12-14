@@ -296,15 +296,24 @@ jugadores se registran después de aceptar el saludo y encolar correctamente la 
 Una bienvenida encolada no demuestra que el cliente la haya procesado; su siguiente mensaje
 válido con la sesión confirma actividad de aplicación.
 
-`Client::connect` puede llamarse desde Idle, Closed o Failed. Una reconexión crea una sesión
-nueva y limpia muestras RTT, contadores, errores y capacidades; no reanuda la sesión anterior.
-Invocarlo mientras existe una conexión activa produce un error de lógica.
+`Client::connect` puede llamarse desde Idle, Closed o Failed. Una reconexión crea una
+sesión nueva y limpia muestras RTT, contadores, errores y capacidades. Invocar
+`connect` mientras hay una conexión o un reintento activo produce un error de lógica.
+
+La consola acepta `--reconnect-attempts 0..5`, con cero como valor inicial.
+Con reintentos habilitados, tras perder una sesión pública por un fallo
+recuperable del transporte o del heartbeat, el cliente espera 500 ms y
+vuelve a negociar. La desconexión solicitada cancela los reintentos. Los
+rechazos del protocolo, el cierre anunciado del servidor y las sesiones
+con invitación quedan fuera de este mecanismo. `--run-for-ms` conserva el
+plazo establecido en la primera negociación.
 
 ## Heartbeat y RTT
 
 Ambos extremos envían PING periódicamente y responden PONG con la misma sesión y secuencia.
-Cada emisor conserva sus últimas 64 secuencias en una ventana fija y sus instantes monotónicos
-de envío. Un PONG pendiente calcula `steady_clock::now() - sentAt` y consume su muestra. Las
+Cada emisor conserva las secuencias recientes y sus instantes monotónicos
+de envío, con un máximo de 64. El dedicado limita además la ventana a
+`1 + timeout / intervalo`. Un PONG pendiente calcula `steady_clock::now() - sentAt` y consume su muestra. Las
 respuestas reordenadas dentro de la ventana se aceptan. Los duplicados, secuencias no solicitadas,
 muestras sobrescritas o más antiguas que el timeout se ignoran y no renuevan actividad.
 

@@ -47,22 +47,32 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
         throw std::logic_error("Client already has an active connection");
     if (!is_ipv4(host) || !port)
         throw std::invalid_argument("Expected IPv4 and port 1..65535");
+    if (options.reconnectAttempts > 5)
+        throw std::invalid_argument("Expected at most five reconnect attempts");
+    if (!options.joinTicket.empty()) {
+        options.requestedCapabilities |= p::join_ticket_capability;
+        options.requiredCapabilities |= p::join_ticket_capability;
+    }
+    host_ = host;
+    port_ = port;
+    name_ = std::move(name);
+    reconnectRemaining_ = 0;
+    reconnecting_ = false;
+    open_connection(std::move(options));
+}
+
+void Client::open_connection(ConnectOptions options) {
     std::random_device random;
     std::mt19937_64 generator(random());
     nonce_ = generator();
     if (!nonce_)
         nonce_ = 1;
-    if (!options.joinTicket.empty()) {
-        options.requestedCapabilities |= p::join_ticket_capability;
-        options.requiredCapabilities |= p::join_ticket_capability;
-    }
-    (void)p::encode(p::ClientHello{nonce_, name, options.requestedCapabilities,
+    (void)p::encode(p::ClientHello{nonce_, name_, options.requestedCapabilities,
                                    options.requiredCapabilities, options.joinTicket});
-    name_ = std::move(name);
     SteamNetworkingIPAddr address{};
-    if (!address.ParseString(host.c_str()))
+    if (!address.ParseString(host_.c_str()))
         throw std::invalid_argument("Invalid server address");
-    address.m_port = port;
+    address.m_port = port_;
     auto transportOptions = NetworkRuntime::connection_options();
     connection_ = network_.sockets().ConnectByIPAddress(
         address, static_cast<int>(transportOptions.size()), transportOptions.data());
@@ -93,13 +103,22 @@ void Client::connect(const std::string &host, std::uint16_t port, std::string na
     resourceInput_ = {p::resource_events_per_second, p::resource_event_bytes_per_second, started_};
     resourceOutput_ = resourceInput_;
     state_ = ClientState::Connecting;
-    logger_->info("[CLIENT] Connecting to {}:{}", host, port);
+    logger_->info("[CLIENT] Connecting to {}:{}", host_, port_);
 }
-void Client::finish(ClientState state, std::string reason) {
+void Client::finish(ClientState state, std::string reason, bool retryable) {
     if (connection_ != k_HSteamNetConnection_Invalid) {
         network_.sockets().CloseConnection(connection_, 1000, "Client closing", false);
         connection_ = k_HSteamNetConnection_Invalid;
     }
+    if (retryable && (state_ == ClientState::Active || reconnecting_) &&
+        state_ != ClientState::Disconnecting && reconnectRemaining_) {
+        state_ = ClientState::WaitingToReconnect;
+        nextReconnect_ = Clock::now() + std::chrono::milliseconds(500);
+        logger_->warn("[CLIENT] {}; reconnect scheduled ({} attempts left)", reason,
+                      reconnectRemaining_);
+        return;
+    }
+    reconnecting_ = false;
     state_ = state;
     if (state == ClientState::Failed) {
         error_ = std::move(reason);
@@ -112,7 +131,7 @@ bool Client::ping() {
         return false;
     const auto sequence = pings_.issue(Clock::now());
     if (!network_.send(connection_, p::Ping{session_, sequence})) {
-        finish(ClientState::Failed, "Ping send failed");
+        finish(ClientState::Failed, "Ping send failed", true);
         return false;
     }
     lastPing_ = Clock::now();
@@ -295,7 +314,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         errorCode_ = error->code;
         finish(error->code == p::ErrorCode::ServerShutdown ? ClientState::Closed
                                                            : ClientState::Failed,
-               error->message);
+               error->message, error->code == p::ErrorCode::Timeout);
         return;
     }
     if (state_ == ClientState::Handshaking) {
@@ -315,6 +334,10 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         heartbeatMs_ = welcome->heartbeatMs;
         timeoutMs_ = welcome->timeoutMs;
         capabilities_ = welcome->capabilities;
+        reconnecting_ = false;
+        reconnectRemaining_ = options_.requestedCapabilities & p::join_ticket_capability
+                                  ? 0
+                                  : options_.reconnectAttempts;
         lastActivity_ = lastPing_ = Clock::now();
         state_ = ClientState::Active;
         logger_->info("[CLIENT] Handshake complete; session {}", session_);
@@ -403,12 +426,24 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         finish(ClientState::Failed, "Unexpected message or wrong session");
 }
 void Client::poll() {
+    if (state_ == ClientState::WaitingToReconnect) {
+        if (Clock::now() < nextReconnect_)
+            return;
+        --reconnectRemaining_;
+        reconnecting_ = true;
+        try {
+            open_connection(options_);
+        } catch (const std::runtime_error &error) {
+            finish(ClientState::Failed, error.what(), true);
+        }
+        return;
+    }
     if (connection_ == k_HSteamNetConnection_Invalid)
         return;
     network_.pump();
     SteamNetConnectionInfo_t info{};
     if (!network_.sockets().GetConnectionInfo(connection_, &info)) {
-        finish(ClientState::Failed, "Connection handle disappeared");
+        finish(ClientState::Failed, "Connection handle disappeared", true);
         return;
     }
     if (state_ == ClientState::Connecting &&
@@ -444,18 +479,22 @@ void Client::poll() {
         const auto remoteCode = info.m_eEndReason - 1000;
         if (remoteCode >= 1 && remoteCode <= static_cast<int>(p::ErrorCode::AuthenticationFailed))
             errorCode_ = static_cast<p::ErrorCode>(remoteCode);
+        const bool retryable = errorCode_ ? *errorCode_ == p::ErrorCode::Timeout
+                                         : info.m_eState ==
+                                               k_ESteamNetworkingConnectionState_ProblemDetectedLocally;
         finish(acknowledged ? ClientState::Closed : ClientState::Failed,
                acknowledged ? "Disconnected cleanly"
-                            : "Transport closed without disconnect acknowledgement");
+                            : "Transport closed without disconnect acknowledgement",
+               retryable);
         return;
     }
     const auto now = Clock::now();
     if ((state_ == ClientState::Connecting || state_ == ClientState::Handshaking) &&
         now - started_ >= std::chrono::seconds(6)) {
-        finish(ClientState::Failed, "Connection or handshake timeout");
+        finish(ClientState::Failed, "Connection or handshake timeout", true);
     } else if (state_ == ClientState::Active) {
         if (now - lastActivity_ >= std::chrono::milliseconds(timeoutMs_))
-            finish(ClientState::Failed, "Server heartbeat timeout");
+            finish(ClientState::Failed, "Server heartbeat timeout", true);
         else if (pendingVehicleAction_ &&
                  now - pendingVehicleAction_->sent >= std::chrono::milliseconds(timeoutMs_))
             finish(ClientState::Failed, "Vehicle action acknowledgement timeout");

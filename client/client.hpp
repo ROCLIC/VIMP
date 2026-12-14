@@ -8,12 +8,15 @@
 #include <optional>
 
 namespace vimp {
-enum class ClientState { Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed };
+enum class ClientState {
+    Idle, Connecting, Handshaking, Active, Disconnecting, Closed, Failed, WaitingToReconnect
+};
 struct ConnectOptions {
     std::uint32_t requestedCapabilities =
         protocol::observation_capabilities | protocol::compressed_world_capability;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
+    std::uint32_t reconnectAttempts = 0;
 };
 class Client {
   public:
@@ -57,12 +60,18 @@ class Client {
     };
     void handle(const SteamNetworkingMessage_t &message);
     void receive_vehicle_result(const protocol::VehicleActionResult &result);
-    void finish(ClientState state, std::string reason);
+    void open_connection(ConnectOptions options);
+    void finish(ClientState state, std::string reason, bool retryable = false);
     NetworkRuntime &network_;
     std::shared_ptr<spdlog::logger> logger_;
     HSteamNetConnection connection_ = k_HSteamNetConnection_Invalid;
     ClientState state_ = ClientState::Idle;
     std::string name_, error_;
+    std::string host_;
+    std::uint16_t port_ = 0;
+    std::uint32_t reconnectRemaining_ = 0;
+    bool reconnecting_ = false;
+    Clock::time_point nextReconnect_{};
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;

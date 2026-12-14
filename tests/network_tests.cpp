@@ -714,6 +714,42 @@ TEST_F(NetworkTest, CompleteTransportPacketLossTriggersApplicationTimeout) {
     EXPECT_EQ(server->connection_count(), 0);
     EXPECT_EQ(client.error(), "Server heartbeat timeout");
 }
+
+TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {
+    start();
+    vimp::Client client(network, logger);
+    vimp::ConnectOptions options;
+    options.reconnectAttempts = 2;
+    connect(client, "Reconnect", options);
+    ASSERT_TRUE(until([&] { return client.state() == vimp::ClientState::Active; }));
+    const auto before = client.session();
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(until([&] {
+            return client.state() == vimp::ClientState::WaitingToReconnect &&
+                   server->player_count() == 0;
+        }));
+    }
+    ASSERT_TRUE(until([&] {
+        return client.state() == vimp::ClientState::Active && client.session() != before;
+    }));
+    EXPECT_NE(client.session(), 0U);
+    EXPECT_EQ(server->player_count(), 1);
+    ASSERT_TRUE(client.ping());
+    EXPECT_TRUE(until([&] { return client.pong_count() > 0; }));
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(until([&] {
+            return client.state() == vimp::ClientState::WaitingToReconnect;
+        }));
+        client.disconnect();
+    }
+    EXPECT_EQ(client.state(), vimp::ClientState::Closed);
+    const auto end = vimp::Clock::now() + 550ms;
+    ASSERT_TRUE(until([&] { return vimp::Clock::now() >= end; }));
+    EXPECT_EQ(client.state(), vimp::ClientState::Closed);
+    EXPECT_EQ(server->player_count(), 0);
+}
 TEST_F(NetworkTest, VehicleSeatsAndMovementRecoverAfterABriefTransportOutage) {
     vimp::MockGameAdapter world(false);
     const ResetServerOnExit cleanup{server};

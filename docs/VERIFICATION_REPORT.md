@@ -321,6 +321,13 @@ independiente repitió los casos aislados de almacenamiento y el recorrido UDP d
 La [línea base de memoria](BENCHMARK_RESULTS.md#memoria-del-dedicado-en-proceso-separado)
 aporta seis ejecuciones con 16 clientes para el requisito `S06-07`.
 
+Una ejecución local posterior mostró que una duración fija de ejecución podía
+cerrar el dedicado antes de que los recursos recibieran sus resultados
+SQLite. El banco espera ahora los resultados específicos de cada prueba
+y solicita el cierre mediante el archivo del supervisor. El caso de
+contención conserva una ventana de perfil de al menos un segundo.
+[Prueba de persistencia y contención](../tests/resource_storage_smoke.py).
+
 GitHub Actions aprobó el código de `ea32267` en Windows MSVC y Ubuntu. El flujo de
 Ubuntu también aprobó la instalación Linux y las suites de integración nativa,
 protocolo y SQLite bajo ASan y UBSan. [CI de la revisión `ea32267`](https://github.com/ROCLIC/VIMP/actions/runs/49224174228).
@@ -478,6 +485,21 @@ estado que se estaba reuniendo. Otras tres pruebas por UDP verificaron un
 mundo grande con un observador anterior, la compresión y la recuperación
 tras perder una instantánea.
 [Reensamblado](../tests/world_assembly_tests.cpp) · [Pruebas UDP](../tests/network_tests.cpp).
+
+### Reconexión automática del cliente
+
+Con dos reintentos configurados, una prueba UDP indujo pérdida completa,
+esperó el vencimiento, recuperó el enlace y comprobó una sesión nueva y
+un ping válido. Después indujo otro corte y canceló el reintento pendiente
+con la desconexión del cliente. La prueba pasó cuatro repeticiones locales
+junto con las pruebas de vencimiento sin reintentos y de reconexión manual.
+
+En Windows MinGW se lanzó también la consola con
+`--reconnect-attempts 2`. El ensayo interrumpió el primer dedicado de
+prueba y arrancó otro en el mismo puerto. La consola negoció con el
+segundo proceso y se desconectó de forma ordenada con código de salida 0.
+La restauración de una sesión y su estado autorizado corresponde a S07-13.
+[Configuración del cliente](PROTOCOL.md#negociación-de-capacidades) · [Prueba UDP](../tests/network_tests.cpp).
 
 ## Auditoría independiente del bloque 02
 

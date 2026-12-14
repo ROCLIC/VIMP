@@ -83,6 +83,10 @@ la vista actualizada de 64 entidades en la misma sesión.
 Se midió la recuperación diferenciada de eventos fiables, sondas no
 fiables e instantáneas completas tras pérdida de envío controlada.
 [Mediciones por clase](BENCHMARK_RESULTS.md#recuperación-por-clase-con-pérdida-controlada).
+El cliente incorpora reintentos opcionales después de un corte en una
+sesión pública. Las pruebas verificaron la nueva sesión, la cancelación
+y la reconexión de la consola a otro proceso dedicado.
+[Evidencia de reconexión](VERIFICATION_REPORT.md#reconexión-automática-del-cliente).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

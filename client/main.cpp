@@ -60,11 +60,12 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
                               "--drive", "--interactive", "--resources", "--command",
-                              "--command-arg"});
+                              "--command-arg", "--reconnect-attempts"});
         if (args.has("--help")) {
             std::cout
                 << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
                    "            [--run-for-ms 0..86400000] [--log-level info]\n"
+                   "            [--reconnect-attempts 0..5]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
                    "            [--resources local-resource-directory]\n"
                    "            [--command resource:name [--command-arg text]]\n"
@@ -87,6 +88,7 @@ int main(int argc, char **argv) {
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         std::optional<vimp::MoveDirection> direction;
         vimp::ConnectOptions connection;
+        connection.reconnectAttempts = args.number("--reconnect-attempts", 0, 5);
         if (const auto *ticket = std::getenv("VIMP_JOIN_TICKET"))
             connection.joinTicket = ticket;
         const auto moves = args.has("--move");
@@ -149,16 +151,22 @@ int main(int argc, char **argv) {
         vimp::Clock::time_point nextMove{};
         vimp::Clock::time_point lastResourceTick{};
         std::uint64_t loggedSnapshot = 0;
+        bool wasActive = false;
         engine.run(
             200,
             [&] {
                 client.poll();
                 const auto now = vimp::Clock::now();
-                if (client.state() == vimp::ClientState::Active && !activeSince) {
-                    activeSince = now;
+                const bool active = client.state() == vimp::ClientState::Active;
+                if (active && !wasActive) {
+                    if (!activeSince)
+                        activeSince = now;
                     lastResourceTick = now;
+                    nextPositionLog = now;
+                    loggedSnapshot = 0;
                     client.ping();
                 }
+                wasActive = active;
                 if (loadResources && client.state() == vimp::ClientState::Active &&
                     now - lastResourceTick >= std::chrono::milliseconds(33)) {
                     for (const auto &failure : resources.tick(
