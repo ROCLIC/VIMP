@@ -28,7 +28,7 @@ capture_world(std::span<const Entity> entities, std::size_t limit) {
         const auto position = quantize_position(entity.position);
         if (!entity.id || !position)
             return std::unexpected("World contains an invalid entity or position");
-        const auto kind = entity.kind <= EntityKind::Traffic ? entity.kind : EntityKind::Unknown;
+        const auto kind = entity.kind <= EntityKind::Officer ? entity.kind : EntityKind::Unknown;
         if (!valid_state(kind, entity.state))
             return std::unexpected("World contains an invalid entity state");
         world.push_back(

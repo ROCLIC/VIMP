@@ -29,7 +29,7 @@ EntityStore::Handle EntityStore::handle_from_id(EntityId id) {
 
 std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     validate_position(position);
-    if (kind < EntityKind::Object || kind > EntityKind::Traffic)
+    if (kind < EntityKind::Object || kind > EntityKind::Officer)
         throw std::invalid_argument("Invalid entity kind");
     if (size_ >= capacity_)
         return std::nullopt;

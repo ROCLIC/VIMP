@@ -49,7 +49,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-03` · [Continuidad del peatón al cambiar de zona](VERIFICATION_REPORT.md#peatones-entre-zonas).
 `S08-04` · [Estados independientes para NPC](VERIFICATION_REPORT.md#actividades-de-npc).
 `S08-05` · [Ciclo de vida del tráfico simulado](VERIFICATION_REPORT.md#tráfico-simulado).
-El primer criterio abierto es `S08-06`, agentes policiales por área de interés.
+`S08-06` · [Agentes según la zona de cada observador](VERIFICATION_REPORT.md#agentes-por-zona).
+El primer criterio abierto es `S08-07`, estados y movimiento de animales.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

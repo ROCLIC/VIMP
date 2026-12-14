@@ -75,6 +75,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 15 | `0x00008000` | Estado de peatones simulados. Requiere el bit 7 |
 | 16 | `0x00010000` | Actividades independientes de NPC. Requiere el bit 7 |
 | 17 | `0x00020000` | Entidades de tráfico. Requiere el bit 7 |
+| 18 | `0x00040000` | Agentes policiales simulados. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -232,6 +233,12 @@ en un peatón. Las mismas reglas se aplican a deltas y fragmentos.
 El bit 17 habilita la categoría 6. El estado de circulación usa `0x46`
 y el reposo usa `0x06`. El servidor conserva la autoridad sobre las rutas.
 Estas entidades quedan fuera de la flota de vehículos conducibles.
+
+### Agentes por zona
+
+El bit 18 habilita los estados en reposo (`0x07`), patrulla (`0x57`)
+y asistencia (`0x67`). Cada observador recibe solo los agentes de su área.
+La salida de una vista no modifica la actividad del agente en el servidor.
 
 ### Actualizaciones delta de la vista
 

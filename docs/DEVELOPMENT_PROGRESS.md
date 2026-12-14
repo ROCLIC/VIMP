@@ -153,6 +153,10 @@ individual y retira cada ID al finalizar el trayecto. Admite hasta 32
 trayectos simultáneos dentro de la capacidad del mundo.
 [Ciclo de vida del tráfico simulado](VERIFICATION_REPORT.md#tráfico-simulado).
 
+El dedicado conserva la actividad de cada agente policial durante el traspaso
+entre dos zonas de interés.
+[Agentes según la zona de cada observador](VERIFICATION_REPORT.md#agentes-por-zona).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

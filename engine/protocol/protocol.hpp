@@ -34,8 +34,10 @@ inline constexpr std::uint32_t world_delta_capability = 1U << 14;
 inline constexpr std::uint32_t pedestrian_state_capability = 1U << 15;
 inline constexpr std::uint32_t npc_state_capability = 1U << 16;
 inline constexpr std::uint32_t traffic_state_capability = 1U << 17;
+inline constexpr std::uint32_t officer_state_capability = 1U << 18;
 inline constexpr std::uint32_t entity_capabilities = pedestrian_state_capability | npc_state_capability |
-    traffic_state_capability;
+    traffic_state_capability |
+    officer_state_capability;
 constexpr std::uint32_t required_entity_capability(EntityKind kind) {
     switch (kind) {
     case EntityKind::Pedestrian:
@@ -44,6 +46,8 @@ constexpr std::uint32_t required_entity_capability(EntityKind kind) {
         return npc_state_capability;
     case EntityKind::Traffic:
         return traffic_state_capability;
+    case EntityKind::Officer:
+        return officer_state_capability;
     default:
         return 0;
     }

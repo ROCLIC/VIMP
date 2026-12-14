@@ -751,6 +751,18 @@ de este caso y las cinco regresiones de NPC y peatones en Windows MinGW.
 [Implementación del escenario](../adapters/mock/mock_scenario.cpp).
 [Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#tráfico-simulado).
 
+## Agentes por zona
+
+En `OfficersFollowEachObserversAreaOfInterest` un observador en el origen
+y otro en un vehículo a 80 m usaron radios de 6 m. Cada uno vio solo al
+agente cercano y recibió su cambio de actividad. Al trasladar el primero
+a x = 81 m en asistencia, desapareció de la vista inicial y apareció junto
+al segundo agente. Volvió a patrullar y regresó a x = −2 m con su estado
+vigente. Se comprobó que el observador lejano dejó de verlo y conservó el
+otro agente. Pasaron cinco repeticiones con otras seis pruebas de regresión
+en Windows MinGW.
+[Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#agentes-por-zona).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

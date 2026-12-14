@@ -1994,6 +1994,47 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, OfficersFollowEachObserversAreaOfInterest) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto vehicle = world.spawn_entity({80, 0, 0}, Vehicle);
+    const auto first = world.spawn_entity({2, 0, 0}, Officer);
+    const auto second = world.spawn_entity({78, 0, 0}, Officer);
+    ASSERT_TRUE(vehicle && first && second);
+    ASSERT_TRUE(world.set_state(*first, Patrolling));
+    ASSERT_TRUE(world.set_state(*second, Assisting));
+    EXPECT_FALSE(world.set_state(*first, Driving));
+    start(2, &world, vehicle);
+    vimp::Client local(network, logger), remote(network, logger);
+    constexpr auto driving = p::world_capabilities | p::officer_state_capability;
+    connect(local, "Local");
+    connect(remote, "Remote", {driving, driving});
+    const auto isolated = [&](vimp::EntityState a, vimp::EntityState b) {
+        return has_state(local, *first, Officer, a) && !rendered_entity(local, *second) &&
+               has_state(remote, *second, Officer, b) && !rendered_entity(remote, *first);
+    };
+    ASSERT_TRUE(until([&] { return isolated(Patrolling, Assisting); }));
+    ASSERT_TRUE(world.set_state(*first, Assisting));
+    ASSERT_TRUE(world.set_state(*second, Idle));
+    ASSERT_TRUE(until([&] { return isolated(Assisting, Idle); }));
+    ASSERT_TRUE(world.update_entity(*first, {81, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        return !rendered_entity(local, *first) && !rendered_entity(local, *second) &&
+               has_state(remote, *first, Officer, Assisting) && has_state(remote, *second, Officer, Idle);
+    }));
+    ASSERT_TRUE(world.set_state(*first, Patrolling));
+    ASSERT_TRUE(until([&] { return has_state(remote, *first, Officer, Patrolling); }));
+    EXPECT_FALSE(rendered_entity(local, *first));
+    ASSERT_TRUE(world.update_entity(*first, {-2, 0, 0}));
+    ASSERT_TRUE(until([&] { return isolated(Patrolling, Idle); }));
+    EXPECT_EQ(remote.player_entity(), vehicle);
+}
+
 TEST_F(NetworkTest, TrafficTripsReplicateFromSpawnToRetirement) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;
