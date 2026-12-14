@@ -60,6 +60,9 @@ El perfil por fase identificó que la recepción y el despacho concentran
 el p99 del tick con 500 observadores. La codificación en un solo búfer
 redujo el tiempo por mensaje en el banco aislado y se conservó la
 comparación del tick completo. [Mediciones](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
+La entrada al motor de red comprobó sesiones UDP, publicación autoritativa,
+compatibilidad con la Alpha pública y el banco de cuatro tipos de mensajes.
+[Evidencia de entrada](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

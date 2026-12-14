@@ -37,11 +37,11 @@ revisan en el orden del plan, después del apartado de arquitectura.
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S07-01 | Establecer sesiones cliente-servidor por UDP en escenarios de prueba propios. | PENDING | tests/cli_smoke.py |
-| S07-02 | Verificar la integración de GameNetworkingSockets para aceptar, mantener y cerrar conexiones. | PENDING | engine/networking y pruebas de transporte |
-| S07-03 | Comprobar que el servidor autoritativo valida las acciones y replica el estado aceptado. | PENDING | server/server.cpp y pruebas de red |
-| S07-04 | Comprobar que el protocolo binario negocia las versiones vigentes y rechaza versiones incompatibles. | PENDING | PROTOCOL.md y pruebas de protocolo |
-| S07-05 | Medir el tamaño, el tiempo de codificación y el coste de decodificación de mensajes representativos. | PENDING | Pruebas de serialización y banco de red |
+| S07-01 | Establecer sesiones cliente-servidor por UDP en escenarios de prueba propios. | VERIFIED | [Dedicado y clientes como procesos separados](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red) |
+| S07-02 | Verificar la integración de GameNetworkingSockets para aceptar, mantener y cerrar conexiones. | VERIFIED | [Handshake, heartbeat y cierres del transporte](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red) |
+| S07-03 | Comprobar que el servidor autoritativo valida las acciones y replica el estado aceptado. | VERIFIED | [Movimiento autoritativo y rechazo de publicación por el cliente](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red) |
+| S07-04 | Comprobar que el protocolo binario negocia las versiones vigentes y rechaza versiones incompatibles. | VERIFIED | [Versión, capacidades y compatibilidad bidireccional](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red) |
+| S07-05 | Medir el tamaño, el tiempo de codificación y el coste de decodificación de mensajes representativos. | VERIFIED | [Cuatro mensajes y cinco ejecuciones por variante](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación) · [Banco aislado](../tests/protocol_bench.cpp) |
 | S07-06 | Verificar que la compresión adaptativa selecciona el modo adecuado para la carga y respeta los límites de expansión. | PENDING | Pruebas con datos compresibles e incompresibles |
 | S07-07 | Probar la entrega por canales fiables y no fiables con pérdida y reordenamiento controlados. | PENDING | Pruebas de transporte en entorno propio |
 | S07-08 | Demostrar que la prioridad de paquetes protege el tráfico crítico bajo saturación. | PENDING | Medición de colas y demora por clase |

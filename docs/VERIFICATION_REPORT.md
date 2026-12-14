@@ -430,6 +430,28 @@ revisión separó esas marcas del grafo entre módulos y comprobó cero enlaces 
 de un target a sí mismo en las declaraciones de CMake. El alcance de esta medición es
 el grafo interno de compilación. [Declaraciones de targets](../CMakeLists.txt).
 
+### Entrada a la verificación del motor de red
+
+En Windows MinGW, la revisión `ddb449a` aprobó las tres entradas CTest
+`vimp-protocol-tests`, `vimp-cli-smoke` y `vimp-load-dedicated`. El
+dedicado y dos consolas reales negociaron sesiones distintas, recibieron
+instantáneas y RTT y se desconectaron mediante el protocolo. El banco
+de carga confirmó los cierres de los clientes en el registro del servidor.
+[Prueba de consolas](../tests/cli_smoke.py) · [Banco de dedicado](../tests/load_dedicated.py).
+
+Diez casos nativos dirigidos comprobaron aceptación, sesión, latido,
+cierre explícito, parada del dedicado, movimiento autorizado y réplica
+a dos clientes, rechazo de una posición publicada por un cliente y
+negociación de capacidades. El ejecutable de protocolo aislado verificó
+la codificación de la versión vigente y el rechazo de la versión incompatible.
+La conexión con la Alpha pública 0.1.10 volvió a pasar en ambas direcciones
+con RTT, instantáneas y cierre ordenado.
+[Casos de red](../tests/network_tests.cpp) · [Casos de protocolo](../tests/protocol_tests.cpp).
+
+El banco aislado registró tamaño, coste de codificación y coste de
+decodificación para Hello, Welcome, Ping e instantáneas de dos entidades.
+[Banco reproducible y resultados](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -21,8 +21,9 @@ y la reducción de esperas en SQLite. `S06-21` verifica el
 [cierre por señal y las rutas concurrentes revisadas](VERIFICATION_REPORT.md#cierre-por-señal-y-rutas-concurrentes).
 `S06-22` verifica [ciclos de conexión y limpieza en el mismo proceso](BENCHMARK_RESULTS.md#ciclos-de-conexión-y-limpieza-en-el-mismo-dedicado).
 `S06-24` verifica el [perfil por fase del tick y la comparación del codificador](BENCHMARK_RESULTS.md#perfil-por-fase-y-coste-de-codificación).
-Los 24 criterios de arquitectura están verificados. La secuencia continúa
-en `S07-01`, sesión cliente-servidor por UDP.
+Los 24 criterios de arquitectura están verificados. `S07-01` a `S07-05`
+cuentan con [evidencia de transporte, autoridad, compatibilidad y serialización](VERIFICATION_REPORT.md#entrada-a-la-verificación-del-motor-de-red).
+El primer criterio abierto es `S07-06`, compresión adaptativa con límites de expansión.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
