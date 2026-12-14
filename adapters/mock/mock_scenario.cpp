@@ -1,9 +1,58 @@
 // ROCLIC
 #include "adapters/mock/mock_scenario.hpp"
+#include "adapters/mock/mock_game_adapter.hpp"
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
 namespace vimp {
+MockTraffic::~MockTraffic() {
+    if (world_.initialized()) {
+        for (const auto &trip : trips_)
+            world_.despawn_entity(trip.id);
+    }
+}
+
+std::optional<EntityId> MockTraffic::spawn(Position start, Position end,
+                                           std::chrono::milliseconds duration) {
+    if (duration.count() <= 0 || start == end)
+        throw std::invalid_argument("Invalid traffic route");
+    EntityStore::validate_position(start);
+    EntityStore::validate_position(end);
+    if (trips_.size() >= max_demo_vehicles)
+        return std::nullopt;
+    trips_.reserve(max_demo_vehicles);
+    const auto id = world_.spawn_entity(start, EntityKind::Traffic);
+    if (!id)
+        return std::nullopt;
+    if (!world_.set_state(*id, EntityState::Driving)) {
+        world_.despawn_entity(*id);
+        return std::nullopt;
+    }
+    trips_.push_back({*id, start, end, duration, {}});
+    return id;
+}
+
+void MockTraffic::advance(std::chrono::milliseconds elapsed) {
+    if (elapsed.count() < 0)
+        throw std::invalid_argument("Negative traffic step");
+    for (auto &trip : trips_) {
+        if (elapsed >= trip.duration - trip.age) {
+            world_.despawn_entity(trip.id);
+            trip.id = 0;
+            continue;
+        }
+        trip.age += elapsed;
+        const auto t = static_cast<double>(trip.age.count()) / static_cast<double>(trip.duration.count());
+        const auto &a = trip.start;
+        const auto &b = trip.end;
+        const Position next{std::lerp(a.x, b.x, t), std::lerp(a.y, b.y, t), std::lerp(a.z, b.z, t)};
+        if (!world_.update_entity(trip.id, next))
+            trip.id = 0;
+    }
+    std::erase_if(trips_, [](const Trip &trip) { return trip.id == 0; });
+}
+
 MockScenario::MockScenario(IGameAdapter &world, std::size_t vehicleCount,
                            std::span<const std::optional<Position>> restored)
     : world_(world) {

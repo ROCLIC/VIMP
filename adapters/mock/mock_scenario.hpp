@@ -6,6 +6,27 @@
 namespace vimp {
 inline constexpr std::size_t max_demo_vehicles = 32;
 
+class MockGameAdapter;
+
+class MockTraffic {
+  public:
+    explicit MockTraffic(MockGameAdapter &world) : world_(world) {}
+    ~MockTraffic();
+    MockTraffic(const MockTraffic &) = delete;
+    MockTraffic &operator=(const MockTraffic &) = delete;
+    std::optional<EntityId> spawn(Position start, Position end, std::chrono::milliseconds duration);
+    void advance(std::chrono::milliseconds elapsed);
+
+  private:
+    struct Trip {
+        EntityId id;
+        Position start, end;
+        std::chrono::milliseconds duration, age;
+    };
+    MockGameAdapter &world_;
+    std::vector<Trip> trips_;
+};
+
 class MockScenario {
   public:
     explicit MockScenario(IGameAdapter &world, std::size_t vehicleCount = 1,

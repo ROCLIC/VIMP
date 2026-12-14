@@ -10,6 +10,7 @@ class MockGameAdapter final : public IGameAdapter {
     MockGameAdapter(bool seedObject, std::size_t capacity);
     ~MockGameAdapter() override { shutdown(); }
     void initialize() override;
+    bool initialized() const noexcept { return initialized_; }
     std::vector<Entity> entities() const override;
     std::optional<Position> position(EntityId id) const override;
     bool update_entity(EntityId id, Position position) override;

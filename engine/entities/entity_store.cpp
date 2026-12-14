@@ -5,15 +5,13 @@
 #include <stdexcept>
 
 namespace vimp {
-namespace {
-void validate_position(Position position) {
+void EntityStore::validate_position(Position position) {
     constexpr double limit = 1'000'000.0;
     for (const auto value : {position.x, position.y, position.z}) {
         if (!std::isfinite(value) || std::abs(value) > limit)
             throw std::invalid_argument("Invalid entity position");
     }
 }
-} // namespace
 
 EntityId EntityStore::external_id(Handle handle) {
     const auto slot = entt::to_entity(handle);
@@ -31,7 +29,7 @@ EntityStore::Handle EntityStore::handle_from_id(EntityId id) {
 
 std::optional<EntityId> EntityStore::spawn(Position position, EntityKind kind) {
     validate_position(position);
-    if (kind < EntityKind::Object || kind > EntityKind::Npc)
+    if (kind < EntityKind::Object || kind > EntityKind::Traffic)
         throw std::invalid_argument("Invalid entity kind");
     if (size_ >= capacity_)
         return std::nullopt;

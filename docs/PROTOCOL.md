@@ -74,6 +74,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 14 | `0x00004000` | Actualizaciones delta de la vista autoritativa. Requiere el bit 8 |
 | 15 | `0x00008000` | Estado de peatones simulados. Requiere el bit 7 |
 | 16 | `0x00010000` | Actividades independientes de NPC. Requiere el bit 7 |
+| 17 | `0x00020000` | Entidades de tráfico. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -225,6 +226,12 @@ o conversando (`0x35`). Los bits 15 y 16 son independientes. El dedicado
 sustituye por objetos solo las categorías que el receptor desconoce.
 El cliente rechaza un estado de marcha en un NPC y una actividad de NPC
 en un peatón. Las mismas reglas se aplican a deltas y fragmentos.
+
+### Tráfico simulado
+
+El bit 17 habilita la categoría 6. El estado de circulación usa `0x46`
+y el reposo usa `0x06`. El servidor conserva la autoridad sobre las rutas.
+Estas entidades quedan fuera de la flota de vehículos conducibles.
 
 ### Actualizaciones delta de la vista
 

@@ -738,6 +738,19 @@ negociación en el protocolo. Cinco repeticiones de los cinco casos de NPC y
 peatones pasaron en Windows MinGW.
 [Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#actividades-de-npc).
 
+## Tráfico simulado
+
+En `TrafficTripsReplicateFromSpawnToRetirement` dos clientes conectados
+antes del alta observaron dos rutas de 8 m, de dos y cuatro segundos.
+Un segundo simulado después, el primer vehículo avanzó 4 m y el segundo
+2 m en dirección contraria. A los dos segundos desapareció el primero
+y el segundo alcanzó el punto medio. Al cerrar el escenario se retiró el
+restante sin cerrar las sesiones. Las duraciones nulas, los pasos negativos
+y los extremos fuera de rango se rechazaron. Se ejecutaron cinco repeticiones
+de este caso y las cinco regresiones de NPC y peatones en Windows MinGW.
+[Implementación del escenario](../adapters/mock/mock_scenario.cpp).
+[Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#tráfico-simulado).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

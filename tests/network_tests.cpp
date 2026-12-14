@@ -1,5 +1,6 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
+#include "adapters/mock/mock_scenario.hpp"
 #include "client/client.hpp"
 #include "engine/synchronization/positions.hpp"
 #include "server/server.hpp"
@@ -1991,6 +1992,52 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
                vimp::EntityState state) {
     const auto entity = rendered_entity(viewer, id);
     return entity && entity->kind == kind && entity->state == state;
+}
+
+TEST_F(NetworkTest, TrafficTripsReplicateFromSpawnToRetirement) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    start(2, &world);
+    vimp::Client a(network, logger), b(network, logger);
+    connect(a, "First");
+    connect(b, "Second");
+    ASSERT_TRUE(until([&] { return a.latest_snapshot() && b.latest_snapshot(); }));
+    vimp::EntityId remaining{};
+    {
+        vimp::MockTraffic traffic(world);
+        EXPECT_THROW(traffic.spawn({}, {1, 0, 0}, 0ms), std::invalid_argument);
+        EXPECT_THROW(traffic.spawn({}, {2e6, 0, 0}, 2s), std::invalid_argument);
+        EXPECT_THROW(traffic.advance(-1ms), std::invalid_argument);
+        EXPECT_TRUE(world.entities().empty());
+        const auto east = traffic.spawn({-4, 1, 0}, {4, 1, 0}, 2s);
+        const auto west = traffic.spawn({4, -1, 0}, {-4, -1, 0}, 4s);
+        ASSERT_TRUE(east && west);
+        remaining = *west;
+        const auto at = [&](vimp::EntityId id, vimp::Position position) {
+            for (const auto *client : {&a, &b}) {
+                const auto car = rendered_entity(*client, id);
+                if (!car || car->kind != Traffic || car->state != Driving || car->position != position)
+                    return false;
+            }
+            return true;
+        };
+        ASSERT_TRUE(until([&] { return at(*east, {-4, 1, 0}) && at(*west, {4, -1, 0}); }));
+        traffic.advance(1s);
+        ASSERT_TRUE(until([&] { return at(*east, {0, 1, 0}) && at(*west, {2, -1, 0}); }));
+        traffic.advance(1s);
+        ASSERT_TRUE(until([&] {
+            return !rendered_entity(a, *east) && !rendered_entity(b, *east) && at(*west, {0, -1, 0});
+        }));
+        EXPECT_FALSE(world.position(*east));
+    }
+    ASSERT_TRUE(until([&] { return !rendered_entity(a, remaining) && !rendered_entity(b, remaining); }));
+    EXPECT_TRUE(world.entities().empty());
+    EXPECT_EQ(a.state(), vimp::ClientState::Active);
+    EXPECT_EQ(b.state(), vimp::ClientState::Active);
 }
 
 TEST_F(NetworkTest, NpcStatesRemainIndependentInMixedViews) {
