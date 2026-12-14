@@ -14,10 +14,10 @@ la [medición del tick completo a 30 Hz](BENCHMARK_RESULTS.md#resultados-de-12-e
 `S06-08` comprueba [el progreso bajo contención SQLite](VERIFICATION_REPORT.md#progreso-del-tick-durante-la-contención-de-sqlite).
 `S06-16` documenta los [consumidores comprobados en protocolo y CLI](VERIFICATION_REPORT.md#consumidores-de-las-rutas-de-compatibilidad).
 `S06-18` comparte el [registro de envíos fragmentados](VERIFICATION_REPORT.md#duplicación-en-la-publicación-de-instantáneas)
-entre la vista global y la vista espacial. El primer criterio pendiente es
-`S06-19`. La [línea base de memoria con Lua](BENCHMARK_RESULTS.md#memoria-del-dedicado-con-lua-y-hasta-500-observadores)
-cubre 16 y 500 observadores. Queda atribuir el aumento a asignaciones del
-dedicado e identificar qué conviene reducir.
+entre la vista global y la vista espacial. `S06-19` atribuye el consumo y
+verifica la [reducción de memoria con 500 observadores](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después).
+El primer criterio pendiente es `S06-20`. Queda medir el coste de publicar
+el estado mientras un lector impide reemplazar temporalmente el archivo.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

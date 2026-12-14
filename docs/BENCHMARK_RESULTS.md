@@ -284,3 +284,72 @@ aparece con el mundo vacío.
 Las cifras corresponden al proceso del dedicado. Para atribuir el consumo a
 asignaciones concretas y comprobar la retención tras desconexiones repetidas
 hace falta un perfil por asignador y ciclos sucesivos en el mismo proceso.
+
+### S06-19 · Asignaciones de 500 conexiones y comparación antes y después
+
+El perfil de atribución usó un enlace MinGW de diagnóstico que registra
+`operator new`, `operator new[]` y sus liberaciones. Se agruparon las
+asignaciones vivas por tamaño y punto de llamada, resuelto con los símbolos
+del binario. El perfil cubre el asignador C++ enlazado por el dedicado. La
+memoria privada del proceso se midió aparte para incluir también las reservas
+del sistema y otros asignadores.
+
+El mayor bloque trazado fue el objeto de conexión UDP del transporte
+GameNetworkingSockets, con 6.544 bytes por conexión y 3.272.000 bytes entre
+las 500. El siguiente fue el nodo de la tabla de sesiones de VIMP, con
+1.408 bytes por nodo y 704.000 bytes en total. Parte de ese nodo era el
+historial fijo de 64 pings. La versión optimizada reserva las marcas de
+tiempo al emitir el primer ping y dimensiona el historial del dedicado con
+`min(64, 1 + timeout / intervalo)`. Con un intervalo de 1.000 ms y un
+plazo de 10.000 ms, conserva 11 marcas. Un mapa de bits distingue las
+respuestas pendientes de las ya consumidas.
+
+| Asignaciones C++ trazadas | Antes | Después |
+|---|---:|---:|
+| Objeto UDP del transporte por conexión | 6.544 bytes | 6.544 bytes |
+| Nodo de sesión VIMP por conexión | 1.408 bytes | 416 bytes |
+| Marcas de ping asignadas aparte, por sesión activa | 0 bytes | 88 bytes |
+| Nodos de sesión y marcas de ping para 500 conexiones | 704.000 bytes | 252.000 bytes |
+
+El ahorro identificado en las estructuras de VIMP es de **452.000 bytes**
+para las 500 conexiones. El perfil registra la liberación de los objetos
+UDP, los nodos y las marcas de ping al terminar el proceso después de los
+cierres ordenados.
+
+#### Repetición de la comparación
+
+Se usaron binarios Release sin el contador de asignaciones. La línea base
+corresponde a [`21e71bb`](https://github.com/ROCLIC/VIMP/commit/21e71bb959bc183c2459b325fba0d1742824d8ce)
+y la variante optimizada a [`da4cfa5`](https://github.com/ROCLIC/VIMP/commit/da4cfa5f4a89a112efaa5afa031d1de2da17826a).
+Conservar ambos ejecutables y usar el mismo binario de bots, la misma
+configuración del puerto y el mismo equipo. Alternar el ejecutable en
+`--server`, sin cambiar los demás parámetros.
+
+```powershell
+$dedicated = "build/windows-mingw/bin/vimp-server.exe"
+python tests/load_dedicated.py --server $dedicated --bots-tool build/windows-mingw/bin/vimp-load-bots.exe --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources --bots 500 --hold-ms 4000 --disconnect paced --tick-profile
+```
+
+Muestrear `PrivateMemorySize64` y `WorkingSet64` con `Get-Process -Id <PID>`
+cada 100 ms durante la vida del proceso dedicado. Confirmar los 500 cierres
+en cada ejecución y conservar el pico de memoria y el perfil de ticks.
+
+#### Resultados en Windows MinGW
+
+Cinco ejecuciones por variante, intercaladas en el mismo equipo AMD Ryzen 5
+3600. Cada ejecución mantuvo 500 observadores durante cuatro segundos e
+incluyó conexión y desconexión escalonada. Se tomaron 67–68 muestras de
+memoria por ejecución. La tabla usa la mediana de los cinco picos de
+memoria y la mediana de los cinco p99 del trabajo del tick.
+
+| Métrica | Antes | Después | Cambio |
+|---|---:|---:|---:|
+| Pico de memoria privada | 10.113.024 bytes | 9.670.656 bytes | −442.368 bytes (−4,37 %) |
+| Pico de memoria residente | 17.629.184 bytes | 17.227.776 bytes | −401.408 bytes (−2,28 %) |
+| p99 del trabajo del tick | 2,666 ms | 2,745 ms | +0,079 ms |
+| Plazos de 33,333 ms incumplidos | 0 de 1.120 | 0 de 1.120 | 0 |
+
+El tick máximo fue de 2,990 ms antes y 3,030 ms después. Se confirmaron
+los 500 cierres en cada una de las diez ejecuciones. Las
+mediciones corresponden a observadores locales con recursos de Lua del
+puerto. [Datos por ejecución](validation/s06-19-memory-ab.csv).

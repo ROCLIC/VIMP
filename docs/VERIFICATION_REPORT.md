@@ -383,6 +383,19 @@ compactas. La publicación compacta comparte la conversión de entidades y
 gestiona el catálogo global o por observador según su ámbito.
 [Publicación del mundo](../server/server.cpp) · [Pruebas de red](../tests/network_tests.cpp).
 
+### Reducción de memoria de las sesiones
+
+El diagnóstico en Windows MinGW registró 500 objetos UDP del transporte
+de 6.544 bytes y 500 nodos de sesión de 1.408 bytes. Tras dimensionar
+el historial de ping del dedicado al plazo y al intervalo configurados,
+cada nodo ocupa 416 bytes más 88 bytes de marcas de tiempo en el escenario
+medido. La comparación de binarios Release confirmó una reducción de
+432 KiB en la mediana del pico privado del dedicado con 500 observadores.
+Los casos nativos incluyen respuestas reordenadas, duplicadas, expiradas,
+justo en el límite y asociadas a un índice que el historial ya reutilizó.
+[Datos de las ejecuciones](BENCHMARK_RESULTS.md#resultados-en-windows-mingw) ·
+[Casos de ping](../tests/core_tests.cpp).
+
 ### Grafo de dependencias interno
 
 La revisión generó el grafo con `cmake --graphviz=<salida> -S . -B build/windows-mingw`.

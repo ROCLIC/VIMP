@@ -44,6 +44,11 @@ memoria privada del proceso del dedicado en tres ejecuciones con 16 observadores
 y tres con 500. Otras tres ejecuciones con 500 observadores midieron el mismo
 proceso con el mundo vacío. [Línea base de memoria](BENCHMARK_RESULTS.md#memoria-del-dedicado-con-lua-y-hasta-500-observadores).
 
+En `S06-19`, el historial de pings del dedicado se ajusta al intervalo y
+al plazo configurados. Con 500 observadores, la mediana del pico privado
+bajó 432 KiB y se cumplieron los plazos de los 2.240 ticks medidos.
+[Perfil de asignaciones y comparación](BENCHMARK_RESULTS.md#s06-19--asignaciones-de-500-conexiones-y-comparación-antes-y-después).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
