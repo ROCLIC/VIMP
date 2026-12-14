@@ -16,6 +16,45 @@ p::WorldFragment last(std::uint64_t sequence) {
     return {1, sequence, 11, 10, {{{11, 1200, 0, 0}, vimp::EntityKind::Vehicle}}};
 }
 
+TEST(WorldAssembly, MovingEntitiesKeepStateAndTransformTogetherAcrossSkippedDeltas) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    const vimp::WorldBaseline baseline{1, {{{1, 0, 0, 0}, Animal, Idle},
+                                           {{2, 0, 0, 0}, Pedestrian, Idle}}};
+    vimp::WorldAssembly receiver;
+    ASSERT_TRUE(receiver.accept({1, 1, 2, 0, baseline.entities}, true).value());
+    std::optional<p::WorldDelta> delayed;
+    for (int frame = 2; frame <= 61; ++frame) {
+        const std::vector<p::WorldEntity> moving{
+            {{1, frame * 100, frame * 50, frame * 5}, Animal, frame % 2 ? Walking : Running},
+            {{2, -frame * 50, 0, 0}, Pedestrian, Walking}};
+        const auto delta = vimp::make_world_delta(1, static_cast<std::uint64_t>(frame), baseline, moving);
+        ASSERT_TRUE(delta);
+        const auto wire = p::decode(p::encode(*delta), false, p::entity_capabilities);
+        ASSERT_TRUE(wire);
+        const auto &incoming = std::get<p::WorldDelta>(*wire);
+        if (frame % 3 == 0) {
+            delayed = incoming;
+            continue;
+        }
+        const auto complete = receiver.accept_delta(incoming);
+        ASSERT_TRUE(complete && *complete);
+        ASSERT_EQ((**complete).positions.entities.size(), moving.size());
+        ASSERT_EQ((**complete).catalog.size(), moving.size());
+        for (std::size_t i = 0; i < moving.size(); ++i) {
+            EXPECT_EQ((**complete).positions.entities[i], moving[i].position);
+            EXPECT_EQ((**complete).catalog[i].id, moving[i].position.id);
+            EXPECT_EQ((**complete).catalog[i].kind, moving[i].kind);
+            EXPECT_EQ((**complete).catalog[i].state, moving[i].state);
+        }
+        if (delayed) {
+            EXPECT_FALSE(receiver.accept_delta(*delayed).value());
+            delayed.reset();
+        }
+    }
+    EXPECT_EQ(receiver.missing_baselines(), 0U);
+}
+
 TEST(WorldAssembly, AcceptsReorderingAndPublishesOnlyACompleteFrame) {
     vimp::WorldAssembly assembly;
     EXPECT_EQ(assembly.accept(last(1)).value(), std::nullopt);

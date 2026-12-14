@@ -798,6 +798,18 @@ El caso y diez regresiones pasaron cinco veces en Windows MinGW.
 [Interacción en el adaptador](../adapters/mock/mock_game_adapter.cpp).
 [Escenario UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#interacción-con-props).
 
+## Estados en movimiento
+
+En `MovingEntitiesKeepStateAndTransformTogetherAcrossSkippedDeltas` se
+generaron y decodificaron 60 deltas para un peatón y un animal. Ambos se
+movieron en cada paso. El animal alternó marcha y carrera y cambió las tres
+coordenadas. El receptor reconstruyó 40 estados completos desde la referencia
+inicial, comparando posición, tipo, actividad e identidad. Los 20 deltas
+entregados después de una secuencia más reciente se ignoraron. No faltó
+ninguna referencia. Pasaron los siete casos de ensamblado en Windows MinGW.
+[Prueba de deltas](../tests/world_assembly_tests.cpp) ·
+[Movimiento por UDP](#animales-simulados).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
