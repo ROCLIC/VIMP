@@ -591,12 +591,13 @@ TEST_F(NetworkTest, DelayedDatagramArrivesAfterNewerOneWhileEventsStayOrdered) {
 
 TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
     struct RestoreSendRate {
-        ~RestoreSendRate() {
+        static void reset() {
             for (const auto option : {k_ESteamNetworkingConfig_SendRateMin,
                                       k_ESteamNetworkingConfig_SendRateMax})
                 SteamNetworkingUtils()->SetConfigValue(option, k_ESteamNetworkingConfig_Global, 0,
                                                        k_ESteamNetworkingConfig_Int32, nullptr);
         }
+        ~RestoreSendRate() { reset(); }
     } restore;
     constexpr int sendRate = 6000;
     ASSERT_TRUE(SteamNetworkingUtils()->SetGlobalConfigValueInt32(
@@ -640,6 +641,22 @@ TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
     EXPECT_EQ(client.state(), vimp::ClientState::Active);
     RecordProperty("completion_ms", std::to_string(
         std::chrono::duration<double, std::milli>(vimp::Clock::now() - started).count()));
+
+    const auto entity = world.entities().front().id;
+    ASSERT_TRUE(world.update_entity(entity, {42, 0, 0}));
+    const auto beforeRecovery = vimp::Clock::now();
+    RestoreSendRate::reset();
+    ASSERT_TRUE(until([&] {
+        const auto &snapshot = client.latest_snapshot();
+        return snapshot && snapshot->entities.size() == p::max_world_entities &&
+               std::ranges::any_of(snapshot->entities, [&](const auto &position) {
+                   return position.id == entity && position.xMm == 42000;
+               });
+    }));
+    EXPECT_EQ(client.session(), critical.session);
+    EXPECT_EQ(server->player_count(), 1);
+    RecordProperty("recovery_ms", std::to_string(
+        std::chrono::duration<double, std::milli>(vimp::Clock::now() - beforeRecovery).count()));
 }
 
 TEST_F(NetworkTest, MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals) {

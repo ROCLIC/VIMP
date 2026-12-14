@@ -77,6 +77,9 @@ Tras un retraso registrado en Windows CI, la publicación periódica de
 estado pasó a un trabajador con una actualización pendiente. El bucle
 recoge sus resultados y el cierre publica el estado fuera de línea al
 terminar el trabajador. [Evidencia de la revisión](BENCHMARK_RESULTS.md#publicación-de-estado-con-un-lector-concurrente).
+Al restablecer el ancho de banda tras saturar la réplica, el cliente reunió
+la vista actualizada de 64 entidades en la misma sesión.
+[Prueba de recuperación](BENCHMARK_RESULTS.md#recuperación-al-restablecer-el-ancho-de-banda).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

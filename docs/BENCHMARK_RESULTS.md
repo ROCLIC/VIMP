@@ -382,6 +382,13 @@ dedicado espera al trabajador antes de publicar el estado fuera de línea.
 [Ejecución con el retraso](https://github.com/ROCLIC/VIMP/actions/runs/49388090385) ·
 [Verificación posterior](https://github.com/ROCLIC/VIMP/actions/runs/49388431815).
 
+Con el trabajador, tres nuevas ejecuciones con 500 observadores y
+un lector de 2.400 ms volvieron a confirmar todos los cierres y
+registraron cero plazos incumplidos en 672 ticks. El máximo del tick
+fue de 3,180 ms y el máximo registrado en el trabajador fue de 1,185 ms.
+Las ejecuciones verificaron el fallo de reemplazo, la recuperación cuando
+se libera el lector y el estado final fuera de línea.
+
 ### Ciclos de conexión y limpieza en el mismo dedicado
 
 En Windows MinGW se mantuvo un único dedicado con los recursos Lua del
@@ -498,3 +505,15 @@ Las ocho repeticiones verificaron la entrega del evento y la respuesta al
 ping en la ventana de 450 ms, con la sesión activa. El límite corresponde
 al escenario local de prueba, que mide el tráfico de control durante la
 saturación. [Prueba de prioridad](../tests/network_tests.cpp).
+
+### Recuperación al restablecer el ancho de banda
+
+En las ocho repeticiones de la prueba ampliada se observaron fragmentos
+aplazados con el límite de 6.000 bytes/s. El dedicado configura un máximo
+de 32.768 bytes para el búfer de envío y no acumula estados de mundo en
+una cola adicional de aplicación. Mientras había presión, se movió una
+entidad del mundo. Al restaurar el límite de envío, el cliente reunió las
+64 entidades y la posición nueva antes del plazo de verificación de 2,5 s.
+El identificador de sesión se conservó y el servidor mantuvo un cliente.
+[Configuración de transporte](../engine/networking/runtime.cpp) ·
+[Prueba de recuperación](../tests/network_tests.cpp).
