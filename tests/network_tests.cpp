@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <gtest/gtest.h>
+#include <stdexcept>
 #include <thread>
 
 namespace {
@@ -16,6 +17,50 @@ constexpr auto dynamicVehicleCapabilities =
 struct ResetServerOnExit {
     std::unique_ptr<vimp::Server> &server;
     ~ResetServerOnExit() { server.reset(); }
+};
+
+class SingleEntityWorld final : public vimp::IGameAdapter {
+  public:
+    void initialize() override { shutdown(); }
+    std::vector<vimp::Entity> entities() const override {
+        if (entity_)
+            return {*entity_};
+        return {};
+    }
+    std::optional<vimp::Position> position(vimp::EntityId id) const override {
+        if (!entity_ || entity_->id != id)
+            return std::nullopt;
+        return entity_->position;
+    }
+    bool update_entity(vimp::EntityId id, vimp::Position position) override {
+        if (!entity_ || entity_->id != id)
+            return false;
+        entity_->position = position;
+        return true;
+    }
+    std::optional<vimp::EntityId> spawn_entity(vimp::Position position, vimp::EntityKind kind) override {
+        if (entity_)
+            return std::nullopt;
+        entity_ = vimp::Entity{nextId_++, position, kind};
+        return entity_->id;
+    }
+    bool despawn_entity(vimp::EntityId id) override {
+        if (!entity_ || entity_->id != id)
+            return false;
+        entity_.reset();
+        return true;
+    }
+    void process_events(std::span<const vimp::GameEvent> events) override {
+        for (const auto &event : events) {
+            if (!update_entity(event.entity, event.position))
+                throw std::invalid_argument("Unknown entity in the single-entity test world");
+        }
+    }
+    void shutdown() noexcept override { entity_.reset(); }
+
+  private:
+    std::optional<vimp::Entity> entity_;
+    vimp::EntityId nextId_ = 42;
 };
 
 class NetworkTest : public ::testing::Test {
@@ -732,6 +777,37 @@ TEST_F(NetworkTest, PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition)
     player.disconnect();
     ASSERT_TRUE(until([&] { return player.state() == vimp::ClientState::Closed; }));
     EXPECT_FALSE(world.position(id));
+}
+
+TEST_F(NetworkTest, ReplicatesAuthoritativeMovementThroughAnAlternateWorldAdapter) {
+    SingleEntityWorld world;
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    start(2, &world);
+    vimp::Client player(network, logger), observer(network, logger);
+    constexpr auto movement = p::observation_capabilities | p::player_movement_capability;
+    connect(player, "Player", {movement, movement});
+    connect(observer, "Observer");
+    ASSERT_TRUE(until([&] { return player.player_entity() && observer.latest_snapshot(); }));
+    const auto id = *player.player_entity();
+    ASSERT_EQ(id, 42U);
+    EXPECT_EQ(world.position(id), vimp::Position{});
+
+    ASSERT_TRUE(player.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] {
+        return player.prediction()->acknowledged() == 1 &&
+               std::ranges::find(observer.latest_snapshot()->entities,
+                                 p::EntityPosition{id, 250, 0, 0}) !=
+                   observer.latest_snapshot()->entities.end();
+    }));
+    EXPECT_EQ(world.position(id), (vimp::Position{0.25, 0, 0}));
+
+    player.disconnect();
+    ASSERT_TRUE(until([&] {
+        return player.state() == vimp::ClientState::Closed &&
+               observer.latest_snapshot()->entities.empty();
+    }));
+    EXPECT_TRUE(world.entities().empty());
 }
 
 TEST_F(NetworkTest, ObserverCannotSendMovementWithoutAPlayerAssignment) {

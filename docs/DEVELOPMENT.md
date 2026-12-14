@@ -165,6 +165,10 @@ que el siguiente snapshot recupera el estado tras una pérdida y que el servidor
 publicaciones de posiciones desde un cliente.
 
 - `build/<preset>/test-results.xml`: casos individuales de GoogleTest.
+- `build/<preset>/protocol-test-results.xml`: protocolo, posiciones y ensamblado
+  en un ejecutable independiente del transporte. Puede construirse con
+  `cmake --build --preset windows-mingw --target vimp-protocol-tests` y ejecutarse
+  con `ctest --preset windows-mingw -R '^vimp-protocol-tests$'`.
 - `build/<preset>/cli-smoke.json`: salida real de los tres procesos y sesiones observadas.
 - `build/<preset>/Testing/Temporary/LastTest.log`: salida de CTest.
 

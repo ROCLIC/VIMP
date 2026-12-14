@@ -102,9 +102,18 @@ endif()
 if(VIMP_BUILD_TESTS)
   enable_testing()
   find_package(GTest CONFIG REQUIRED)
-  add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/protocol_tests.cpp tests/network_tests.cpp
-    tests/position_tests.cpp tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
-    tests/world_assembly_tests.cpp tests/vehicle_position_store_tests.cpp)
+  add_library(vimp_protocol_cases OBJECT tests/protocol_tests.cpp tests/position_tests.cpp
+    tests/world_assembly_tests.cpp)
+  target_link_libraries(vimp_protocol_cases PRIVATE vimp_synchronization GTest::gtest)
+  add_executable(vimp-protocol-tests $<TARGET_OBJECTS:vimp_protocol_cases>)
+  target_link_libraries(vimp-protocol-tests PRIVATE vimp_synchronization GTest::gtest_main)
+  add_test(NAME vimp-protocol-tests COMMAND vimp-protocol-tests
+    --gtest_output=xml:${CMAKE_BINARY_DIR}/protocol-test-results.xml)
+  set_tests_properties(vimp-protocol-tests PROPERTIES TIMEOUT 20)
+
+  add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/network_tests.cpp
+    tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
+    tests/vehicle_position_store_tests.cpp $<TARGET_OBJECTS:vimp_protocol_cases>)
   target_link_libraries(vimp-tests PRIVATE vimp_server vimp_client vimp_mock_adapter vimp_synchronization
     vimp_resources vimp_vehicle_store GTest::gtest nlohmann_json::nlohmann_json unofficial::sqlite3::sqlite3)
   target_compile_definitions(vimp-tests PRIVATE VIMP_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

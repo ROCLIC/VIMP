@@ -7,9 +7,10 @@
 registra los 178 requisitos y los 12 controles de esta etapa. El cierre archivado del
 bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
 
-El primer criterio en curso es `S06-03`, aislar las pruebas de protocolo y ensamblado
-en una entrada sin transporte. Después se comprueba la sustitución del adaptador y
-el ciclo de vida de sus recursos, y se revisa la reentrada en el almacenamiento.
+`S06-03` ya cuenta con una entrada de protocolo y ensamblado sin transporte, y
+`S06-04` y `S06-13` tienen una prueba del dedicado con otro adaptador. Quedan en
+revisión el ciclo de vida de los recursos y la entrega de resultados de SQLite
+durante trabajo concurrente.
 El trabajo de networking empieza cuando se resuelvan los pendientes de arquitectura.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 

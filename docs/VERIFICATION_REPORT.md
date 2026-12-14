@@ -272,10 +272,30 @@ El primer incremento separará una entrada ejecutable para esos casos y mantendr
 recorrido integrado. El aislamiento se comprueba construyendo y ejecutando la suite
 sin enlazar el transporte. [Targets actuales](../CMakeLists.txt) · [Inicialización](../tests/main.cpp).
 
-Los casos de ciclo de vida cubren apagados y fallos de carga. El apartado aún requiere
-una sustitución comprobada del adaptador, pruebas de reentrada del almacenamiento,
-un presupuesto reproducible para el bucle completo y revisión de concurrencia y recursos.
+Los casos de ciclo de vida de la línea base cubren apagados y fallos de carga. En la
+entrada quedaron por comprobar la sustitución del adaptador, la reentrada del
+almacenamiento, el presupuesto del bucle completo y la concurrencia de sus recursos.
 [Estado por criterio](BLOCK_02_CHECKLIST.md#6-arquitectura-central-de-vimp).
+
+### Arquitectura, pruebas aisladas y adaptador alternativo
+
+`vimp-protocol-tests` ejecuta 32 casos de protocolo, posiciones, interpolación y
+ensamblado. CMake compila los casos una sola vez y los reutiliza en `vimp-tests`, que
+conserva el recorrido integrado. En Windows MinGW se comprobó con `llvm-nm --defined-only`
+que el ejecutable aislado tiene cero símbolos de `GameNetworkingSockets_Init` o
+`SteamNetworkingSockets_LibV12`, frente a dos coincidencias en el integrado. El target
+aislado enlaza protocolo, sincronización y GoogleTest. La CI de Ubuntu ejecuta ambos
+bajo ASan y UBSan y publica los dos XML. [Targets](../CMakeLists.txt) · [CI](../.github/workflows/build.yml).
+
+El test de extensión inyecta un adaptador con almacenamiento propio de una entidad,
+independiente de EnTT, en el dedicado existente. Un cliente controla esa entidad, un
+segundo cliente recibe su posición al aplicar el movimiento y el dedicado la elimina al
+cerrar la sesión. El cambio se queda en el punto de extensión y en las pruebas.
+[Contrato](../adapters/interface/game_adapter.hpp) · [Prueba UDP](../tests/network_tests.cpp).
+
+La compilación MinGW y las 18 entradas CTest pasaron localmente. El XML integrado
+registra 127 casos nativos, uno más por la prueba de sustitución. El XML independiente
+registra 32 de esos casos ejecutados sin el transporte.
 
 ## Auditoría independiente del bloque 02
 

@@ -10,8 +10,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 |---|---|---|---|
 | S06-01 | Conservar la arquitectura existente y registrar las mejoras incrementales verificadas frente a la línea base. | VERIFIED | [Línea base y orden](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada) · [Historial de incrementos](DEVELOPMENT_PROGRESS.md) |
 | S06-02 | Compilar los componentes del motor con C++23 en las plataformas soportadas. | VERIFIED | [Estándar C++23](../CMakeLists.txt) · [Compilación de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
-| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | IN_PROGRESS | [Mapa de módulos y brecha de aislamiento de pruebas](VERIFICATION_REPORT.md#arquitectura-en-la-revisión-de-entrada) |
-| S06-04 | Probar que una implementación concreta puede sustituirse mediante una interfaz desacoplada. | PENDING | ARCHITECTURE.md y pruebas de adaptadores |
+| S06-03 | Mantener módulos con responsabilidades explícitas que se puedan construir y probar aisladamente. | IN_PROGRESS | [32 casos de protocolo y sincronización aislados](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo). Continúa la comprobación aislada de almacenamiento |
+| S06-04 | Probar que una implementación concreta puede sustituirse mediante una interfaz desacoplada. | VERIFIED | [Adaptador alternativo frente al dedicado y a dos clientes](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) |
 | S06-05 | Verificar que RAII libera los recursos al salir normalmente y durante excepciones. | PENDING | Pruebas de ciclo de vida y manejo de errores |
 | S06-06 | Ejecutar las pruebas del núcleo con comprobaciones de seguridad de memoria. | VERIFIED | [Suite nativa con ASan y UBSan del punto de partida](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-07 | Perfilar el uso de recursos del motor y comprobar que se respetan los presupuestos definidos. | PENDING | Perfiles de CPU, E/S y asignaciones |
@@ -19,12 +19,12 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S06-09 | Comprobar que las operaciones concurrentes conservan el orden y la consistencia de los datos compartidos. | PENDING | Pruebas de concurrencia y revisión de sincronización |
 | S06-10 | Medir la latencia del bucle y de las operaciones críticas frente al presupuesto publicado. | PENDING | BENCHMARK_RESULTS.md |
 | S06-11 | Comprobar que la misma arquitectura compila y ejecuta las pruebas en las plataformas soportadas. | VERIFIED | [Windows MSVC y Ubuntu del punto de partida](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
-| S06-12 | Verificar que las responsabilidades e interfaces permiten localizar y corregir cambios sin modificar módulos ajenos. | PENDING | Revisión de cambios representativos y ARCHITECTURE.md |
-| S06-13 | Añadir una implementación de prueba por un punto de extensión y comprobar que el núcleo conserva su comportamiento. | PENDING | Pruebas de interfaces y adaptadores |
+| S06-12 | Verificar que las responsabilidades e interfaces permiten localizar y corregir cambios sin modificar módulos ajenos. | VERIFIED | [Cambios representativos en los límites de prueba y simulación](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) |
+| S06-13 | Añadir una implementación de prueba por un punto de extensión y comprobar que el núcleo conserva su comportamiento. | VERIFIED | [Prueba de asignación, movimiento autoritativo y retirada con otro adaptador](../tests/network_tests.cpp) |
 | S06-14 | Exigir una justificación técnica verificable para sustituir toda la arquitectura. | VERIFIED | [Decisión de evolución incremental](VERIFICATION_REPORT.md#arquitectura-en-la-revisión-de-entrada) · [Contratos actuales](ARCHITECTURE.md) |
 | S06-15 | Preservar las funciones existentes mediante pruebas de regresión en sus puntos de entrada habituales. | VERIFIED | [CTest y recorridos de integración de la línea base](https://github.com/ROCLIC/VIMP/actions/runs/49221566738) |
 | S06-16 | Comprobar las dependencias y ejecutar sus pruebas antes de retirar código obsoleto. | PENDING | Inventario de consumidores y regresión |
-| S06-17 | Medir y reducir el acoplamiento innecesario entre módulos. | PENDING | Grafo de dependencias y revisión de interfaces |
+| S06-17 | Medir y reducir el acoplamiento innecesario entre módulos. | VERIFIED | [Prueba independiente y comparación de símbolos de transporte](VERIFICATION_REPORT.md#arquitectura-pruebas-aisladas-y-adaptador-alternativo) |
 | S06-18 | Identificar duplicaciones de lógica y verificar que su consolidación preserve los contratos de los consumidores. | PENDING | Inventario de duplicaciones y regresión |
 | S06-19 | Medir y reducir el consumo excesivo de memoria en cargas representativas. | PENDING | Perfiles de memoria y BENCHMARK_RESULTS.md |
 | S06-20 | Detectar y reducir esperas que bloquean hilos en rutas de ejecución críticas. | PENDING | Perfiles de bloqueos y tiempos de tick |

@@ -78,8 +78,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cmake --preset linux -B build/linux-sanitizers -DVIMP_SANITIZERS=ON
-          cmake --build build/linux-sanitizers --parallel 3 --target vimp-tests
-          ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-tests$'
+          cmake --build build/linux-sanitizers --parallel 3 --target vimp-tests vimp-protocol-tests
+          ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-(protocol-)?tests$'
       - name: Upload Linux x64 package
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7.0.2
@@ -100,6 +100,7 @@ jobs:
           name: test-reports-${{ matrix.preset }}
           path: |
             build/${{ matrix.preset }}/test-results.xml
+            build/${{ matrix.preset }}/protocol-test-results.xml
             build/${{ matrix.preset }}/cli-smoke.json
             build/${{ matrix.preset }}/Testing/Temporary/LastTest.log
       - name: Linux sanitizer test report
@@ -107,5 +108,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: test-reports-linux-sanitizers
-          path: build/linux-sanitizers/test-results.xml
+          path: |
+            build/linux-sanitizers/test-results.xml
+            build/linux-sanitizers/protocol-test-results.xml
 # ROCLIC
