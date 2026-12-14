@@ -68,6 +68,9 @@ carga. El primer estado de la prueba UDP pasó de 52 a 33 bytes con la
 misma vista en el cliente. [Medición y límites](BENCHMARK_RESULTS.md#compresión-negociada-por-udp).
 Las pruebas UDP confirmaron el orden de los eventos fiables tras pérdida y
 la llegada invertida de datagramas con retardo inducido. [Casos de transporte](VERIFICATION_REPORT.md#transporte-fiable-y-no-fiable-bajo-pérdida-y-retardo).
+Los fragmentos de mundo usan una prioridad de transporte inferior a la de
+los mensajes de control. La prueba verificó el evento fiable y el ping
+mientras se aplazaban fragmentos. [Resultado bajo saturación](BENCHMARK_RESULTS.md#prioridad-bajo-saturación-de-fragmentos).
 
 | Bloque | Implementación | Verificación |
 |---|---|---|

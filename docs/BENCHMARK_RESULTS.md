@@ -472,3 +472,18 @@ confirma que un fragmento denso que no reduce su tamaño conserva los bytes
 del formato original. También se prueban tramos truncados, expansión por
 encima de 256 bytes y flags de compresión en otros tipos de paquete.
 [Prueba UDP](../tests/network_tests.cpp) · [Casos de protocolo](../tests/protocol_tests.cpp).
+
+### Prioridad bajo saturación de fragmentos
+
+En Windows MinGW, una sesión UDP local solicitó el mundo sin compresión
+ni reducción en reposo, a 20 actualizaciones por segundo y con 64
+entidades. El dedicado intentó publicar hasta 31.220 bytes VIMP/s de
+fragmentos ante un límite de envío del transporte de **6.000 bytes/s**.
+La prueba comprobó que se aplazaran fragmentos antes de enviar un
+evento fiable de control y un ping, y exigió que el dedicado siguiera
+preparando fragmentos mientras ambos mensajes se completaban.
+
+Las ocho repeticiones verificaron la entrega del evento y la respuesta al
+ping en la ventana de 450 ms, con la sesión activa. El límite corresponde
+al escenario local de prueba, que mide el tráfico de control durante la
+saturación. [Prueba de prioridad](../tests/network_tests.cpp).

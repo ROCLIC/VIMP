@@ -17,6 +17,7 @@ class NetworkRuntime {
     ISteamNetworkingSockets &sockets() const { return *sockets_; }
     void pump() const { sockets_->RunCallbacks(); }
     bool send(HSteamNetConnection connection, const protocol::Packet &packet) const;
+    bool prioritize_control(HSteamNetConnection connection) const;
     bool send_world_fragment(HSteamNetConnection connection,
                              protocol::PreparedWorldFragment &fragment,
                              std::uint64_t session, bool allowCompression) const;

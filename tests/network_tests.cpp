@@ -589,6 +589,59 @@ TEST_F(NetworkTest, DelayedDatagramArrivesAfterNewerOneWhileEventsStayOrdered) {
     EXPECT_EQ(server->player_count(), 1);
 }
 
+TEST_F(NetworkTest, CriticalTrafficContinuesWhenWorldFragmentsAreDeferred) {
+    struct RestoreSendRate {
+        ~RestoreSendRate() {
+            for (const auto option : {k_ESteamNetworkingConfig_SendRateMin,
+                                      k_ESteamNetworkingConfig_SendRateMax})
+                SteamNetworkingUtils()->SetConfigValue(option, k_ESteamNetworkingConfig_Global, 0,
+                                                       k_ESteamNetworkingConfig_Int32, nullptr);
+        }
+    } restore;
+    constexpr int sendRate = 6000;
+    ASSERT_TRUE(SteamNetworkingUtils()->SetGlobalConfigValueInt32(
+        k_ESteamNetworkingConfig_SendRateMin, sendRate));
+    ASSERT_TRUE(SteamNetworkingUtils()->SetGlobalConfigValueInt32(
+        k_ESteamNetworkingConfig_SendRateMax, sendRate));
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    for (std::size_t i = 0; i < p::max_world_entities; ++i)
+        ASSERT_TRUE(world.spawn_entity({static_cast<double>(i), 0, 0}));
+
+    start(1, &world);
+    server->set_resource_event_sink([](const auto &) {});
+    vimp::Client client(network, logger);
+    std::vector<p::ResourceEvent> received;
+    client.set_resource_event_sink([&](const auto &event) { received.push_back(event); });
+    const auto capabilities = (p::observation_capabilities & ~p::idle_world_capability) |
+                              p::resource_events_capability;
+    connect(client, "Observer", {capabilities, capabilities});
+    ASSERT_TRUE(until([&] {
+        const auto &stats = server->stats();
+        return client.state() == vimp::ClientState::Active && stats.worldFragmentsSent > 0 &&
+               stats.worldFragmentsEncoded > stats.worldFragmentsSent;
+    })) << "sent=" << server->stats().worldFragmentsSent
+        << " encoded=" << server->stats().worldFragmentsEncoded << " error=" << client.error();
+
+    const auto before = server->stats();
+    const auto pongs = client.pong_count();
+    const p::ResourceEvent critical{client.session(), "harbor", "control", true};
+    ASSERT_TRUE(server->send_resource_event(critical));
+    ASSERT_TRUE(client.ping());
+    const auto started = vimp::Clock::now();
+    ASSERT_TRUE(until([&] {
+        return received.size() == 1 && client.pong_count() > pongs &&
+               server->stats().worldFragmentsEncoded > before.worldFragmentsEncoded;
+    }, 450ms)) << "events=" << received.size() << " new pongs=" << client.pong_count() - pongs
+               << " error=" << client.error();
+    EXPECT_EQ(received.front(), critical);
+    EXPECT_EQ(client.state(), vimp::ClientState::Active);
+    RecordProperty("completion_ms", std::to_string(
+        std::chrono::duration<double, std::milli>(vimp::Clock::now() - started).count()));
+}
+
 TEST_F(NetworkTest, MeasuresLatencyWhenRepliesCrossMultipleHeartbeatIntervals) {
     start();
     vimp::Client client(network, logger);

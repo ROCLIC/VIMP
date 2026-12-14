@@ -156,6 +156,13 @@ Si falla el encolado de algún fragmento, el siguiente ciclo vuelve a intentar e
 completo. Con solo el bit 7, el servidor conserva la frecuencia configurada en todos los casos.
 El heartbeat y las confirmaciones de movimiento mantienen sus ciclos de envío.
 
+Para conexiones con el bit 7, el dedicado configura dos canales de envío
+del transporte. Los mensajes de control, eventos fiables y estado del jugador
+mantienen la prioridad del canal 0. Los fragmentos de mundo usan el canal 1,
+de menor prioridad. Su entrega es no fiable y el transporte puede
+descartarlos si la cola impide un envío oportuno. Las reglas de entrega y
+validación de los mensajes VIMP se conservan.
+
 ### Compresión adaptativa de fragmentos
 
 Con el bit 11 negociado, el dedicado puede marcar el fragmento con el valor

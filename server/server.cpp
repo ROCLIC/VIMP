@@ -272,6 +272,11 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::AuthenticationFailed, "A valid invitation is required");
             return;
         }
+        if ((capabilities & p::fragmented_world_capability) &&
+            !network_.prioritize_control(connection)) {
+            drop(connection, p::ErrorCode::InternalError, "Cannot configure snapshot priority");
+            return;
+        }
         if (capabilities & p::vehicle_control_capability) {
             for (auto &car : vehicles_) {
                 if (car.occupants[p::driver_seat] != k_HSteamNetConnection_Invalid)

@@ -1,6 +1,8 @@
 // ROCLIC
 #include "engine/networking/runtime.hpp"
+#include <array>
 #include <atomic>
+#include <cstring>
 #include <stdexcept>
 // ROCLIC
 
@@ -47,8 +49,23 @@ bool NetworkRuntime::send(HSteamNetConnection connection, const protocol::Packet
 bool NetworkRuntime::send_world_fragment(HSteamNetConnection connection,
                                          protocol::PreparedWorldFragment &fragment,
                                          std::uint64_t session, bool allowCompression) const {
-    return send_bytes(connection, fragment.for_session(session, allowCompression),
-                      k_nSteamNetworkingSend_UnreliableNoDelay);
+    const auto bytes = fragment.for_session(session, allowCompression);
+    auto *message = SteamNetworkingUtils()->AllocateMessage(static_cast<int>(bytes.size()));
+    if (!message)
+        return false;
+    std::memcpy(message->m_pData, bytes.data(), bytes.size());
+    message->m_conn = connection;
+    message->m_nFlags = k_nSteamNetworkingSend_UnreliableNoDelay;
+    message->m_idxLane = 1;
+    int64 result = 0;
+    // The transport owns the message after this call, including on failure.
+    sockets_->SendMessages(1, &message, &result, true);
+    return result > 0;
+}
+bool NetworkRuntime::prioritize_control(HSteamNetConnection connection) const {
+    constexpr std::array priorities{0, 1};
+    return sockets_->ConfigureConnectionLanes(connection, static_cast<int>(priorities.size()),
+                                              priorities.data(), nullptr) == k_EResultOK;
 }
 bool NetworkRuntime::send_bytes(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
                                 int flags) const {
