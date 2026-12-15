@@ -1163,6 +1163,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehicleBlendsShortestArcAndHoldsDiscretePartsUntilArrival` compara cien muestras intermedias entre 359 y 1 grados, el sentido contrario en cabeceo, balanceo, velocidad y avance de diez metros. Las puertas cambian al llegar al estado final. Once casos de interpolación, red y protocolo pasaron tres veces.
 
+## Predicción tras pérdida de red
+
+`DrivingPredictionCorrectsAfterLostInputAndDelayedEngineStop` acumula dos órdenes durante 120 ms sin transporte. El cliente predice 500 mm por eje y el servidor apaga el motor antes de recibirlas. Con 40 ms de retardo, la segunda confirmación corrige ambos ejes a cero y la tercera acepta el desplazamiento al oeste tras reencender. La sesión permanece activa. Cuatro casos pasaron cinco veces.
+
+## Control simultáneo del volante
+
+`ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` pasó 25 veces consecutivas. En cada ejecución se enviaron dos solicitudes de conductor y una de pasajero antes del sondeo. Hubo un conductor aceptado, un rechazo por ocupación y un pasajero. La desconexión del ganador permitió al otro tomar el volante sin desplazar al pasajero.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

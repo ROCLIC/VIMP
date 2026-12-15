@@ -146,8 +146,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | VERIFIED | [Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable) |
 | S09-25 | Prevenir la duplicación de vehículos por reintentos de creación o restauración. | VERIFIED | [Creación idempotente por plaza](VERIFICATION_REPORT.md#creación-idempotente-por-plaza) |
 | S09-26 | Interpolar instantáneas de vehículos conservando continuidad en sus transformaciones. | VERIFIED | [Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos) |
-| S09-27 | Reconciliar la predicción del vehículo con el estado del servidor bajo retardo o pérdida. | PENDING | Pruebas de reconciliación de conducción |
-| S09-28 | Resolver solicitudes simultáneas de control exclusivo con un solo ganador. | PENDING | Pruebas de concurrencia de asientos y autoridad |
+| S09-27 | Reconciliar la predicción del vehículo con el estado del servidor bajo retardo o pérdida. | VERIFIED | [Predicción tras pérdida de red](VERIFICATION_REPORT.md#predicción-tras-pérdida-de-red) |
+| S09-28 | Resolver solicitudes simultáneas de control exclusivo con un solo ganador. | VERIFIED | [Control simultáneo del volante](VERIFICATION_REPORT.md#control-simultáneo-del-volante) |
 | S09-29 | Simular colisiones de vehículos mediante adaptadores de prueba y validar sus efectos. | PENDING | Pruebas de colisión simulada |
 | S09-30 | Representar estados físicos relevantes en el adaptador de prueba y comprobar sus transiciones. | PENDING | Pruebas de física simulada |
 | S09-31 | Identificar en las pruebas y en la documentación qué comportamiento corresponde al adaptador simulado y cuál requerirá integración real. | PENDING | ADAPTER.md y alcance de validación |

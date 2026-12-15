@@ -3870,6 +3870,39 @@ TEST_F(NetworkTest, AbandonmentWaitsForLastPassengerAndPreservesUnusedVehicles) 
     EXPECT_EQ(passenger.state(), vimp::ClientState::Active);
 }
 
+TEST_F(NetworkTest, DrivingPredictionCorrectsAfterLostInputAndDelayedEngineStop) {
+    config.clientTimeoutMs = 2000;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    start(1, &world, car);
+    vimp::Client driver(network, logger);
+    connect(driver, "Driver", {p::world_capabilities, p::world_capabilities});
+    ASSERT_TRUE(until([&] { return driver.prediction() && driver.player_entity() == car; }));
+    const auto session = driver.session();
+    {
+        NetworkImpairment outage(100, 0);
+        ASSERT_TRUE(driver.move(vimp::MoveDirection::North));
+        ASSERT_TRUE(driver.move(vimp::MoveDirection::East));
+        const auto deadline = vimp::Clock::now() + 120ms;
+        ASSERT_TRUE(until([&] { return vimp::Clock::now() >= deadline; }));
+        EXPECT_EQ(driver.prediction()->predicted(), (vimp::MotionPoint{500, 500, 0}));
+        EXPECT_EQ(world.position(car), vimp::Position{});
+        ASSERT_TRUE(world.set_engine(car, false));
+    }
+    NetworkImpairment delayed(0, 40);
+    ASSERT_TRUE(until([&] { return driver.prediction() && driver.prediction()->acknowledged() == 2; }));
+    EXPECT_EQ(driver.prediction()->predicted(), vimp::MotionPoint{});
+    EXPECT_EQ(driver.prediction()->authoritative(), vimp::MotionPoint{});
+    ASSERT_TRUE(world.set_engine(car, true));
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::West));
+    ASSERT_TRUE(until([&] { return driver.prediction() && driver.prediction()->acknowledged() == 3; }));
+    EXPECT_EQ(driver.prediction()->predicted(), (vimp::MotionPoint{-500, 0, 0}));
+    EXPECT_EQ(world.position(car), (vimp::Position{-0.5, 0, 0}));
+    EXPECT_EQ(driver.session(), session);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

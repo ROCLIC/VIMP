@@ -110,7 +110,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-24` · [Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable).
 `S09-25` · [Creación idempotente por plaza](VERIFICATION_REPORT.md#creación-idempotente-por-plaza).
 `S09-26` · [Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos).
-El primer criterio abierto es `S09-27`, reconciliación de conducción con retardo y pérdida.
+`S09-27` · [Predicción tras pérdida de red](VERIFICATION_REPORT.md#predicción-tras-pérdida-de-red).
+`S09-28` · [Control simultáneo del volante](VERIFICATION_REPORT.md#control-simultáneo-del-volante).
+El primer criterio abierto es `S09-29`, colisiones simuladas.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

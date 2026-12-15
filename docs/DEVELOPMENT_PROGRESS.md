@@ -354,6 +354,12 @@ S09-25 centraliza la creación y restauración en la operación ensure_vehicle, 
 S09-26 interpola posición, rapidez y los tres ángulos por el arco corto, conservando los atributos discretos hasta el fotograma correspondiente.
 [Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos).
 
+S09-27 reconcilia conducción predicha durante pérdida total y retardo con un cambio de motor en el servidor.
+[Predicción tras pérdida de red](VERIFICATION_REPORT.md#predicción-tras-pérdida-de-red).
+
+S09-28 contrasta solicitudes simultáneas del único asiento de conductor.
+[Control simultáneo del volante](VERIFICATION_REPORT.md#control-simultáneo-del-volante).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
