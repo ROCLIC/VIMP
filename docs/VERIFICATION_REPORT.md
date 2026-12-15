@@ -1029,6 +1029,14 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `PersistentStateSurvivesRestartAndRejectedSaves` conserva las claves 70 y 90 tras rechazar una entidad temporal y una asociación duplicada. Revierte una restauración sin capacidad y recupera en otro mundo la puerta abierta y el NPC trabajando con salud 68 en (−4,5 / 2 / 1). El cliente nuevo confirma los datos. Tres pruebas de reinicio y SQLite pasaron cinco veces.
 
+## Retirada con ocupantes
+
+`RetiredVehicleReleasesLegacyDriverAndPassengerWithoutRebindingReplacement` cierra las dos sesiones afectadas, incluida la del conductor sin avatar, y conserva al observador con el nuevo vehículo. `RetiredVehicleCancelsSuspendedDriverReservationImmediately` comprueba que una reserva bajo pérdida total se libera en el siguiente sondeo. Ambos pasaron cinco veces. La retirada forzada cierra las sesiones afectadas porque han perdido su entidad controlada. Para mantener la sesión se usa la salida normal antes de retirar el vehículo.
+
+## Visibilidad por sesión
+
+`InteractionIdentifiesBothParticipantsOnlyInTheirSharedView` oculta el actor fuera de zona. `EquipmentTracksRelevanceAndPreservesActorHealth` sigue el equipo al cambiar de área y respeta el formato negociado. `ActorActionsRequireAnAssignedPlayerOnTheServer` excluye observadores sin avatar. Junto con las pruebas de áreas, suscripciones y acciones se completaron 35 ejecuciones de siete casos.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

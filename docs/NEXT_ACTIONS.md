@@ -79,7 +79,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-33` · [Estado inicial y cambios confirmados](VERIFICATION_REPORT.md#estado-inicial-y-cambios-confirmados).
 `S08-34` · [Órdenes incompatibles sobre una puerta](VERIFICATION_REPORT.md#conflictos-sobre-una-puerta).
 `S08-35` · [Recuperación del mundo persistente](VERIFICATION_REPORT.md#recuperación-del-mundo-persistente).
-El primer criterio abierto es `S08-36`, retirada segura de entidades y referencias.
+`S08-36` · [Retirada con ocupantes](VERIFICATION_REPORT.md#retirada-con-ocupantes).
+`S08-37` · [Visibilidad por sesión](VERIFICATION_REPORT.md#visibilidad-por-sesión).
+El primer criterio abierto es `S08-38`, consistencia con cambios concurrentes y desconexiones.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

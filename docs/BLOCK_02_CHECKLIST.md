@@ -110,8 +110,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | VERIFIED | [Estado inicial y cambios confirmados](VERIFICATION_REPORT.md#estado-inicial-y-cambios-confirmados) |
 | S08-34 | Resolver actualizaciones incompatibles según una regla autoritativa reproducible. | VERIFIED | [Órdenes incompatibles sobre una puerta](VERIFICATION_REPORT.md#conflictos-sobre-una-puerta) |
 | S08-35 | Recuperar una entidad o su estado válido tras pérdida de contexto o restauración del servidor. | VERIFIED | [Recuperación del mundo persistente](VERIFICATION_REPORT.md#recuperación-del-mundo-persistente) |
-| S08-36 | Eliminar entidades y referencias asociadas sin dejar observadores o propietarios inconsistentes. | PENDING | Pruebas de eliminación segura |
-| S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | PENDING | Pruebas simultáneas con vistas y estados distintos |
+| S08-36 | Eliminar entidades y referencias asociadas sin dejar observadores o propietarios inconsistentes. | VERIFIED | [Retirada con ocupantes](VERIFICATION_REPORT.md#retirada-con-ocupantes) |
+| S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | VERIFIED | [Visibilidad por sesión](VERIFICATION_REPORT.md#visibilidad-por-sesión) |
 | S08-38 | Comprobar que el servidor mantiene un mundo consistente tras cambios concurrentes y desconexiones. | PENDING | Pruebas de invariantes del mundo autoritativo |
 | S08-39 | Ejercitar todos los sistemas de sincronización del apartado con el adaptador simulado de VIMP. | PENDING | ADAPTER.md y matriz de pruebas simuladas |
 | S08-40 | Comparar las capacidades del mundo con una referencia documentada y demostrar avances medibles en escenarios equivalentes. | PENDING | Auditoría comparativa interna y evidencia reproducible |

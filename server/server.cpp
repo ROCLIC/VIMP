@@ -289,7 +289,10 @@ void Server::suspend_or_close(HSteamNetConnection connection, const char *reason
 
 void Server::expire_suspended(Clock::time_point now) {
     for (auto it = suspended_.begin(); it != suspended_.end();) {
-        if (it->second.expiry > now) {
+        const auto &saved = it->second.player;
+        const bool missing = saved && ((saved->vehicle && !world_->position(saved->vehicle)) ||
+                                       (saved->character && !world_->position(saved->character)));
+        if (!missing && it->second.expiry > now) {
             ++it;
             continue;
         }
@@ -299,7 +302,7 @@ void Server::expire_suspended(Clock::time_point now) {
             if (player->character)
                 world_->despawn_entity(player->character);
         }
-        retire_session(it->first, "Reconnect window ended");
+        retire_session(it->first, missing ? "Reserved entity retired" : "Reconnect window ended");
         it = suspended_.erase(it);
     }
 }
@@ -780,10 +783,19 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
 }
 
 void Server::update_seated_characters() {
+    bool retired = false;
     for (const auto &car : vehicles_) {
+        const auto position = world_->position(car.entity);
+        if (!position) {
+            retired = true;
+            // A legacy driver may have no separate avatar. Retire all live owners.
+            for (const auto seat : car.occupants)
+                if (seat.connection != k_HSteamNetConnection_Invalid)
+                    drop(seat.connection, p::ErrorCode::InternalError, "Vehicle retired");
+            continue;
+        }
         if (std::ranges::all_of(car.occupants, &Seat::available))
             continue;
-        const auto position = world_->position(car.entity);
         const auto point = position ? quantize_position(*position) : std::nullopt;
         for (const auto &seat : car.occupants) {
             if (seat.available())
@@ -808,10 +820,14 @@ void Server::update_seated_characters() {
             player.position = *point;
         }
     }
+    if (retired)
+        std::erase_if(vehicles_, [&](const Vehicle &car) { return !world_->position(car.entity); });
 }
 
 bool Server::process_movement(HSteamNetConnection connection, Peer &peer, Clock::time_point now) {
     auto &player = *peer.player;
+    if (!player.vehicle && !world_->position(player.character))
+        return false;
     if (player.passenger() || now < player.nextMove)
         return true;
     if (player.pending.empty()) {

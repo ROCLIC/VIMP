@@ -3387,6 +3387,58 @@ TEST_F(NetworkTest, ConflictingPropWritesFollowTheSameServerOrderForBothActors) 
     }
 }
 
+TEST_F(NetworkTest, RetiredVehicleReleasesLegacyDriverAndPassengerWithoutRebindingReplacement) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    start(3, &world, car);
+    vimp::Client driver(network, logger), rider(network, logger), viewer(network, logger);
+    connect(driver, "Legacy", {p::world_capabilities, p::world_capabilities});
+    connect(rider, "Passenger", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(viewer, "Observer");
+    ASSERT_TRUE(until([&] {
+        return driver.player_entity() == car && rider.player_entity() && rendered_entity(viewer, *car);
+    }));
+    ASSERT_TRUE(vehicle_action(rider, p::VehicleActionKind::EnterPassenger,
+                               p::VehicleActionStatus::Applied, *car));
+    const auto avatar = *rider.player_entity();
+    ASSERT_TRUE(world.despawn_entity(*car));
+    const auto replacement = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(replacement);
+    ASSERT_NE(car, replacement);
+    ASSERT_TRUE(until([&] {
+        return server->player_count() == 1 && !world.position(avatar) &&
+               !rendered_entity(viewer, *car) && !rendered_entity(viewer, avatar) &&
+               rendered_entity(viewer, *replacement);
+    }));
+    EXPECT_EQ(world.entities().size(), 1U);
+    EXPECT_EQ(viewer.state(), vimp::ClientState::Active);
+}
+
+TEST_F(NetworkTest, RetiredVehicleCancelsSuspendedDriverReservationImmediately) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    start(1, &world, car);
+    vimp::Client driver(network, logger);
+    constexpr auto caps = p::world_capabilities | p::vehicle_seating_capability;
+    connect(driver, "Reserved", {caps, caps, {}, 2});
+    ASSERT_TRUE(until([&] { return driver.player_entity() == car; }));
+    const NetworkImpairment loss(100, 0);
+    ASSERT_TRUE(until([&] {
+        return driver.state() == vimp::ClientState::WaitingToReconnect && server->connection_count() == 0;
+    }));
+    ASSERT_EQ(server->player_count(), 1U);
+    ASSERT_TRUE(world.despawn_entity(*car));
+    server->poll();
+    EXPECT_EQ(server->player_count(), 0U);
+    EXPECT_TRUE(world.entities().empty());
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

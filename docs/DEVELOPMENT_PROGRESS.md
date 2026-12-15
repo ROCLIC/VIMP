@@ -261,6 +261,12 @@ S08-34 verifica el orden de aplicación de dos escrituras opuestas sobre la mism
 S08-35 valida la recuperación del último guardado correcto tras reiniciar el servidor.
 [Recuperación del mundo persistente](VERIFICATION_REPORT.md#recuperación-del-mundo-persistente).
 
+S08-36 invalida ocupantes y reservas si el adaptador retira un vehículo.
+[Retirada con ocupantes](VERIFICATION_REPORT.md#retirada-con-ocupantes).
+
+S08-37 contrasta vistas simultáneas de jugadores, observadores y clientes con capacidades distintas.
+[Visibilidad por sesión](VERIFICATION_REPORT.md#visibilidad-por-sesión).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
