@@ -1391,6 +1391,16 @@ Desde `9ee85a3` se revisaron 64 archivos fuera de docs, siete nuevos y 57 modifi
 
 `git diff --exit-code 9ee85a3 -- vcpkg.json cmake THIRD_PARTY.md THIRD_PARTY_NOTICES.md` confirmó que se conservan manifiesto, receta MIT y avisos. Las cabeceras adicionales usan biblioteca estándar y paquetes existentes. Sin código externo nuevo incorporado al árbol. Se mantienen [procedencia](../THIRD_PARTY.md) y [avisos](../THIRD_PARTY_NOTICES.md). El repositorio no declara licencia general.
 
+## Correcciones de la revisión de Lua
+
+La revisión de `1672bf6` detectó dos defectos. El acceso a argumentos usa
+la pila de la tarea que creó el valor. La copia de estado validada se
+actualiza independientemente del cupo de eventos. Se ejecutaron 20 veces
+`ResumedThreadReadsAndWritesOnItsOwnLuaStack` y
+`AppliesServerStateEvenWhenEventQueueIsFull`. Se conservaron texto, número
+y false al reanudar. Con 16 eventos en espera se mantuvo el rechazo del
+evento 17 y del emisor ajeno, y se aceptó el estado del servidor.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

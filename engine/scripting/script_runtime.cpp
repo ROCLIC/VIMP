@@ -487,9 +487,10 @@ struct ScriptRuntime::Context {
     std::optional<ResourceSetting> event_value(const sol::object &value) const {
         if (!value.valid())
             return std::nullopt;
+        auto *state = value.lua_state();
         value.push();
-        auto result = stack_value(vm.get());
-        lua_pop(vm.get(), 1);
+        auto result = stack_value(state);
+        lua_pop(state, 1);
         return result;
     }
 
@@ -515,15 +516,6 @@ struct ScriptRuntime::Context {
     }
 
     bool enqueue(ScriptEvent event) {
-        // One extra reply slot per outstanding callback, even under event pressure.
-        if (event.kind == ScriptEventKind::ExportResult && event.request) {
-            auto request = std::ranges::find(requests, event.request, &Request::id);
-            if (request == requests.end() || request->queued || request->target != event.sender ||
-                request->name != event.name || pendingEvents.size() >= max_pending_events + max_events_sent)
-                return false;
-            request->queued = true;
-        } else if (pendingEvents.size() >= max_pending_events)
-            return false;
         if (event.kind == ScriptEventKind::Network && event.name.starts_with(bagPrefix)) {
             const auto key = event.name.substr(bagPrefix.size());
             if (world || event.peer || !valid_key(key) || !event.value ||
@@ -533,6 +525,15 @@ struct ScriptRuntime::Context {
             bag.insert_or_assign(key, std::move(*event.value));
             return true;
         }
+        // One extra reply slot per outstanding callback, even under event pressure.
+        if (event.kind == ScriptEventKind::ExportResult && event.request) {
+            auto request = std::ranges::find(requests, event.request, &Request::id);
+            if (request == requests.end() || request->queued || request->target != event.sender ||
+                request->name != event.name || pendingEvents.size() >= max_pending_events + max_events_sent)
+                return false;
+            request->queued = true;
+        } else if (pendingEvents.size() >= max_pending_events)
+            return false;
         if (event.kind == ScriptEventKind::Network && !networkTopics.contains(event.name))
             return false;
         if (event.kind == ScriptEventKind::Command && !commandTopics.contains(event.name))

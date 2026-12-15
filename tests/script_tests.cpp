@@ -446,6 +446,43 @@ TEST(ScriptRuntime, PreservesFourArgumentEventSinkWithoutLosingCallbackIds) {
     EXPECT_EQ(received, 1U);
 }
 
+TEST(ScriptRuntime, ResumedThreadReadsAndWritesOnItsOwnLuaStack) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        threads.create(function()
+            local token = "stable"
+            threads.wait(0)
+            if state.set("msg", token) and state.get("msg") == token and
+                state.set("count", 17) and state.get("count") == 17 and
+                state.set("flag", false) and state.get("flag") == false then
+                console.info(token)
+            end
+        end)
+    )lua");
+    script.tick(0.01);
+    EXPECT_TRUE(logs.empty());
+    script.tick(0.01);
+    EXPECT_EQ(logs, (std::vector<std::string>{"stable"}));
+}
+
+TEST(ScriptRuntime, AppliesServerStateEvenWhenEventQueueIsFull) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto text) { logs.emplace_back(text); });
+    script.start("function on_tick() console.info(state.get('msg')) end");
+    for (int i = 0; i < 16; ++i)
+        ASSERT_TRUE(script.enqueue_event({"a", "signal", true}));
+    EXPECT_FALSE(script.enqueue_event({"a", "signal", true}));
+    EXPECT_FALSE(script.enqueue_event({{}, "vimpbag_msg", true, vimp::ScriptEventKind::Network, 1}));
+    ASSERT_TRUE(script.enqueue_event({{}, "vimpbag_msg", std::string("fresh"),
+                                      vimp::ScriptEventKind::Network, 0}));
+    EXPECT_FALSE(script.enqueue_event({"a", "signal", true}));
+    script.tick(0.01);
+    EXPECT_EQ(logs, (std::vector<std::string>{"fresh"}));
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();
