@@ -379,6 +379,25 @@ void Server::resume(HSteamNetConnection connection, Peer &peer, const p::ClientR
     logger_->info("[PLAYER] Session {} resumed", peer.session);
 }
 
+std::size_t Server::publish_world_event(EntityId source, std::string_view topic,
+                                        const ResourceSetting &value) {
+    if (!running() || !world_ || !valid_resource_name(topic) || !valid_resource_event_value(value) ||
+        (source && !world_->position(source)))
+        return 0;
+    p::WorldEvent event{0, source, std::string(topic), value};
+    const auto now = Clock::now();
+    std::size_t delivered = 0;
+    for (auto &[connection, peer] : peers_) {
+        if (!(peer.extensions.value_or(0) & p::world_events_extension) ||
+            (source && !view_contains(peer, source)))
+            continue;
+        event.session = peer.session;
+        if (peer.actionOutput.allow(p::max_packet_size, now) && network_.send(connection, event))
+            ++delivered;
+    }
+    return delivered;
+}
+
 bool Server::send_resource_event(const p::ResourceEvent &event) {
     if (!p::valid_resource_event(event))
         return false;
@@ -426,6 +445,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                                       p::actor_action_capability | p::scene_capabilities
                                 : p::base_capabilities;
         supported |= p::resume_session_capability | p::clock_sync_capability;
+        if (world_ && (hello->requestedCapabilities & p::fragmented_world_capability))
+            supported |= p::extension_capability;
         if (world_ && propHandler_)
             supported |= p::interaction_capability;
         if (resourceEventSink_)
@@ -576,6 +597,12 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         resourceEventSink_(*event);
+    } else if (const auto *extensions = std::get_if<p::Extensions>(&*decoded);
+               extensions && extensions->session == peer.session && !peer.extensions &&
+               (peer.capabilities & p::extension_capability)) {
+        peer.extensions = extensions->mask & p::supported_extensions;
+        if (!network_.send(connection, p::Extensions{peer.session, *peer.extensions}))
+            close(connection, "Extension reply failed", false);
     } else if (const auto *prop = std::get_if<p::PropRequest>(&*decoded);
                prop && prop->session == peer.session && (peer.capabilities & p::interaction_capability)) {
         handle_prop(peer, *prop, now);

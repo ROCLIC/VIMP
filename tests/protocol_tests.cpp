@@ -303,6 +303,17 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, WorldEventsUseBoundedValuesAndReliableExtensionNegotiation) {
+    const p::Packet mask = p::Extensions{2, p::world_events_extension};
+    const p::Packet event = p::WorldEvent{2, 4, "activity", std::string(128, 'x')};
+    for (const auto &value : {mask, event}) {
+        EXPECT_TRUE(p::reliable(p::type(value)));
+        EXPECT_EQ(p::decode(p::encode(value)).value(), value);
+    }
+    EXPECT_THROW(p::encode(p::WorldEvent{2, 4, "activity", std::string(129, 'x')}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::Extensions{0, 1}), std::invalid_argument);
+}
+
 TEST(Protocol, InteractionHasDistinctParticipantsAndCanonicalBoolean) {
     const p::Packet request = p::PropRequest{2, 4, true};
     const p::Packet event = p::PropInteraction{2, 3, 4, false};

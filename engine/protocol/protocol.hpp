@@ -47,6 +47,9 @@ inline constexpr std::uint32_t environment_capability = 1U << 27;
 inline constexpr std::uint32_t world_clock_capability = 1U << 28;
 inline constexpr std::uint32_t weather_capability = 1U << 29;
 inline constexpr std::uint32_t interaction_capability = 1U << 30;
+inline constexpr std::uint32_t extension_capability = 1U << 31;
+inline constexpr std::uint32_t world_events_extension = 1U << 0;
+inline constexpr std::uint32_t supported_extensions = world_events_extension;
 inline constexpr std::uint32_t scene_capabilities =
     environment_capability | world_clock_capability | weather_capability;
 inline constexpr std::uint32_t entity_capabilities =
@@ -86,7 +89,7 @@ inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
     vehicle_seating_capability | compressed_world_capability | resume_session_capability |
     clock_sync_capability | world_delta_capability | entity_capabilities | actor_action_capability |
-    scene_capabilities | interaction_capability;
+    scene_capabilities | interaction_capability | extension_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -117,7 +120,9 @@ enum class Type : std::uint8_t {
     WorldClock,
     WeatherUpdate,
     PropRequest,
-    PropInteraction
+    PropInteraction,
+    Extensions,
+    WorldEvent
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -374,6 +379,17 @@ struct PropInteraction {
     bool open;
     bool operator==(const PropInteraction &) const = default;
 };
+struct Extensions {
+    std::uint64_t session;
+    std::uint32_t mask;
+    bool operator==(const Extensions &) const = default;
+};
+struct WorldEvent {
+    std::uint64_t session, source;
+    std::string topic;
+    ResourceSetting value;
+    bool operator==(const WorldEvent &) const = default;
+};
 struct ResourceEvent {
     std::uint64_t session;
     std::string resource;
@@ -418,7 +434,7 @@ using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, 
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
                             WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult,
                             ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate, WorldClock, WeatherUpdate,
-                            PropRequest, PropInteraction>;
+                            PropRequest, PropInteraction, Extensions, WorldEvent>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

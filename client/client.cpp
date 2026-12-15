@@ -103,6 +103,7 @@ void Client::open_connection(ConnectOptions options) {
     rttMs_.reset();
     snapshot_.reset();
     environment_.reset();
+    extensions_.reset();
     weather_.reset();
     worldClock_.reset();
     worldAssembly_ = {};
@@ -438,6 +439,11 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         heartbeatMs_ = welcome->heartbeatMs;
         timeoutMs_ = welcome->timeoutMs;
         capabilities_ = welcome->capabilities;
+        if ((capabilities_ & p::extension_capability) &&
+            !network_.send(connection_, p::Extensions{session_, options_.requestedExtensions})) {
+            finish(ClientState::Failed, "Could not request world extensions");
+            return;
+        }
         reconnecting_ = false;
         resumeToken_ = welcome->resumeToken;
         resumeSession_ = resumeToken_ ? session_ : 0;
@@ -486,6 +492,24 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             return;
         }
         environment_ = *update;
+        return;
+    }
+    if (const auto *reply = std::get_if<p::Extensions>(&*packet)) {
+        if (extensions_ || !(capabilities_ & p::extension_capability) || reply->session != session_ ||
+            (reply->mask & ~(options_.requestedExtensions & p::supported_extensions))) {
+            finish(ClientState::Failed, "Invalid extension response");
+            return;
+        }
+        extensions_ = reply->mask;
+        return;
+    }
+    if (const auto *event = std::get_if<p::WorldEvent>(&*packet)) {
+        if (!(extensions() & p::world_events_extension) || event->session != session_) {
+            finish(ClientState::Failed, "Invalid world event session");
+            return;
+        }
+        if (state_ == ClientState::Active && worldEventSink_)
+            worldEventSink_(*event);
         return;
     }
     if (const auto *event = std::get_if<p::PropInteraction>(&*packet)) {

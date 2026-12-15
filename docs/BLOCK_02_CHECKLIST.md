@@ -98,7 +98,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-21 | Sincronizar la hora del mundo para clientes que entran en momentos diferentes. | VERIFIED | [Hora compartida y entradas escalonadas](VERIFICATION_REPORT.md#hora-del-mundo) |
 | S08-22 | Replicar cambios de clima y convergencia al estado del servidor. | VERIFIED | [Clima e intensidad por revisión](VERIFICATION_REPORT.md#clima-simulado) |
 | S08-23 | Sincronizar interacciones entre actores y entidades participantes. | VERIFIED | [Interacciones entre actor y prop](VERIFICATION_REPORT.md#interacciones-con-participantes) |
-| S08-24 | Publicar y replicar eventos del mundo al conjunto de clientes pertinente. | PENDING | Pruebas de eventos del mundo |
+| S08-24 | Publicar y replicar eventos del mundo al conjunto de clientes pertinente. | VERIFIED | [Eventos globales y por entidad](VERIFICATION_REPORT.md#eventos-del-mundo) |
 | S08-25 | Validar la propiedad de entidades y rechazar escrituras de propietarios no autorizados. | PENDING | Pruebas de ownership |
 | S08-26 | Migrar autoridad con un traspaso coherente del estado y un único responsable activo. | PENDING | Pruebas de migración de autoridad |
 | S08-27 | Verificar que el streaming incorpora y retira entidades al cambiar su disponibilidad para un cliente. | PENDING | Pruebas de streaming espacial |

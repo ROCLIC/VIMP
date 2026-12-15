@@ -981,6 +981,10 @@ interacciones sin omisiones. Los ocho casos de interacción, acciones y
 clima pasaron cinco repeticiones en Windows MinGW.
 [UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#interacciones-con-participantes).
 
+## Eventos del mundo
+
+`WorldEventsReachSubscribedObserversOfTheirSource` conecta cuatro clientes. Dos reciben el evento cercano, uno recibe el remoto y los tres suscritos reciben el global. El cuarto conserva su sesión sin la extensión. Se rechazan el origen retirado y el tema inválido. `WorldEventsUseBoundedValuesAndReliableExtensionNegotiation` cubre los límites del mensaje. Cinco repeticiones del filtro de siete pruebas y 21/21 controles CTest en Windows (142,12 s).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

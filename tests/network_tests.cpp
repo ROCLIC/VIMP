@@ -1995,6 +1995,54 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, WorldEventsReachSubscribedObserversOfTheirSource) {
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto local = world.spawn_entity({1, 0, 0});
+    const auto car = world.spawn_entity({60, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(local && car);
+    start(4, &world, car);
+    std::array<std::vector<p::WorldEvent>, 4> received;
+    vimp::Client a(network, logger), b(network, logger), c(network, logger), old(network, logger);
+    const std::array viewers{&a, &b, &c, &old};
+    for (std::size_t i = 0; i < viewers.size(); ++i)
+        viewers[i]->set_world_event_sink([&, i](const auto &event) { received[i].push_back(event); });
+    constexpr auto driving = p::world_capabilities | p::extension_capability;
+    connect(a, "First");
+    vimp::ConnectOptions options;
+    options.requestedExtensions = p::world_events_extension | 0x80000000U;
+    connect(b, "Second", options);
+    connect(c, "Remote", {driving, driving});
+    connect(old, "Old", {p::observation_capabilities, p::observation_capabilities});
+    ASSERT_TRUE(until([&] {
+        return a.extensions() && b.extensions() && c.extensions() && rendered_entity(a, *local) &&
+               rendered_entity(b, *local) && rendered_entity(c, *car) && rendered_entity(old, *local);
+    }));
+    EXPECT_EQ(b.extensions(), p::world_events_extension);
+    EXPECT_EQ(old.extensions(), 0U);
+    EXPECT_EQ(server->publish_world_event(*local, "invalid topic", true), 0U);
+    ASSERT_EQ(server->publish_world_event(*local, "market", true), 2U);
+    ASSERT_EQ(server->publish_world_event(*car, "arrival", 3.0), 1U);
+    ASSERT_EQ(server->publish_world_event(0, "notice", std::string("welcome")), 3U);
+    ASSERT_TRUE(until([&] {
+        return received[0].size() == 2 && received[1].size() == 2 && received[2].size() == 2;
+    }));
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto session = viewers[i]->session();
+        const auto scoped = i == 2 ? p::WorldEvent{session, *car, "arrival", 3.0}
+                                   : p::WorldEvent{session, *local, "market", true};
+        EXPECT_EQ(received[i][0], scoped);
+        EXPECT_EQ(received[i][1], (p::WorldEvent{session, 0, "notice", std::string("welcome")}));
+    }
+    ASSERT_TRUE(world.despawn_entity(*local));
+    EXPECT_EQ(server->publish_world_event(*local, "removed", false), 0U);
+    EXPECT_TRUE(received[3].empty());
+    EXPECT_EQ(old.state(), vimp::ClientState::Active);
+}
+
 TEST_F(NetworkTest, InteractionIdentifiesBothParticipantsOnlyInTheirSharedView) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

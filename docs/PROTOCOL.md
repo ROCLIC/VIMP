@@ -50,6 +50,8 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 22 | WEATHER_UPDATE | `u64 session`, `u64 revision`, `u8 kind`, `u8 intensity` | 30 | Fiable |
 | 23 | PROP_REQUEST | `u64 session`, `u64 target`, `u8 open` | 29 | Fiable |
 | 24 | PROP_INTERACTION | `u64 session`, `u64 actor`, `u64 target`, `u8 open` | 37 | Fiable |
+| 25 | EXTENSIONS | `u64 session`, `u32 mask` | 24 | Fiable |
+| 26 | WORLD_EVENT | `u64 session`, `u64 source`, tema y valor tipado | 31–191 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -95,6 +97,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 28 | `0x10000000` | Hora del mundo. Requiere los bits 7 y 13 |
 | 29 | `0x20000000` | Clima simulado. Requiere el bit 7 |
 | 30 | `0x40000000` | Interacciones con participantes. Requiere el bit 21 |
+| 31 | `0x80000000` | Negociación de extensiones. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -364,6 +367,10 @@ vista y aplica las reglas del adaptador. PROP_INTERACTION es fiable y
 solo llega a sesiones que tienen al actor y al objetivo en su vista publicada.
 El estado del prop viaja también por la réplica ordinaria. Ambos mensajes
 comparten los límites de frecuencia de las acciones del avatar.
+
+### Eventos del mundo
+
+Tras recibir el bit 31, el cliente ofrece una máscara mediante EXTENSIONS. El servidor devuelve la intersección una vez por conexión. El bit 0 activa WORLD_EVENT. El servidor publica un tema de 1 a 32 caracteres con las reglas de nombre de recurso y un booleano, número finito o texto de hasta 128 bytes. El origen 0 es global. Cualquier otro origen debe existir y estar en la última vista publicada del destinatario. Se comparte el límite de salida de acciones y se devuelve el número de envíos aceptados.
 
 ### Actualizaciones delta de la vista
 

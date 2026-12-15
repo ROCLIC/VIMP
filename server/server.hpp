@@ -49,6 +49,7 @@ class Server {
     bool send_resource_event(const protocol::ResourceEvent &event);
     bool set_world_clock(std::uint32_t dayMs, unsigned rate);
     std::uint32_t world_millis(Clock::time_point now) const;
+    std::size_t publish_world_event(EntityId source, std::string_view topic, const ResourceSetting &value);
     bool set_weather(protocol::Weather value);
     bool set_environment(protocol::Environment value);
     bool running() const { return listener_ != k_HSteamListenSocket_Invalid; }
@@ -107,6 +108,7 @@ class Server {
         std::optional<protocol::ResumeToken> previousResumeToken;
         TrafficLimiter actionInput{8, 8 * protocol::max_packet_size, {}};
         TrafficLimiter actionOutput{64, 64 * protocol::max_packet_size, {}};
+        std::optional<std::uint32_t> extensions;
         std::uint64_t actionSequence = 0;
         std::uint64_t environmentSent = 0, clockSent = 0, weatherSent = 0;
         std::uint64_t lastVehicleRequest = 0;

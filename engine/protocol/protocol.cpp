@@ -378,6 +378,7 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             if (!session || !nonce || heartbeat < 100 || heartbeat > 10000 ||
                 timeout < heartbeat * 3 || timeout > 60000 ||
                 !(capabilities & heartbeat_capability) ||
+                ((capabilities & extension_capability) && !(capabilities & fragmented_world_capability)) ||
                 (capabilities & ~supported_capabilities) ||
                 !valid_capability_dependencies(capabilities))
                 return std::unexpected("Invalid welcome parameters");
@@ -536,6 +537,20 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
         case Type::WorldDelta:
             packet = read_world_delta(reader, entityCapabilities);
             break;
+        case Type::Extensions: {
+            const Extensions extensions{reader.integer(8), static_cast<std::uint32_t>(reader.integer(4))};
+            if (!extensions.session)
+                return std::unexpected("Missing extension session");
+            packet = extensions;
+            break;
+        }
+        case Type::WorldEvent: {
+            WorldEvent event{reader.integer(8), reader.integer(8), reader.text(32), read_event_value(reader)};
+            if (!event.session || !valid_resource_name(event.topic) || !valid_resource_event_value(event.value))
+                return std::unexpected("Invalid world event");
+            packet = std::move(event);
+            break;
+        }
         case Type::ResourceEvent: {
             ResourceEvent event{reader.integer(8), reader.text(32), reader.text(32),
                                 read_event_value(reader)};
@@ -751,6 +766,16 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                     payload.integer(entity_tag(entry.kind, entry.state), 1);
                     write_fields(payload, value.fields, entry);
                 }
+            } else if constexpr (std::is_same_v<T, Extensions>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.mask, 4);
+            } else if constexpr (std::is_same_v<T, WorldEvent>) {
+                if (!valid_resource_name(value.topic) || !valid_resource_event_value(value.value))
+                    throw std::invalid_argument("Invalid world event");
+                payload.integer(value.session, 8);
+                payload.integer(value.source, 8);
+                payload.text(value.topic);
+                write_event_value(payload, value.value);
             } else if constexpr (std::is_same_v<T, ResourceEvent>) {
                 if (!valid_resource_event(value))
                     throw std::invalid_argument("Invalid resource event");
