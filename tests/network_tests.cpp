@@ -1995,6 +1995,50 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, EquipmentTracksRelevanceAndPreservesActorHealth) {
+    using enum vimp::EntityKind;
+    using enum vimp::Equipment;
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto actor = world.spawn_entity({}, Npc);
+    const auto car = world.spawn_entity({40, 0, 0}, Vehicle);
+    ASSERT_TRUE(actor && car);
+    ASSERT_TRUE(world.set_health(*actor, 82));
+    ASSERT_TRUE(world.set_animation(*actor, {vimp::Clip::Wave, 9}));
+    EXPECT_FALSE(world.set_equipment(*car, Radio));
+    EXPECT_FALSE(world.set_equipment(*actor, static_cast<vimp::Equipment>(4)));
+    start(3, &world, car);
+    vimp::Client local(network, logger), prior(network, logger), remote(network, logger);
+    constexpr auto older = p::observation_capabilities | p::health_capability |
+                           p::animation_capability | p::npc_state_capability;
+    constexpr auto driver = p::world_capabilities | p::entity_capabilities;
+    connect(local, "Local");
+    connect(prior, "Prior", {older, older});
+    connect(remote, "Remote", {driver, driver});
+    const auto sees = [&](const vimp::Client &viewer, vimp::Equipment equipment) {
+        const auto item = rendered_entity(viewer, *actor);
+        return item && item->status.health == 82 && item->status.equipment == equipment &&
+               item->animation == vimp::Animation{vimp::Clip::Wave, 9};
+    };
+    ASSERT_TRUE(until([&] { return remote.player_entity() == car && sees(local, None) && sees(prior, None); }));
+    for (auto gear : {Backpack, BackpackAndRadio, Radio}) {
+        ASSERT_TRUE(world.set_equipment(*actor, gear));
+        ASSERT_TRUE(until([&] { return sees(local, gear) && sees(prior, None); }));
+        EXPECT_FALSE(rendered_entity(remote, *actor));
+    }
+    ASSERT_TRUE(world.update_entity(*actor, {41, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        return sees(remote, Radio) && !rendered_entity(local, *actor) && !rendered_entity(prior, *actor);
+    }));
+    ASSERT_TRUE(world.set_equipment(*actor, None));
+    ASSERT_TRUE(until([&] { return sees(remote, None); }));
+    ASSERT_TRUE(world.update_entity(*actor, {}));
+    ASSERT_TRUE(until([&] { return sees(local, None) && !rendered_entity(remote, *actor); }));
+}
+
 TEST_F(NetworkTest, HealthChangesAreValidatedAndPreserveAnimations) {
     using enum vimp::EntityKind;
     config.snapshotRateHz = 20;

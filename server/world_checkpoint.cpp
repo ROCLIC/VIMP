@@ -17,10 +17,18 @@ constexpr char originalSchema[] =
     "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
     "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL) STRICT";
 
-constexpr char schema[] =
+constexpr char healthSchema[] =
     "CREATE TABLE vimp_world_v1("
     "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
     "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL, health INTEGER NOT NULL DEFAULT 100) STRICT";
+
+constexpr char schema[] =
+    "CREATE TABLE vimp_world_v1("
+    "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
+    "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL, health INTEGER NOT NULL DEFAULT 100,"
+    " equipment INTEGER NOT NULL DEFAULT 0) STRICT";
+
+enum class Layout { Original, Health, Current };
 
 void check(int result) {
     if (result != SQLITE_OK)
@@ -37,7 +45,7 @@ Statement prepare(sqlite3 *db, const char *sql) {
 
 struct Checkpoint {
     Database db;
-    bool original;
+    Layout layout;
 };
 
 Checkpoint open_checkpoint(const std::filesystem::path &path, bool writing) {
@@ -55,20 +63,25 @@ Checkpoint open_checkpoint(const std::filesystem::path &path, bool writing) {
     const int first = sqlite3_step(tables.get());
     if (first == SQLITE_DONE && writing) {
         check(sqlite3_exec(raw, schema, nullptr, nullptr, nullptr));
-        return {std::move(db), false};
+        return {std::move(db), Layout::Current};
     }
     if (first != SQLITE_ROW || sqlite3_column_type(tables.get(), 0) != SQLITE_TEXT)
         throw std::runtime_error("Missing world checkpoint schema");
     const auto *sql = reinterpret_cast<const char *>(sqlite3_column_text(tables.get(), 0));
     const auto length = static_cast<std::size_t>(sqlite3_column_bytes(tables.get(), 0));
     const bool original = sql && std::string_view(sql, length) == originalSchema;
-    if (!sql || (!original && std::string_view(sql, length) != schema) ||
+    const bool withHealth = sql && std::string_view(sql, length) == healthSchema;
+    if (!sql || (!original && !withHealth && std::string_view(sql, length) != schema) ||
         sqlite3_step(tables.get()) != SQLITE_DONE)
         throw std::runtime_error("Incompatible world checkpoint");
     if (original && writing)
         check(sqlite3_exec(raw, "ALTER TABLE vimp_world_v1 ADD COLUMN health INTEGER NOT NULL DEFAULT 100",
                            nullptr, nullptr, nullptr));
-    return {std::move(db), original && !writing};
+    if ((original || withHealth) && writing)
+        check(sqlite3_exec(raw, "ALTER TABLE vimp_world_v1 ADD COLUMN equipment INTEGER NOT NULL DEFAULT 0",
+                           nullptr, nullptr, nullptr));
+    const auto layout = original ? Layout::Original : withHealth ? Layout::Health : Layout::Current;
+    return {std::move(db), writing ? Layout::Current : layout};
 }
 
 void validate(const Entity &entity) {
@@ -94,7 +107,7 @@ void save_checkpoint(const std::filesystem::path &path, const IGameAdapter &worl
     auto db = open_checkpoint(path, true).db;
     // Closing the connection rolls back the transaction if any row fails.
     check(sqlite3_exec(db.get(), "DELETE FROM vimp_world_v1", nullptr, nullptr, nullptr));
-    auto insert = prepare(db.get(), "INSERT INTO vimp_world_v1 VALUES(?,?,?,?,?,?,?)");
+    auto insert = prepare(db.get(), "INSERT INTO vimp_world_v1 VALUES(?,?,?,?,?,?,?,?)");
     for (const auto &[key, id] : selected) {
         auto node = live.extract(id);
         if (!key || node.empty() || world.is_temporary(id))
@@ -109,6 +122,7 @@ void save_checkpoint(const std::filesystem::path &path, const IGameAdapter &worl
         check(sqlite3_bind_double(stmt, 5, entity.position.y));
         check(sqlite3_bind_double(stmt, 6, entity.position.z));
         check(sqlite3_bind_int(stmt, 7, entity.status.health));
+        check(sqlite3_bind_int(stmt, 8, static_cast<int>(entity.status.equipment)));
         if (sqlite3_step(stmt) != SQLITE_DONE)
             throw std::runtime_error("Cannot write world checkpoint");
         check(sqlite3_reset(stmt));
@@ -117,9 +131,13 @@ void save_checkpoint(const std::filesystem::path &path, const IGameAdapter &worl
 }
 
 PersistentEntities restore_checkpoint(const std::filesystem::path &path, IStatefulGameAdapter &world) {
-    auto [db, original] = open_checkpoint(path, false);
-    auto query = prepare(db.get(), original ? "SELECT key,kind,state,x,y,z,100 FROM vimp_world_v1 ORDER BY key"
-                                            : "SELECT key,kind,state,x,y,z,health FROM vimp_world_v1 ORDER BY key");
+    auto [db, layout] = open_checkpoint(path, false);
+    const auto *select = "SELECT key,kind,state,x,y,z,health,equipment FROM vimp_world_v1 ORDER BY key";
+    if (layout == Layout::Original)
+        select = "SELECT key,kind,state,x,y,z,100,0 FROM vimp_world_v1 ORDER BY key";
+    else if (layout == Layout::Health)
+        select = "SELECT key,kind,state,x,y,z,health,0 FROM vimp_world_v1 ORDER BY key";
+    auto query = prepare(db.get(), select);
     auto *stmt = query.get();
     PersistentEntities restored;
     try {
@@ -133,6 +151,9 @@ PersistentEntities restore_checkpoint(const std::filesystem::path &path, IStatef
             const auto kind = sqlite3_column_int64(stmt, 1);
             const auto state = sqlite3_column_int64(stmt, 2);
             const auto health = sqlite3_column_int64(stmt, 6);
+            const auto gear = sqlite3_column_int64(stmt, 7);
+            if (gear < 0 || gear > static_cast<int>(Equipment::BackpackAndRadio))
+                throw std::runtime_error("Invalid persisted equipment");
             if (health < 0 || health > 100 || key <= 0 || key > std::numeric_limits<std::uint32_t>::max() ||
                 kind < 0 || kind > 255 || state < 0 || state > 255)
                 throw std::runtime_error("Invalid world checkpoint row");
@@ -140,12 +161,15 @@ PersistentEntities restore_checkpoint(const std::filesystem::path &path, IStatef
                                    sqlite3_column_double(stmt, 5)},
                                static_cast<EntityKind>(kind), static_cast<EntityState>(state)};
             entry.status.health = static_cast<std::uint8_t>(health);
+            entry.status.equipment = static_cast<Equipment>(gear);
             validate(entry);
             auto &slot = restored[static_cast<std::uint32_t>(key)];
             const auto id = world.spawn_entity(entry.position, entry.kind);
             if (!id)
                 throw std::runtime_error("World cannot hold checkpoint");
             slot = *id;
+            if (gear && !world.set_equipment(slot, entry.status.equipment))
+                throw std::runtime_error("World rejected persisted equipment");
             if (health != 100 && !world.set_health(slot, static_cast<int>(health)))
                 throw std::runtime_error("World rejected persisted health");
             if (entry.state != EntityState::Idle && !world.set_state(slot, entry.state))

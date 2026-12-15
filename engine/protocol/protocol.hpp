@@ -41,10 +41,11 @@ inline constexpr std::uint32_t prop_state_capability = 1U << 21;
 inline constexpr std::uint32_t animation_capability = 1U << 22;
 inline constexpr std::uint32_t locomotion_capability = 1U << 23;
 inline constexpr std::uint32_t health_capability = 1U << 24;
+inline constexpr std::uint32_t equipment_capability = 1U << 25;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
     officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
-    animation_capability | locomotion_capability | health_capability;
+    animation_capability | locomotion_capability | health_capability | equipment_capability;
 constexpr std::uint32_t required_entity_capability(EntityKind kind, EntityState state) {
     switch (kind) {
     case EntityKind::Player:
@@ -240,17 +241,21 @@ struct WorldEntity {
 };
 inline constexpr std::uint8_t animation_field = 0x10;
 inline constexpr std::uint8_t health_field = 0x20;
-inline constexpr std::uint8_t known_fields = animation_field | health_field;
+inline constexpr std::uint8_t equipment_field = 0x40;
+inline constexpr std::uint8_t known_fields = animation_field | health_field | equipment_field;
 constexpr std::uint8_t fields_for(const auto &entity) {
     std::uint8_t fields = 0;
     if (entity.animation != Animation{})
         fields |= animation_field;
     if (entity.status.health != 100)
         fields |= health_field;
+    if (entity.status.equipment != Equipment::None)
+        fields |= equipment_field;
     return fields;
 }
 constexpr std::size_t field_bytes(std::uint8_t fields) {
-    return ((fields & animation_field) ? 2U : 0U) + ((fields & health_field) ? 1U : 0U);
+    return ((fields & animation_field) ? 2U : 0U) + ((fields & health_field) ? 1U : 0U) +
+           ((fields & equipment_field) ? 1U : 0U);
 }
 constexpr std::size_t fragment_capacity(std::uint8_t fields) {
     return (max_packet_size - header_size - world_fragment_header_size) /

@@ -60,7 +60,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-14` · [Animación y fase por observador](VERIFICATION_REPORT.md#animaciones-simuladas).
 `S08-15` · [Transiciones de marcha y asientos](VERIFICATION_REPORT.md#movimiento-del-avatar).
 `S08-16` · [Salud validada y recuperada](VERIFICATION_REPORT.md#salud-de-actores).
-El primer criterio abierto es `S08-17`, equipamiento entre observadores relevantes.
+`S08-17` · [Equipamiento por zona y persistencia](VERIFICATION_REPORT.md#equipamiento-simulado).
+El primer criterio abierto es `S08-18`, acciones autorizadas y orden visible.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

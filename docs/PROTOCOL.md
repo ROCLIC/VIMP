@@ -82,6 +82,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 22 | `0x00400000` | Animaciones simuladas. Requiere el bit 7 |
 | 23 | `0x00800000` | Movimiento del avatar. Requiere el bit 7 |
 | 24 | `0x01000000` | Salud de actores. Requiere el bit 7 |
+| 25 | `0x02000000` | Equipamiento simulado. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -297,6 +298,13 @@ y animales pueden tener valores distintos de 100. El valor por defecto es
 100 si se omite el campo. Una vista con gesto y salud admite nueve entradas
 de 24 bytes por fragmento. Las máscaras de un delta solo incluyen valores
 distintos de los predeterminados.
+
+### Equipamiento simulado
+
+El bit 25 habilita el campo `0x40`. Se añade un byte tras los campos
+presentes de gesto y salud. Sus dos bits bajos representan mochila y radio.
+El cero indica ausencia de equipo. Se rechazan otros bits. Pueden llevar
+estas piezas jugadores, peatones, NPC y agentes simulados.
 
 ### Actualizaciones delta de la vista
 

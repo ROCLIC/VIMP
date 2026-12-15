@@ -188,12 +188,15 @@ constexpr std::uint8_t deltaExtended = 0xfe;
 
 void read_fields(Reader &reader, std::uint8_t fields, std::uint32_t capabilities, auto &entity) {
     if ((fields & ~known_fields) || ((fields & animation_field) && !(capabilities & animation_capability)) ||
-        ((fields & health_field) && !(capabilities & health_capability)))
+        ((fields & health_field) && !(capabilities & health_capability)) ||
+        ((fields & equipment_field) && !(capabilities & equipment_capability)))
         throw std::invalid_argument("Unnegotiated entity fields");
     if (fields & animation_field)
         entity.animation = {static_cast<Clip>(reader.integer(1)), static_cast<std::uint8_t>(reader.integer(1))};
     if (fields & health_field)
         entity.status.health = static_cast<std::uint8_t>(reader.integer(1));
+    if (fields & equipment_field)
+        entity.status.equipment = static_cast<Equipment>(reader.integer(1));
     if (!valid_animation(entity.kind, entity.animation) || !valid_status(entity.kind, entity.status))
         throw std::invalid_argument("Invalid entity fields");
 }
@@ -207,6 +210,8 @@ void write_fields(Writer &writer, std::uint8_t fields, const auto &entity) {
     }
     if (fields & health_field)
         writer.integer(entity.status.health, 1);
+    if (fields & equipment_field)
+        writer.integer(static_cast<std::uint8_t>(entity.status.equipment), 1);
 }
 
 WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {

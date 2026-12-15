@@ -27,6 +27,7 @@ class IGameAdapter {
 };
 class IStatefulGameAdapter : public IGameAdapter {
   public:
+    virtual bool set_equipment(EntityId id, Equipment equipment) = 0;
     virtual bool set_health(EntityId id, int health) = 0;
     virtual bool set_state(EntityId id, EntityState state) = 0;
 };

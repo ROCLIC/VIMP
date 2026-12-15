@@ -303,6 +303,16 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, EquipmentRequiresNegotiationAndRejectsUnknownBits) {
+    p::WorldDelta delta{1, 3, 2, {{1, vimp::MotionPoint{}, vimp::EntityKind::Player}}};
+    delta.changes.front().status.equipment = vimp::Equipment::BackpackAndRadio;
+    auto bytes = p::encode(delta);
+    EXPECT_FALSE(p::decode(bytes));
+    EXPECT_EQ(p::decode(bytes, false, p::equipment_capability).value(), p::Packet{delta});
+    bytes.back() = 4;
+    EXPECT_FALSE(p::decode(bytes, false, p::equipment_capability));
+}
+
 TEST(Protocol, HealthFieldsRejectInvalidValuesAndMissingCapabilities) {
     using enum vimp::EntityKind;
     p::WorldFragment fragment{1, 2, 1, 0, {{{1, 0, 0, 0}, Player}}, p::health_field};

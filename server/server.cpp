@@ -83,6 +83,11 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
             entity.status.health = 100;
             projected |= p::health_capability & ~capabilities;
         }
+        if (entity.status.equipment != Equipment::None &&
+            (hideKind || !(capabilities & p::equipment_capability))) {
+            entity.status.equipment = Equipment::None;
+            projected |= p::equipment_capability & ~capabilities;
+        }
         if (missing) {
             if (hideKind)
                 entity.kind = EntityKind::Object;
@@ -819,6 +824,8 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
             present |= p::animation_capability;
         if (entity.status.health != 100)
             present |= p::health_capability;
+        if (entity.status.equipment != Equipment::None)
+            present |= p::equipment_capability;
     }
     struct Variant {
         std::vector<p::WorldEntity> projected;

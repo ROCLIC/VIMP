@@ -197,6 +197,10 @@ VIMP valida la salud en el adaptador, al decodificar y al restaurar una
 copia SQLite. La actividad y el gesto se mantienen al cambiar la salud.
 [Salud validada y recuperada](VERIFICATION_REPORT.md#salud-de-actores).
 
+El adaptador permite equipar mochila y radio, juntas o por separado.
+Una entidad conserva su equipo al cambiar de zona y al restaurar su copia.
+[Equipamiento por zona y persistencia](VERIFICATION_REPORT.md#equipamiento-simulado).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

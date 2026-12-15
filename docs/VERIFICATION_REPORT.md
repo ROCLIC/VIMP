@@ -894,6 +894,23 @@ actividad, y se rechazó una fila con 256 sin alterar el mundo.
 [UDP](../tests/network_tests.cpp) · [SQLite](../tests/vehicle_position_store_tests.cpp) ·
 [Protocolo](PROTOCOL.md#salud-de-actores).
 
+## Equipamiento simulado
+
+En `EquipmentTracksRelevanceAndPreservesActorHealth` dos observadores
+cercanos y uno a 40 m compartieron un NPC con 82 de salud y un gesto.
+Mochila, ambas piezas y radio llegaron al cliente actual. El anterior
+conservó salud y gesto. El NPC pasó a la segunda zona y solo el observador
+de esa zona vio la radio. Se retiró el equipo y el NPC volvió sin él.
+Se rechazaron un vehículo y una combinación inexistente.
+
+Pasaron cinco repeticiones del escenario junto a 20 regresiones y otras
+cinco de los cuatro casos de equipamiento y migración en Windows MinGW.
+La prueba del formato rechazó bits desconocidos y cambios sin negociación.
+SQLite conservó la salud al actualizar una copia de siete columnas y
+rechazó 257 como equipamiento antes de reducirlo a un byte.
+[UDP](../tests/network_tests.cpp) · [Persistencia](../tests/vehicle_position_store_tests.cpp) ·
+[Formato](PROTOCOL.md#equipamiento-simulado).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -74,6 +74,30 @@ class VehiclePositionStoreTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST_F(VehiclePositionStoreTest, EquipmentMigrationPreservesExistingHealth) {
+    {
+        auto db = open_database(path);
+        execute(db.get(), "CREATE TABLE vimp_world_v1("
+                          "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
+                          "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL, health INTEGER NOT NULL DEFAULT 100) STRICT");
+        execute(db.get(), "INSERT INTO vimp_world_v1 VALUES(9,5,2,3,4,5,45)");
+    }
+    vimp::MockGameAdapter original(false);
+    original.initialize();
+    const auto ids = vimp::restore_checkpoint(path, original);
+    EXPECT_EQ(original.entities().front().status.health, 45);
+    EXPECT_EQ(original.entities().front().status.equipment, vimp::Equipment::None);
+    ASSERT_TRUE(original.set_equipment(ids.at(9), vimp::Equipment::Backpack));
+    vimp::save_checkpoint(path, original, ids);
+    vimp::MockGameAdapter restored(false);
+    restored.initialize();
+    ASSERT_EQ(vimp::restore_checkpoint(path, restored).size(), 1U);
+    EXPECT_EQ(restored.entities().front().status.health, 45);
+    EXPECT_EQ(restored.entities().front().status.equipment, vimp::Equipment::Backpack);
+    execute(open_database(path).get(), "UPDATE vimp_world_v1 SET equipment=257");
+    EXPECT_THROW(vimp::restore_checkpoint(path, restored), std::runtime_error);
+}
+
 TEST_F(VehiclePositionStoreTest, WorldCheckpointAddsHealthOnlyWhenSavingAndRejectsInvalidRows) {
     {
         auto db = open_database(path);
@@ -90,12 +114,14 @@ TEST_F(VehiclePositionStoreTest, WorldCheckpointAddsHealthOnlyWhenSavingAndRejec
     EXPECT_EQ(read_integer(open_database(path).get(),
                            "SELECT count(*) FROM pragma_table_info('vimp_world_v1')"), 6);
     ASSERT_TRUE(original.set_health(ids.at(9), 77));
+    ASSERT_TRUE(original.set_equipment(ids.at(9), vimp::Equipment::Radio));
     vimp::save_checkpoint(path, original, ids);
     vimp::MockGameAdapter restored(false);
     restored.initialize();
     const auto next = vimp::restore_checkpoint(path, restored);
     EXPECT_EQ(restored.position(next.at(9)), (vimp::Position{3, 4, 5}));
     EXPECT_EQ(restored.entities().front().status.health, 77);
+    EXPECT_EQ(restored.entities().front().status.equipment, vimp::Equipment::Radio);
     EXPECT_EQ(restored.entities().front().state, vimp::EntityState::Working);
     execute(open_database(path).get(), "UPDATE vimp_world_v1 SET health=256");
     EXPECT_THROW(vimp::restore_checkpoint(path, restored), std::runtime_error);

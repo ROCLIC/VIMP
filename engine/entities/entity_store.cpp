@@ -69,6 +69,20 @@ bool EntityStore::despawn(EntityId id) {
     return true;
 }
 
+bool EntityStore::set_equipment(EntityId id, Equipment equipment) {
+    const auto handle = handle_from_id(id);
+    if (!registry_.valid(handle) || !registry_.all_of<EntityKind>(handle))
+        return false;
+    const auto kind = registry_.get<EntityKind>(handle);
+    if (!living(kind) || kind == EntityKind::Animal || equipment > Equipment::BackpackAndRadio)
+        return false;
+    auto &status = registry_.get_or_emplace<ActorStatus>(handle);
+    status.equipment = equipment;
+    if (status == ActorStatus{})
+        registry_.remove<ActorStatus>(handle);
+    return true;
+}
+
 bool EntityStore::set_health(EntityId id, int health) {
     const auto handle = handle_from_id(id);
     if (health < 0 || health > 100 || !registry_.valid(handle) ||
