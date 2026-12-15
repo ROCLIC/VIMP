@@ -1279,6 +1279,34 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `LiveReloadSwapsSubscriptionsAndRollsBackFailedStart` e `IgnoresPendingStorageResultAfterResourceRestart` pasaron cinco veces. La sesión 7 conserva el evento encolado al fallar el arranque y solo acepta el nuevo tema tras confirmar. Se comprueban objetos, envío y generación.
 
+## Registro de eventos de red
+
+`LoadsOnlyTheLocalSideAndLimitsNetworkTopics` y `LiveReloadSwapsSubscriptionsAndRollsBackFailedStart` comprueban net.listen, su límite y el rechazo de temas que dejaron de estar declarados. Cinco repeticiones correctas en Windows.
+
+## Alta de manejadores
+
+`RegisteredHandlersRunOncePerMatchingEvent` pasó cinco veces con dos eventos, dos funciones iniciales, una de otro tema y otra registrada durante la entrega. Esta última solo recibe el segundo evento.
+
+## Retirada de manejadores
+
+`RemovesOnlySelectedHandlerEvenDuringDelivery` y `RegisteredHandlersRunOncePerMatchingEvent` pasaron cinco veces. La primera función se retira a sí misma y a la segunda. La baja repetida falla y la tercera sigue recibiendo ambos eventos.
+
+## Entrega de argumentos locales
+
+`RoutesTypedEventsOnlyToDirectDependencies` y `RegisteredHandlersRunOncePerMatchingEvent` validan origen, tema y argumento booleano, numérico o de texto. Cinco repeticiones correctas en Windows.
+
+## Petición Lua al servidor
+
+`LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester` recibe en servidor el valor 21 y la sesión asignada al remitente mediante net.send con destino 0. Cinco repeticiones correctas en Windows.
+
+## Respuesta dirigida al cliente
+
+`LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester` y `ReplicatesBagOnlyToAuthorizedSession` confirman entrega al destino y ausencia de tráfico de recurso en el segundo cliente. Cinco repeticiones correctas en Windows.
+
+## Argumentos de comandos Lua
+
+`CommandsInvokeDependencyExportsInLaterTicks` y `ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` reciben calculate con try y show con ready en sus contextos respectivos. Cinco repeticiones correctas en Windows.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

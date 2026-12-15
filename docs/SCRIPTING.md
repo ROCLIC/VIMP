@@ -273,3 +273,12 @@ Si falla el inicio, se recuperan las VM anteriores con sus colas y objetos.
 Al confirmar se liberan las VM previas, sus objetos y suscripciones, y se
 descartan respuestas SQLite de otra generación. Es una operación local
 del anfitrión. No hay comando remoto de recarga.
+
+### Manejadores por tema
+
+`events.add(tema, función)` devuelve un ID local o nil. Admite ocho altas
+por VM. La función recibe origen, tema y valor en orden de registro antes
+del manejador global. Para red se requiere además net.listen. El origen
+es el nombre de recurso para eventos locales y la sesión decimal para red.
+`events.remove(id)` devuelve true solo al retirar una función. Las altas
+durante la entrega esperan al evento siguiente y las bajas son inmediatas.

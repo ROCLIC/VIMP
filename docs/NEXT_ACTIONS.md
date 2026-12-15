@@ -139,7 +139,14 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-22` · [Perfilado por recurso](VERIFICATION_REPORT.md#perfilado-por-recurso).
 `S10-23` · [Diagnóstico de fallos Lua](VERIFICATION_REPORT.md#diagnóstico-de-fallos-lua).
 `S10-24` · [Recarga en ejecución](VERIFICATION_REPORT.md#recarga-en-ejecución).
-El primer criterio abierto es `S10-25`, declaración de eventos de red.
+`S10-25` · [Registro de eventos de red](VERIFICATION_REPORT.md#registro-de-eventos-de-red).
+`S10-26` · [Alta de manejadores](VERIFICATION_REPORT.md#alta-de-manejadores).
+`S10-27` · [Retirada de manejadores](VERIFICATION_REPORT.md#retirada-de-manejadores).
+`S10-28` · [Entrega de argumentos locales](VERIFICATION_REPORT.md#entrega-de-argumentos-locales).
+`S10-29` · [Petición Lua al servidor](VERIFICATION_REPORT.md#petición-lua-al-servidor).
+`S10-30` · [Respuesta dirigida al cliente](VERIFICATION_REPORT.md#respuesta-dirigida-al-cliente).
+`S10-31` · [Argumentos de comandos Lua](VERIFICATION_REPORT.md#argumentos-de-comandos-lua).
+El primer criterio abierto es `S10-32`, inicio de tareas cooperativas.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

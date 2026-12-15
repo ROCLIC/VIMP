@@ -441,6 +441,27 @@ S10-23 comprueba la localización de un fallo sin detener otra VM.
 S10-24 añade recarga del grupo de recursos entre turnos.
 [Recarga en ejecución](VERIFICATION_REPORT.md#recarga-en-ejecución).
 
+S10-25 verifica registro de eventos de red.
+[Registro de eventos de red](VERIFICATION_REPORT.md#registro-de-eventos-de-red).
+
+S10-26 añade eventos con varios manejadores.
+[Alta de manejadores](VERIFICATION_REPORT.md#alta-de-manejadores).
+
+S10-27 añade bajas por identificador durante el despacho.
+[Retirada de manejadores](VERIFICATION_REPORT.md#retirada-de-manejadores).
+
+S10-28 verifica entrega de argumentos locales.
+[Entrega de argumentos locales](VERIFICATION_REPORT.md#entrega-de-argumentos-locales).
+
+S10-29 verifica petición lua al servidor.
+[Petición Lua al servidor](VERIFICATION_REPORT.md#petición-lua-al-servidor).
+
+S10-30 verifica respuesta dirigida al cliente.
+[Respuesta dirigida al cliente](VERIFICATION_REPORT.md#respuesta-dirigida-al-cliente).
+
+S10-31 verifica argumentos de comandos lua.
+[Argumentos de comandos Lua](VERIFICATION_REPORT.md#argumentos-de-comandos-lua).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

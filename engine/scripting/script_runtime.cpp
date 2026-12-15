@@ -123,6 +123,18 @@ struct ScriptRuntime::Context {
             return true;
         });
         auto eventApi = lua.create_named_table("events");
+        eventApi.set_function("add", [this](std::string_view name, sol::main_function fn)
+                                   -> std::optional<lua_Integer> {
+            if (!valid_resource_name(name) || !fn.valid() || handlers.size() >= max_registered_topics ||
+                nextHandler == std::numeric_limits<lua_Integer>::max())
+                return std::nullopt;
+            const auto id = nextHandler++;
+            handlers.push_back({id, std::string(name), std::move(fn)});
+            return id;
+        });
+        eventApi.set_function("remove", [this](lua_Integer id) {
+            return std::erase_if(handlers, [id](const auto &item) { return item.id == id; }) != 0;
+        });
         eventApi.set_function("emit", [this](std::string_view target, std::string_view name,
                                              const sol::object &value) {
             return emit_event(ScriptEventKind::Local, target, name, value);
@@ -497,6 +509,30 @@ struct ScriptRuntime::Context {
         return std::nullopt;
     }
 
+    struct Handler {
+        lua_Integer id;
+        std::string topic;
+        sol::main_function fn;
+    };
+    std::vector<Handler> handlers;
+    lua_Integer nextHandler = 1;
+
+    void notify_handlers(std::string_view sender, const ScriptEvent &event) {
+        std::array<lua_Integer, max_registered_topics> ids{};
+        std::size_t count = 0;
+        for (const auto &handler : handlers)
+            if (handler.topic == event.name)
+                ids[count++] = handler.id;
+        for (std::size_t i = 0; i < count; ++i) {
+            auto handler = std::ranges::find(handlers, ids[i], &Handler::id);
+            if (handler != handlers.end()) {
+                auto fn = handler->fn;
+                dispatch(nullptr, sender, event.name, event.value ? &*event.value : nullptr,
+                         true, 0, &fn);
+            }
+        }
+    }
+
     void deliver_events() {
         for (unsigned i = 0;
              i < max_events_per_tick && readyEvents > 0 && ScriptClock::now() < deadline; ++i) {
@@ -506,13 +542,17 @@ struct ScriptRuntime::Context {
             const auto *payload = event.value ? &*event.value : nullptr;
             switch (event.kind) {
             case ScriptEventKind::Local:
+                notify_handlers(event.sender, event);
                 dispatch("on_resource_event", event.sender, event.name, payload);
                 break;
             case ScriptEventKind::Network: {
                 const auto session =
                     std::ranges::lower_bound(sessions, event.peer, {}, &PlayerSession::id);
-                if (event.peer == 0 || (session != sessions.end() && session->id == event.peer))
-                    dispatch("on_network_event", std::to_string(event.peer), event.name, payload);
+                if (event.peer == 0 || (session != sessions.end() && session->id == event.peer)) {
+                    const auto peer = std::to_string(event.peer);
+                    notify_handlers(peer, event);
+                    dispatch("on_network_event", peer, event.name, payload);
+                }
                 break;
             }
             case ScriptEventKind::Command:

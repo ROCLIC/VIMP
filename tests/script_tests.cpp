@@ -278,6 +278,44 @@ TEST(ScriptRuntime, HeapExhaustionReleasesMemoryAndAllowsRestart) {
     EXPECT_TRUE(script.active());
 }
 
+TEST(ScriptRuntime, RegisteredHandlersRunOncePerMatchingEvent) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto message) { logs.emplace_back(message); });
+    script.start(R"lua(
+        events.add("signal", function(source, topic, value)
+            console.info(source .. topic .. value)
+            events.add("signal", function() console.info("late") end)
+        end)
+        events.add("signal", function() console.info("second") end)
+        events.add("other", function() console.info("bad") end)
+    )lua");
+    for (auto text : {"one", "two"})
+        ASSERT_TRUE(script.enqueue_event({"a", "signal", std::string(text)}));
+    script.begin_event_batch();
+    script.tick(0.01);
+    EXPECT_EQ(logs, (std::vector<std::string>{"asignalone", "second", "asignaltwo", "second", "late"}));
+}
+
+TEST(ScriptRuntime, RemovesOnlySelectedHandlerEvenDuringDelivery) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto message) { logs.emplace_back(message); });
+    script.start(R"lua(
+        local first, second
+        first = events.add("signal", function()
+            if events.remove(first) and events.remove(second) and not events.remove(second) then
+                console.info("removed")
+            end
+        end)
+        second = events.add("signal", function() console.info("bad") end)
+        events.add("signal", function() console.info("kept") end)
+    )lua");
+    for (int i = 0; i < 2; ++i)
+        ASSERT_TRUE(script.enqueue_event({"a", "signal", true}));
+    script.begin_event_batch();
+    script.tick(0.01);
+    EXPECT_EQ(logs, (std::vector<std::string>{"removed", "kept", "kept"}));
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();

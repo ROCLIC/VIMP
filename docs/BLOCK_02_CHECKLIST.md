@@ -180,13 +180,13 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-22 | Medir tiempo y memoria por recurso y verificar el informe de profiling. | VERIFIED | [Perfilado por recurso](VERIFICATION_REPORT.md#perfilado-por-recurso) |
 | S10-23 | Permitir depurar una incidencia con información del punto de ejecución y del contexto del recurso. | VERIFIED | [Diagnóstico de fallos Lua](VERIFICATION_REPORT.md#diagnóstico-de-fallos-lua) |
 | S10-24 | Recargar código Lua en ejecución y comprobar la transición del recurso y sus suscripciones. | VERIFIED | [Recarga en ejecución](VERIFICATION_REPORT.md#recarga-en-ejecución) |
-| S10-25 | Comprobar que RegisterNetEvent o su equivalente declara un evento apto para la red. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-26 | Comprobar que AddEventHandler o su equivalente registra un manejador y lo invoca una vez por evento. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-27 | Comprobar que RemoveEventHandler o su equivalente retira el manejador correcto. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-28 | Comprobar que TriggerEvent o su equivalente despacha eventos locales con sus argumentos. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-29 | Comprobar que TriggerServerEvent o su equivalente entrega el evento del cliente al servidor. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-30 | Comprobar que TriggerClientEvent o su equivalente entrega el evento a los clientes previstos. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-31 | Comprobar que RegisterCommand o su equivalente registra un comando y entrega sus argumentos. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-25 | Comprobar que RegisterNetEvent o su equivalente declara un evento apto para la red. | VERIFIED | [Registro de eventos de red](VERIFICATION_REPORT.md#registro-de-eventos-de-red) |
+| S10-26 | Comprobar que AddEventHandler o su equivalente registra un manejador y lo invoca una vez por evento. | VERIFIED | [Alta de manejadores](VERIFICATION_REPORT.md#alta-de-manejadores) |
+| S10-27 | Comprobar que RemoveEventHandler o su equivalente retira el manejador correcto. | VERIFIED | [Retirada de manejadores](VERIFICATION_REPORT.md#retirada-de-manejadores) |
+| S10-28 | Comprobar que TriggerEvent o su equivalente despacha eventos locales con sus argumentos. | VERIFIED | [Entrega de argumentos locales](VERIFICATION_REPORT.md#entrega-de-argumentos-locales) |
+| S10-29 | Comprobar que TriggerServerEvent o su equivalente entrega el evento del cliente al servidor. | VERIFIED | [Petición Lua al servidor](VERIFICATION_REPORT.md#petición-lua-al-servidor) |
+| S10-30 | Comprobar que TriggerClientEvent o su equivalente entrega el evento a los clientes previstos. | VERIFIED | [Respuesta dirigida al cliente](VERIFICATION_REPORT.md#respuesta-dirigida-al-cliente) |
+| S10-31 | Comprobar que RegisterCommand o su equivalente registra un comando y entrega sus argumentos. | VERIFIED | [Argumentos de comandos Lua](VERIFICATION_REPORT.md#argumentos-de-comandos-lua) |
 | S10-32 | Comprobar que CreateThread o su equivalente inicia trabajo cooperativo. | PENDING | Pruebas de equivalencia de APIs Lua |
 | S10-33 | Comprobar que Wait o su equivalente suspende la tarea durante el intervalo solicitado. | PENDING | Pruebas de equivalencia de APIs Lua |
 | S10-34 | Comprobar que SetTimeout o su equivalente activa la devolución de llamada al vencer el plazo. | PENDING | Pruebas de equivalencia de APIs Lua |
