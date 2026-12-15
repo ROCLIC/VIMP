@@ -1995,6 +1995,49 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, ValidatedDamageReplicatesOnlyTheResultAndNeverUnderflows) {
+    using enum vimp::EntityKind;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto actor = world.spawn_entity({2, 0, 0}, Npc);
+    const auto neighbor = world.spawn_entity({}, Npc);
+    const auto item = world.spawn_entity({}, Object);
+    ASSERT_TRUE(actor && neighbor && item);
+    ASSERT_TRUE(world.set_equipment(*actor, vimp::Equipment::Radio));
+    start(3, &world);
+    vimp::Client first(network, logger), second(network, logger), late(network, logger);
+    connect(first, "First");
+    connect(second, "Second");
+    const auto sees = [&](const auto &viewer, int value) {
+        const auto target = rendered_entity(viewer, *actor);
+        const auto other = rendered_entity(viewer, *neighbor);
+        return target && other && other->status.health == 100 && target->status.health == value &&
+               target->status.equipment == vimp::Equipment::Radio && target->position.x == 2;
+    };
+    ASSERT_TRUE(until([&] { return sees(first, 100) && sees(second, 100); }));
+    EXPECT_EQ(world.apply_damage(*actor, 35), 65);
+    ASSERT_TRUE(until([&] { return sees(first, 65) && sees(second, 65); }));
+    for (auto amount : {-1, 0, 101, 256})
+        EXPECT_FALSE(world.apply_damage(*actor, amount));
+    EXPECT_FALSE(world.apply_damage(*item, 10));
+    EXPECT_EQ(world.apply_damage(*actor, 5), 60);
+    ASSERT_TRUE(until([&] { return sees(first, 60) && sees(second, 60); }));
+    EXPECT_EQ(world.apply_damage(*actor, 99), 0);
+    EXPECT_FALSE(world.apply_damage(*actor, 1));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(first, 0) && sees(second, 0) && sees(late, 0); }));
+    ASSERT_TRUE(world.despawn_entity(*actor));
+    const auto replacement = world.spawn_entity({}, Npc);
+    ASSERT_TRUE(replacement && replacement != actor);
+    EXPECT_FALSE(world.apply_damage(*actor, 10));
+    ASSERT_TRUE(until([&] {
+        const auto fresh = rendered_entity(first, *replacement);
+        return fresh && fresh->status == vimp::ActorStatus{} && !rendered_entity(first, *actor);
+    }));
+}
+
 TEST_F(NetworkTest, ActorActionsRequireAnAssignedPlayerOnTheServer) {
     vimp::MockGameAdapter world(false);
     world.initialize();

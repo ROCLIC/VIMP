@@ -205,6 +205,10 @@ El cliente solicita un gesto y el dedicado identifica al actor por su sesión.
 La entrega fiable tiene una secuencia independiente por observador.
 [Orden de acciones autorizadas](VERIFICATION_REPORT.md#acciones-de-avatar).
 
+El adaptador valida los daños numéricos antes de aplicar una reducción
+de salud. Solo el estado resultante se envía a los observadores.
+[Daños simulados y coherencia entre clientes](VERIFICATION_REPORT.md#daños-simulados).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

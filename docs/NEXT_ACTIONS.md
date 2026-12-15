@@ -62,7 +62,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-16` · [Salud validada y recuperada](VERIFICATION_REPORT.md#salud-de-actores).
 `S08-17` · [Equipamiento por zona y persistencia](VERIFICATION_REPORT.md#equipamiento-simulado).
 `S08-18` · [Orden de acciones autorizadas](VERIFICATION_REPORT.md#acciones-de-avatar).
-El primer criterio abierto es `S08-19`, daños simulados y coherencia del estado resultante.
+`S08-19` · [Daños simulados y coherencia entre clientes](VERIFICATION_REPORT.md#daños-simulados).
+El primer criterio abierto es `S08-20`, condiciones ambientales y sus cambios.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

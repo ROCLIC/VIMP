@@ -924,6 +924,17 @@ Windows MinGW. La entrega visible se comprobó en los receptores de eventos
 de los clientes simulados.
 [UDP](../tests/network_tests.cpp) · [Contrato](PROTOCOL.md#acciones-de-avatar).
 
+## Daños simulados
+
+En `ValidatedDamageReplicatesOnlyTheResultAndNeverUnderflows` dos clientes
+vieron la salud de un NPC pasar de 100 a 65, luego a 60 y finalmente a
+0 al aplicar 99 puntos. Un tercero entró al final y recibió 0. Se mantuvieron
+la radio, la posición y la salud de un segundo NPC. Se rechazaron cantidades
+fuera de 1 a 100, un objeto, una entidad a cero y un ID retirado. La nueva
+instancia empezó en 100 y sin equipo. Cinco repeticiones de este caso y
+nueve regresiones pasaron en Windows MinGW.
+[Prueba UDP](../tests/network_tests.cpp) · [Validación](../adapters/mock/mock_game_adapter.cpp).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

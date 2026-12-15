@@ -1,6 +1,7 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/protocol/protocol.hpp"
+#include <algorithm>
 #include <stdexcept>
 
 namespace vimp {
@@ -67,6 +68,19 @@ std::size_t MockGameAdapter::expire(Clock::time_point now) {
         entities_.despawn(deadline.first);
         return true;
     });
+}
+
+std::optional<int> MockGameAdapter::apply_damage(EntityId id, int amount) {
+    require_initialized();
+    if (amount <= 0 || amount > 100)
+        return std::nullopt;
+    const auto actor = entities_.find(id);
+    if (!actor || !living(actor->kind) || !actor->status.health)
+        return std::nullopt;
+    const int remaining = std::max(0, actor->status.health - amount);
+    if (!entities_.set_health(id, remaining))
+        return std::nullopt;
+    return remaining;
 }
 
 bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) {

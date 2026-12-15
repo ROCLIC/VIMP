@@ -30,6 +30,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
         require_initialized();
         return entities_.set_equipment(id, equipment);
     }
+    std::optional<int> apply_damage(EntityId id, int amount);
     bool set_health(EntityId id, int health) override {
         require_initialized();
         return entities_.set_health(id, health);
