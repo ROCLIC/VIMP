@@ -378,6 +378,18 @@ S10-02 ejercita el script local con comandos y comprueba los límites del contex
 S10-03 comprueba el orden compartido, código local e inicio por VM.
 [Carga de Lua compartido](VERIFICATION_REPORT.md#carga-de-lua-compartido).
 
+S10-04 expone el tiempo simulado de cada VM y ordena vencimientos por plazo con desempate por registro.
+[Orden del planificador Lua](VERIFICATION_REPORT.md#orden-del-planificador-lua).
+
+S10-05 incorpora creación y espera de corrutinas con referencias acotadas y temporizadores ligados a la VM principal.
+[Corrutinas de Lua](VERIFICATION_REPORT.md#corrutinas-de-lua).
+
+S10-06 limita la reanudación a cuatro tareas por tick con rotación entre las 16 plazas de la VM.
+[Turnos cooperativos](VERIFICATION_REPORT.md#turnos-cooperativos).
+
+S10-07 confirma el vencimiento único, la cancelación y los límites de temporizadores en el planificador actualizado.
+[Activación y cancelación de temporizadores](VERIFICATION_REPORT.md#activación-y-cancelación-de-temporizadores).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

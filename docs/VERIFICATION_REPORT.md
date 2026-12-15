@@ -1195,6 +1195,22 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `SharedModulePrecedesEachSideAndStartWithIndependentState` obtiene shared1, server2, start3 en el dedicado y shared1, client2, start3 en el cliente. El contador privado se inicia en cada VM. Tres casos de orden de dependencias, carga y ámbitos pasaron cinco veces.
 
+## Orden del planificador Lua
+
+`SchedulerOrdersOverdueWorkByDeadlineThenRegistration` registra primero el plazo largo. Un tick que cruza tres vencimientos ejecuta on_tick, los dos de 100 ms por orden de alta y el de 300 ms. Las pruebas de orden, cancelación y saturación pasaron cinco veces.
+
+## Corrutinas de Lua
+
+`CoroutineRetainsLocalsAndDefersNestedWorkAcrossWaits` conserva el contador de 41 a 42, respeta la espera de 200 ms y la cesión de un tick, aplaza una tarea anidada y ejecuta el temporizador capturado cuando la corrutina ya terminó. Cuatro pruebas pasaron cinco veces.
+
+## Turnos cooperativos
+
+`CooperativeThreadsRotateFairlyWithoutBlockingTickOrTimers` verifica el rechazo de la tarea 17, las 16 iniciadas tras cuatro ticks, las 16 terminadas tras ocho, un temporizador en el segundo y una nueva tarea en el noveno. `CooperativeWatchdogInterruptsRunawayTaskAfterYield` interrumpe el bucle al reanudar y libera el objeto creado. Cuatro casos pasaron diez veces.
+
+## Activación y cancelación de temporizadores
+
+`ReadsTypedSettingsAndRunsCancellableOneShotTimers` comprueba que la primera cancelación tiene éxito y repetirla falla. Un temporizador anidado espera su plazo y el cancelado no se ejecuta. `SpreadsExpiredTimersAcrossTicksAndCapsPendingWork` comprueba el límite y reparto por tick. Cinco pruebas de temporizadores y corrutinas pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

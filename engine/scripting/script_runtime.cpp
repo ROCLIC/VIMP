@@ -102,8 +102,15 @@ struct ScriptRuntime::Context {
         configApi.set_function("flag", [this](std::string_view key) { return setting<bool>(key); });
         configApi.set_function("text",
                                [this](std::string_view key) { return setting<std::string>(key); });
+        lua_newtable(vm.get());
+        lua_pushcfunction(vm.get(), create_task);
+        lua_setfield(vm.get(), -2, "create");
+        lua_pushcfunction(vm.get(), wait_task);
+        lua_setfield(vm.get(), -2, "wait");
+        lua_setglobal(vm.get(), "threads");
         auto timerApi = lua.create_named_table("timers");
-        timerApi.set_function("after", [this](double seconds, sol::function callback) {
+        timerApi.set_function("now", [this] { return simulationTime; });
+        timerApi.set_function("after", [this](double seconds, sol::main_function callback) {
             return schedule_timer(seconds, std::move(callback));
         });
         timerApi.set_function("cancel", [this](lua_Integer id) {
@@ -226,8 +233,9 @@ struct ScriptRuntime::Context {
             throw std::runtime_error(take_error());
     }
 
-    std::string take_error() const {
-        auto *lua = vm.get();
+    std::string take_error(lua_State *lua = nullptr) const {
+        if (!lua)
+            lua = vm.get();
         std::string text = "Lua error";
         if (lua_type(lua, -1) == LUA_TSTRING) {
             std::size_t length = 0;
@@ -480,13 +488,76 @@ struct ScriptRuntime::Context {
         return std::nullopt;
     }
 
+    struct Task {
+        lua_State *thread = nullptr;
+        int reference = LUA_NOREF;
+        lua_Integer id = 0;
+        double wake = 0;
+    };
+    std::array<Task, 16> tasks{};
+    std::size_t cursor = 0;
+    lua_Integer nextTask = 1;
+
+    static int create_task(lua_State *lua) {
+        auto &context = **static_cast<Context **>(lua_getextraspace(lua));
+        const auto slot = std::ranges::find_if(context.tasks, [](const Task &item) { return !item.thread; });
+        if (slot == context.tasks.end() || !lua_isfunction(lua, 1) ||
+            context.nextTask == std::numeric_limits<lua_Integer>::max()) {
+            lua_pushnil(lua);
+            return 1;
+        }
+        auto *thread = lua_newthread(lua);
+        const auto reference = luaL_ref(lua, LUA_REGISTRYINDEX);
+        lua_pushvalue(lua, 1);
+        lua_xmove(lua, thread, 1);
+        *slot = Task{thread, reference, context.nextTask++, context.simulationTime};
+        lua_pushinteger(lua, slot->id);
+        return 1;
+    }
+
+    static int wait_task(lua_State *lua) {
+        const auto seconds = luaL_checknumber(lua, 1);
+        if (!lua_isyieldable(lua) || !std::isfinite(seconds) || seconds < 0 || seconds > 60)
+            return luaL_error(lua, "threads.wait requires a running task and 0..60 seconds");
+        lua_pushnumber(lua, seconds);
+        return lua_yield(lua, 1);
+    }
+
+    void run_tasks() {
+        const auto boundary = nextTask;
+        unsigned resumed = 0;
+        for (std::size_t n = 0; n < tasks.size() && resumed < 4; ++n) {
+            if (ScriptClock::now() >= deadline)
+                break;
+            auto &task = tasks[cursor];
+            cursor = (cursor + 1) % tasks.size();
+            if (!task.thread || task.id >= boundary || task.wake > simulationTime + 1e-12)
+                continue;
+            ++resumed;
+            auto *thread = task.thread;
+            lua_sethook(thread, execution_hook, LUA_MASKCOUNT, hook_spacing);
+            int results = 0;
+            const int status = lua_resume(thread, nullptr, 0, &results);
+            lua_sethook(thread, nullptr, 0, 0);
+            if (status == LUA_YIELD && results == 1) {
+                task.wake = simulationTime + lua_tonumber(thread, -1);
+                lua_pop(thread, 1);
+            } else if (status == LUA_OK) {
+                luaL_unref(vm.get(), LUA_REGISTRYINDEX, task.reference);
+                task = {};
+            } else {
+                throw std::runtime_error(take_error(thread));
+            }
+        }
+    }
+
     struct Timer {
         lua_Integer id;
         double remaining;
-        sol::function callback;
+        sol::main_function callback;
     };
 
-    std::optional<lua_Integer> schedule_timer(double seconds, sol::function callback) {
+    std::optional<lua_Integer> schedule_timer(double seconds, sol::main_function callback) {
         if (!std::isfinite(seconds) || seconds < 0.01 || seconds > 60.0 ||
             timers.size() == max_timers || nextTimer == std::numeric_limits<lua_Integer>::max())
             return std::nullopt;
@@ -496,14 +567,17 @@ struct ScriptRuntime::Context {
     }
 
     void advance_timers(double elapsedSeconds) {
+        if (elapsedSeconds > std::numeric_limits<double>::max() - simulationTime)
+            throw std::overflow_error("Script clock overflow");
+        simulationTime += elapsedSeconds;
         for (auto &timer : timers)
-            timer.remaining = std::max(0.0, timer.remaining - elapsedSeconds);
+            timer.remaining -= elapsedSeconds;
     }
 
     void run_due_timers() {
         for (std::size_t i = 0; i < max_due_timers && ScriptClock::now() < deadline; ++i) {
-            const auto timer = std::ranges::find(timers, 0.0, &Timer::remaining);
-            if (timer == timers.end())
+            const auto timer = std::ranges::min_element(timers, {}, &Timer::remaining);
+            if (timer == timers.end() || timer->remaining > 1e-12)
                 return;
             auto callback = std::move(timer->callback);
             timers.erase(timer);
@@ -529,6 +603,7 @@ struct ScriptRuntime::Context {
     unsigned logMessages = 0;
     std::size_t allocated = 0, peakAllocated = 0;
     std::unique_ptr<lua_State, LuaCloser> vm;
+    double simulationTime = 0;
     std::vector<Timer> timers;
     std::deque<ScriptEvent> pendingEvents;
     TopicSet networkTopics, commandTopics, exportTopics;
@@ -597,6 +672,7 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
             context_->call(1);
         }
         context_->run_due_timers();
+        context_->run_tasks();
         context_->deliver_player_changes(roster);
         context_->deliver_events();
         context_->sessions = {};

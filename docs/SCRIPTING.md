@@ -203,12 +203,26 @@ Las lecturas respetan el tipo escrito en JSON. Usa un valor por defecto en Lua c
 clave falte. Para distinguir `false` del valor por defecto, comprueba el resultado contra `nil`.
 [Configurar el puerto](RESOURCES.md).
 
+## Trabajo cooperativo
+
+`threads.create(función)` devuelve un ID local o `nil` si la entrada es inválida
+o ya hay 16 tareas. En una tarea, `threads.wait(segundos)` suspende la ejecución
+entre 0 y 60 segundos simulados. Cero cede hasta otro tick. El entorno conserva
+variables locales y funciones capturadas. Se reanudan hasta cuatro tareas por
+tick en turno rotativo tras los temporizadores. Las tareas creadas durante
+esa fase esperan al siguiente turno. Comparten el límite de ejecución del
+recurso y se descartan al detenerlo.
+
 ## Temporizadores
 
 `timers.after(seconds, callback)` programa una sola llamada tras un intervalo de entre
 0,01 y 60 segundos de simulación. Devuelve un identificador local al recurso o `nil`
 si el retardo está fuera de rango o los 16 temporizadores de la VM están ocupados.
 `timers.cancel(id)` devuelve `true` si canceló un temporizador pendiente.
+
+`timers.now()` devuelve los segundos simulados desde la carga de esta VM.
+El reloj se actualiza al inicio del tick. Si un tick largo supera varios plazos,
+se atiende primero el más antiguo y se respeta el orden de registro en los empates.
 
 El dedicado ejecuta los temporizadores vencidos después de `on_tick(dt)`. Cada VM puede
 procesar hasta cuatro vencimientos por tick dentro del mismo presupuesto de ejecución.

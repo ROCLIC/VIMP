@@ -159,10 +159,10 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-01 | Ejecutar scripts Lua de servidor en el contexto dedicado. | VERIFIED | [Lua en el dedicado](VERIFICATION_REPORT.md#lua-en-el-dedicado) |
 | S10-02 | Ejecutar scripts Lua de cliente con capacidades acordes a ese contexto. | VERIFIED | [Lua en el cliente](VERIFICATION_REPORT.md#lua-en-el-cliente) |
 | S10-03 | Ejecutar módulos Lua compartidos en cliente y servidor y verificar el orden de carga. | VERIFIED | [Carga de Lua compartido](VERIFICATION_REPORT.md#carga-de-lua-compartido) |
-| S10-04 | Planificar trabajo Lua mediante un scheduler con tiempos y orden observables. | PENDING | Pruebas del scheduler |
-| S10-05 | Crear, suspender y reanudar coroutines conservando su estado. | PENDING | Pruebas de coroutines |
-| S10-06 | Ejecutar hilos cooperativos sin bloquear el tick principal. | PENDING | Pruebas de planificación cooperativa |
-| S10-07 | Programar temporizadores y comprobar su activación y cancelación. | PENDING | Pruebas de temporizadores |
+| S10-04 | Planificar trabajo Lua mediante un scheduler con tiempos y orden observables. | VERIFIED | [Orden del planificador Lua](VERIFICATION_REPORT.md#orden-del-planificador-lua) |
+| S10-05 | Crear, suspender y reanudar coroutines conservando su estado. | VERIFIED | [Corrutinas de Lua](VERIFICATION_REPORT.md#corrutinas-de-lua) |
+| S10-06 | Ejecutar hilos cooperativos sin bloquear el tick principal. | VERIFIED | [Turnos cooperativos](VERIFICATION_REPORT.md#turnos-cooperativos) |
+| S10-07 | Programar temporizadores y comprobar su activación y cancelación. | VERIFIED | [Activación y cancelación de temporizadores](VERIFICATION_REPORT.md#activación-y-cancelación-de-temporizadores) |
 | S10-08 | Completar o cancelar tareas asíncronas y entregar su resultado al recurso correcto. | PENDING | Pruebas de cola asíncrona |
 | S10-09 | Emitir y recibir eventos locales en el contexto previsto. | PENDING | Pruebas de despacho local |
 | S10-10 | Transmitir eventos de red entre clientes y servidor con origen y destino comprobables. | PENDING | Pruebas de eventos de red |

@@ -118,7 +118,11 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-01` · [Lua en el dedicado](VERIFICATION_REPORT.md#lua-en-el-dedicado).
 `S10-02` · [Lua en el cliente](VERIFICATION_REPORT.md#lua-en-el-cliente).
 `S10-03` · [Carga de Lua compartido](VERIFICATION_REPORT.md#carga-de-lua-compartido).
-El primer criterio abierto es `S10-04`, planificación Lua y orden de trabajo.
+`S10-04` · [Orden del planificador Lua](VERIFICATION_REPORT.md#orden-del-planificador-lua).
+`S10-05` · [Corrutinas de Lua](VERIFICATION_REPORT.md#corrutinas-de-lua).
+`S10-06` · [Turnos cooperativos](VERIFICATION_REPORT.md#turnos-cooperativos).
+`S10-07` · [Activación y cancelación de temporizadores](VERIFICATION_REPORT.md#activación-y-cancelación-de-temporizadores).
+El primer criterio abierto es `S10-08`, resultados y cancelación de tareas asíncronas.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

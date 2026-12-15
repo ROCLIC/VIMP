@@ -146,6 +146,94 @@ TEST(ScriptRuntime, BoundsAndSanitizesConsoleMessages) {
         EXPECT_EQ(line, "line next  ");
 }
 
+TEST(ScriptRuntime, SchedulerOrdersOverdueWorkByDeadlineThenRegistration) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](std::string_view text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        timers.after(0.3, function() console.info("last") end)
+        timers.after(0.1, function() console.info("first") end)
+        timers.after(0.1, function() console.info("second") end)
+        function on_tick(dt)
+            if timers.now() == 0.5 then console.info("tick") end
+        end
+    )lua");
+    script.tick(0.05);
+    EXPECT_TRUE(logs.empty());
+    script.tick(0.45);
+    EXPECT_EQ(logs, (std::vector<std::string>{"tick", "first", "second", "last"}));
+}
+
+TEST(ScriptRuntime, CoroutineRetainsLocalsAndDefersNestedWorkAcrossWaits) {
+    std::vector<std::string> log;
+    vimp::ScriptRuntime script(nullptr, [&](std::string_view text) { log.emplace_back(text); });
+    script.start(R"lua(
+        threads.create(function()
+            local n = 41
+            console.info("start")
+            threads.wait(0.2)
+            n = n + 1
+            console.info("resume " .. n)
+            threads.create(function() console.info("nested") end)
+            threads.wait(0)
+            console.info("end " .. n)
+            timers.after(0.1, function() console.info("timer " .. n) end)
+        end)
+    )lua");
+    script.tick(0);
+    script.tick(0.19);
+    EXPECT_EQ(log, (std::vector<std::string>{"start"}));
+    script.tick(0.01);
+    EXPECT_EQ(log, (std::vector<std::string>{"start", "resume 42"}));
+    script.tick(0);
+    script.tick(0.1);
+    EXPECT_EQ(log, (std::vector<std::string>{"start", "resume 42", "end 42", "nested", "timer 42"}));
+}
+
+TEST(ScriptRuntime, CooperativeThreadsRotateFairlyWithoutBlockingTickOrTimers) {
+    std::vector<std::string> log;
+    vimp::ScriptRuntime script(nullptr, [&](std::string_view text) { log.emplace_back(text); });
+    script.start(R"lua(
+        local ticks, started, finished = 0, 0, 0
+        for i = 1, 16 do
+            threads.create(function()
+                started = started + 1
+                threads.wait(0)
+                finished = finished + 1
+            end)
+        end
+        if not threads.create(function() end) then console.info("full") end
+        timers.after(0.02, function() console.info("timer " .. ticks) end)
+        function on_tick()
+            ticks = ticks + 1
+            if ticks == 5 or ticks == 9 then
+                console.info(ticks .. " " .. started .. " " .. finished)
+            end
+            if ticks == 9 then threads.create(function() console.info("reused") end) end
+        end
+    )lua");
+    for (int i = 0; i < 9; ++i)
+        script.tick(0.01);
+    EXPECT_EQ(log, (std::vector<std::string>{"full", "timer 2", "5 16 0", "9 16 16", "reused"}));
+}
+
+TEST(ScriptRuntime, CooperativeWatchdogInterruptsRunawayTaskAfterYield) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    vimp::ScriptRuntime script(world);
+    script.start(R"lua(
+        threads.create(function()
+            world.spawn_object(0,0,0)
+            threads.wait(0)
+            while true do end
+        end)
+    )lua");
+    script.tick(0.01);
+    ASSERT_EQ(world.entities().size(), 1U);
+    EXPECT_THROW(script.tick(0.01), std::runtime_error);
+    EXPECT_FALSE(script.active());
+    EXPECT_TRUE(world.entities().empty());
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();
