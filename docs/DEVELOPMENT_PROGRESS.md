@@ -288,6 +288,12 @@ S09-03 replica rumbo, cabeceo y balanceo junto a la posición en vistas completa
 S09-04 transmite la rapidez del vehículo en centímetros por segundo a clientes compatibles.
 [Velocidad autoritativa](VERIFICATION_REPORT.md#velocidad-autoritativa).
 
+S09-05 integra aceleración constante, conserva fracciones de velocidad entre ticks y limita el tramo acelerado al alcanzar 150 m/s.
+[Aceleración simulada](VERIFICATION_REPORT.md#aceleración-simulada).
+
+S09-06 aplica el rumbo de cada paso validado del conductor sin alterar el cabeceo y el balanceo.
+[Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

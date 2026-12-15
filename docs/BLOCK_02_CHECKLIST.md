@@ -124,8 +124,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-02 | Mantener el identificador persistente de cada vehículo tras reiniciar y reasociarlo a su entidad activa. | VERIFIED | [Identidad de flota persistente](VERIFICATION_REPORT.md#identidad-de-flota-persistente) |
 | S09-03 | Replicar posición y rotación del vehículo y confirmar ambas transformaciones en observadores. | VERIFIED | [Posición y orientación de vehículos](VERIFICATION_REPORT.md#posición-y-orientación-de-vehículos) |
 | S09-04 | Replicar velocidad y verificar que los observadores convergen al valor autoritativo. | VERIFIED | [Velocidad autoritativa](VERIFICATION_REPORT.md#velocidad-autoritativa) |
-| S09-05 | Simular aceleración y validar su efecto sobre la velocidad y el desplazamiento. | PENDING | Pruebas de aceleración simulada |
-| S09-06 | Verificar que un cambio autorizado de dirección deja rumbo y trayectoria coherentes. | PENDING | Pruebas de dirección simulada |
+| S09-05 | Simular aceleración y validar su efecto sobre la velocidad y el desplazamiento. | VERIFIED | [Aceleración simulada](VERIFICATION_REPORT.md#aceleración-simulada) |
+| S09-06 | Verificar que un cambio autorizado de dirección deja rumbo y trayectoria coherentes. | VERIFIED | [Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria) |
 | S09-07 | Aplicar el frenado validado y comprobar la reducción de velocidad. | PENDING | Pruebas de frenado simulado |
 | S09-08 | Replicar el estado del motor y verificar las transiciones de encendido y apagado. | PENDING | Pruebas de motor simulado |
 | S09-09 | Mantener el combustible dentro de sus límites y sincronizar su consumo y reposición. | PENDING | Pruebas de combustible simulado |

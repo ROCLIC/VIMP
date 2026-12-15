@@ -18,6 +18,9 @@ class IGameAdapter {
     virtual std::vector<Entity> entities() const = 0;
     virtual std::optional<Position> position(EntityId id) const = 0;
     virtual bool update_entity(EntityId id, Position position) = 0;
+    virtual bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) {
+        return yaw < 36000 && update_entity(id, position);
+    }
     virtual std::optional<EntityId> spawn_entity(Position position,
                                                  EntityKind kind = EntityKind::Object) = 0;
     virtual bool is_temporary(EntityId) const { return false; }

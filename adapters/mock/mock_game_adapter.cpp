@@ -2,6 +2,8 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/protocol/protocol.hpp"
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <stdexcept>
 
 namespace vimp {
@@ -65,9 +67,51 @@ std::size_t MockGameAdapter::expire(Clock::time_point now) {
     return std::erase_if(deadlines_, [&](const auto &deadline) {
         if (now < deadline.second)
             return false;
+        speedRemainder_.erase(deadline.first);
         entities_.despawn(deadline.first);
         return true;
     });
+}
+
+bool MockGameAdapter::drive_vehicle(EntityId id, Position position, std::uint16_t yaw) {
+    auto state = vehicle_state(id);
+    if (!state || yaw >= 36000)
+        return false;
+    EntityStore::validate_position(position);
+    state->yaw = yaw;
+    return entities_.set_vehicle(id, *state) && entities_.update(id, position);
+}
+
+bool MockGameAdapter::accelerate_vehicle(EntityId id, int accelerationCmPerSec2,
+                                         std::chrono::milliseconds elapsed) {
+    require_initialized();
+    const auto car = entities_.find(id);
+    if (!car || car->kind != EntityKind::Vehicle || accelerationCmPerSec2 < 0 ||
+        accelerationCmPerSec2 > 2000 || elapsed.count() <= 0 || elapsed.count() > 1000)
+        return false;
+    auto state = car->vehicle;
+    const double seconds = static_cast<double>(elapsed.count()) / 1000.0;
+    const auto remainder = speedRemainder_.find(id);
+    const double initial = state.speedCmPerSec +
+                           (remainder == speedRemainder_.end() ? 0.0 : remainder->second);
+    const double active = accelerationCmPerSec2
+                              ? std::min(seconds, (15000.0 - initial) / accelerationCmPerSec2)
+                              : 0.0;
+    const double finalSpeed = initial + accelerationCmPerSec2 * active;
+    const double metres = ((initial + finalSpeed) * 0.5 * active +
+                           finalSpeed * (seconds - active)) / 100.0;
+    const auto heading = state.yaw * std::numbers::pi / 18000.0;
+    auto next = car->position;
+    next.x += std::sin(heading) * metres;
+    next.y += std::cos(heading) * metres;
+    if (std::abs(next.x) > 1'000'000 || std::abs(next.y) > 1'000'000)
+        return false;
+    state.speedCmPerSec = static_cast<std::uint16_t>(std::lround(finalSpeed));
+    auto &fraction = speedRemainder_[id];
+    if (!entities_.set_vehicle(id, state))
+        return false;
+    fraction = finalSpeed - state.speedCmPerSec;
+    return entities_.update(id, next);
 }
 
 std::optional<int> MockGameAdapter::apply_damage(EntityId id, int amount) {
@@ -101,6 +145,7 @@ bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) 
 
 bool MockGameAdapter::despawn_entity(EntityId id) {
     require_initialized();
+    speedRemainder_.erase(id);
     deadlines_.erase(id);
     return entities_.despawn(id);
 }
@@ -113,6 +158,7 @@ void MockGameAdapter::process_events(std::span<const GameEvent> events) {
             throw std::invalid_argument("Unknown mock entity");
 }
 void MockGameAdapter::shutdown() noexcept {
+    speedRemainder_.clear();
     deadlines_.clear();
     entities_.clear();
     initialized_ = false;

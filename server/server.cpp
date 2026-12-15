@@ -860,8 +860,14 @@ bool Server::process_movement(HSteamNetConnection connection, Peer &peer, Clock:
     const auto command = player.pending.front();
     const auto position = advance_position(player.position, command.direction,
                                            player.driving() ? MoveMode::Drive : MoveMode::Walk);
-    if (!world_->update_entity(player.controlled_entity(), world_units(position)))
+    if (player.driving()) {
+        // The four ordered directions start at north and turn clockwise.
+        const auto yaw = static_cast<std::uint16_t>((static_cast<int>(command.direction) - 1) * 9000);
+        if (!world_->drive_vehicle(player.vehicle, world_units(position), yaw))
+            return false;
+    } else if (!world_->update_entity(player.character, world_units(position))) {
         return false;
+    }
     player.pending.pop_front();
     if (!player.vehicle && position != player.position) {
         // Keep a single accepted step visible through at least one snapshot interval.

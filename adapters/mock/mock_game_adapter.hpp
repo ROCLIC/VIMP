@@ -26,9 +26,14 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     std::size_t expire(Clock::time_point now);
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
     bool interact_prop(EntityId actor, EntityId target, bool open);
+    bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override;
+    bool accelerate_vehicle(EntityId id, int accelerationCmPerSec2, std::chrono::milliseconds elapsed);
     bool set_vehicle(EntityId id, VehicleState state) {
         require_initialized();
-        return entities_.set_vehicle(id, state);
+        if (!entities_.set_vehicle(id, state))
+            return false;
+        speedRemainder_.erase(id);
+        return true;
     }
     std::optional<VehicleState> vehicle_state(EntityId id) const {
         require_initialized();
@@ -62,6 +67,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     bool seedObject_;
     bool initialized_ = false;
     EntityStore entities_;
+    std::map<EntityId, double> speedRemainder_;
     std::map<EntityId, Clock::time_point> deadlines_;
 };
 } // namespace vimp

@@ -1075,6 +1075,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehicleSpeedConvergesForMovingStoppedAndLateObservers` verifica 850, 15000 y 0 cm/s en la simulación, la llegada tardía y la conservación del rumbo en un cliente anterior. `VehicleSpeedRejectsUnsupportedFieldsAndOutOfRangeValues` rechaza 15001 cm/s, extensiones ausentes y una máscara incompleta. La vista sin comprimir de 64 entidades llega con el presupuesto mínimo. Los tres casos pasaron tres veces.
 
+## Aceleración simulada
+
+`VehicleAccelerationIntegratesDistanceAndClampsAtCruiseLimit` mide 2 m al primer segundo con 4 m/s² y 8 m acumulados tras otro segundo en veinte pasos. Desde 149 m/s con 2 m/s² se recorren 149,75 m en un segundo. Cien pasos de 10 ms a 1 cm/s² recorren 5 mm. Se rechazan tiempos, aceleraciones y posiciones fuera de límites. Cuatro casos pasaron cinco veces. Este modelo plano del adaptador simulado se activa mediante la API de simulación.
+
+## Rumbo y trayectoria
+
+`SteeringFollowsAuthorizedCardinalStepsAndKeepsOtherAxes` comprueba que un observador sigue los cuatro tramos de 0,5 m, con rumbos 90, 180, 270 y 0 grados y regreso al origen. Se rechaza el intento de movimiento del pasajero y un rumbo fuera del rango. La interfaz conserva la actualización de posición para adaptadores sin orientación. Cinco pruebas de autoridad, aceleración, relevo y dirección pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

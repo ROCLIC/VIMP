@@ -3581,6 +3581,42 @@ TEST_F(NetworkTest, VehicleSpeedConvergesForMovingStoppedAndLateObservers) {
     EXPECT_GT(server->stats().worldDeltasSent, 0U);
 }
 
+TEST_F(NetworkTest, SteeringFollowsAuthorizedCardinalStepsAndKeepsOtherAxes) {
+    using enum vimp::MoveDirection;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    ASSERT_TRUE(world.set_vehicle(car, {0, 300, 42}));
+    EXPECT_FALSE(world.drive_vehicle(car, {1, 0, 0}, 36000));
+    start(3, &world, car);
+    vimp::Client driver(network, logger), rider(network, logger), viewer(network, logger);
+    connect(driver, "Driver", {p::world_capabilities, p::world_capabilities});
+    connect(rider, "Rider", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(viewer, "Observer");
+    ASSERT_TRUE(until([&] { return driver.player_entity() == car && rider.player_entity() &&
+                                  (viewer.extensions() & p::vehicle_state_extension); }));
+    ASSERT_TRUE(vehicle_action(rider, p::VehicleActionKind::EnterPassenger,
+                               p::VehicleActionStatus::Applied, car));
+    EXPECT_FALSE(rider.move(West));
+    struct Turn {
+        vimp::MoveDirection direction;
+        vimp::Position position;
+        std::uint16_t yaw;
+    };
+    for (const auto &turn : {Turn{East, {0.5, 0, 0}, 9000}, Turn{South, {0.5, -0.5, 0}, 18000},
+                             Turn{West, {0, -0.5, 0}, 27000}, Turn{North, {}, 0}}) {
+        ASSERT_TRUE(driver.move(turn.direction));
+        ASSERT_TRUE(until([&] {
+            const auto visible = rendered_entity(viewer, car);
+            return visible && visible->position == turn.position &&
+                   visible->vehicle == vimp::VehicleState{turn.yaw, 300, 42};
+        }));
+        EXPECT_EQ(world.position(car), turn.position);
+    }
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

@@ -99,6 +99,35 @@ TEST(Entities, FleetRetirementKeepsUnrelatedVehiclesAndRejectsRecycledIds) {
     EXPECT_TRUE(world.position(*external));
 }
 
+TEST(Entities, VehicleAccelerationIntegratesDistanceAndClampsAtCruiseLimit) {
+    using namespace std::chrono_literals;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    const auto slow = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    for (int step = 0; step < 100; ++step)
+        ASSERT_TRUE(world.accelerate_vehicle(slow, 1, 10ms));
+    EXPECT_EQ(world.vehicle_state(slow)->speedCmPerSec, 1);
+    EXPECT_NEAR(world.position(slow)->y, 0.005, 1e-10);
+    EXPECT_FALSE(world.accelerate_vehicle(car, 2001, 1s));
+    EXPECT_FALSE(world.accelerate_vehicle(car, 100, 0ms));
+    EXPECT_FALSE(world.accelerate_vehicle(car, 100, 1001ms));
+    ASSERT_TRUE(world.accelerate_vehicle(car, 400, 1s));
+    EXPECT_EQ(world.vehicle_state(car)->speedCmPerSec, 400);
+    EXPECT_DOUBLE_EQ(world.position(car)->y, 2.0);
+    for (int step = 0; step < 20; ++step)
+        ASSERT_TRUE(world.accelerate_vehicle(car, 400, 50ms));
+    EXPECT_EQ(world.vehicle_state(car)->speedCmPerSec, 800);
+    EXPECT_NEAR(world.position(car)->y, 8.0, 1e-9);
+    ASSERT_TRUE(world.set_vehicle(car, {0, 0, 0, 14900}));
+    ASSERT_TRUE(world.accelerate_vehicle(car, 200, 1s));
+    EXPECT_EQ(world.vehicle_state(car)->speedCmPerSec, 15000);
+    EXPECT_DOUBLE_EQ(world.position(car)->y, 157.75);
+    ASSERT_TRUE(world.update_entity(car, {0, 999999, 0}));
+    EXPECT_FALSE(world.accelerate_vehicle(car, 0, 1s));
+    EXPECT_EQ(world.position(car)->y, 999999);
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

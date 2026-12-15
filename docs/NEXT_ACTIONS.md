@@ -88,7 +88,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-02` · [Identidad de flota persistente](VERIFICATION_REPORT.md#identidad-de-flota-persistente).
 `S09-03` · [Posición y orientación de vehículos](VERIFICATION_REPORT.md#posición-y-orientación-de-vehículos).
 `S09-04` · [Velocidad autoritativa](VERIFICATION_REPORT.md#velocidad-autoritativa).
-El primer criterio abierto es `S09-05`, aceleración y desplazamiento simulados.
+`S09-05` · [Aceleración simulada](VERIFICATION_REPORT.md#aceleración-simulada).
+`S09-06` · [Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria).
+El primer criterio abierto es `S09-07`, frenado simulado.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
