@@ -18,8 +18,13 @@ struct VehicleState {
     // Centidegrees on each axis, wrapped into [0, 36000).
     std::uint16_t yaw = 0, pitch = 0, roll = 0;
     std::uint16_t speedCmPerSec = 0;
+    bool engineOn = true;
     bool operator==(const VehicleState &) const = default;
 };
+
+constexpr bool has_dynamics(const VehicleState &state) {
+    return state.speedCmPerSec != 0 || !state.engineOn;
+}
 
 constexpr bool valid_vehicle(EntityKind kind, const VehicleState &state) {
     return (kind == EntityKind::Vehicle || state == VehicleState{}) &&

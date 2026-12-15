@@ -128,6 +128,27 @@ TEST(Entities, VehicleAccelerationIntegratesDistanceAndClampsAtCruiseLimit) {
     EXPECT_EQ(world.position(car)->y, 999999);
 }
 
+TEST(Entities, BrakingStopsAtZeroWithoutReverseOrResidualTravel) {
+    using namespace std::chrono_literals;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    ASSERT_TRUE(world.set_vehicle(car, {9000, 0, 0, 1000}));
+    EXPECT_FALSE(world.brake_vehicle(car, -1, 1s));
+    EXPECT_FALSE(world.brake_vehicle(car, 2001, 1s));
+    EXPECT_FALSE(world.brake_vehicle(car, 500, 0ms));
+    EXPECT_FALSE(world.brake_vehicle(car, 0, 1s));
+    ASSERT_TRUE(world.brake_vehicle(car, 500, 1s));
+    EXPECT_EQ(world.vehicle_state(car)->speedCmPerSec, 500);
+    EXPECT_DOUBLE_EQ(world.position(car)->x, 7.5);
+    ASSERT_TRUE(world.brake_vehicle(car, 1000, 1s));
+    EXPECT_EQ(world.vehicle_state(car)->speedCmPerSec, 0);
+    EXPECT_DOUBLE_EQ(world.position(car)->x, 8.75);
+    const auto stopped = world.position(car);
+    ASSERT_TRUE(world.brake_vehicle(car, 1000, 1s));
+    EXPECT_EQ(world.position(car), stopped);
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

@@ -294,6 +294,12 @@ S09-05 integra aceleración constante, conserva fracciones de velocidad entre ti
 S09-06 aplica el rumbo de cada paso validado del conductor sin alterar el cabeceo y el balanceo.
 [Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria).
 
+S09-07 calcula la distancia hasta detenerse sin invertir la marcha cuando la frenada termina entre dos ticks.
+[Frenado simulado](VERIFICATION_REPORT.md#frenado-simulado).
+
+S09-08 replica el estado del motor y reconcilia los pasos del conductor cuando está apagado.
+[Encendido y apagado](VERIFICATION_REPORT.md#encendido-y-apagado).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

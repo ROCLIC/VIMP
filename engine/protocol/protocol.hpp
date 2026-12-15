@@ -287,7 +287,7 @@ constexpr std::uint8_t fields_for(const auto &entity) {
         fields |= equipment_field;
     if (entity.vehicle != VehicleState{})
         fields |= vehicle_field;
-    if (entity.vehicle.speedCmPerSec)
+    if (has_dynamics(entity.vehicle))
         fields |= dynamics_field;
     return fields;
 }

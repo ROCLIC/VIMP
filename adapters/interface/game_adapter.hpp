@@ -18,6 +18,7 @@ class IGameAdapter {
     virtual std::vector<Entity> entities() const = 0;
     virtual std::optional<Position> position(EntityId id) const = 0;
     virtual bool update_entity(EntityId id, Position position) = 0;
+    virtual std::optional<VehicleState> vehicle_state(EntityId) const { return std::nullopt; }
     virtual bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) {
         return yaw < 36000 && update_entity(id, position);
     }

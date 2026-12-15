@@ -1083,6 +1083,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `SteeringFollowsAuthorizedCardinalStepsAndKeepsOtherAxes` comprueba que un observador sigue los cuatro tramos de 0,5 m, con rumbos 90, 180, 270 y 0 grados y regreso al origen. Se rechaza el intento de movimiento del pasajero y un rumbo fuera del rango. La interfaz conserva la actualización de posición para adaptadores sin orientación. Cinco pruebas de autoridad, aceleración, relevo y dirección pasaron cinco veces.
 
+## Frenado simulado
+
+`BrakingStopsAtZeroWithoutReverseOrResidualTravel` parte de 10 m/s al este. Al frenar a 5 m/s² durante un segundo llega a 7,5 m con 5 m/s. La segunda frenada a 10 m/s² agota la velocidad en medio segundo y termina a 8,75 m. Repetir la operación conserva la posición. La prueba rechaza cuatro entradas inválidas. Cuatro casos de cinemática y réplica pasaron cinco veces.
+
+## Encendido y apagado
+
+`EngineTransitionsReplicateAndAllowBrakingWhileOff` confirma la inercia a 4 m/s, la negativa a acelerar, el frenado y el reencendido con dos observadores. `StoppedEngineReconcilesDriverWithoutMovingOrDroppingSession` mantiene la primera posición, corrige la predicción y permite el siguiente paso tras encender sin cambiar de sesión. Cinco repeticiones con dirección suman 15 casos superados.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

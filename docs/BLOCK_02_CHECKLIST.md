@@ -126,8 +126,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-04 | Replicar velocidad y verificar que los observadores convergen al valor autoritativo. | VERIFIED | [Velocidad autoritativa](VERIFICATION_REPORT.md#velocidad-autoritativa) |
 | S09-05 | Simular aceleración y validar su efecto sobre la velocidad y el desplazamiento. | VERIFIED | [Aceleración simulada](VERIFICATION_REPORT.md#aceleración-simulada) |
 | S09-06 | Verificar que un cambio autorizado de dirección deja rumbo y trayectoria coherentes. | VERIFIED | [Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria) |
-| S09-07 | Aplicar el frenado validado y comprobar la reducción de velocidad. | PENDING | Pruebas de frenado simulado |
-| S09-08 | Replicar el estado del motor y verificar las transiciones de encendido y apagado. | PENDING | Pruebas de motor simulado |
+| S09-07 | Aplicar el frenado validado y comprobar la reducción de velocidad. | VERIFIED | [Frenado simulado](VERIFICATION_REPORT.md#frenado-simulado) |
+| S09-08 | Replicar el estado del motor y verificar las transiciones de encendido y apagado. | VERIFIED | [Encendido y apagado](VERIFICATION_REPORT.md#encendido-y-apagado) |
 | S09-09 | Mantener el combustible dentro de sus límites y sincronizar su consumo y reposición. | PENDING | Pruebas de combustible simulado |
 | S09-10 | Validar y replicar los daños y su efecto en el estado del vehículo. | PENDING | Pruebas de daños simulados |
 | S09-11 | Replicar de forma independiente el estado de las puertas. | PENDING | Pruebas de puertas |

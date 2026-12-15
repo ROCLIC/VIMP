@@ -386,7 +386,8 @@ tipo, posición e identidad sin recibir este campo.
 
 El bit 2 de EXTENSIONS requiere el bit 1. La máscara `0x88` añade 16 bytes
 tras los tres ángulos. Los dos primeros contienen la rapidez sin signo
-en cm/s (0 a 15000). Los 14 restantes se reservan a cero. La simulación
+en cm/s (0 a 15000). El bit bajo del tercer byte indica motor apagado.
+Los otros siete bits y los 13 bytes restantes se reservan a cero. La simulación
 limita la rapidez a 150 m/s. La rapidez por defecto es cero.
 
 Con orientación sola caben como máximo ocho entidades por fragmento.

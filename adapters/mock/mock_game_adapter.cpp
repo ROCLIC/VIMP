@@ -73,9 +73,17 @@ std::size_t MockGameAdapter::expire(Clock::time_point now) {
     });
 }
 
+bool MockGameAdapter::set_engine(EntityId id, bool enabled) {
+    auto state = vehicle_state(id);
+    if (!state)
+        return false;
+    state->engineOn = enabled;
+    return entities_.set_vehicle(id, *state);
+}
+
 bool MockGameAdapter::drive_vehicle(EntityId id, Position position, std::uint16_t yaw) {
     auto state = vehicle_state(id);
-    if (!state || yaw >= 36000)
+    if (!state || !state->engineOn || yaw >= 36000)
         return false;
     EntityStore::validate_position(position);
     state->yaw = yaw;
@@ -84,20 +92,35 @@ bool MockGameAdapter::drive_vehicle(EntityId id, Position position, std::uint16_
 
 bool MockGameAdapter::accelerate_vehicle(EntityId id, int accelerationCmPerSec2,
                                          std::chrono::milliseconds elapsed) {
+    return accelerationCmPerSec2 >= 0 && accelerationCmPerSec2 <= 2000 &&
+           integrate_vehicle(id, accelerationCmPerSec2, elapsed);
+}
+
+bool MockGameAdapter::brake_vehicle(EntityId id, int decelerationCmPerSec2,
+                                    std::chrono::milliseconds elapsed) {
+    return decelerationCmPerSec2 > 0 && decelerationCmPerSec2 <= 2000 &&
+           integrate_vehicle(id, -decelerationCmPerSec2, elapsed);
+}
+
+bool MockGameAdapter::integrate_vehicle(EntityId id, int accelerationCmPerSec2,
+                                        std::chrono::milliseconds elapsed) {
     require_initialized();
     const auto car = entities_.find(id);
-    if (!car || car->kind != EntityKind::Vehicle || accelerationCmPerSec2 < 0 ||
-        accelerationCmPerSec2 > 2000 || elapsed.count() <= 0 || elapsed.count() > 1000)
+    if (!car || car->kind != EntityKind::Vehicle || elapsed.count() <= 0 || elapsed.count() > 1000)
         return false;
     auto state = car->vehicle;
+    if (!state.engineOn && accelerationCmPerSec2 > 0)
+        return false;
     const double seconds = static_cast<double>(elapsed.count()) / 1000.0;
     const auto remainder = speedRemainder_.find(id);
     const double initial = state.speedCmPerSec +
                            (remainder == speedRemainder_.end() ? 0.0 : remainder->second);
+    const double limit = accelerationCmPerSec2 < 0 ? 0.0 : 15000.0;
     const double active = accelerationCmPerSec2
-                              ? std::min(seconds, (15000.0 - initial) / accelerationCmPerSec2)
-                              : 0.0;
-    const double finalSpeed = initial + accelerationCmPerSec2 * active;
+                              ? std::min(seconds, (limit - initial) / accelerationCmPerSec2)
+                              : seconds;
+    const double finalSpeed = active < seconds ? limit :
+                              std::clamp(initial + accelerationCmPerSec2 * active, 0.0, 15000.0);
     const double metres = ((initial + finalSpeed) * 0.5 * active +
                            finalSpeed * (seconds - active)) / 100.0;
     const auto heading = state.yaw * std::numbers::pi / 18000.0;

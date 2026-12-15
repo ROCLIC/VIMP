@@ -27,6 +27,8 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
     bool interact_prop(EntityId actor, EntityId target, bool open);
     bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override;
+    bool set_engine(EntityId id, bool enabled);
+    bool brake_vehicle(EntityId id, int decelerationCmPerSec2, std::chrono::milliseconds elapsed);
     bool accelerate_vehicle(EntityId id, int accelerationCmPerSec2, std::chrono::milliseconds elapsed);
     bool set_vehicle(EntityId id, VehicleState state) {
         require_initialized();
@@ -35,7 +37,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
         speedRemainder_.erase(id);
         return true;
     }
-    std::optional<VehicleState> vehicle_state(EntityId id) const {
+    std::optional<VehicleState> vehicle_state(EntityId id) const override {
         require_initialized();
         const auto entity = entities_.find(id);
         if (!entity || entity->kind != EntityKind::Vehicle)
@@ -63,6 +65,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     // ROCLIC
 
   private:
+    bool integrate_vehicle(EntityId id, int accelerationCmPerSec2, std::chrono::milliseconds elapsed);
     void require_initialized() const;
     bool seedObject_;
     bool initialized_ = false;

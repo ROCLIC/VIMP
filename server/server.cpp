@@ -92,8 +92,8 @@ std::uint64_t project_entities(std::span<p::WorldEntity> world, std::uint64_t ca
         if (entity.vehicle != VehicleState{} && !(capabilities & p::extension_capability)) {
             entity.vehicle = {};
             projected |= p::extension_capability;
-        } else if (entity.vehicle.speedCmPerSec && !(capabilities & p::dynamics_view)) {
-            entity.vehicle.speedCmPerSec = 0;
+        } else if (has_dynamics(entity.vehicle) && !(capabilities & p::dynamics_view)) {
+            entity.vehicle = {entity.vehicle.yaw, entity.vehicle.pitch, entity.vehicle.roll};
             projected |= p::dynamics_view;
         }
         if (missing) {
@@ -861,6 +861,12 @@ bool Server::process_movement(HSteamNetConnection connection, Peer &peer, Clock:
     const auto position = advance_position(player.position, command.direction,
                                            player.driving() ? MoveMode::Drive : MoveMode::Walk);
     if (player.driving()) {
+        if (const auto state = world_->vehicle_state(player.vehicle); state && !state->engineOn) {
+            // Reconcile predicted input against the unchanged authoritative position.
+            player.pending.pop_front();
+            player.acknowledged = command.sequence;
+            return true;
+        }
         // The four ordered directions start at north and turn clockwise.
         const auto yaw = static_cast<std::uint16_t>((static_cast<int>(command.direction) - 1) * 9000);
         if (!world_->drive_vehicle(player.vehicle, world_units(position), yaw))
@@ -1010,7 +1016,7 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
             present |= p::equipment_capability;
         if (entity.vehicle != VehicleState{})
             present |= p::extension_capability;
-        if (entity.vehicle.speedCmPerSec)
+        if (has_dynamics(entity.vehicle))
             present |= p::dynamics_view;
     }
     struct Variant {
