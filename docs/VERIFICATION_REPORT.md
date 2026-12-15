@@ -1143,6 +1143,10 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput` mantiene al pasajero y separa el paseo del antiguo conductor de la nueva trayectoria. `DriverLightsRequireCurrentSeatAndRejectPreviousOwner` impide que el anterior titular apague la luz. Con relevo voluntario y desconexión simultánea se verificaron cuatro casos cinco veces.
 
+## Guardado integral de flota
+
+`RestoresAllFleetFieldsAndRejectsInvalidReplacement` verifica los 14 campos y los cambios sin movimiento. `UpgradesPositionOnlyDatabaseWithoutChangingCoordinates` conserva los datos de la primera versión. Ocho pruebas SQLite pasaron tres veces. `vimp-vehicle-fleet-smoke` comprobó rumbos de 90 grados, reinicio de dos vehículos y conservación de pintura y componentes diferenciados al conducir nuevamente. Junto a la prueba de asientos pasó en 16,19 s. La [migración](ADAPTER.md) es de versión 1 a 2.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

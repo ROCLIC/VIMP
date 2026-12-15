@@ -141,7 +141,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-19 | Asignar asientos distintos dentro de la capacidad prevista y liberar los que queden vacantes. | VERIFIED | [Capacidad y liberación de asientos](VERIFICATION_REPORT.md#capacidad-y-liberación-de-asientos) |
 | S09-20 | Comprobar entrada y salida del vehículo con transiciones válidas y sin cambiar de sesión. | VERIFIED | [Entrada y salida en una sesión](VERIFICATION_REPORT.md#entrada-y-salida-en-una-sesión) |
 | S09-21 | Transferir la autoridad de conducción al nuevo titular sin conservar permisos del anterior. | VERIFIED | [Traspaso de conducción](VERIFICATION_REPORT.md#traspaso-de-conducción) |
-| S09-22 | Guardar y restaurar el estado persistente del vehículo tras un reinicio ordenado. | PENDING | tests/vehicle_fleet_smoke.py y pruebas de almacenamiento |
+| S09-22 | Guardar y restaurar el estado persistente del vehículo tras un reinicio ordenado. | VERIFIED | [Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota) |
 | S09-23 | Recuperar vehículos válidos tras una interrupción y comprobar la integridad de los datos. | PENDING | Pruebas de recuperación de flota |
 | S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | PENDING | Escenario de abandono y desconexión |
 | S09-25 | Prevenir la duplicación de vehículos por reintentos de creación o restauración. | PENDING | Pruebas de idempotencia de flota |

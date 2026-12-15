@@ -37,6 +37,7 @@ class MockScenario {
     std::optional<EntityId> vehicle_for_slot(std::size_t slot) const;
     std::optional<std::size_t> persistent_slot(EntityId entity) const;
     std::vector<Position> fleet_positions() const;
+    std::vector<VehicleState> fleet_states() const;
     bool retire_vehicle(EntityId id);
     std::span<const EntityId> vehicles() const { return vehicles_; }
     // ROCLIC
@@ -48,6 +49,7 @@ class MockScenario {
     struct Slot {
         EntityId entity;
         Position last;
+        VehicleState state{};
     };
     std::vector<Slot> slots_;
     std::vector<EntityId> vehicles_;

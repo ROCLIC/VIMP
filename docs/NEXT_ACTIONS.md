@@ -105,7 +105,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-19` · [Capacidad y liberación de asientos](VERIFICATION_REPORT.md#capacidad-y-liberación-de-asientos).
 `S09-20` · [Entrada y salida en una sesión](VERIFICATION_REPORT.md#entrada-y-salida-en-una-sesión).
 `S09-21` · [Traspaso de conducción](VERIFICATION_REPORT.md#traspaso-de-conducción).
-El primer criterio abierto es `S09-22`, estado persistente del vehículo tras un reinicio ordenado.
+`S09-22` · [Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota).
+El primer criterio abierto es `S09-23`, recuperación tras interrupción.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

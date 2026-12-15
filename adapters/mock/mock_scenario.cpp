@@ -106,12 +106,21 @@ std::vector<Position> MockScenario::fleet_positions() const {
     return positions;
 }
 
+std::vector<VehicleState> MockScenario::fleet_states() const {
+    std::vector<VehicleState> states;
+    states.reserve(slots_.size());
+    for (const auto &slot : slots_)
+        states.push_back(slot.entity ? world_.vehicle_state(slot.entity).value_or(slot.state) : slot.state);
+    return states;
+}
+
 bool MockScenario::retire_vehicle(EntityId id) {
     const auto found = std::ranges::find(vehicles_, id);
     if (found == vehicles_.end())
         return false;
     auto &slot = slots_[*persistent_slot(id) - 1];
     if (const auto position = world_.position(id)) {
+        slot.state = world_.vehicle_state(id).value_or(slot.state);
         if (!world_.despawn_entity(id))
             return false;
         slot.last = *position;
@@ -125,9 +134,10 @@ void MockScenario::tick(std::chrono::duration<double> elapsed) {
     for (auto &slot : slots_) {
         if (!slot.entity)
             continue;
-        if (const auto position = world_.position(slot.entity))
+        if (const auto position = world_.position(slot.entity)) {
             slot.last = *position;
-        else {
+            slot.state = world_.vehicle_state(slot.entity).value_or(slot.state);
+        } else {
             std::erase(vehicles_, slot.entity);
             slot.entity = 0;
         }

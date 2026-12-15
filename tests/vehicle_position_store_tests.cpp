@@ -75,6 +75,45 @@ class VehiclePositionStoreTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST_F(VehiclePositionStoreTest, RestoresAllFleetFieldsAndRejectsInvalidReplacement) {
+    const Position point{1, 2, 3};
+    vimp::VehicleState expected{35999, 100, 20, 750, false, 45123, 48, 1, 2, 3, 4, 5, 0xabc123, 3};
+    {
+        VehiclePositionStore store(path, 2);
+        store.submit({{}, point}, {{}, expected});
+        auto bad = expected;
+        bad.fuelMl = 60001;
+        EXPECT_THROW(store.submit({point, {}}, {{}, bad}), std::invalid_argument);
+        store.finish();
+    }
+    {
+        VehiclePositionStore store(path, 2);
+        EXPECT_EQ(store.initial_positions()[1], point);
+        EXPECT_EQ(store.initial_states()[0], vimp::VehicleState{});
+        EXPECT_EQ(store.initial_states()[1], expected);
+        expected.openDoors = 8;
+        store.submit({{}, point}, {{}, expected});
+        store.finish();
+    }
+    VehiclePositionStore restored(path, 2);
+    EXPECT_EQ(restored.initial_states()[1], expected);
+}
+
+TEST_F(VehiclePositionStoreTest, UpgradesPositionOnlyDatabaseWithoutChangingCoordinates) {
+    const Position point{17, -2, 9};
+    {
+        VehiclePositionStore store(path, 1);
+        store.submit({point});
+        store.finish();
+    }
+    // Reconstruct the previous schema in this disposable test database.
+    execute(open_database(path).get(), "DROP TABLE vehicle_state; PRAGMA user_version=1");
+    VehiclePositionStore upgraded(path, 1);
+    EXPECT_EQ(upgraded.initial_positions()[0], point);
+    EXPECT_EQ(upgraded.initial_states()[0], vimp::VehicleState{});
+    EXPECT_EQ(read_integer(open_database(path).get(), "PRAGMA user_version"), 2);
+}
+
 TEST_F(VehiclePositionStoreTest, PersistentSlotsRebindAfterRetirementAndRestart) {
     vimp::EntityId former{};
     const Position middle{9, 8, 7}, last{3, 2, 1};

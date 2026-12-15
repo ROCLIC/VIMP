@@ -1,12 +1,13 @@
 # ROCLIC
 """Verify two independently driven demo vehicles survive a dedicated server restart."""
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 import json
 import os
 from pathlib import Path
 import re
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -158,7 +159,17 @@ def main():
             _, saved = run_scenario(folder / "first", config, server, client, database, env)
             if not database.is_file() or not database.stat().st_size:
                 raise RuntimeError("The first run did not create a vehicle database")
+            with closing(sqlite3.connect(database)) as db:
+                headings = db.execute("SELECT slot,yaw FROM vehicle_state ORDER BY slot").fetchall()
+                if headings != [(1, 9000), (2, 9000)]:
+                    raise RuntimeError(f"Unexpected saved headings {headings}")
+                db.execute("UPDATE vehicle_state SET paint=1193046,parts=5 WHERE slot=2")
+                db.commit()
             restored, advanced = run_scenario(folder / "restart", config, server, client, database, env)
+            with closing(sqlite3.connect(database)) as db:
+                details = db.execute("SELECT slot,paint,parts FROM vehicle_state ORDER BY slot").fetchall()
+                if details != [(1, 0, 0), (2, 1193046, 5)]:
+                    raise RuntimeError(f"Vehicle details changed on restart {details}")
             if restored != saved:
                 raise RuntimeError(f"Expected the saved vehicle positions {saved}, restored {restored}")
         except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:

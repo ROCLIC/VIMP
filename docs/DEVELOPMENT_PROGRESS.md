@@ -339,6 +339,9 @@ S09-20 confirma que se puede caminar, entrar, conducir y salir con la sesión or
 S09-21 verifica que la autoridad del nuevo conductor excluye al anterior en dirección y luces.
 [Traspaso de conducción](VERIFICATION_REPORT.md#traspaso-de-conducción).
 
+S09-22 guarda posición y atributos por clave estable en una misma transacción del dedicado.
+[Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

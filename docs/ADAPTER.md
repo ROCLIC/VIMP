@@ -61,6 +61,17 @@ Cada coche admite un conductor y hasta tres pasajeros en la simulación.
 
 Con `--vehicle-db`, el dedicado recupera las coordenadas X, Y y Z por número de
 vehículo al arrancar. Cada arranque comienza con todos los asientos disponibles.
+El esquema 2 añade `vehicle_state` y guarda en la misma transacción orientación,
+rapidez, motor, combustible, daño, puertas, ventanas, luces, ruedas, componentes,
+pintura y acabado. La simulación usa un depósito de 60 l, consume 1 ml por 10 m
+con el motor encendido y admite repostaje en reposo con el motor apagado.
+La distancia parcial inferior a 10 m y las fracciones de cm/s son transitorias.
+
+Al abrir una base de flota del esquema 1, el servidor conserva las posiciones,
+añade la tabla de estado y actualiza la versión en una transacción. Los vehículos
+sin estado previo reciben los valores iniciales. Si necesitas volver a la Alpha
+que solo admite el esquema 1, conserva una copia antes de abrir la base con esta
+revisión. Esa Alpha rechaza la versión 2.
 El servidor comprueba cambios una vez por segundo, guarda la flota en una transacción
 de SQLite desde un hilo de trabajo y confirma el último guardado al cerrar. Tras una
 interrupción brusca, el arranque recupera el último lote confirmado. Al reducir el

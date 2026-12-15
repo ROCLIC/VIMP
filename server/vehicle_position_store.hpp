@@ -26,6 +26,8 @@ public:
     VehiclePositionStore &operator=(const VehiclePositionStore &) = delete;
 
     std::span<const std::optional<Position>> initial_positions() const noexcept;
+    std::span<const VehicleState> initial_states() const noexcept { return initialStates_; }
+    void submit(std::vector<Position> positions, std::vector<VehicleState> states);
     void submit(std::vector<Position> snapshot);
     std::optional<std::string> take_error();
     void finish();
@@ -36,7 +38,13 @@ private:
     void stop_and_join();
 
     std::vector<std::optional<Position>> initialPositions_;
-    std::optional<std::vector<Position>> pending_;
+    struct Snapshot {
+        std::vector<Position> positions;
+        std::vector<VehicleState> states;
+        bool operator==(const Snapshot &) const = default;
+    };
+    std::vector<VehicleState> initialStates_;
+    std::optional<Snapshot> pending_;
     std::mutex mutex_;
     std::condition_variable ready_;
     bool closing_ = false;

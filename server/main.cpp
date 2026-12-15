@@ -207,6 +207,13 @@ int main(int argc, char **argv) {
             const auto positions = vehicleDatabase ? vehicleDatabase->initial_positions()
                                                    : std::span<const std::optional<vimp::Position>>{};
             scenario.emplace(adapter, vehicleCount, positions);
+            if (vehicleDatabase) {
+                std::size_t slot = 1;
+                for (const auto &state : vehicleDatabase->initial_states()) {
+                    if (!adapter.set_vehicle(scenario->vehicle_for_slot(slot++).value(), state))
+                        throw std::runtime_error("Cannot restore vehicle state");
+                }
+            }
         }
         if (args.has("--restore-world")) {
             const auto path = separate_database_path(args, "--restore-world");
@@ -350,7 +357,7 @@ int main(int argc, char **argv) {
                 server.poll(measure ? &phaseSample.poll : nullptr);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
                     nextVehicleCheckpoint = now + std::chrono::seconds(1);
-                    vehicleDatabase->submit(scenario->fleet_positions());
+                    vehicleDatabase->submit(scenario->fleet_positions(), scenario->fleet_states());
                     if (const auto error = vehicleDatabase->take_error())
                         logger->warn("[VEHICLES] Checkpoint failed: {}", *error);
                 }
@@ -413,7 +420,7 @@ int main(int argc, char **argv) {
             }
         }
         if (vehicleDatabase) {
-            vehicleDatabase->submit(scenario->fleet_positions());
+            vehicleDatabase->submit(scenario->fleet_positions(), scenario->fleet_states());
             vehicleDatabase->finish();
         }
         resources.stop();
