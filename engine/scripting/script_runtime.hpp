@@ -28,6 +28,7 @@ struct ScriptEvent {
     std::optional<ResourceSetting> value;
     ScriptEventKind kind = ScriptEventKind::Local;
     std::uint64_t peer = 0;
+    std::uint64_t request = 0;
 };
 
 // ROCLIC
@@ -35,7 +36,7 @@ class ScriptRuntime {
   public:
     using LogSink = std::function<void(std::string_view)>;
     using EventSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
-                                         std::optional<ResourceSetting>)>;
+                                         std::optional<ResourceSetting>, std::uint64_t)>;
     using NetworkSink = std::function<bool(std::uint64_t, std::string_view, ResourceSetting)>;
     using StorageSink = std::function<std::optional<std::uint64_t>(
         StorageOperation, std::string_view, std::optional<ResourceSetting>)>;

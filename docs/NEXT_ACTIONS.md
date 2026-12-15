@@ -125,7 +125,10 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-08` · [Cancelación y entrega asíncrona](VERIFICATION_REPORT.md#cancelación-y-entrega-asíncrona).
 `S10-09` · [Eventos locales tipados](VERIFICATION_REPORT.md#eventos-locales-tipados).
 `S10-10` · [Ida y vuelta de Lua por red](VERIFICATION_REPORT.md#ida-y-vuelta-de-lua-por-red).
-El primer criterio abierto es `S10-11`, callbacks y resultados por solicitante.
+`S10-11` · [Resultados por solicitante](VERIFICATION_REPORT.md#resultados-por-solicitante).
+`S10-12` · [Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports).
+`S10-13` · [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto).
+El primer criterio abierto es `S10-14`, replicación autorizada de State Bags.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

@@ -309,6 +309,37 @@ TEST_F(ResourceTest, SuspendedTaskCancellationIsLocalAndCannotCancelRunningSelf)
     EXPECT_EQ(log, (std::vector<std::string>{"one/started", "one/cancelled", "two/completed"}));
 }
 
+TEST_F(ResourceTest, RoutesConcurrentCallbacksAndErrorsToOriginalCaller) {
+    add("service", R"lua(
+        exports.provide("echo")
+        function on_export(source, method, value)
+            if value then return source .. value end
+        end
+    )lua");
+    for (auto name : {"left", "right"})
+        add(name, R"lua(
+            local function done(provider, status, value)
+                console.info(provider .. status .. (value or "empty"))
+            end
+            if callbacks.call("service", "missing", false, done) then console.info("bad") end
+            callbacks.call("service", "echo", "first", done)
+            callbacks.call("service", "echo", false, done)
+            callbacks.call("service", "echo", "last", done)
+            function on_export_result() console.info("bad") end
+        )lua", {"service"});
+    std::map<std::string, std::vector<std::string>> logs;
+    vimp::ResourceManager manager(world, [&](std::string_view source, std::string_view text) {
+        logs[std::string(source)].emplace_back(text);
+    });
+    manager.start(root);
+    for (int i = 0; i < 5; ++i)
+        ASSERT_TRUE(manager.tick(0.01).empty());
+    for (std::string name : {"left", "right"})
+        EXPECT_EQ(logs[name], (std::vector<std::string>{"serviceok" + name + "first",
+                                                       "serviceno_resultempty",
+                                                       "serviceok" + name + "last"}));
+}
+
 TEST_F(ResourceTest, LoadsOnlyTheLocalSideAndLimitsNetworkTopics) {
     add("layout", "world.spawn_object(4,0,0)");
     add("harbor", R"lua(

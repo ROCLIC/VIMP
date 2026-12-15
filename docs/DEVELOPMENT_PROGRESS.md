@@ -399,6 +399,15 @@ S10-09 confirma que los eventos locales se entregan al recurso declarado dentro 
 S10-10 verifica el origen de la sesión en una petición Lua y la respuesta dirigida con dos clientes conectados.
 [Ida y vuelta de Lua por red](VERIFICATION_REPORT.md#ida-y-vuelta-de-lua-por-red).
 
+S10-11 incorpora callbacks correlacionados y reserva espacio para sus respuestas.
+[Resultados por solicitante](VERIFICATION_REPORT.md#resultados-por-solicitante).
+
+S10-12 comprueba resolución, publicación y respuesta diferida.
+[Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports).
+
+S10-13 valida comandos locales y comandos dirigidos por el anfitrión.
+[Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

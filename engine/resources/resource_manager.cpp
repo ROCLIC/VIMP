@@ -173,7 +173,7 @@ void ResourceManager::start(const std::filesystem::path &root,
             }
             auto send = [this, index](ScriptEventKind kind, std::string_view target,
                                       std::string_view topic,
-                                      std::optional<ResourceSetting> value) {
+                                      std::optional<ResourceSetting> value, std::uint64_t request) {
                 const auto &source = resources_[index];
                 const auto destination = std::ranges::find(resources_, target, &Resource::name);
                 if (destination == resources_.end() || !destination->runtime)
@@ -186,7 +186,7 @@ void ResourceManager::start(const std::filesystem::path &root,
                 const auto dependency = isReply ? index : destinationIndex;
                 return std::ranges::find(dependencies, dependency) != dependencies.end() &&
                        destination->runtime->enqueue_event(
-                           {source.name, std::string(topic), std::move(value), kind});
+                           {source.name, std::string(topic), std::move(value), kind, 0, request});
             };
             auto sendNet = [this, name](std::uint64_t peer, std::string_view topic,
                                         ResourceSetting value) {

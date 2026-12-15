@@ -1223,6 +1223,18 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester` envía 21 a través de net.send hacia la sesión 0. La VM del servidor recibe la identidad asignada por el transporte y la devuelve al solicitante. La VM local recibe el origen 0 y el otro cliente no recibe respuesta. Los tres casos de negociación, pérdida y entrega dirigida pasaron cinco veces.
 
+## Resultados por solicitante
+
+`RoutesConcurrentCallbacksAndErrorsToOriginalCaller` pasó cinco veces. Dos consumidores obtienen tres respuestas cada uno, incluido no_result, sin cruces ni invocaciones del manejador genérico. Un método ausente se rechaza al solicitarlo.
+
+## Contrato de exports
+
+`CommandsInvokeDependencyExportsInLaterTicks` y `RoutesConcurrentCallbacksAndErrorsToOriginalCaller` pasaron cinco veces. Se rechazaron proveedor ajeno y método inexistente, se entregaron 12 y nil por la ruta original y se comprobó la ruta con callback.
+
+## Comandos por contexto
+
+`ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` y `CommandsInvokeDependencyExportsInLaterTicks` pasaron cinco veces. El cliente ejecuta show ready sin acceso al mundo o almacenamiento. En servidor se rechazan comando sin registro y argumento de 129 bytes, y echo se difiere al turno siguiente.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

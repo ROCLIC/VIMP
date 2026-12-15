@@ -166,9 +166,9 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-08 | Completar o cancelar tareas asíncronas y entregar su resultado al recurso correcto. | VERIFIED | [Cancelación y entrega asíncrona](VERIFICATION_REPORT.md#cancelación-y-entrega-asíncrona) |
 | S10-09 | Emitir y recibir eventos locales en el contexto previsto. | VERIFIED | [Eventos locales tipados](VERIFICATION_REPORT.md#eventos-locales-tipados) |
 | S10-10 | Transmitir eventos de red entre clientes y servidor con origen y destino comprobables. | VERIFIED | [Ida y vuelta de Lua por red](VERIFICATION_REPORT.md#ida-y-vuelta-de-lua-por-red) |
-| S10-11 | Invocar callbacks y entregar resultados o errores al solicitante adecuado. | PENDING | Pruebas de callbacks |
-| S10-12 | Publicar y consumir exports entre recursos conforme a su contrato. | PENDING | Pruebas de exports |
-| S10-13 | Registrar y ejecutar comandos según el contexto y los permisos previstos. | PENDING | Pruebas de comandos |
+| S10-11 | Invocar callbacks y entregar resultados o errores al solicitante adecuado. | VERIFIED | [Resultados por solicitante](VERIFICATION_REPORT.md#resultados-por-solicitante) |
+| S10-12 | Publicar y consumir exports entre recursos conforme a su contrato. | VERIFIED | [Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports) |
+| S10-13 | Registrar y ejecutar comandos según el contexto y los permisos previstos. | VERIFIED | [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto) |
 | S10-14 | Mantener State Bags y replicar sus cambios a los suscriptores autorizados. | PENDING | Pruebas de estado y replicación |
 | S10-15 | Serializar los tipos de datos admitidos y rechazar entradas fuera del contrato. | PENDING | Pruebas de ida y vuelta y límites |
 | S10-16 | Gestionar errores de Lua y registrar su origen sin detener recursos sanos. | PENDING | Pruebas de manejo de errores |

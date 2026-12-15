@@ -237,3 +237,14 @@ sus temporizadores junto con la máquina Lua.
 Un fallo de inicio se informa al operador. Un fallo de ejecución detiene el script, elimina
 sus objetos y deja el servidor activo. Al cerrar el servidor también se eliminan los objetos
 del script.
+
+### Callbacks entre recursos
+
+`callbacks.call(proveedor, método, valor, función)` devuelve false si no se
+puede encolar la solicitud. El proveedor debe ser una dependencia directa
+que haya publicado el método. Hasta ocho solicitudes pendientes por VM.
+La función recibe (proveedor, estado, valor) una vez, en un turno posterior.
+El estado es `ok` incluso para false, o `no_result` con nil si falta un
+resultado válido. Cada respuesta dispone de espacio reservado y se coteja
+por ID, proveedor y método. El cierre de la VM cancela sus solicitudes.
+Los exports sin callback siguen usando on_export_result.
