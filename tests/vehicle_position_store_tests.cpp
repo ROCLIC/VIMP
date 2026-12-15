@@ -2,6 +2,7 @@
 #include "server/vehicle_position_store.hpp"
 #include "server/world_checkpoint.hpp"
 #include "adapters/mock/mock_game_adapter.hpp"
+#include "adapters/mock/mock_scenario.hpp"
 #include <chrono>
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -74,6 +75,44 @@ class VehiclePositionStoreTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST_F(VehiclePositionStoreTest, PersistentSlotsRebindAfterRetirementAndRestart) {
+    vimp::EntityId former{};
+    const Position middle{9, 8, 7}, last{3, 2, 1};
+    {
+        VehiclePositionStore store(path, 3);
+        vimp::MockGameAdapter world(false);
+        world.initialize();
+        vimp::MockScenario fleet(world, 3, store.initial_positions());
+        ASSERT_FALSE(fleet.vehicle_for_slot(0));
+        ASSERT_FALSE(fleet.vehicle_for_slot(4));
+        former = fleet.vehicle_for_slot(3).value();
+        const auto removed = fleet.vehicle_for_slot(2).value();
+        ASSERT_TRUE(world.update_entity(removed, middle));
+        ASSERT_TRUE(fleet.retire_vehicle(removed));
+        EXPECT_FALSE(fleet.vehicle_for_slot(2));
+        EXPECT_FALSE(fleet.persistent_slot(removed));
+        EXPECT_FALSE(fleet.persistent_slot(0));
+        EXPECT_EQ(fleet.persistent_slot(former), 3U);
+        ASSERT_TRUE(world.update_entity(former, last));
+        store.submit(fleet.fleet_positions());
+        store.finish();
+    }
+    VehiclePositionStore store(path, 3);
+    vimp::MockGameAdapter restarted(false);
+    restarted.initialize();
+    for (int i = 0; i < 5; ++i)
+        ASSERT_TRUE(restarted.spawn_entity({}));
+    vimp::MockScenario fleet(restarted, 3, store.initial_positions());
+    EXPECT_FALSE(fleet.persistent_slot(former));
+    for (std::size_t slot = 1; slot <= 3; ++slot) {
+        const auto active = fleet.vehicle_for_slot(slot).value();
+        EXPECT_EQ(fleet.persistent_slot(active), slot);
+        EXPECT_EQ(restarted.position(active), store.initial_positions()[slot - 1]);
+    }
+    EXPECT_EQ(restarted.position(fleet.vehicle_for_slot(2).value()), middle);
+    EXPECT_EQ(restarted.position(fleet.vehicle_for_slot(3).value()), last);
+}
+
 TEST_F(VehiclePositionStoreTest, EquipmentMigrationPreservesExistingHealth) {
     {
         auto db = open_database(path);

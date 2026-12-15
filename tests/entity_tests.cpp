@@ -78,6 +78,27 @@ TEST(Entities, LifecycleRejectsInvalidTransitionsBeforeActivationAndAfterRetirem
     EXPECT_THROW(world.update_entity(*id, {}), std::logic_error);
 }
 
+TEST(Entities, FleetRetirementKeepsUnrelatedVehiclesAndRejectsRecycledIds) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    vimp::MockScenario fleet(world, 3);
+    const auto first = fleet.vehicles()[0], middle = fleet.vehicles()[1], last = fleet.vehicles()[2];
+    ASSERT_TRUE(fleet.retire_vehicle(middle));
+    EXPECT_FALSE(world.position(middle));
+    EXPECT_FALSE(fleet.retire_vehicle(middle));
+    const auto external = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(external);
+    EXPECT_FALSE(fleet.retire_vehicle(*external));
+    ASSERT_TRUE(world.despawn_entity(first));
+    fleet.tick(std::chrono::milliseconds(1));
+    ASSERT_EQ(fleet.vehicles().size(), 1U);
+    EXPECT_EQ(fleet.vehicle(), last);
+    ASSERT_TRUE(fleet.retire_vehicle(last));
+    EXPECT_FALSE(fleet.vehicle());
+    EXPECT_TRUE(fleet.vehicles().empty());
+    EXPECT_TRUE(world.position(*external));
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

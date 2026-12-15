@@ -51,19 +51,6 @@ std::filesystem::path separate_database_path(const vimp::Arguments &args, const 
     return resolved;
 }
 
-std::vector<vimp::Position> fleet_positions(const vimp::IGameAdapter &world,
-                                            const vimp::MockScenario &scenario) {
-    std::vector<vimp::Position> positions;
-    positions.reserve(scenario.vehicles().size());
-    for (const auto entity : scenario.vehicles()) {
-        const auto position = world.position(entity);
-        if (!position)
-            throw std::logic_error("A persistent vehicle disappeared from the demo world");
-        positions.push_back(*position);
-    }
-    return positions;
-}
-
 constexpr std::size_t tick_profile_capacity = 8192;
 
 struct DedicatedTickSample {
@@ -363,7 +350,7 @@ int main(int argc, char **argv) {
                 server.poll(measure ? &phaseSample.poll : nullptr);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
                     nextVehicleCheckpoint = now + std::chrono::seconds(1);
-                    vehicleDatabase->submit(fleet_positions(adapter, *scenario));
+                    vehicleDatabase->submit(scenario->fleet_positions());
                     if (const auto error = vehicleDatabase->take_error())
                         logger->warn("[VEHICLES] Checkpoint failed: {}", *error);
                 }
@@ -426,7 +413,7 @@ int main(int argc, char **argv) {
             }
         }
         if (vehicleDatabase) {
-            vehicleDatabase->submit(fleet_positions(adapter, *scenario));
+            vehicleDatabase->submit(scenario->fleet_positions());
             vehicleDatabase->finish();
         }
         resources.stop();

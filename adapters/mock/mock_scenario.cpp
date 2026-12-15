@@ -60,6 +60,7 @@ MockScenario::MockScenario(IGameAdapter &world, std::size_t vehicleCount,
         (!restored.empty() && restored.size() != vehicleCount))
         throw std::invalid_argument("Invalid demo vehicle configuration");
     vehicles_.reserve(vehicleCount);
+    slots_.reserve(vehicleCount);
     const auto origin = world_.spawn_entity({});
     if (!origin)
         throw std::runtime_error("Cannot create the demo object");
@@ -73,6 +74,7 @@ MockScenario::MockScenario(IGameAdapter &world, std::size_t vehicleCount,
             if (!vehicle)
                 throw std::runtime_error("Cannot create the demo vehicle fleet");
             vehicles_.push_back(*vehicle);
+            slots_.push_back({*vehicle, position});
         }
     } catch (...) {
         for (const auto vehicle : vehicles_)
@@ -83,7 +85,53 @@ MockScenario::MockScenario(IGameAdapter &world, std::size_t vehicleCount,
 }
 
 // ROCLIC
+std::optional<EntityId> MockScenario::vehicle_for_slot(std::size_t slot) const {
+    if (!slot || slot > slots_.size() || !slots_[slot - 1].entity)
+        return std::nullopt;
+    return slots_[slot - 1].entity;
+}
+
+std::optional<std::size_t> MockScenario::persistent_slot(EntityId entity) const {
+    const auto found = std::ranges::find(slots_, entity, &Slot::entity);
+    if (!entity || found == slots_.end())
+        return std::nullopt;
+    return static_cast<std::size_t>(found - slots_.begin()) + 1;
+}
+
+std::vector<Position> MockScenario::fleet_positions() const {
+    std::vector<Position> positions;
+    positions.reserve(slots_.size());
+    for (const auto &slot : slots_)
+        positions.push_back(slot.entity ? world_.position(slot.entity).value_or(slot.last) : slot.last);
+    return positions;
+}
+
+bool MockScenario::retire_vehicle(EntityId id) {
+    const auto found = std::ranges::find(vehicles_, id);
+    if (found == vehicles_.end())
+        return false;
+    auto &slot = slots_[*persistent_slot(id) - 1];
+    if (const auto position = world_.position(id)) {
+        if (!world_.despawn_entity(id))
+            return false;
+        slot.last = *position;
+    }
+    slot.entity = 0;
+    vehicles_.erase(found);
+    return true;
+}
+
 void MockScenario::tick(std::chrono::duration<double> elapsed) {
+    for (auto &slot : slots_) {
+        if (!slot.entity)
+            continue;
+        if (const auto position = world_.position(slot.entity))
+            slot.last = *position;
+        else {
+            std::erase(vehicles_, slot.entity);
+            slot.entity = 0;
+        }
+    }
     const auto angle = elapsed.count();
     world_.update_entity(origin_, {10.0 * std::cos(angle), 10.0 * std::sin(angle), 0});
     if (elapsed < nextMarkerChange_)

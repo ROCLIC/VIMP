@@ -120,8 +120,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S09-01 | Crear vehículos y verificar que su eliminación retira la entidad y las referencias a ella. | PENDING | Pruebas de ciclo de vida de flota |
-| S09-02 | Mantener el identificador persistente de cada vehículo tras reiniciar y reasociarlo a su entidad activa. | PENDING | Pruebas de flota y base de datos |
+| S09-01 | Crear vehículos y verificar que su eliminación retira la entidad y las referencias a ella. | VERIFIED | [Retirada de flota](VERIFICATION_REPORT.md#retirada-de-flota) |
+| S09-02 | Mantener el identificador persistente de cada vehículo tras reiniciar y reasociarlo a su entidad activa. | VERIFIED | [Identidad de flota persistente](VERIFICATION_REPORT.md#identidad-de-flota-persistente) |
 | S09-03 | Replicar posición y rotación del vehículo y confirmar ambas transformaciones en observadores. | PENDING | Pruebas de instantáneas de vehículos |
 | S09-04 | Replicar velocidad y verificar que los observadores convergen al valor autoritativo. | PENDING | Escenario de velocidad simulada |
 | S09-05 | Simular aceleración y validar su efecto sobre la velocidad y el desplazamiento. | PENDING | Pruebas de aceleración simulada |

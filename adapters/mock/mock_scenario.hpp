@@ -34,6 +34,10 @@ class MockScenario {
     std::optional<EntityId> vehicle() const {
         return vehicles_.empty() ? std::nullopt : std::optional(vehicles_.front());
     }
+    std::optional<EntityId> vehicle_for_slot(std::size_t slot) const;
+    std::optional<std::size_t> persistent_slot(EntityId entity) const;
+    std::vector<Position> fleet_positions() const;
+    bool retire_vehicle(EntityId id);
     std::span<const EntityId> vehicles() const { return vehicles_; }
     // ROCLIC
     void tick(std::chrono::duration<double> elapsed);
@@ -41,6 +45,11 @@ class MockScenario {
   private:
     IGameAdapter &world_;
     EntityId origin_{};
+    struct Slot {
+        EntityId entity;
+        Position last;
+    };
+    std::vector<Slot> slots_;
     std::vector<EntityId> vehicles_;
     std::optional<EntityId> marker_;
     std::chrono::duration<double> nextMarkerChange_ = std::chrono::seconds(2);

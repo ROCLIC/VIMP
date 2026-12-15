@@ -1059,6 +1059,14 @@ VIMP reduce un 98,99 % los cambios de pertenencia en esta trayectoria. Mantener 
 
 Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacionados, ejecutar `build/windows-mingw/bin/vimp-tests.exe --gtest_filter=WorldInterest.*:*CullingRestores*:*InterestSeparates* --gtest_repeat=10`. Pasaron las 60 ejecuciones.
 
+## Retirada de flota
+
+`FleetRetirementKeepsUnrelatedVehiclesAndRejectsRecycledIds` retira el vehículo intermedio de tres, comprueba el rechazo de una segunda baja y de un ID externo, reconcilia una baja ajena y deja la flota vacía sin tocar el vehículo externo. Cinco pruebas de creación parcial, retirada, reservas y ocupación pasaron cinco veces. La retirada afecta a la instancia de simulación. La configuración de arranque determina cuántas plazas persistentes se crean.
+
+## Identidad de flota persistente
+
+`PersistentSlotsRebindAfterRetirementAndRestart` retira la segunda plaza y desplaza la tercera. El guardado conserva la última posición de la segunda sin desplazar la tercera. El reinicio con cinco objetos previos cambia los IDs de red y permite resolver las tres claves en ambas direcciones. La clave es el número de plaza de 1 a 32 dentro de la base. La retirada de la instancia no borra la plaza configurada. Ocho pruebas de almacenamiento y flota pasaron cinco veces y las dos pruebas del dedicado de flota y asientos pasaron en 16,20 s.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
