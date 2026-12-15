@@ -192,3 +192,28 @@ sustituyendo NOMBRE por el caso de la tercera columna.
 | S08-36 | Eliminar entidades y referencias asociadas sin dejar observadores o propietarios inconsistentes. | `RetiredVehicleReleasesLegacyDriverAndPassengerWithoutRebindingReplacement` |
 | S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | `InteractionIdentifiesBothParticipantsOnlyInTheirSharedView` |
 | S08-38 | Comprobar que el servidor mantiene un mundo consistente tras cambios concurrentes y desconexiones. | `ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` |
+
+## Contratos de mundo para recursos Lua
+
+El anfitrión entrega un IGameAdapter inicializado y un PlayerRoster vigente
+durante el turno. Toda llamada de mundo usa el hilo del servidor. Cada VM
+dispone de cuatro plazas entre objetos y vehículos, y ocho operaciones de
+mundo por presupuesto de ejecución. Las entradas de posición son tres
+números finitos por eje dentro de ±1 000 000 en el adaptador simulado.
+
+| Operación Lua | Contrato del anfitrión | Resultado y error |
+|---|---|---|
+| world.spawn_object y world.spawn_vehicle | spawn_entity con Position y EntityKind correspondiente | Handle entero local o nil si faltan plazas, presupuesto o posición válida |
+| world.get_position | position del ID asociado al handle propio | x, y, z o tres nil |
+| world.set_position | update_entity con ID propio y Position | true al actualizar, false por rechazo o posición inválida |
+| world.exists | position del ID vigente | true si se resolvió, false si no existe o se agotó el presupuesto |
+| world.remove | despawn_entity sobre el ID propio | Resultado booleano del adaptador. Al intentar la baja se invalida la referencia local |
+| world.owner | Consulta de control activo suministrada por el servidor en PlayerRoster | ID decimal, "0" para control del servidor o nil sin consulta disponible o referencia válida |
+
+El presupuesto agotado o un handle desconocido impiden la operación.
+Un error inesperado del adaptador se propaga al control de fallos del recurso.
+Crear un vehículo no lo incorpora automáticamente a la flota conducible.
+Para probar conducción el anfitrión lo registra antes de iniciar la simulación.
+La propiedad local del recurso y el control de movimiento son independientes.
+La integración con un videojuego deberá suministrar el adaptador y validar
+sus propias unidades, disponibilidad, ciclo de vida y errores.

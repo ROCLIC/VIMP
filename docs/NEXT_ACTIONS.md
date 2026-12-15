@@ -161,7 +161,11 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-44` · [Retirada de entidades propias](VERIFICATION_REPORT.md#retirada-de-entidades-propias).
 `S10-45` · [Propietario de red vigente](VERIFICATION_REPORT.md#propietario-de-red-vigente).
 `S10-46` · [Semántica de State Bags](VERIFICATION_REPORT.md#semántica-de-state-bags).
-El primer criterio abierto es `S10-47`, matriz de equivalencias.
+`S10-47` · [Alcance técnico de Lua](VERIFICATION_REPORT.md#alcance-técnico-de-lua).
+`S10-48` · [Contratos del mundo simulado](VERIFICATION_REPORT.md#contratos-del-mundo-simulado).
+`S10-49` · [Pruebas de contratos de mundo](VERIFICATION_REPORT.md#pruebas-de-contratos-de-mundo).
+`S10-50` · [Reproducción de la matriz Lua](VERIFICATION_REPORT.md#reproducción-de-la-matriz-lua).
+El primer control abierto es `G04`, compilación de la revisión candidata.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

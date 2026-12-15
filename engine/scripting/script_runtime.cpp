@@ -39,7 +39,7 @@ struct LuaCloser {
 } // namespace
 
 struct ScriptRuntime::Context {
-    explicit Context(IGameAdapter *adapter, const LogSink &output, const EventSink &events,
+    explicit Context(IGameAdapter *adapter, const LogSink &output, const RequestSink &events,
                      const NetworkSink &network, const StorageSink &storageSink,
                      ResourceSettings config)
         : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
@@ -826,7 +826,7 @@ struct ScriptRuntime::Context {
     };
     IGameAdapter *world;
     const LogSink &log;
-    const EventSink &send;
+    const RequestSink &send;
     const NetworkSink &sendNetwork;
     const StorageSink &storage;
     const ResourceSettings settings;
@@ -863,9 +863,16 @@ struct ScriptRuntime::Context {
 ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log, EventSink send)
     : ScriptRuntime(&world, std::move(log), std::move(send)) {}
 ScriptRuntime::ScriptRuntime(IGameAdapter *world, LogSink log, EventSink send,
-                             NetworkSink sendNetwork, StorageSink storage)
-    : world_(world), log_(std::move(log)), send_(std::move(send)),
-      sendNetwork_(std::move(sendNetwork)), storage_(std::move(storage)) {}
+                             NetworkSink sendNetwork, StorageSink storage, RequestSink requests)
+    : world_(world), log_(std::move(log)), send_(std::move(requests)),
+      sendNetwork_(std::move(sendNetwork)), storage_(std::move(storage)) {
+    if (!send_ && send)
+        send_ = [sink = std::move(send)](ScriptEventKind kind, std::string_view target,
+                                         std::string_view name, std::optional<ResourceSetting> value,
+                                         std::uint64_t request) {
+            return request == 0 && sink(kind, target, name, std::move(value));
+        };
+}
 ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings,

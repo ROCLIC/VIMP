@@ -1367,6 +1367,30 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `ReplicatesBagOnlyToAuthorizedSession` comprueba state.set, state.get, lectura inicial, actualización, baja y rechazo de suplantación. El cliente conserva el último valor al darse de baja. Cinco repeticiones correctas en Windows.
 
+## Alcance técnico de Lua
+
+La [matriz de Lua](SCRIPTING.md#matriz-técnica-de-lua-del-bloque-2) recorre los 22 IDs consecutivos del 25 al 46, comprobados contra la lista. Separa transporte, ejecución, sesiones y mundo simulado, con las restricciones de cada llamada.
+
+## Contratos del mundo simulado
+
+Se cotejaron [contratos de mundo](ADAPTER.md#contratos-de-mundo-para-recursos-lua) con `adapters/interface/game_adapter.hpp`, `engine/core/player_roster.hpp` y los enlaces de ScriptRuntime. La autoridad de movimiento procede del servidor y la vigencia del adaptador.
+
+## Pruebas de contratos de mundo
+
+`Adapter.EntityUpdatesAndEventsAreReal`, `AdapterRestartInvalidatesEarlierReferences`, `ReplicatesAuthoritativeMovementThroughAnAlternateWorldAdapter`, `SpawnsVehiclesThroughAdapterWithinSharedQuota`, `DistinguishesRemovedHandlesFromReusedSlots`, `ReadsCoordinatesOnlyForOwnedHandles` y `LuaOwnerTracksLiveDriverHandoff` cubren adaptador alternativo, reinicio, creación, consulta, baja y autoridad. Cinco repeticiones correctas en Windows.
+
+## Reproducción de la matriz Lua
+
+El [filtro reproducible](SCRIPTING.md#reproducción-de-la-matriz) pasó 47 casos de cuatro grupos en cada una de cinco iteraciones con Windows MinGW. Las filas 25 a 46 remiten al caso concreto de cada operación. La validación del mundo se limita al adaptador simulado.
+
+## Inventario del bloque 02
+
+Desde `9ee85a3` se revisaron 64 archivos fuera de docs, siete nuevos y 57 modificados, sin bajas. `git diff --name-status 9ee85a3` permite reconstruir el inventario. CMake incorpora el checkpoint con SQLite, pruebas específicas y dos bancos. CI amplía los sanitizadores y artefactos. La revisión restauró la firma pública EventSink de cuatro argumentos, separando la ruta con ID. `PreservesFourArgumentEventSinkWithoutLosingCallbackIds` y la matriz ampliada a 48 pruebas pasaron en cinco iteraciones.
+
+## Procedencia del bloque 02
+
+`git diff --exit-code 9ee85a3 -- vcpkg.json cmake THIRD_PARTY.md THIRD_PARTY_NOTICES.md` confirmó que se conservan manifiesto, receta MIT y avisos. Las cabeceras adicionales usan biblioteca estándar y paquetes existentes. Sin código externo nuevo incorporado al árbol. Se mantienen [procedencia](../THIRD_PARTY.md) y [avisos](../THIRD_PARTY_NOTICES.md). El repositorio no declara licencia general.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

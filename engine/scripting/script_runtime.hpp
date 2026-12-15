@@ -36,13 +36,16 @@ class ScriptRuntime {
   public:
     using LogSink = std::function<void(std::string_view)>;
     using EventSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
+                                         std::optional<ResourceSetting>)>;
+    using RequestSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
                                          std::optional<ResourceSetting>, std::uint64_t)>;
     using NetworkSink = std::function<bool(std::uint64_t, std::string_view, ResourceSetting)>;
     using StorageSink = std::function<std::optional<std::uint64_t>(
         StorageOperation, std::string_view, std::optional<ResourceSetting>)>;
     explicit ScriptRuntime(IGameAdapter &world, LogSink log = {}, EventSink send = {});
     explicit ScriptRuntime(IGameAdapter *world, LogSink log = {}, EventSink send = {},
-                           NetworkSink sendNetwork = {}, StorageSink storage = {});
+                           NetworkSink sendNetwork = {}, StorageSink storage = {},
+                           RequestSink requests = {});
     ~ScriptRuntime();
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
@@ -59,7 +62,7 @@ class ScriptRuntime {
     struct Context;
     IGameAdapter *world_;
     LogSink log_;
-    EventSink send_;
+    RequestSink send_;
     NetworkSink sendNetwork_;
     StorageSink storage_;
     std::unique_ptr<Context> context_;

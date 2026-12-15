@@ -507,6 +507,18 @@ S10-45 añade world.owner para entidades del recurso.
 S10-46 verifica semántica de state bags.
 [Semántica de State Bags](VERIFICATION_REPORT.md#semántica-de-state-bags).
 
+S10-47 clasifica las 22 operaciones de la matriz.
+[Alcance técnico de Lua](VERIFICATION_REPORT.md#alcance-técnico-de-lua).
+
+S10-48 especifica entradas, salidas y errores de las operaciones del mundo.
+[Contratos del mundo simulado](VERIFICATION_REPORT.md#contratos-del-mundo-simulado).
+
+S10-49 verifica pruebas de contratos de mundo.
+[Pruebas de contratos de mundo](VERIFICATION_REPORT.md#pruebas-de-contratos-de-mundo).
+
+S10-50 delimita los resultados reproducibles de la API.
+[Reproducción de la matriz Lua](VERIFICATION_REPORT.md#reproducción-de-la-matriz-lua).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

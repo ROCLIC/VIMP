@@ -14,11 +14,11 @@ el tick anterior. Las operaciones del script se incorporan a los snapshots del m
 | Función | Resultado |
 |---|---|
 | `world.spawn_object(x, y, z)` | Un identificador local al script o `nil` cuando se alcanza un límite |
-| `world.set_position(handle, x, y, z)` | `true` si se actualizó un objeto propio |
-| `world.remove(handle)` | `true` si se eliminó un objeto propio |
+| `world.set_position(handle, x, y, z)` | `true` si se actualizó una entidad propia |
+| `world.remove(handle)` | `true` si se eliminó una entidad propia |
 
 Las posiciones se expresan en unidades de mundo. La capa de entidades valida coordenadas
-finitas dentro de ±1 000 000. Un script puede poseer hasta cuatro objetos. Sus identificadores
+finitas dentro de ±1 000 000. Un script puede poseer hasta cuatro entidades entre objetos y vehículos. Sus identificadores
 son distintos de los IDs de red y dejan de ser válidos cuando se elimina el objeto.
 
 El script se carga como texto Lua de hasta 64 KiB. El entorno expone la tabla `math` y la API
@@ -290,3 +290,51 @@ decimal y nombre público. `players.name(id)` y `players.ping(id)` reciben
 el texto decimal sin ceros iniciales. Devuelven nil si no existe la
 sesión. La latencia en ms es el último viaje de ida y vuelta confirmado
 por el servidor para esa sesión. Hasta la primera muestra devuelve nil.
+
+## Matriz técnica de Lua del bloque 2
+
+Los números corresponden a S10 de la [lista verificada](BLOCK_02_CHECKLIST.md).
+La equivalencia describe comportamiento observable mediante la API de VIMP.
+La sintaxis, la carga de recursos y los tipos de retorno son propios.
+
+| Criterio | Operación de VIMP | Ámbito y diferencia observable |
+|---|---|---|
+| 25 | net.listen | Red negociada, ocho temas por VM |
+| 26 | events.add | Local y red declarada, devuelve ID local |
+| 27 | events.remove | Baja inmediata por ID, false si ya salió |
+| 28 | events.emit | Solo a dependencia directa, un valor tipado y entrega diferida |
+| 29 | net.send | Cliente a sesión de servidor `"0"` |
+| 30 | net.send | Servidor a una sesión decimal por llamada |
+| 31 | commands.listen y commands.run | Argumento de texto único, ejecución local o por anfitrión |
+| 32 | threads.create | Tarea cooperativa, sin hilo del sistema |
+| 33 | threads.wait | Segundos simulados, reanudación en turno posterior |
+| 34 | timers.after | Una activación diferida por ID cancelable |
+| 35 | exports.provide y exports.call | Resolución por recurso y método, resultado asíncrono |
+| 36 | players.get | Identificador decimal de sesión, sin identificadores externos |
+| 37 | players.count y players.get | Índices de 1 a N de la lista del turno |
+| 38 | players.name | Nombre público por ID, nil al salir |
+| 39 | players.ping | RTT confirmado en ms o nil |
+| 40 | world.get_position | Tres coordenadas del adaptador simulado |
+| 41 | world.set_position | Solo entidades propias, resultado booleano |
+| 42 | world.exists | Vigencia de un handle local dentro de la cuota |
+| 43 | world.spawn_vehicle | Vehículo simulado, sin modelo comercial |
+| 44 | world.remove | Retira la entidad propia e invalida el handle |
+| 45 | world.owner | Sesión con control actual o servidor, sin transferir autoridad |
+| 46 | state.get, set, subscribe y unsubscribe | Estado por recurso, altas autorizadas en servidor, copia de solo lectura |
+
+Sección 25–39 y 46 aplicable al runtime y al transporte de VIMP.
+Las consultas de sesiones usan el censo que entrega el anfitrión.
+Sección 40–45 verificada exclusivamente en el mundo simulado del servidor.
+
+### Reproducción de la matriz
+
+Con el preset de Windows MinGW configurado desde la raíz del repositorio, ejecutar
+
+```powershell
+cmake --build --preset windows-mingw --parallel 4
+& .\build\windows-mingw\bin\vimp-tests.exe '--gtest_filter=ScriptRuntime.*:ResourceTest.*:Protocol.RoundTripsBoundedValuesInReliableResourceEvents:NetworkTest.LuaNetworkRoundTrip*:NetworkTest.ReplicatesBag*:NetworkTest.LuaOwnerTracks*:NetworkTest.PingPongMeasuresBothDirections' --gtest_repeat=5 --gtest_fail_fast
+ctest --preset windows-mingw -R 'resource-profile|resource-storage' --output-on-failure
+```
+
+El resultado cubre las operaciones descritas y sus casos probados. La matriz
+no acredita compatibilidad universal de scripts ni ejecución dentro de GTA VI.

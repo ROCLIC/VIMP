@@ -430,6 +430,22 @@ TEST(ScriptRuntime, SpawnsVehiclesThroughAdapterWithinSharedQuota) {
     EXPECT_EQ(world.entities().size(), 1U);
 }
 
+TEST(ScriptRuntime, PreservesFourArgumentEventSinkWithoutLosingCallbackIds) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    unsigned received = 0;
+    vimp::ScriptRuntime script(world, {}, [&](auto kind, auto target, auto topic, auto value) {
+        ++received;
+        return kind == vimp::ScriptEventKind::Local && target == "service" && topic == "echo" &&
+               value == vimp::ResourceSetting{true};
+    });
+    script.start(R"lua(
+        if not events.emit("service", "echo", true) then missing() end
+        if callbacks.call("service", "echo", true, function() end) then missing() end
+    )lua");
+    EXPECT_EQ(received, 1U);
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();

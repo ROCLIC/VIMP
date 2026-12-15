@@ -202,7 +202,8 @@ void ResourceManager::start(const std::filesystem::path &root,
                 };
             }
             resource.runtime = std::make_unique<ScriptRuntime>(
-                world_, std::move(output), std::move(send), std::move(sendNet), std::move(store));
+                world_, std::move(output), ScriptRuntime::EventSink{}, std::move(sendNet),
+                std::move(store), std::move(send));
             try {
                 const auto profile = profiles_.find(name);
                 resource.runtime->start(manifest.source,

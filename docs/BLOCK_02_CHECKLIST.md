@@ -202,18 +202,18 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-44 | Comprobar que DeleteEntity o su equivalente elimina solo entidades permitidas y limpia referencias. | VERIFIED | [Retirada de entidades propias](VERIFICATION_REPORT.md#retirada-de-entidades-propias) |
 | S10-45 | Comprobar que NetworkGetEntityOwner o su equivalente identifica el propietario de red vigente. | VERIFIED | [Propietario de red vigente](VERIFICATION_REPORT.md#propietario-de-red-vigente) |
 | S10-46 | Verificar la semántica de lectura, escritura y propagación de State Bags que esperan los recursos migrados. | VERIFIED | [Semántica de State Bags](VERIFICATION_REPORT.md#semántica-de-state-bags) |
-| S10-47 | Clasificar la aplicabilidad técnica de cada API de referencia y registrar las diferencias de comportamiento de VIMP. | PENDING | Matriz de alcance y SCRIPTING.md |
-| S10-48 | Definir contratos de entrada, salida y error para las APIs que dependerán del videojuego. | PENDING | Interfaces del adaptador y contratos de APIs |
-| S10-49 | Validar los contratos de las APIs dependientes del videojuego con adaptadores simulados. | PENDING | ADAPTER.md y pruebas de contratos |
-| S10-50 | Vincular cualquier afirmación de compatibilidad completa con resultados reproducibles para todo el alcance que declare. | PENDING | Matriz de compatibilidad y pruebas de recursos |
+| S10-47 | Clasificar la aplicabilidad técnica de cada API de referencia y registrar las diferencias de comportamiento de VIMP. | VERIFIED | [Alcance técnico de Lua](VERIFICATION_REPORT.md#alcance-técnico-de-lua) |
+| S10-48 | Definir contratos de entrada, salida y error para las APIs que dependerán del videojuego. | VERIFIED | [Contratos del mundo simulado](VERIFICATION_REPORT.md#contratos-del-mundo-simulado) |
+| S10-49 | Validar los contratos de las APIs dependientes del videojuego con adaptadores simulados. | VERIFIED | [Pruebas de contratos de mundo](VERIFICATION_REPORT.md#pruebas-de-contratos-de-mundo) |
+| S10-50 | Vincular cualquier afirmación de compatibilidad completa con resultados reproducibles para todo el alcance que declare. | VERIFIED | [Reproducción de la matriz Lua](VERIFICATION_REPORT.md#reproducción-de-la-matriz-lua) |
 
 ## Controles de cierre
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Alcance y secuencia del bloque 2](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada) |
-| G02 | Revisar archivos modificados, archivos nuevos y dependencias | PENDING | Diferencia y revisión del SHA de cierre |
-| G03 | Comprobar compatibilidad de licencias y procedencia | PENDING | Manifiestos, avisos del material y revisión del incremento |
+| G02 | Revisar archivos modificados, archivos nuevos y dependencias | VERIFIED | [Inventario del bloque 02](VERIFICATION_REPORT.md#inventario-del-bloque-02) |
+| G03 | Comprobar compatibilidad de licencias y procedencia | VERIFIED | [Procedencia del bloque 02](VERIFICATION_REPORT.md#procedencia-del-bloque-02) |
 | G04 | Compilar las configuraciones aplicables en el SHA de cierre | PENDING | Windows y Ubuntu en el mismo SHA |
 | G05 | Pasar todas las pruebas aplicables a la revisión de cierre | PENDING | CTest y pruebas de los apartados 6 a 10 |
 | G06 | Verificar integración, estabilidad y regresiones | PENDING | Resultados de clientes, dedicado, Lua y simulación |
