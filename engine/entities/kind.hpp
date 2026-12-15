@@ -19,16 +19,21 @@ struct VehicleState {
     std::uint16_t yaw = 0, pitch = 0, roll = 0;
     std::uint16_t speedCmPerSec = 0;
     bool engineOn = true;
+    static constexpr std::uint16_t tankMl = 60000;
+    std::uint16_t fuelMl = tankMl;
+    std::uint8_t damage = 0;
     bool operator==(const VehicleState &) const = default;
 };
 
 constexpr bool has_dynamics(const VehicleState &state) {
-    return state.speedCmPerSec != 0 || !state.engineOn;
+    return state.speedCmPerSec != 0 || !state.engineOn || state.fuelMl != VehicleState::tankMl || state.damage;
 }
 
 constexpr bool valid_vehicle(EntityKind kind, const VehicleState &state) {
     return (kind == EntityKind::Vehicle || state == VehicleState{}) &&
-           state.yaw < 36000 && state.pitch < 36000 && state.roll < 36000 && state.speedCmPerSec <= 15000;
+           state.yaw < 36000 && state.pitch < 36000 && state.roll < 36000 && state.speedCmPerSec <= 15000 &&
+           state.fuelMl <= VehicleState::tankMl && state.damage <= 100 &&
+           (!state.engineOn || (state.fuelMl && state.damage < 100));
 }
 
 struct ActorStatus {

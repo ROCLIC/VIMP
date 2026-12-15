@@ -387,7 +387,10 @@ tipo, posición e identidad sin recibir este campo.
 El bit 2 de EXTENSIONS requiere el bit 1. La máscara `0x88` añade 16 bytes
 tras los tres ángulos. Los dos primeros contienen la rapidez sin signo
 en cm/s (0 a 15000). El bit bajo del tercer byte indica motor apagado.
-Los otros siete bits y los 13 bytes restantes se reservan a cero. La simulación
+Los bytes 4 y 5 indican los mililitros que faltan para llenar el depósito de
+60000 ml. El motor se apaga al llegar a cero combustible. El byte 6 mide el daño acumulado entre 0 y 100. Al alcanzar 100 el
+motor queda apagado. Los otros siete bits del tercer byte y los 10 bytes
+restantes se reservan a cero. La simulación
 limita la rapidez a 150 m/s. La rapidez por defecto es cero.
 
 Con orientación sola caben como máximo ocho entidades por fragmento.

@@ -27,6 +27,8 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
     bool interact_prop(EntityId actor, EntityId target, bool open);
     bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override;
+    bool damage_vehicle(EntityId id, int points);
+    bool refuel_vehicle(EntityId id, int millilitres);
     bool set_engine(EntityId id, bool enabled);
     bool brake_vehicle(EntityId id, int decelerationCmPerSec2, std::chrono::milliseconds elapsed);
     bool accelerate_vehicle(EntityId id, int accelerationCmPerSec2, std::chrono::milliseconds elapsed);
@@ -35,6 +37,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
         if (!entities_.set_vehicle(id, state))
             return false;
         speedRemainder_.erase(id);
+        fuelDistance_.erase(id);
         return true;
     }
     std::optional<VehicleState> vehicle_state(EntityId id) const override {
@@ -65,12 +68,13 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     // ROCLIC
 
   private:
+    void consume_fuel(EntityId id, VehicleState &state, double metres);
     bool integrate_vehicle(EntityId id, int accelerationCmPerSec2, std::chrono::milliseconds elapsed);
     void require_initialized() const;
     bool seedObject_;
     bool initialized_ = false;
     EntityStore entities_;
-    std::map<EntityId, double> speedRemainder_;
+    std::map<EntityId, double> speedRemainder_, fuelDistance_;
     std::map<EntityId, Clock::time_point> deadlines_;
 };
 } // namespace vimp

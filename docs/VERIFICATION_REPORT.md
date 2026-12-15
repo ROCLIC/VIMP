@@ -1091,6 +1091,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `EngineTransitionsReplicateAndAllowBrakingWhileOff` confirma la inercia a 4 m/s, la negativa a acelerar, el frenado y el reencendido con dos observadores. `StoppedEngineReconcilesDriverWithoutMovingOrDroppingSession` mantiene la primera posición, corrige la predicción y permite el siguiente paso tras encender sin cambiar de sesión. Cinco repeticiones con dirección suman 15 casos superados.
 
+## Consumo y reposición
+
+`FuelConsumptionAndRefillConvergeWithoutOverflow` usa veinte pasos de medio metro para vaciar el último mililitro. Dos clientes observan el apagado, el rechazo del encendido en vacío y el reinicio con 60000 ml. La API requiere motor apagado y velocidad cero para repostar. Rechaza valores negativos y excesos. Siete casos de dinámica, protocolo y red pasaron cinco veces. El consumo y la capacidad son parámetros de simulación de VIMP.
+
+## Daño de vehículos
+
+`VehicleDamageClampsAndDisablesOnlyTheAffectedEngine` rechaza −1 y 101, suma 49 y 70 con tope de 100, impide reencender o acelerar y conserva el segundo vehículo intacto. El observador inicial y el tardío concuerdan en el estado final. Cinco casos de daño, consumo, encendido y velocidad pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

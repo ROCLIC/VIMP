@@ -67,10 +67,47 @@ std::size_t MockGameAdapter::expire(Clock::time_point now) {
     return std::erase_if(deadlines_, [&](const auto &deadline) {
         if (now < deadline.second)
             return false;
+        fuelDistance_.erase(deadline.first);
         speedRemainder_.erase(deadline.first);
         entities_.despawn(deadline.first);
         return true;
     });
+}
+
+bool MockGameAdapter::damage_vehicle(EntityId id, int points) {
+    auto state = vehicle_state(id);
+    if (!state || points <= 0 || points > 100 || state->damage == 100)
+        return false;
+    state->damage = static_cast<std::uint8_t>(std::min(100, state->damage + points));
+    if (state->damage == 100)
+        state->engineOn = false;
+    return entities_.set_vehicle(id, *state);
+}
+
+bool MockGameAdapter::refuel_vehicle(EntityId id, int millilitres) {
+    auto state = vehicle_state(id);
+    if (!state || state->engineOn || state->speedCmPerSec || millilitres <= 0 ||
+        millilitres > VehicleState::tankMl - state->fuelMl)
+        return false;
+    state->fuelMl = static_cast<std::uint16_t>(state->fuelMl + millilitres);
+    return entities_.set_vehicle(id, *state);
+}
+
+void MockGameAdapter::consume_fuel(EntityId id, VehicleState &state, double metres) {
+    if (!state.engineOn || metres <= 0)
+        return;
+    // Simulated consumption of 1 ml per 10 m, including fractional steps.
+    auto &distance = fuelDistance_[id];
+    distance += metres;
+    const auto used = static_cast<unsigned>(distance / 10.0);
+    if (used >= state.fuelMl) {
+        state.engineOn = false;
+        state.fuelMl = 0;
+        distance = 0;
+    } else {
+        state.fuelMl = static_cast<std::uint16_t>(state.fuelMl - used);
+        distance -= used * 10.0;
+    }
 }
 
 bool MockGameAdapter::set_engine(EntityId id, bool enabled) {
@@ -86,6 +123,8 @@ bool MockGameAdapter::drive_vehicle(EntityId id, Position position, std::uint16_
     if (!state || !state->engineOn || yaw >= 36000)
         return false;
     EntityStore::validate_position(position);
+    const auto before = entities_.position(id).value();
+    consume_fuel(id, *state, std::hypot(position.x - before.x, position.y - before.y));
     state->yaw = yaw;
     return entities_.set_vehicle(id, *state) && entities_.update(id, position);
 }
@@ -130,6 +169,7 @@ bool MockGameAdapter::integrate_vehicle(EntityId id, int accelerationCmPerSec2,
     if (std::abs(next.x) > 1'000'000 || std::abs(next.y) > 1'000'000)
         return false;
     state.speedCmPerSec = static_cast<std::uint16_t>(std::lround(finalSpeed));
+    consume_fuel(id, state, metres);
     auto &fraction = speedRemainder_[id];
     if (!entities_.set_vehicle(id, state))
         return false;
@@ -168,6 +208,7 @@ bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) 
 
 bool MockGameAdapter::despawn_entity(EntityId id) {
     require_initialized();
+    fuelDistance_.erase(id);
     speedRemainder_.erase(id);
     deadlines_.erase(id);
     return entities_.despawn(id);
@@ -181,6 +222,7 @@ void MockGameAdapter::process_events(std::span<const GameEvent> events) {
             throw std::invalid_argument("Unknown mock entity");
 }
 void MockGameAdapter::shutdown() noexcept {
+    fuelDistance_.clear();
     speedRemainder_.clear();
     deadlines_.clear();
     entities_.clear();

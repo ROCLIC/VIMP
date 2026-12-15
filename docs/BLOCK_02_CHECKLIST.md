@@ -128,8 +128,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-06 | Verificar que un cambio autorizado de dirección deja rumbo y trayectoria coherentes. | VERIFIED | [Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria) |
 | S09-07 | Aplicar el frenado validado y comprobar la reducción de velocidad. | VERIFIED | [Frenado simulado](VERIFICATION_REPORT.md#frenado-simulado) |
 | S09-08 | Replicar el estado del motor y verificar las transiciones de encendido y apagado. | VERIFIED | [Encendido y apagado](VERIFICATION_REPORT.md#encendido-y-apagado) |
-| S09-09 | Mantener el combustible dentro de sus límites y sincronizar su consumo y reposición. | PENDING | Pruebas de combustible simulado |
-| S09-10 | Validar y replicar los daños y su efecto en el estado del vehículo. | PENDING | Pruebas de daños simulados |
+| S09-09 | Mantener el combustible dentro de sus límites y sincronizar su consumo y reposición. | VERIFIED | [Consumo y reposición](VERIFICATION_REPORT.md#consumo-y-reposición) |
+| S09-10 | Validar y replicar los daños y su efecto en el estado del vehículo. | VERIFIED | [Daño de vehículos](VERIFICATION_REPORT.md#daño-de-vehículos) |
 | S09-11 | Replicar de forma independiente el estado de las puertas. | PENDING | Pruebas de puertas |
 | S09-12 | Replicar de forma independiente el estado de las ventanas. | PENDING | Pruebas de ventanas |
 | S09-13 | Replicar los estados de luces y sus cambios autorizados. | PENDING | Pruebas de luces |

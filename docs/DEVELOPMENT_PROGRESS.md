@@ -300,6 +300,12 @@ S09-07 calcula la distancia hasta detenerse sin invertir la marcha cuando la fre
 S09-08 replica el estado del motor y reconcilia los pasos del conductor cuando está apagado.
 [Encendido y apagado](VERIFICATION_REPORT.md#encendido-y-apagado).
 
+S09-09 contabiliza un mililitro por diez metros de recorrido con motor encendido y conserva la distancia parcial entre pasos.
+[Consumo y reposición](VERIFICATION_REPORT.md#consumo-y-reposición).
+
+S09-10 acumula daño validado por vehículo e impide encender un motor inutilizado.
+[Daño de vehículos](VERIFICATION_REPORT.md#daño-de-vehículos).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

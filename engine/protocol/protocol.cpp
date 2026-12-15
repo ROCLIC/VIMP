@@ -212,7 +212,12 @@ void read_fields(Reader &reader, std::uint8_t fields, std::uint64_t capabilities
         entity.vehicle.speedCmPerSec = static_cast<std::uint16_t>(reader.integer(2));
         const auto flags = reader.integer(1);
         entity.vehicle.engineOn = !(flags & 1);
-        if (flags > 1 || reader.integer(8) || reader.integer(5))
+        const auto missingFuel = reader.integer(2);
+        if (missingFuel > VehicleState::tankMl)
+            throw std::invalid_argument("Invalid fuel level");
+        entity.vehicle.fuelMl = static_cast<std::uint16_t>(VehicleState::tankMl - missingFuel);
+        entity.vehicle.damage = static_cast<std::uint8_t>(reader.integer(1));
+        if (flags > 1 || reader.integer(8) || reader.integer(2))
             throw std::invalid_argument("Unknown vehicle fields");
     }
     if (!valid_vehicle(entity.kind, entity.vehicle) ||
@@ -241,8 +246,10 @@ void write_fields(Writer &writer, std::uint8_t fields, const auto &entity) {
     if (fields & dynamics_field) {
         writer.integer(entity.vehicle.speedCmPerSec, 2);
         writer.integer(entity.vehicle.engineOn ? 0 : 1, 1);
+        writer.integer(VehicleState::tankMl - entity.vehicle.fuelMl, 2);
+        writer.integer(entity.vehicle.damage, 1);
         writer.integer(0, 8);
-        writer.integer(0, 5);
+        writer.integer(0, 2);
     }
 }
 

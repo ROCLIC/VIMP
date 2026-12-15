@@ -3666,6 +3666,65 @@ TEST_F(NetworkTest, EngineTransitionsReplicateAndAllowBrakingWhileOff) {
     ASSERT_TRUE(until([&] { return sees(first, true, 0) && sees(late, true, 0); }));
 }
 
+TEST_F(NetworkTest, FuelConsumptionAndRefillConvergeWithoutOverflow) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    vimp::VehicleState state;
+    state.fuelMl = 1;
+    ASSERT_TRUE(world.set_vehicle(car, state));
+    start(2, &world, car);
+    vimp::Client first(network, logger), late(network, logger);
+    connect(first, "First");
+    const auto sees = [&](auto &client, int fuel, bool on) {
+        const auto item = rendered_entity(client, car);
+        return item && item->vehicle.fuelMl == fuel && item->vehicle.engineOn == on;
+    };
+    ASSERT_TRUE(until([&] { return sees(first, 1, true); }));
+    EXPECT_FALSE(world.refuel_vehicle(car, 1));
+    for (int step = 1; step <= 20; ++step)
+        ASSERT_TRUE(world.drive_vehicle(car, {step * 0.5, 0, 0}, 9000));
+    EXPECT_FALSE(world.set_engine(car, true));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(first, 0, false) && sees(late, 0, false); }));
+    EXPECT_FALSE(world.refuel_vehicle(car, -1));
+    EXPECT_FALSE(world.refuel_vehicle(car, 60001));
+    ASSERT_TRUE(world.refuel_vehicle(car, 60000));
+    EXPECT_FALSE(world.refuel_vehicle(car, 1));
+    ASSERT_TRUE(world.set_engine(car, true));
+    ASSERT_TRUE(until([&] { return sees(first, 60000, true) && sees(late, 60000, true); }));
+}
+
+TEST_F(NetworkTest, VehicleDamageClampsAndDisablesOnlyTheAffectedEngine) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    const auto other = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle).value();
+    start(2, &world, car);
+    vimp::Client first(network, logger), late(network, logger);
+    connect(first, "First");
+    const auto sees = [&](auto &client, int damage) {
+        const auto item = rendered_entity(client, car);
+        const auto intact = rendered_entity(client, other);
+        return item && intact && intact->vehicle == vimp::VehicleState{} &&
+               item->vehicle.damage == damage && item->vehicle.engineOn == (damage < 100);
+    };
+    EXPECT_FALSE(world.damage_vehicle(car, -1));
+    EXPECT_FALSE(world.damage_vehicle(car, 101));
+    ASSERT_TRUE(world.damage_vehicle(car, 49));
+    ASSERT_TRUE(until([&] { return sees(first, 49); }));
+    ASSERT_TRUE(world.damage_vehicle(car, 70));
+    EXPECT_FALSE(world.damage_vehicle(car, 1));
+    EXPECT_FALSE(world.set_engine(car, true));
+    EXPECT_FALSE(world.accelerate_vehicle(car, 100, 1s));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(first, 100) && sees(late, 100); }));
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

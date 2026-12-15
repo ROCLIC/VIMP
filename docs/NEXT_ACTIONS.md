@@ -92,7 +92,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-06` · [Rumbo y trayectoria](VERIFICATION_REPORT.md#rumbo-y-trayectoria).
 `S09-07` · [Frenado simulado](VERIFICATION_REPORT.md#frenado-simulado).
 `S09-08` · [Encendido y apagado](VERIFICATION_REPORT.md#encendido-y-apagado).
-El primer criterio abierto es `S09-09`, combustible, consumo y reposición.
+`S09-09` · [Consumo y reposición](VERIFICATION_REPORT.md#consumo-y-reposición).
+`S09-10` · [Daño de vehículos](VERIFICATION_REPORT.md#daño-de-vehículos).
+El primer criterio abierto es `S09-11`, estado independiente de las puertas.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
