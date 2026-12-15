@@ -51,13 +51,17 @@ inline constexpr std::uint32_t extension_capability = 1U << 31;
 inline constexpr std::uint32_t world_events_extension = 1U << 0;
 inline constexpr std::uint32_t vehicle_state_extension = 1U << 1;
 inline constexpr std::uint32_t vehicle_dynamics_extension = 1U << 2;
+inline constexpr std::uint32_t vehicle_details_extension = 1U << 3;
 inline constexpr std::uint32_t supported_extensions =
-    world_events_extension | vehicle_state_extension | vehicle_dynamics_extension;
+    world_events_extension | vehicle_state_extension | vehicle_dynamics_extension | vehicle_details_extension;
 inline constexpr std::uint64_t dynamics_view = 1ULL << 32;
+inline constexpr std::uint64_t details_view = 1ULL << 33;
 constexpr std::uint64_t view_capabilities(std::uint32_t base, std::uint32_t extensions) {
     if (!(base & extension_capability) || !(extensions & vehicle_state_extension))
         return base & ~extension_capability;
-    return (extensions & vehicle_dynamics_extension) ? base | dynamics_view : base;
+    if (!(extensions & vehicle_dynamics_extension))
+        return base;
+    return base | dynamics_view | ((extensions & vehicle_details_extension) ? details_view : 0);
 }
 inline constexpr std::uint32_t scene_capabilities =
     environment_capability | world_clock_capability | weather_capability;

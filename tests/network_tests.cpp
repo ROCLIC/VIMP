@@ -3806,6 +3806,41 @@ TEST_F(NetworkTest, VehiclePartsWheelsReplicateIndependently) {
     check_vehicle_part(&vimp::MockGameAdapter::set_wheel_damage, &vimp::VehicleState::damagedWheels);
 }
 
+TEST_F(NetworkTest, VehiclePartsComponentsReplicateIndependently) {
+    check_vehicle_part(&vimp::MockGameAdapter::set_component, &vimp::VehicleState::components);
+}
+
+TEST_F(NetworkTest, VehicleCustomizationKeepsComponentsAndProjectsOlderSpeedView) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    ASSERT_TRUE(world.set_vehicle(car, {300, 0, 0, 200}));
+    ASSERT_TRUE(world.set_component(car, 1, true));
+    start(3, &world, car);
+    vimp::Client first(network, logger), prior(network, logger), late(network, logger);
+    vimp::ConnectOptions speed;
+    speed.requestedExtensions = p::vehicle_state_extension | p::vehicle_dynamics_extension;
+    connect(first, "First");
+    connect(prior, "Speed", speed);
+    const auto sees = [&](auto &client, unsigned rgb, int finish, int components) {
+        const auto item = rendered_entity(client, car);
+        return item && item->vehicle.paintRgb == rgb && item->vehicle.finish == finish &&
+               item->vehicle.components == components && item->vehicle.speedCmPerSec == 200;
+    };
+    ASSERT_TRUE(until([&] { return sees(first, 0, 0, 2) && sees(prior, 0, 0, 0); }));
+    ASSERT_TRUE(world.customize_vehicle(car, 0x1267ab, 3));
+    EXPECT_FALSE(world.customize_vehicle(car, 0x1000000, 1));
+    EXPECT_FALSE(world.customize_vehicle(car, 0, 256));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] {
+        return sees(first, 0x1267ab, 3, 2) && sees(late, 0x1267ab, 3, 2) && sees(prior, 0, 0, 0);
+    }));
+    ASSERT_TRUE(world.customize_vehicle(car, 0, 0));
+    ASSERT_TRUE(until([&] { return sees(first, 0, 0, 2) && sees(late, 0, 0, 2); }));
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

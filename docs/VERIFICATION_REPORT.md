@@ -1115,6 +1115,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehiclePartsWheelsReplicateIndependently` verifica las cuatro ruedas con dos observadores y otro vehículo intacto. Rechaza una quinta rueda, una máscara de 16 y un objeto ajeno. Pasaron 35 ejecuciones del filtro inicial y otras 12 con la cobertura ampliada a todos los índices en puertas, ventanas, luces y ruedas.
 
+## Componentes instalados
+
+`VehiclePartsComponentsReplicateIndependently` añade y retira cada opción ante dos clientes, comprueba el segundo vehículo sin cambios y rechaza índices o máscaras inválidos. Los ocho casos de componentes, luces, ruedas, ventanas, puertas, combustible y daño pasaron cinco veces. La prueba verifica el estado replicado, sin modelos visuales.
+
+## Pintura y acabado
+
+`VehicleCustomizationKeepsComponentsAndProjectsOlderSpeedView` confirma el color 1267ab y acabado perlado en dos clientes. Un tercer cliente limitado a rapidez mantiene 200 cm/s. Se rechazan el color de 25 bits y el acabado 256 y se verifica el restablecimiento de ambos valores. Doce pruebas de réplica y protocolo pasaron tres veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

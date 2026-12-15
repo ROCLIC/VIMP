@@ -318,6 +318,12 @@ S09-13 valida el titular del asiento activo para las órdenes de luces en la API
 S09-14 replica el daño y la recuperación de cada una de las cuatro ruedas por entidad.
 [Estado de las ruedas](VERIFICATION_REPORT.md#estado-de-las-ruedas).
 
+S09-15 sincroniza alerón, portaequipajes, faldones y parachoques especial como cuatro opciones independientes del adaptador simulado.
+[Componentes instalados](VERIFICATION_REPORT.md#componentes-instalados).
+
+S09-16 sincroniza color RGB de 24 bits y cuatro acabados del adaptador simulado sin alterar los componentes.
+[Pintura y acabado](VERIFICATION_REPORT.md#pintura-y-acabado).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

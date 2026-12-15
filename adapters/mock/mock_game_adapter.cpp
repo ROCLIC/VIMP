@@ -100,6 +100,19 @@ bool MockGameAdapter::set_wheel_damage(EntityId id, unsigned index, bool enabled
     return set_part(id, &VehicleState::damagedWheels, index, enabled);
 }
 
+bool MockGameAdapter::set_component(EntityId id, unsigned index, bool enabled) {
+    return set_part(id, &VehicleState::components, index, enabled);
+}
+
+bool MockGameAdapter::customize_vehicle(EntityId id, std::uint32_t rgb, unsigned finish) {
+    auto state = vehicle_state(id);
+    if (!state || rgb > 0xffffff || finish > 3)
+        return false;
+    state->paintRgb = rgb;
+    state->finish = static_cast<std::uint8_t>(finish);
+    return entities_.set_vehicle(id, *state);
+}
+
 bool MockGameAdapter::damage_vehicle(EntityId id, int points) {
     auto state = vehicle_state(id);
     if (!state || points <= 0 || points > 100 || state->damage == 100)

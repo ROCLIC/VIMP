@@ -134,8 +134,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-12 | Replicar de forma independiente el estado de las ventanas. | VERIFIED | [Ventanas independientes](VERIFICATION_REPORT.md#ventanas-independientes) |
 | S09-13 | Replicar los estados de luces y sus cambios autorizados. | VERIFIED | [Luces y autoridad](VERIFICATION_REPORT.md#luces-y-autoridad) |
 | S09-14 | Registrar cambios de estado de cada rueda y replicarlos en el vehículo correcto. | VERIFIED | [Estado de las ruedas](VERIFICATION_REPORT.md#estado-de-las-ruedas) |
-| S09-15 | Validar y sincronizar el estado de los componentes instalados. | PENDING | Pruebas de componentes |
-| S09-16 | Aplicar y replicar personalizaciones válidas del vehículo. | PENDING | Pruebas de personalización |
+| S09-15 | Validar y sincronizar el estado de los componentes instalados. | VERIFIED | [Componentes instalados](VERIFICATION_REPORT.md#componentes-instalados) |
+| S09-16 | Aplicar y replicar personalizaciones válidas del vehículo. | VERIFIED | [Pintura y acabado](VERIFICATION_REPORT.md#pintura-y-acabado) |
 | S09-17 | Asignar conductor y comprobar que únicamente su sesión puede conducir. | PENDING | Pruebas de autoridad del conductor |
 | S09-18 | Transportar pasajeros y replicar su posición durante el desplazamiento del vehículo. | PENDING | tests/vehicle_seating_smoke.py |
 | S09-19 | Asignar asientos distintos dentro de la capacidad prevista y liberar los que queden vacantes. | PENDING | Pruebas de ocupación y liberación |

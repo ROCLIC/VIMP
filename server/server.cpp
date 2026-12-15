@@ -70,7 +70,7 @@ std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::World
 std::uint64_t project_entities(std::span<p::WorldEntity> world, std::uint64_t capabilities) {
     std::uint64_t projected = 0;
     if ((capabilities & p::entity_capabilities) == p::entity_capabilities &&
-        (capabilities & p::dynamics_view))
+        (capabilities & p::details_view))
         return 0;
     for (auto &entity : world) {
         const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
@@ -95,6 +95,10 @@ std::uint64_t project_entities(std::span<p::WorldEntity> world, std::uint64_t ca
         } else if (has_dynamics(entity.vehicle) && !(capabilities & p::dynamics_view)) {
             entity.vehicle = {entity.vehicle.yaw, entity.vehicle.pitch, entity.vehicle.roll};
             projected |= p::dynamics_view;
+        } else if (has_vehicle_details(entity.vehicle) && !(capabilities & p::details_view)) {
+            entity.vehicle = {entity.vehicle.yaw, entity.vehicle.pitch, entity.vehicle.roll,
+                              entity.vehicle.speedCmPerSec};
+            projected |= p::details_view;
         }
         if (missing) {
             if (hideKind)
@@ -614,6 +618,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         peer.extensions = extensions->mask & p::supported_extensions;
         if (!(*peer.extensions & p::vehicle_state_extension))
             *peer.extensions &= ~p::vehicle_dynamics_extension;
+        if (!(*peer.extensions & p::vehicle_dynamics_extension))
+            *peer.extensions &= ~p::vehicle_details_extension;
         if ((*peer.extensions & p::vehicle_state_extension) &&
             std::ranges::any_of(lastWorld_, [](const auto &item) { return item.vehicle != VehicleState{}; }))
             peer.worldRevisionSent = 0;
@@ -1029,6 +1035,8 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
             present |= p::extension_capability;
         if (has_dynamics(entity.vehicle))
             present |= p::dynamics_view;
+        if (has_vehicle_details(entity.vehicle))
+            present |= p::details_view;
     }
     struct Variant {
         std::vector<p::WorldEntity> projected;

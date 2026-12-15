@@ -98,7 +98,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-12` · [Ventanas independientes](VERIFICATION_REPORT.md#ventanas-independientes).
 `S09-13` · [Luces y autoridad](VERIFICATION_REPORT.md#luces-y-autoridad).
 `S09-14` · [Estado de las ruedas](VERIFICATION_REPORT.md#estado-de-las-ruedas).
-El primer criterio abierto es `S09-15`, componentes instalados.
+`S09-15` · [Componentes instalados](VERIFICATION_REPORT.md#componentes-instalados).
+`S09-16` · [Pintura y acabado](VERIFICATION_REPORT.md#pintura-y-acabado).
+El primer criterio abierto es `S09-17`, autoridad exclusiva del conductor.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

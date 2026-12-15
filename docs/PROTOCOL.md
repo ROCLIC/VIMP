@@ -395,8 +395,12 @@ a delantera izquierda, delantera derecha, trasera izquierda y trasera derecha.
 El byte 8 indica ventanas abiertas en el mismo orden que las puertas.
 El byte 9 indica posición, cruce, intermitente izquierdo y derecho en los bits 0 a 3.
 El byte 10 registra ruedas dañadas con el mismo orden que las puertas.
-Los otros siete bits del tercer byte y los 6 bytes
-restantes se reservan a cero. La simulación
+El byte 11 identifica la instalación de alerón, portaequipajes, faldones y parachoques especial en los bits 0 a 3.
+Los bytes 12 a 14 indican color RGB y el 15 selecciona acabado normal,
+mate, metalizado o perlado (0 a 3). Los demás bits y el último byte se
+reservan a cero. El bit 3 de EXTENSIONS requiere el 2 y habilita los
+detalles de los bytes 3 a 15. Sin él, el servidor transmite solo rapidez
+y reserva esos bytes a cero. La simulación
 limita la rapidez a 150 m/s. La rapidez por defecto es cero.
 
 Con orientación sola caben como máximo ocho entidades por fragmento.

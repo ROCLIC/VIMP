@@ -26,21 +26,28 @@ struct VehicleState {
     std::uint8_t openWindows = 0;
     std::uint8_t lights = 0;
     std::uint8_t damagedWheels = 0;
+    std::uint8_t components = 0;
+    std::uint32_t paintRgb = 0;
+    std::uint8_t finish = 0;
     bool operator==(const VehicleState &) const = default;
 };
 
+constexpr bool has_vehicle_details(const VehicleState &state) {
+    return !state.engineOn || state.fuelMl != VehicleState::tankMl || state.damage || state.openDoors ||
+           state.openWindows || state.lights || state.damagedWheels || state.components ||
+           state.paintRgb || state.finish;
+}
+
 constexpr bool has_dynamics(const VehicleState &state) {
-    return state.speedCmPerSec != 0 || !state.engineOn || state.fuelMl != VehicleState::tankMl ||
-           state.damage || state.openDoors || state.openWindows || state.lights || state.damagedWheels;
+    return state.speedCmPerSec != 0 || has_vehicle_details(state);
 }
 
 constexpr bool valid_vehicle(EntityKind kind, const VehicleState &state) {
     return (kind == EntityKind::Vehicle || state == VehicleState{}) &&
            state.yaw < 36000 && state.pitch < 36000 && state.roll < 36000 && state.speedCmPerSec <= 15000 &&
            state.fuelMl <= VehicleState::tankMl && state.damage <= 100 && state.openDoors <= 15 &&
-           state.damagedWheels <= 15 &&
-           state.lights <= 15 &&
-           state.openWindows <= 15 &&
+           state.components <= 15 && state.damagedWheels <= 15 && state.lights <= 15 &&
+           state.openWindows <= 15 && state.paintRgb <= 0xffffff && state.finish <= 3 &&
            (!state.engineOn || (state.fuelMl && state.damage < 100));
 }
 
