@@ -127,6 +127,7 @@ Server::Server(NetworkRuntime &network, ServerConfig config, std::shared_ptr<spd
     : network_(network), config_(std::move(config)), logger_(std::move(logger)), world_(world),
       tickets_(tickets) {
     config_.validate();
+    worldClock_.serverUs = clock_microseconds(Clock::now());
     if (world_ && config_.interestRadius)
         interest_.emplace(config_.interestRadius);
     sessions_.reserve(config_.maxPlayers);
@@ -779,6 +780,19 @@ bool Server::process_movement(Player &player, Clock::time_point now) {
     player.acknowledged = command.sequence;
     return true;
 }
+bool Server::set_world_clock(std::uint32_t dayMs, unsigned rate) {
+    if (!world_ || dayMs >= p::day_ms || rate > 60 ||
+        worldClock_.revision == std::numeric_limits<std::uint64_t>::max())
+        return false;
+    worldClock_ = {0, worldClock_.revision + 1, clock_microseconds(Clock::now()), dayMs,
+                   static_cast<std::uint8_t>(rate)};
+    return true;
+}
+
+std::uint32_t Server::world_millis(Clock::time_point now) const {
+    return p::world_millis_at(worldClock_, clock_microseconds(now));
+}
+
 bool Server::set_environment(p::Environment value) {
     if (!world_ || !p::valid_environment(value))
         return false;
@@ -795,6 +809,12 @@ void Server::broadcast_positions(Clock::time_point now) {
     if (!world_ || now < nextSnapshot_)
         return;
     for (auto &[connection, peer] : peers_) {
+        if ((peer.capabilities & p::world_clock_capability) && peer.clockSent != worldClock_.revision) {
+            auto update = worldClock_;
+            update.session = peer.session;
+            if (network_.send(connection, update))
+                peer.clockSent = update.revision;
+        }
         if ((peer.capabilities & p::environment_capability) && peer.environmentSent != environmentRevision_ &&
             network_.send(connection, p::EnvironmentUpdate{peer.session, environmentRevision_, environment_}))
             peer.environmentSent = environmentRevision_;

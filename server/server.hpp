@@ -44,6 +44,8 @@ class Server {
     using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
     void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
     bool send_resource_event(const protocol::ResourceEvent &event);
+    bool set_world_clock(std::uint32_t dayMs, unsigned rate);
+    std::uint32_t world_millis(Clock::time_point now) const;
     bool set_environment(protocol::Environment value);
     bool running() const { return listener_ != k_HSteamListenSocket_Invalid; }
     std::size_t connection_count() const { return peers_.size(); }
@@ -102,7 +104,7 @@ class Server {
         TrafficLimiter actionInput{8, 8 * protocol::max_packet_size, {}};
         TrafficLimiter actionOutput{64, 64 * protocol::max_packet_size, {}};
         std::uint64_t actionSequence = 0;
-        std::uint64_t environmentSent = 0;
+        std::uint64_t environmentSent = 0, clockSent = 0;
         std::uint64_t lastVehicleRequest = 0;
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
@@ -177,6 +179,7 @@ class Server {
     std::uint64_t catalogRevision_ = 1;
     std::vector<protocol::WorldEntity> lastWorld_;
     std::optional<WorldInterest> interest_;
+    protocol::WorldClock worldClock_{0, 1, 0, 43'200'000, 1};
     protocol::Environment environment_{};
     std::uint64_t environmentRevision_ = 1;
     std::uint64_t worldRevision_ = 1;

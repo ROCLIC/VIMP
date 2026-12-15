@@ -213,6 +213,10 @@ La visibilidad y el viento se replican incluso si no cambian las entidades.
 Cada conexión recibe la revisión vigente al incorporarse.
 [Condiciones ambientales entre zonas](VERIFICATION_REPORT.md#condiciones-ambientales).
 
+El servidor fija el origen del día simulado y su ritmo. El cliente usa el
+desfase estimado del reloj del dedicado para calcular la hora local del mundo.
+[Hora compartida y entradas escalonadas](VERIFICATION_REPORT.md#hora-del-mundo).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

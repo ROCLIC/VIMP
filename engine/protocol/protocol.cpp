@@ -23,6 +23,7 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
            (!(capabilities & (compressed_world_capability | entity_capabilities | actor_action_capability |
                               scene_capabilities)) ||
             (capabilities & fragmented_world_capability)) &&
+           (!(capabilities & world_clock_capability) || (capabilities & clock_sync_capability)) &&
            (!(capabilities & world_delta_capability) ||
             (capabilities & idle_world_capability)) &&
            (!(capabilities & resume_session_capability) ||
@@ -565,6 +566,16 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = result;
             break;
         }
+        case Type::WorldClock: {
+            const WorldClock clock{reader.integer(8), reader.integer(8), reader.integer(8),
+                                   static_cast<std::uint32_t>(reader.integer(4)),
+                                   static_cast<std::uint8_t>(reader.integer(1))};
+            if (!clock.session || !clock.revision || clock.dayMs >= day_ms || clock.rate > 60 ||
+                clock.serverUs > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+                return std::unexpected("Invalid world clock");
+            packet = clock;
+            break;
+        }
         case Type::EnvironmentUpdate: {
             const EnvironmentUpdate update{
                 reader.integer(8), reader.integer(8),
@@ -749,6 +760,12 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.value.visibilityMeters, 2);
                 payload.integer(value.value.windCmPerSecond, 2);
                 payload.integer(value.value.windDegrees, 2);
+            } else if constexpr (std::is_same_v<T, WorldClock>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.revision, 8);
+                payload.integer(value.serverUs, 8);
+                payload.integer(value.dayMs, 4);
+                payload.integer(value.rate, 1);
             } else if constexpr (std::is_same_v<T, ActionRequest> || std::is_same_v<T, ActorAction>) {
                 payload.integer(value.session, 8);
                 if constexpr (std::is_same_v<T, ActorAction>) {

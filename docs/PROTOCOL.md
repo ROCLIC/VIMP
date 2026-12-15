@@ -46,6 +46,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 18 | ACTION_REQUEST | `u64 session`, `u8 action` | 21 | Fiable |
 | 19 | ACTOR_ACTION | `u64 session`, `u64 sequence`, `u64 actor`, `u8 action` | 37 | Fiable |
 | 20 | ENVIRONMENT_UPDATE | `u64 session`, `u64 revision`, `u16 visibilityMeters`, `u16 windCmPerSecond`, `u16 windDegrees` | 34 | Fiable |
+| 21 | WORLD_CLOCK | `u64 session`, `u64 revision`, `u64 serverUs`, `u32 dayMs`, `u8 rate` | 41 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -88,6 +89,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 25 | `0x02000000` | Equipamiento simulado. Requiere el bit 7 |
 | 26 | `0x04000000` | Acciones de avatar. Requiere el bit 7 |
 | 27 | `0x08000000` | Condiciones ambientales. Requiere el bit 7 |
+| 28 | `0x10000000` | Hora del mundo. Requiere los bits 7 y 13 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -331,6 +333,15 @@ de 1 a 50000 m, la velocidad del viento de 0 a 10000 cm/s y el rumbo de 0 a
 359 grados. Cada revisión distinta se ofrece en el siguiente ciclo de réplica
 y se vuelve a intentar si falla el encolado. Una asignación idéntica conserva
 la revisión. La sesión receptora exige revisiones positivas y crecientes.
+
+### Hora del mundo
+
+El bit 28 requiere los bits 7 y 13. WORLD_CLOCK incluye una referencia
+monotónica del servidor en microsegundos, milisegundos desde la medianoche
+simulada (0 a 86399999) y un multiplicador entero de 0 a 60. El cero pausa
+el reloj. Una hora en marcha solo se muestra con una estimación del desfase
+obtenida por el sincronizador. El servidor envía la referencia al incorporarse
+y al cambiar de revisión. Los clientes calculan el avance módulo 24 horas.
 
 ### Actualizaciones delta de la vista
 

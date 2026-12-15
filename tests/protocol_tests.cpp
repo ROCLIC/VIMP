@@ -303,6 +303,20 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, WorldClockHandlesRolloverAndRequiresClockSync) {
+    const p::WorldClock clock{9, 1, 1000, p::day_ms - 60, 60};
+    EXPECT_EQ(p::world_millis_at(clock, 0), p::day_ms - 60);
+    EXPECT_EQ(p::world_millis_at(clock, 2000), 0U);
+    EXPECT_EQ(p::world_millis_at(clock, 86400003000ULL), 60U);
+    const auto bytes = p::encode(clock);
+    EXPECT_EQ(bytes.size(), 41U);
+    EXPECT_EQ(p::decode(bytes).value(), p::Packet{clock});
+    const auto missing = p::observation_capabilities | p::world_clock_capability;
+    EXPECT_THROW(p::encode(p::ClientHello{1, "Time", missing, missing}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::WorldClock{1, 1, 1, p::day_ms, 1}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::WorldClock{1, 1, 1, 0, 61}), std::invalid_argument);
+}
+
 TEST(Protocol, EnvironmentChecksRevisionAndPhysicalBounds) {
     const p::Packet state = p::EnvironmentUpdate{9, 1, {50000, 10000, 359}};
     EXPECT_TRUE(p::reliable(p::type(state)));

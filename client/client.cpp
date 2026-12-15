@@ -103,6 +103,7 @@ void Client::open_connection(ConnectOptions options) {
     rttMs_.reset();
     snapshot_.reset();
     environment_.reset();
+    worldClock_.reset();
     worldAssembly_ = {};
     interpolation_.reset();
     catalog_.clear();
@@ -233,6 +234,23 @@ void Client::receive_vehicle_result(const p::VehicleActionResult &result) {
         logger_->info("[VEHICLE] {} entity {} seat {}", driving ? "Driver" : "Passenger",
                       result.vehicle, result.seat);
 }
+std::optional<std::uint32_t> Client::world_millis(Clock::time_point now) const {
+    if (!worldClock_ || state_ != ClientState::Active)
+        return std::nullopt;
+    if (worldClock_->rate == 0)
+        return worldClock_->dayMs;
+    const auto estimate = clock_offset();
+    if (!estimate)
+        return std::nullopt;
+    const auto local = clock_microseconds(now);
+    const auto offset = estimate->offsetUs;
+    if (offset < 0 && local < static_cast<std::uint64_t>(-offset))
+        return std::nullopt;
+    const auto remote = offset < 0 ? local - static_cast<std::uint64_t>(-offset)
+                                   : local + static_cast<std::uint64_t>(offset);
+    return p::world_millis_at(*worldClock_, remote);
+}
+
 bool Client::request_action(p::ActionKind action) {
     return state_ == ClientState::Active && (capabilities_ & p::actor_action_capability) &&
            playerEntity_ && !vehicle_ && !pendingVehicleAction_ && p::valid_action(action) &&
@@ -434,6 +452,15 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ != ClientState::Active && state_ != ClientState::Disconnecting) {
         finish(ClientState::Failed, "Unexpected server message");
+        return;
+    }
+    if (const auto *clock = std::get_if<p::WorldClock>(&*packet)) {
+        if (clock->session != session_ || !(capabilities_ & p::world_clock_capability) ||
+            (worldClock_ && clock->revision <= worldClock_->revision)) {
+            finish(ClientState::Failed, "Invalid world clock session or revision");
+            return;
+        }
+        worldClock_ = *clock;
         return;
     }
     if (const auto *update = std::get_if<p::EnvironmentUpdate>(&*packet)) {

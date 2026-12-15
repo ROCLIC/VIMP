@@ -1995,6 +1995,51 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, WorldClockConvergesAcrossMidnightForStaggeredJoinsAndPause) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(3, &world);
+    vimp::Client first(network, logger), late(network, logger), old(network, logger);
+    ASSERT_TRUE(server->set_world_clock(p::day_ms - 500, 1));
+    EXPECT_FALSE(server->set_world_clock(p::day_ms, 1));
+    EXPECT_FALSE(server->set_world_clock(0, 61));
+    connect(first, "First");
+    connect(old, "Old", {p::observation_capabilities, p::observation_capabilities});
+    ASSERT_TRUE(until([&] {
+        const auto now = vimp::Clock::now();
+        return first.world_millis(now) && server->world_millis(now) < 1500 && old.latest_snapshot();
+    }));
+    connect(late, "Late");
+    const auto synchronized = [&] {
+        const auto now = vimp::Clock::now();
+        const auto reference = server->world_millis(now);
+        for (const auto *viewer : {&first, &late}) {
+            const auto value = viewer->world_millis(now);
+            if (!value)
+                return false;
+            const auto gap = std::max(*value, reference) - std::min(*value, reference);
+            if (std::min(gap, p::day_ms - gap) > 50)
+                return false;
+        }
+        return true;
+    };
+    ASSERT_TRUE(until(synchronized));
+    EXPECT_FALSE(old.world_millis(vimp::Clock::now()));
+    ASSERT_TRUE(server->set_world_clock(12345, 0));
+    ASSERT_TRUE(until([&] {
+        const auto future = vimp::Clock::now() + 10s;
+        return first.world_millis(future) == 12345U && late.world_millis(future) == 12345U;
+    }));
+    ASSERT_TRUE(server->set_world_clock(43200000, 2));
+    ASSERT_TRUE(until(synchronized));
+    const auto now = vimp::Clock::now();
+    const auto value = first.world_millis(now);
+    ASSERT_TRUE(value);
+    EXPECT_EQ(first.world_millis(now + 1s), *value + 2000U);
+}
+
 TEST_F(NetworkTest, EnvironmentChangesReachBothZonesAndLateClientsWithoutPositionChanges) {
     config.interestRadius = 5;
     config.snapshotRateHz = 20;

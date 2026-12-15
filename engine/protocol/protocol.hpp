@@ -44,7 +44,8 @@ inline constexpr std::uint32_t health_capability = 1U << 24;
 inline constexpr std::uint32_t equipment_capability = 1U << 25;
 inline constexpr std::uint32_t actor_action_capability = 1U << 26;
 inline constexpr std::uint32_t environment_capability = 1U << 27;
-inline constexpr std::uint32_t scene_capabilities = environment_capability;
+inline constexpr std::uint32_t world_clock_capability = 1U << 28;
+inline constexpr std::uint32_t scene_capabilities = environment_capability | world_clock_capability;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
     officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
@@ -109,7 +110,8 @@ enum class Type : std::uint8_t {
     WorldDelta,
     ActionRequest,
     ActorAction,
-    EnvironmentUpdate
+    EnvironmentUpdate,
+    WorldClock
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -328,6 +330,19 @@ struct EnvironmentUpdate {
     Environment value;
     bool operator==(const EnvironmentUpdate &) const = default;
 };
+inline constexpr std::uint32_t day_ms = 86'400'000;
+struct WorldClock {
+    std::uint64_t session, revision, serverUs;
+    std::uint32_t dayMs;
+    std::uint8_t rate;
+    bool operator==(const WorldClock &) const = default;
+};
+
+constexpr std::uint32_t world_millis_at(const WorldClock &clock, std::uint64_t serverUs) {
+    constexpr auto dayUs = std::uint64_t{day_ms} * 1000;
+    const auto elapsed = serverUs > clock.serverUs ? (serverUs - clock.serverUs) % dayUs : 0;
+    return static_cast<std::uint32_t>((clock.dayMs + elapsed * clock.rate / 1000) % day_ms);
+}
 struct ResourceEvent {
     std::uint64_t session;
     std::string resource;
@@ -371,7 +386,7 @@ struct VehicleActionResult {
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
                             WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult,
-                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate>;
+                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate, WorldClock>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

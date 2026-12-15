@@ -946,6 +946,18 @@ siguió activa sin recibir el mensaje. Se rechazaron valores fuera de rango.
 Los seis casos de ambiente, acciones y daños pasaron cinco veces en Windows
 MinGW. [Prueba UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#condiciones-ambientales).
 
+## Hora del mundo
+
+En `WorldClockConvergesAcrossMidnightForStaggeredJoinsAndPause` el servidor
+inició el reloj medio segundo antes de medianoche. Un cliente entró al inicio
+y otro después del cambio de día. Ambos coincidieron con el dedicado dentro
+de la tolerancia de 50 ms simulados en loopback. La pausa conservó 12345 ms
+al consultar diez segundos en el futuro. Con ritmo doble un segundo real
+produjo 2000 ms simulados. El cliente sin la capacidad no mostró hora.
+Se rechazaron ritmos y horas inválidos. Las ocho pruebas de reloj, ambiente,
+acciones y daños pasaron cinco veces en Windows MinGW.
+[UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#hora-del-mundo).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
