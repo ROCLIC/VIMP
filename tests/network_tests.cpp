@@ -3,6 +3,7 @@
 #include "adapters/mock/mock_scenario.hpp"
 #include "client/client.hpp"
 #include "engine/synchronization/positions.hpp"
+#include "engine/scripting/script_runtime.hpp"
 #include "server/server.hpp"
 #include "server/world_checkpoint.hpp"
 #include "tests/test_support.hpp"
@@ -3930,6 +3931,59 @@ TEST_F(NetworkTest, SweptCollisionStopsAtContactAndReplicatesDamageOnce) {
                left->vehicle.speedCmPerSec == 0 && left->vehicle.damage == 40 && right->vehicle.damage == 40;
     }));
     EXPECT_EQ(world.vehicle_state(bridge)->damage, 0);
+}
+
+TEST_F(NetworkTest, LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester) {
+    start();
+    vimp::Client sender(network, logger), other(network, logger);
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    std::vector<std::string> replies;
+    unsigned unintended = 0;
+    vimp::ScriptRuntime host(&world, {}, {}, [&](auto session, auto topic, auto value) {
+        return server->send_resource_event({session, "harbor", std::string(topic), value});
+    });
+    vimp::ScriptRuntime local(nullptr, [&](auto text) { replies.emplace_back(text); }, {},
+                              [&](auto session, auto topic, auto value) {
+        return !session && sender.send_resource_event("harbor", topic, value);
+    });
+    server->set_resource_event_sink([&](const auto &event) {
+        EXPECT_EQ(event.session, sender.session());
+        EXPECT_TRUE(host.enqueue_event({{}, event.topic, event.value, vimp::ScriptEventKind::Network,
+                                        event.session}));
+    });
+    sender.set_resource_event_sink([&](const auto &event) {
+        EXPECT_EQ(event.session, sender.session());
+        EXPECT_TRUE(local.enqueue_event({{}, event.topic, event.value, vimp::ScriptEventKind::Network, 0}));
+    });
+    other.set_resource_event_sink([&](const auto &) { ++unintended; });
+    constexpr auto caps = p::base_capabilities | p::resource_events_capability;
+    connect(sender, "Sender", {caps, caps});
+    connect(other, "Other", {caps, caps});
+    ASSERT_TRUE(until([&] { return sender.session() && other.session(); }));
+    host.start(R"lua(
+        net.listen("request")
+        function on_network_event(peer, topic, value)
+            if topic == "request" and value == 21 then net.send(peer, "response", peer) end
+        end
+    )lua");
+    local.start(R"lua(
+        net.listen("response")
+        function on_start() net.send("0", "request", 21) end
+        function on_network_event(peer, topic, value)
+            if peer == "0" and topic == "response" then console.info(value) end
+        end
+    )lua");
+    ASSERT_TRUE(until([&] {
+        host.begin_event_batch();
+        host.tick(0.01, server->player_roster());
+        local.begin_event_batch();
+        local.tick(0.01);
+        return !replies.empty();
+    }));
+    EXPECT_EQ(replies, (std::vector<std::string>{std::to_string(sender.session())}));
+    EXPECT_EQ(unintended, 0U);
+    server.reset();
 }
 
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {

@@ -1219,6 +1219,10 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `RoutesTypedEventsOnlyToDirectDependencies` comprueba origen y destino de un booleano falso, número y texto. Rechaza eventos a una dependencia indirecta, al propio recurso y argumentos inválidos. `DefersIncomingEventsAndBoundsQueueAndDispatch` comprueba la cola y el reparto por tick. Diez ejecuciones correctas.
 
+## Ida y vuelta de Lua por red
+
+`LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester` envía 21 a través de net.send hacia la sesión 0. La VM del servidor recibe la identidad asignada por el transporte y la devuelve al solicitante. La VM local recibe el origen 0 y el otro cliente no recibe respuesta. Los tres casos de negociación, pérdida y entrega dirigida pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

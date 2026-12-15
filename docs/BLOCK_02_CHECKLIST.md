@@ -165,7 +165,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-07 | Programar temporizadores y comprobar su activación y cancelación. | VERIFIED | [Activación y cancelación de temporizadores](VERIFICATION_REPORT.md#activación-y-cancelación-de-temporizadores) |
 | S10-08 | Completar o cancelar tareas asíncronas y entregar su resultado al recurso correcto. | VERIFIED | [Cancelación y entrega asíncrona](VERIFICATION_REPORT.md#cancelación-y-entrega-asíncrona) |
 | S10-09 | Emitir y recibir eventos locales en el contexto previsto. | VERIFIED | [Eventos locales tipados](VERIFICATION_REPORT.md#eventos-locales-tipados) |
-| S10-10 | Transmitir eventos de red entre clientes y servidor con origen y destino comprobables. | PENDING | Pruebas de eventos de red |
+| S10-10 | Transmitir eventos de red entre clientes y servidor con origen y destino comprobables. | VERIFIED | [Ida y vuelta de Lua por red](VERIFICATION_REPORT.md#ida-y-vuelta-de-lua-por-red) |
 | S10-11 | Invocar callbacks y entregar resultados o errores al solicitante adecuado. | PENDING | Pruebas de callbacks |
 | S10-12 | Publicar y consumir exports entre recursos conforme a su contrato. | PENDING | Pruebas de exports |
 | S10-13 | Registrar y ejecutar comandos según el contexto y los permisos previstos. | PENDING | Pruebas de comandos |

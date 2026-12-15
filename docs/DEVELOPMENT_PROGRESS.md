@@ -396,6 +396,9 @@ S10-08 añade cancelación local de tareas y verifica entrega de resultados por 
 S10-09 confirma que los eventos locales se entregan al recurso declarado dentro del límite del tick.
 [Eventos locales tipados](VERIFICATION_REPORT.md#eventos-locales-tipados).
 
+S10-10 verifica el origen de la sesión en una petición Lua y la respuesta dirigida con dos clientes conectados.
+[Ida y vuelta de Lua por red](VERIFICATION_REPORT.md#ida-y-vuelta-de-lua-por-red).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
