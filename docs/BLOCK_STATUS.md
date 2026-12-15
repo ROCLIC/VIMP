@@ -2,14 +2,13 @@
 
 **Bloque activo** 2
 
-**Resultado del bloque activo** `BLOCK INCOMPLETE`. La revisión de entrada del bloque 2
-abarca 178 requisitos en los apartados 6 a 10. El primer apartado de ejecución es
-`S06`, arquitectura central. Sus 24 requisitos están verificados.
-`S07`, motor de red, tiene sus 33 criterios verificados. También se verificaron los 40 de
-`S08`, sincronización del mundo. Se verificaron los 31 criterios de `S09`, vehículos.
-Los 50 criterios de `S10`, scripting Lua, están verificados. El bloque
-acumula 178 requisitos y tres controles de cierre aprobados.
-[Lista activa](BLOCK_02_CHECKLIST.md).
+**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
+
+El bloque 2 cerró el 15 de diciembre de 2026 sobre `46300da`, con 178 de 178
+requisitos y 12 de 12 controles verificados. Los apartados S06–S10 suman
+24, 33, 40, 31 y 50 requisitos respectivamente. El bloque 3 sigue sin iniciar.
+[Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02) ·
+[Lista verificada](BLOCK_02_CHECKLIST.md).
 
 **Cierre archivado del bloque 01** `9ee85a3ef946c976924a16af344f43e184b3c2ef`
 
@@ -26,7 +25,7 @@ adaptador simulado, el dedicado y los clientes propios de VIMP.
 | Bloque | Lo que ya se puede comprobar | Trabajo pendiente dentro del bloque |
 |---|---|---|
 | **1. Auditoría y procedencia** | Inventario de la Alpha y de la rama principal, revisiones fijadas y contraste de fuentes, pruebas y compilación. Hay un registro de procedencia de código incorporado y un primer fallo operativo reproducido y corregido | Actualizar la auditoría a partir de cada incremento y usar escenarios equivalentes para cualquier comparación de rendimiento |
-| **2. Arquitectura, red, sincronización, vehículos y Lua** | Dedicado UDP autoritativo, negociación de capacidades, RTT, instantáneas fragmentadas, relevancia espacial, interpolación y predicción. Flota simulada, entrada y salida durante la misma sesión con conductor y tres pasajeros. Una prueba combina interrupción y retardo con movimiento y cambio de asiento. Lua de servidor, cliente y compartido con eventos, comandos, exports y watchdog | Medir la recuperación con perfiles de pérdida y latencia en escenarios de movimiento más amplios. Ampliar la replicación con orientación y velocidad de vehículos y conservar la compatibilidad del protocolo |
+| **2. Arquitectura, red, sincronización, vehículos y Lua** | Dedicado UDP autoritativo, negociación de capacidades, RTT, instantáneas fragmentadas, relevancia espacial, interpolación y predicción. Flota simulada, entrada y salida durante la misma sesión con conductor y tres pasajeros. Una prueba combina interrupción y retardo con movimiento y cambio de asiento. Lua de servidor, cliente y compartido con eventos, comandos, exports y watchdog | Recuperación con pérdida, orientación, velocidad y compatibilidad verificadas en el alcance simulado. Véanse los controles de cierre |
 | **3. Migración Lua, gestor de recursos, natives, NUI y voz** | Manifiestos nativos, dependencias, aislamiento por recurso, análisis estático de manifiestos Lua y API del mundo simulado | Recarga individual y permisos de recursos, registro versionado de natives, puente NUI con el cliente y voz de proximidad |
 | **4. Persistencia, roleplay, seguridad, launcher y directorio** | SQLite por recurso Lua y para las posiciones de la flota. Puerto simulado con scripts. Cuotas, invitaciones, conexión directa, búsqueda, favoritos, historial y presencia en el directorio | Persistencia de personajes y economía, módulos de roleplay, políticas de confianza y moderación, versiones verificadas en el launcher y despliegue remoto del directorio |
 | **5. Panel, SDK, distribución, pruebas y escalabilidad** | Panel autenticado, control del dedicado y gestión de presencia. SDK con creación, validación y perfil de recursos. Paquetes Alpha con SHA-256. CI en Windows y Ubuntu y bancos de carga por escenario | Roles y acciones de moderación, catálogo verificable de recursos con actualización y retirada, y pruebas sostenidas entre máquinas con tráfico y movimiento |
@@ -69,16 +68,16 @@ posteriores conservan sus criterios como inventario para la futura revisión de 
 
 Desde la raíz de VIMP, `python scripts/check_blocks.py` comprueba los 35 apartados,
 los identificadores, los enlaces de evidencias y el orden del bloque activo. Para intentar
-cerrar el bloque 1, ejecuta `python scripts/check_blocks.py --close 1`. El comando devuelve
+cerrar el bloque 2, ejecuta `python scripts/check_blocks.py --close 2`. El comando devuelve
 un código distinto de cero si falta un requisito, un control de cierre o un bloque previo.
 La segunda auditoría determina si la evidencia demuestra el criterio. Para verificar
 `G11`, registra el SHA completo revisado en su evidencia y una línea con el formato
-``**Auditoría independiente bloque 01** `APPROVED` `<SHA>` `` en el informe de verificación
+``**Auditoría independiente bloque 02** `APPROVED` `<SHA>` `` en el informe de verificación
 tras la aprobación independiente. La fila de `G11` debe enlazar la sección del informe.
 El control exige que el SHA aprobado esté en el historial de Git. Para cerrar el bloque
 activo, también comprueba que los archivos fuera de `docs/` coincidan con la revisión
 auditada.
-La sección del informe se titula `Auditoría independiente del bloque 01`. Al avanzar,
+La sección del informe se titula `Auditoría independiente del bloque 02`. Al avanzar,
 registra el commit donde el bloque anterior quedó cerrado con
 ``**Cierre archivado del bloque 01** `<SHA>` ``. El control verifica el estado histórico
 y comprueba que ese cierre se guardó con el código auditado.

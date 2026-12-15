@@ -655,3 +655,35 @@ escenarios y mediciones.
 La suite de UDP se ejecuta con el filtro de GoogleTest `NetworkTest.*`
 en `vimp-tests`. Cada fila enlaza las condiciones, los métodos o comandos
 y los resultados de su recorrido.
+
+## Cierre del bloque 2 con 500 observadores
+
+Windows MinGW, revisión [46300da](https://github.com/ROCLIC/VIMP/commit/46300dae8e47b77d7d5d3223d244894201a5ee1b).
+Cinco ejecuciones secuenciales en loopback. Un dedicado y un proceso con 500
+observadores, recursos Lua del puerto, mundo inicial vacío, 30 Hz, cuatro segundos
+de permanencia más altas y bajas escalonadas. Se mide el trabajo completo
+del dedicado por tick, incluyendo red y Lua. Se desactivó la publicación
+de estado. Para repetir, ejecutar cinco veces desde la raíz tras compilar.
+
+```powershell
+python tests/load_dedicated.py --server build/windows-mingw/bin/vimp-server.exe --bots-tool build/windows-mingw/bin/vimp-load-bots.exe --config examples/scenarios/harbor/server.json --resources examples/scenarios/harbor/resources --bots 500 --hold-ms 4000 --disconnect paced --tick-profile
+```
+
+| Indicador | Resultado |
+|---|---:|
+| Ticks observados | 5 × 224 |
+| Plazos incumplidos | 0 de 1120 |
+| Cierres confirmados en el servidor | 2500 de 2500 |
+| Mediana del p99 de trabajo por tick | 2,6887 ms |
+| Mayor duración de trabajo registrada | 3,4112 ms |
+| Mediana del p99 de recepción | 2,6616 ms |
+| Mediana del p99 de Lua | 0,0859 ms |
+| Mediana del p99 de replicación | 0,0069 ms |
+| Mediana del p99 de RTT local | 30,025 ms |
+
+[Mediciones por ejecución](validation/block02-46300da-500.csv).
+Los percentiles de las fases se calculan por separado y no se suman.
+Los resultados corresponden a carga breve de observadores locales. Para
+evaluar movimiento sostenido, clientes gráficos o redes externas se requieren
+escenarios distintos. El ensayo de memoria S06-19 conserva sus propias
+revisiones de referencia y optimizada.

@@ -16,7 +16,8 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/resources/resource_database` | Persistencia asíncrona con espacio de claves por recurso | SQLite y contratos de almacenamiento |
 | `engine/synchronization` | Captura, cuantización, relevancia, ensamblado de estados e interpolación | protocol, tipos de entidades |
 | `server` | Admisión, sesiones, invitaciones, estado autoritativo y asientos | networking, synchronization, OpenSSL Crypto |
-| `server/vehicle_position_store` | Persistencia en segundo plano de la posición de la flota simulada | SQLite y tipos del protocolo de movimiento |
+| `server/vehicle_position_store` | Persistencia en segundo plano de posiciones y estado de la flota simulada, esquema 2 | SQLite y tipos del protocolo de movimiento |
+| `server/world_checkpoint` | Guardado y restauración transaccional de entidades persistentes del simulador | SQLite y tipos de entidades |
 | `client` | Sesiones, RTT, snapshots y respuesta local al movimiento y a cambios de asiento | networking, synchronization |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
 | `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
@@ -74,7 +75,7 @@ Los mensajes recibidos se liberan mediante `unique_ptr` con deleter de GNS.
    cerrar conexiones y escucha, destruir poll group y liberar los módulos.
 
 El reloj de intervalos es `steady_clock`. El bucle evita acumular ticks de recuperación
-ilimitados cuando una iteración se retrasa. El servidor usa `tickRate`; el cliente consulta
+ilimitados cuando una iteración se retrasa. El servidor usa `tickRate` y permite `idleTickRate` en reposo. El cliente consulta
 la red a 200 Hz. El RTT incluye estas frecuencias y no representa exclusivamente la red física.
 
 El cierre de los handles de aplicación no garantiza que el puerto del sistema operativo
@@ -138,7 +139,7 @@ de compilación. El resto de dependencias usa las recetas del baseline sin modif
 
 La biblioteca JSON analiza la configuración del servidor y los manifiestos de recursos.
 El protocolo usa un formato binario explícito y acotado. EnTT almacena el mundo simulado.
-Lua 5.5.1 y sol2 3.5.0#1 ejecutan scripts de servidor. Se desactiva ICE/P2P porque este
+Lua 5.5.1 y sol2 3.5.0#1 ejecutan scripts de servidor, de cliente y compartidos. Se desactiva ICE/P2P porque este
 prototipo utiliza conexiones directas cliente-servidor.
 
 Referencias: [GameNetworkingSockets](https://github.com/ValveSoftware/GameNetworkingSockets),
@@ -151,14 +152,19 @@ El handshake negocia heartbeat/RTT, desconexión reconocida y snapshots de posic
 El servidor conserva la intersección de capacidades solicitadas y admitidas; rechaza requisitos
 que no puede satisfacer antes de asignar una sesión. Cada conexión queda ligada a esa negociación.
 
-`PingTracker` conserva las últimas 64 secuencias emitidas en un array sin asignación dinámica.
+`PingTracker` reserva al emitir el primer PING una ventana circular de hasta
+64 muestras. El servidor dimensiona la ventana según el intervalo y el timeout.
+Cada sesión expone su último RTT confirmado al censo de Lua.
 Los PONG se aceptan una sola vez mientras su muestra siga en la ventana y no haya caducado.
 La llegada de una respuesta anterior al último PING ya no impide medir el RTT. Si se pierden
 muchas respuestas, se sobrescriben las muestras más antiguas y la memoria permanece acotada.
 
-Un cliente cerrado o fallido puede volver a llamar a `connect()`. Se obtiene otra conexión,
-nonce y sesión; se borran capacidades, errores y métricas anteriores. Esto no restaura una
-identidad ni reanuda el estado de una sesión anterior, y no implementa reintento automático.
+Una llamada explícita a `connect()` desde Closed o Failed abre otra conexión
+con nuevo nonce y sesión, y limpia métricas, errores y capacidades.
+La [reanudación negociada](PROTOCOL.md#reanudación-de-una-sesión) sigue una
+ruta separada. Al configurar entre uno y cinco reintentos, un corte recuperable
+permite solicitar la sesión reservada mediante una credencial temporal.
+La desconexión voluntaria cancela los reintentos.
 
 ## Replicación y herramientas
 

@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+**15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
+y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
+La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows
+y Ubuntu, la matriz de 50 pruebas en cinco iteraciones y el ensayo de 500 observadores.
+El bloque 3 continúa sin iniciar.
+
 Base revisada `6c49a27`. La auditoría de referencia contrastó código, revisiones fijadas,
 pruebas y evidencia de ejecución. El diagnóstico público describe VIMP y sus límites.
 [Auditoría técnica](TECHNICAL-AUDIT.md) · [Hoja de ruta](ROADMAP.md).
@@ -8,7 +14,7 @@ El [inventario por bloques](BLOCK_STATUS.md) fija la línea base y distingue las
 capacidades comprobadas de las pendientes. El [registro de procedencia](../THIRD_PARTY.md)
 identifica el material incorporado y los avisos aplicables.
 
-El control de cierre devuelve el foco al bloque 1. El [informe de verificación](VERIFICATION_REPORT.md)
+El bloque 1 conserva su acta archivada. El [informe de verificación](VERIFICATION_REPORT.md)
 recoge la auditoría independiente, la evidencia por revisión y los pendientes. Las
 [acciones de reanudación](NEXT_ACTIONS.md) mantienen su orden de ejecución.
 

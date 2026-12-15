@@ -3,7 +3,7 @@
 **Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Bloque activo** 2. La [revisión de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
+**Bloque activo** 2, cerrado sobre `46300da`. El bloque 3 sigue sin iniciar. La [revisión de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
 registra los 178 requisitos y los 12 controles de esta etapa. El cierre archivado del
 bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
 
@@ -165,10 +165,10 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-48` · [Contratos del mundo simulado](VERIFICATION_REPORT.md#contratos-del-mundo-simulado).
 `S10-49` · [Pruebas de contratos de mundo](VERIFICATION_REPORT.md#pruebas-de-contratos-de-mundo).
 `S10-50` · [Reproducción de la matriz Lua](VERIFICATION_REPORT.md#reproducción-de-la-matriz-lua).
-El primer control abierto es `G04`, compilación de la revisión candidata.
+Los 12 controles de cierre están verificados. [Acta del bloque 2](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
-## Secuencia de la auditoría
+## Historial de la secuencia de auditoría del bloque 1
 
 1. Inventario `S04-19`, registrado en el [cruce de módulos](VERIFICATION_REPORT.md#cruce-de-módulos-y-evidencia). Desglosa cada módulo de las
    revisiones fijadas con fuente, arquitectura, dependencias, protocolo, red, algoritmos,
@@ -190,6 +190,5 @@ El primer control abierto es `G04`, compilación de la revisión candidata.
    el informe y pasar la segunda auditoría. Ejecutar `python scripts/check_blocks.py --close 1`
    antes de cambiar el bloque activo.
 
-Los avances de asientos y recuperación de red se conservan en el historial. El siguiente
-cambio funcional de arquitectura queda vinculado a los criterios del bloque 2 cuando
-corresponda su revisión de entrada. [Historial de VIMP](DEVELOPMENT_PROGRESS.md).
+Los avances de asientos y recuperación de red se conservan en el historial. La revisión de entrada del bloque 2 y sus incrementos posteriores
+quedan registrados en el informe. [Historial de VIMP](DEVELOPMENT_PROGRESS.md).

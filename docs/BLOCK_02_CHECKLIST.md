@@ -214,12 +214,12 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Alcance y secuencia del bloque 2](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada) |
 | G02 | Revisar archivos modificados, archivos nuevos y dependencias | VERIFIED | [Inventario del bloque 02](VERIFICATION_REPORT.md#inventario-del-bloque-02) |
 | G03 | Comprobar compatibilidad de licencias y procedencia | VERIFIED | [Procedencia del bloque 02](VERIFICATION_REPORT.md#procedencia-del-bloque-02) |
-| G04 | Compilar las configuraciones aplicables en el SHA de cierre | PENDING | Windows y Ubuntu en el mismo SHA |
-| G05 | Pasar todas las pruebas aplicables a la revisión de cierre | PENDING | CTest y pruebas de los apartados 6 a 10 |
-| G06 | Verificar integración, estabilidad y regresiones | PENDING | Resultados de clientes, dedicado, Lua y simulación |
-| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Validación de entradas, ciclos de vida y presupuestos de recursos |
-| G08 | Medir rendimiento cuando corresponda en escenarios reproducibles | PENDING | Mediciones de build, transporte, réplica y scripting según el criterio |
-| G09 | Actualizar documentación de arquitectura, protocolos, simulación y API | PENDING | Documentación y correspondencia con las pruebas |
-| G10 | Registrar evidencia rastreable por tarea y revisión | PENDING | Informe y enlaces a archivos, pruebas y resultados de CI |
-| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Sección de auditoría del bloque 2 e historial de Git |
-| G12 | Consolidar y cotejar el acta de cierre | PENDING | Informe del bloque 2 con criterios y controles completos |
+| G04 | Compilar las configuraciones aplicables en el SHA de cierre | VERIFIED | [Compilación del bloque 02](VERIFICATION_REPORT.md#compilación-del-bloque-02) |
+| G05 | Pasar todas las pruebas aplicables a la revisión de cierre | VERIFIED | [Pruebas del bloque 02](VERIFICATION_REPORT.md#pruebas-del-bloque-02) |
+| G06 | Verificar integración, estabilidad y regresiones | VERIFIED | [Regresiones del bloque 02](VERIFICATION_REPORT.md#regresiones-del-bloque-02) |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | VERIFIED | [Revisión defensiva del bloque 02](VERIFICATION_REPORT.md#revisión-defensiva-del-bloque-02) |
+| G08 | Medir rendimiento cuando corresponda en escenarios reproducibles | VERIFIED | [Mediciones del bloque 02](VERIFICATION_REPORT.md#mediciones-del-bloque-02) |
+| G09 | Actualizar documentación de arquitectura, protocolos, simulación y API | VERIFIED | [Documentación del bloque 02](VERIFICATION_REPORT.md#documentación-del-bloque-02) |
+| G10 | Registrar evidencia rastreable por tarea y revisión | VERIFIED | [Trazabilidad del bloque 02](VERIFICATION_REPORT.md#trazabilidad-del-bloque-02) |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente del bloque 02](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-02) `46300dae8e47b77d7d5d3223d244894201a5ee1b` |
+| G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre del bloque 02](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02) |

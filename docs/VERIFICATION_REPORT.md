@@ -1,5 +1,7 @@
 # Informe de verificación de VIMP
 
+[Acta de cierre del bloque 2](#acta-de-cierre-del-bloque-02) · [Auditoría de la revisión 46300da](#auditoría-independiente-del-bloque-02)
+
 ## Bloque 1 · revisión de cierre del 14 de diciembre de 2026
 
 **Estado** `BLOCK COMPLETED — 100% VERIFIED`. **Apartados** 1–5 de los 35 del plan original.
@@ -1401,7 +1403,163 @@ actualiza independientemente del cupo de eventos. Se ejecutaron 20 veces
 y false al reanudar. Con 16 eventos en espera se mantuvo el rechazo del
 evento 17 y del emisor ajeno, y se aceptó el estado del servidor.
 
+## Compilación del bloque 02
+
+Revisión `46300dae8e47b77d7d5d3223d244894201a5ee1b`, [ejecución 49491371574](https://github.com/ROCLIC/VIMP/actions/runs/49491371574).
+Compilación C++23 completada en [Windows Server 2022 con MSVC](https://github.com/ROCLIC/VIMP/actions/runs/49491371574/job/152358602533)
+y [Ubuntu 24.04](https://github.com/ROCLIC/VIMP/actions/runs/49491371574/job/152358602048).
+En Linux también se configuró y compiló la variante con sanitizadores.
+En Windows local se ejecutó `cmake --build --preset windows-mingw --parallel 4`.
+
+## Pruebas del bloque 02
+
+Misma [revisión de CI](https://github.com/ROCLIC/VIMP/actions/runs/49491371574).
+Windows MSVC 21/21 en 150,02 s y Ubuntu Release 20/20 en 136,82 s.
+En Ubuntu, ASan y UBSan pasaron 3/3 en 54,15 s (núcleo, protocolo y almacenamiento).
+La prueba de launcher se ejecuta en Windows. Windows MinGW local pasó
+21/21 en 152,35 s con `ctest --preset windows-mingw --output-on-failure`.
+Los XML locales registran 273 casos en vimp-tests, 63 en protocolo
+(también incluidos en el principal) y cuatro de SQLite aislados.
+Cero fallos, errores o casos deshabilitados.
+
+## Regresiones del bloque 02
+
+La prueba cruzada con el paquete Alpha 0.1.10 en Windows cubrió cliente
+anterior contra dedicado actual y cliente actual contra dedicado anterior.
+Ambos completaron negociación, RTT, snapshot y desconexión limpia.
+El [filtro Lua](SCRIPTING.md#reproducción-de-la-matriz) pasó cinco veces
+con 50 pruebas por iteración, incluidos los dos casos añadidos tras la auditoría.
+El [fallo anterior en Windows](https://github.com/ROCLIC/VIMP/actions/runs/49488403194/job/152348741336)
+ocurrió al esperar confirmación de desconexión. En la revisión de cierre,
+vimp-managed-smoke pasó en ambos sistemas de CI y en la suite local.
+`ctest --preset windows-mingw -R '^vimp-managed-smoke$' --repeat until-fail:5`
+pasó cinco veces más en 36,37 s. No se relajaron las aserciones y no se
+reprodujo el fallo. La causa de aquella espera aislada sigue sin confirmarse.
+
+## Revisión defensiva del bloque 02
+
+Se revisaron los límites de fragmentos y deltas en world_assembly, sesión y
+asiento al reanudar o mover en server, invalidación de handles y cuotas en
+script_runtime, y las colas y transacciones de SQLite. La base de recursos
+limita a ocho trabajos por recurso y ocho recursos con trabajo pendiente.
+El recurso Lua dispone de 16 eventos ordinarios y reserva respuestas para
+hasta ocho callbacks. Los cambios de estado comprueban origen y tipo antes
+de aplicarse. Ver [correcciones](#correcciones-de-la-revisión-de-lua).
+En Windows MinGW pasaron tres iteraciones de 44 pruebas de 11 grupos con
+`--gtest_filter=*Rejects*:Protocol.RandomInputsStayBounded:*Exhaustion*:*Ownership*:*Watchdog*:*LiveReload*:*AppliesServerState*:*ResumedThread*:*Replayed*`.
+Se cotejaron los sanitizadores de Linux en la misma revisión.
+El alcance es local y simulado. La credencial de reanudación requiere
+proteger el transporte y no sustituye la autenticación del servidor.
+
+## Mediciones del bloque 02
+
+[Carga final de 500 observadores](BENCHMARK_RESULTS.md#cierre-del-bloque-2-con-500-observadores).
+La revisión candidata completó 1120 ticks sin incumplir plazos. Se cotejaron las
+diez filas de [memoria S06-19](validation/s06-19-memory-ab.csv) con sus
+dos revisiones originales. La mediana del pico privado pasó de 10.113.024 a
+9.670.656 bytes y la mediana del p99 del tick de 2,666 a 2,745 ms.
+Ver también [transporte](BENCHMARK_RESULTS.md#perfil-udp-con-cuatro-jugadores-inmóviles),
+[estabilidad de la réplica](#estabilidad-en-el-límite-de-zona) y
+[perfil Lua](#perfilado-por-recurso). Los tiempos de compilación y prueba
+quedan asociados a los trabajos Windows y Ubuntu de G04.
+
+## Documentación del bloque 02
+
+Se cotejaron [arquitectura](ARCHITECTURE.md), [protocolo](PROTOCOL.md),
+[mundo simulado](ADAPTER.md), [Lua](SCRIPTING.md) y [mediciones](BENCHMARK_RESULTS.md)
+con la revisión auditada. Se actualizaron la ventana de PING, el reintento
+negociado, el almacenamiento de flota y las reglas del prefijo de estado.
+El adaptador documenta el esquema 2 y la necesidad de una copia previa si
+se quiere volver al ejecutable de la Alpha con esquema 1.
+
+## Trazabilidad del bloque 02
+
+El [índice de revisiones](validation/block02-revisions.csv) contiene 178 IDs
+únicos y 91 commits distintos. Se reconstruyó con
+`git blame -l 46300da -- docs/BLOCK_02_CHECKLIST.md` sobre las filas
+verificadas. Cada SHA está en `git rev-list 9ee85a3..46300da`.
+La columna identifica la revisión de la fila de evidencia, que puede ser
+posterior a la implementación. La [lista de requisitos](BLOCK_02_CHECKLIST.md)
+vincula los escenarios, pruebas y mediciones. La [CI de cierre](https://github.com/ROCLIC/VIMP/actions/runs/49491371574)
+corresponde a la última revisión técnica.
+
+## Acta de cierre del bloque 02
+
+15 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
+
+| Apartado | Requisitos originales | Verificados | Pendientes | Bloqueados |
+|---|---:|---:|---:|---:|
+| S06 Arquitectura | 24 | 24 | 0 | 0 |
+| S07 Red | 33 | 33 | 0 | 0 |
+| S08 Sincronización | 40 | 40 | 0 | 0 |
+| S09 Vehículos | 31 | 31 | 0 | 0 |
+| S10 Lua | 50 | 50 | 0 | 0 |
+| **Total del bloque 2** | **178** | **178** | **0** | **0** |
+
+[Lista del bloque](BLOCK_02_CHECKLIST.md) · 12/12 controles · 0 implementaciones
+parciales en el alcance definido. El bloque 3 conserva su inventario sin iniciar.
+
+El dedicado mide el tick completo y limita el trabajo de red y de recursos.
+Se verificaron la reanudación negociada, la reconciliación de movimiento,
+la relevancia espacial y la réplica de entidades. La flota simulada admite
+conductor, tres pasajeros, cambios de asiento, relevo de conductor y persistencia.
+Lua incorpora tareas cooperativas, callbacks dirigidos, estado por suscripción,
+recarga local y consultas de sesión y mundo. La [matriz de 22 operaciones](SCRIPTING.md#matriz-técnica-de-lua-del-bloque-2)
+delimita lo comprobado. El entorno es el simulador de VIMP con sus clientes
+y dedicado. La integración con GTA VI queda fuera de esta verificación.
+
+La [revisión técnica](https://github.com/ROCLIC/VIMP/commit/46300dae8e47b77d7d5d3223d244894201a5ee1b)
+acumula 102 commits de ROCLIC desde el cierre anterior.
+[Comparación de código](https://github.com/ROCLIC/VIMP/compare/9ee85a3...46300da)
+· [revisiones por requisito](validation/block02-revisions.csv)
+· [procedencia sin incorporaciones externas nuevas](#procedencia-del-bloque-02).
+El acta añade únicamente documentación y evidencia.
+
+[Compilaciones](#compilación-del-bloque-02) y [pruebas](#pruebas-del-bloque-02)
+aprobadas en Windows MSVC y MinGW, Ubuntu Release y sanitizadores de Linux.
+La [prueba de integración](#regresiones-del-bloque-02) incluye la Alpha 0.1.10.
+En el [banco de carga](#mediciones-del-bloque-02) se confirmaron los 2500
+cierres de las cinco ejecuciones locales de 500 observadores.
+La [auditoría independiente](#auditoría-independiente-del-bloque-02) aprobó
+la corrección de la pila Lua y de la recepción de estado con cola llena.
+Se restauró además el contrato EventSink de cuatro argumentos.
+El control reproducible es `python scripts/check_blocks.py --close 2`.
+
+### Archivos del incremento frente a 9ee85a3
+
+Se incluyen las evidencias del acta. 15 altas, 68 modificaciones y cero bajas.
+
+| Cambio | Directorio | Archivos |
+|---|---|---|
+| Alta | `docs/validation` | `block02-46300da-500.csv`, `block02-revisions.csv`, `s06-19-memory-ab.csv`, `s06-22-memory-cycles.csv`, `s06-24-codec-ab.csv`, `s06-24-tick-phases.csv`, `s07-11-loss-recovery.csv`, `s07-31-udp-loopback.csv` |
+| Alta | `engine/networking` | `clock_offset.hpp` |
+| Alta | `server` | `world_checkpoint.cpp`, `world_checkpoint.hpp` |
+| Alta | `tests` | `interest_bench.cpp`, `profile_udp.py`, `protocol_bench.cpp`, `resource_database_tests.cpp` |
+| Modificación | `.` | `CMakeLists.txt` |
+| Modificación | `.github/workflows` | `build.yml` |
+| Modificación | `adapters/interface` | `game_adapter.hpp` |
+| Modificación | `adapters/mock` | `mock_game_adapter.cpp`, `mock_game_adapter.hpp`, `mock_scenario.cpp`, `mock_scenario.hpp` |
+| Modificación | `client` | `client.cpp`, `client.hpp`, `main.cpp` |
+| Modificación | `docs` | `ADAPTER.md`, `ARCHITECTURE.md`, `BENCHMARK_RESULTS.md`, `BLOCK_02_CHECKLIST.md`, `BLOCK_STATUS.md`, `DEVELOPMENT.md`, `DEVELOPMENT_PROGRESS.md`, `NEXT_ACTIONS.md`, `PROTOCOL.md`, `SCRIPTING.md`, `VERIFICATION_REPORT.md` |
+| Modificación | `engine/core` | `config.cpp`, `config.hpp`, `core.cpp`, `core.hpp`, `player_roster.hpp` |
+| Modificación | `engine/entities` | `entity_store.cpp`, `entity_store.hpp`, `kind.hpp`, `types.hpp` |
+| Modificación | `engine/networking` | `ping_tracker.hpp`, `runtime.cpp`, `runtime.hpp` |
+| Modificación | `engine/protocol` | `protocol.cpp`, `protocol.hpp` |
+| Modificación | `engine/resources` | `resource_database.cpp`, `resource_database.hpp`, `resource_manager.cpp`, `resource_manager.hpp` |
+| Modificación | `engine/scripting` | `script_runtime.cpp`, `script_runtime.hpp` |
+| Modificación | `engine/synchronization` | `interpolation.cpp`, `interpolation.hpp`, `positions.cpp`, `world_assembly.cpp`, `world_assembly.hpp` |
+| Modificación | `server` | `main.cpp`, `server.cpp`, `server.hpp`, `status_file.cpp`, `status_file.hpp`, `vehicle_position_store.cpp`, `vehicle_position_store.hpp` |
+| Modificación | `tests` | `cli_smoke.py`, `core_tests.cpp`, `directory_smoke.py`, `entity_tests.cpp`, `invite_smoke.py`, `load_dedicated.py`, `network_tests.cpp`, `position_tests.cpp`, `protocol_tests.cpp`, `resource_storage_smoke.py`, `resource_tests.cpp`, `script_tests.cpp`, `vehicle_fleet_smoke.py`, `vehicle_position_store_tests.cpp`, `world_assembly_tests.cpp` |
+
 ## Auditoría independiente del bloque 02
 
-La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
-de cierre del bloque 2.
+**Auditoría independiente bloque 02** `APPROVED` `46300dae8e47b77d7d5d3223d244894201a5ee1b`
+
+La segunda revisión técnica independiente abarcó S06–S10. Se revisaron
+las referencias a pruebas y comparaciones, rutas de sesión, persistencia,
+replicación, autoridad y Lua. La primera pasada sobre `1672bf6` detectó
+dos defectos de Lua. El revisor cotejó las [correcciones](#correcciones-de-la-revisión-de-lua)
+y las pruebas de regresión en `46300da` y aprobó esa revisión sin otros
+impedimentos en el alcance simulado. La auditoría fue estática y documental.
+La compilación, ejecución y comprobación de resultados se registran por
+separado en G04–G08. La aprobación se limita al código de ese SHA.

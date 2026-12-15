@@ -144,6 +144,15 @@ Lua usa el identificador asignado por el servidor para el remitente. El nombre d
 identifica el destino. El script debe validar el valor recibido antes de actuar.
 [API Lua](SCRIPTING.md#eventos-de-red).
 
+La réplica de estado por recurso usa el mismo mensaje fiable y el prefijo
+reservado `vimpbag_` seguido de una clave de hasta 24 caracteres. El servidor
+envía el valor actual a sesiones que el recurso autorizó. El cliente valida
+el origen de servidor y actualiza su copia incluso si hay 16 eventos ordinarios
+en espera. Esta ruta no requiere net.listen. El servidor rechaza escrituras de
+cliente con ese prefijo. Los scripts tampoco pueden usarlo con net.send o
+net.listen. La negociación de eventos habilita el transporte. Para interpretar
+estas copias se requiere un cliente con la [API de estado](SCRIPTING.md#estado-replicado-por-recurso).
+
 ## Snapshots de posiciones
 
 Solo el servidor publica POSITION_SNAPSHOT a sesiones que hayan negociado el bit 2.
