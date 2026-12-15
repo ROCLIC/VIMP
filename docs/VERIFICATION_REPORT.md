@@ -1067,6 +1067,10 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `PersistentSlotsRebindAfterRetirementAndRestart` retira la segunda plaza y desplaza la tercera. El guardado conserva la última posición de la segunda sin desplazar la tercera. El reinicio con cinco objetos previos cambia los IDs de red y permite resolver las tres claves en ambas direcciones. La clave es el número de plaza de 1 a 32 dentro de la base. La retirada de la instancia no borra la plaza configurada. Ocho pruebas de almacenamiento y flota pasaron cinco veces y las dos pruebas del dedicado de flota y asientos pasaron en 16,20 s.
 
+## Posición y orientación de vehículos
+
+`VehiclePoseReplicatesAllAxesAndPositionAcrossMixedViews` verifica el movimiento hasta (4, −1, 2), el paso de rumbo de 359,99 a 0,01 grados, entrada tardía, vuelta a cero y una sesión sin el campo. `VehicleRotationRequiresNegotiationAndValidAxes` rechaza valores y tipos incompatibles. `VehiclePoseAtMinimumBudgetEventuallyDeliversAllUncompressedEntities` recibe 64 entidades con crédito acumulado a 2048 bytes/s. Los tres casos pasaron dos veces y se verificó la compatibilidad con la Alpha 0.1.10 en ambos sentidos. CTest Windows superó 21/21 en 147,91 s.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

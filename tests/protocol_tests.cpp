@@ -202,6 +202,23 @@ TEST(Protocol, JoinInvitationIsARequiredCapabilityAndHasFixedEncoding) {
                                           std::string(p::join_ticket_size, 'x')}),
                  std::invalid_argument);
 }
+TEST(Protocol, VehicleRotationRequiresNegotiationAndValidAxes) {
+    p::WorldFragment fragment{1, 2, 1, 0, {{{11, -400, 50, 0}, vimp::EntityKind::Vehicle}},
+                              p::vehicle_field};
+    auto &car = fragment.entities.front();
+    car.vehicle = {35999, 1, 9000};
+    const auto bytes = p::encode(fragment);
+    EXPECT_FALSE(p::decode(bytes));
+    const auto decoded = p::decode(bytes, false, p::extension_capability);
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(std::get<p::WorldFragment>(*decoded), fragment);
+    car.vehicle.roll = 36000;
+    EXPECT_THROW(p::encode(fragment), std::invalid_argument);
+    car.vehicle.roll = 0;
+    car.kind = vimp::EntityKind::Object;
+    EXPECT_THROW(p::encode(fragment), std::invalid_argument);
+}
+
 TEST(Protocol, WorldFragmentUsesBoundedCanonicalLayout) {
     const p::WorldFragment fragment{1, 2, 11, 10, {{{11, -400, 50, 0}, vimp::EntityKind::Vehicle}}};
     const auto bytes = p::encode(fragment);

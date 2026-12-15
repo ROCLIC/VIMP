@@ -69,7 +69,8 @@ std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::World
 
 std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t capabilities) {
     std::uint32_t projected = 0;
-    if ((capabilities & p::entity_capabilities) == p::entity_capabilities)
+    if ((capabilities & p::entity_capabilities) == p::entity_capabilities &&
+        (capabilities & p::extension_capability))
         return 0;
     for (auto &entity : world) {
         const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
@@ -87,6 +88,10 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
             (hideKind || !(capabilities & p::equipment_capability))) {
             entity.status.equipment = Equipment::None;
             projected |= p::equipment_capability & ~capabilities;
+        }
+        if (entity.vehicle != VehicleState{} && !(capabilities & p::extension_capability)) {
+            entity.vehicle = {};
+            projected |= p::extension_capability;
         }
         if (missing) {
             if (hideKind)
@@ -604,6 +609,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                extensions && extensions->session == peer.session && !peer.extensions &&
                (peer.capabilities & p::extension_capability)) {
         peer.extensions = extensions->mask & p::supported_extensions;
+        if ((*peer.extensions & p::vehicle_state_extension) &&
+            std::ranges::any_of(lastWorld_, [](const auto &item) { return item.vehicle != VehicleState{}; }))
+            peer.worldRevisionSent = 0;
         if (!network_.send(connection, p::Extensions{peer.session, *peer.extensions}))
             close(connection, "Extension reply failed", false);
     } else if (const auto *prop = std::get_if<p::PropRequest>(&*decoded);
@@ -989,6 +997,8 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
             present |= p::health_capability;
         if (entity.status.equipment != Equipment::None)
             present |= p::equipment_capability;
+        if (entity.vehicle != VehicleState{})
+            present |= p::extension_capability;
     }
     struct Variant {
         std::vector<p::WorldEntity> projected;
@@ -1000,11 +1010,12 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
         if (!due(entry))
             continue;
         auto &[connection, peer] = entry;
-        const auto missing = present & ~peer.capabilities;
+        const auto caps = p::view_capabilities(peer.capabilities, peer.extensions.value_or(0));
+        const auto missing = present & ~caps;
         auto &[projected, fragments] = missing ? variants[missing] : original;
         if (missing && projected.empty()) {
             projected = lastWorld_;
-            project_entities(projected, peer.capabilities);
+            project_entities(projected, caps);
         }
         const auto &visible = missing ? projected : lastWorld_;
         if (fragments.empty()) {
@@ -1021,7 +1032,7 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
     constexpr auto capacity = p::fragment_capacity(0xf0);
     constexpr auto fullFragments = (p::max_world_entities + capacity - 1) / capacity;
     static_assert(fullFragments * (p::header_size + p::world_fragment_header_size) +
-                      p::max_world_entities * (p::world_entity_size + p::field_bytes(0xf0)) <= min_world_budget);
+                      p::max_world_entities * (p::world_entity_size + p::field_bytes(0xf0)) <= 2 * min_world_budget);
     const bool compress = (peer.capabilities & p::compressed_world_capability) != 0;
     std::optional<std::size_t> fullSize;
     const auto measureFull = [&] {
@@ -1075,7 +1086,7 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
 bool Server::reserve_world_bytes(Peer &peer, std::size_t bytes, Clock::time_point now) {
     if (!peer.worldBudget)
         return true;
-    if (!peer.worldBudget->allow(bytes, now)) {
+    if (!peer.worldBudget->reserve(bytes, now)) {
         ++stats_.worldBudgetDeferred;
         return false;
     }
@@ -1104,7 +1115,8 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
                               fragmented ? p::max_world_entities : p::max_snapshot_entities,
                               vehicle);
         if (fragmented) {
-            const auto projected = project_entities(visible, peer.capabilities);
+            const auto caps = p::view_capabilities(peer.capabilities, peer.extensions.value_or(0));
+            const auto projected = project_entities(visible, caps);
             if (maySkip && visible == peer.interestWorld) {
                 peer.worldRevisionSent = worldRevision_;
                 continue;

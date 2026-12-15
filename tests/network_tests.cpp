@@ -3487,6 +3487,70 @@ TEST_F(NetworkTest, ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants) {
     EXPECT_EQ(server->stats().disconnections, 1U);
 }
 
+TEST_F(NetworkTest, VehiclePoseReplicatesAllAxesAndPositionAcrossMixedViews) {
+    config.snapshotRateHz = 20;
+    config.interestRadius = 20;
+    vimp::MockGameAdapter world(false, 15);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    for (int i = 0; i < 14; ++i)
+        ASSERT_TRUE(world.spawn_entity({1, 0, 0}));
+    const vimp::VehicleState initial{35999, 111, 222};
+    ASSERT_TRUE(world.set_vehicle(*car, initial));
+    EXPECT_FALSE(world.set_vehicle(*car, {36000, 0, 0}));
+    start(3, &world, car);
+    vimp::Client first(network, logger), second(network, logger), prior(network, logger);
+    vimp::ConnectOptions old;
+    old.requestedExtensions = p::world_events_extension;
+    connect(first, "First");
+    connect(prior, "Prior", old);
+    const auto sees = [&](auto &client, vimp::VehicleState state, vimp::Position position) {
+        const auto entity = rendered_entity(client, *car);
+        return entity && entity->vehicle == state && entity->position == position;
+    };
+    ASSERT_TRUE(until([&] { return sees(first, initial, {}) && sees(prior, {}, {}); }));
+    const vimp::VehicleState rotated{1, 222, 333};
+    const vimp::Position moved{4, -1, 2};
+    ASSERT_TRUE(world.update_entity(*car, moved));
+    ASSERT_TRUE(world.set_vehicle(*car, rotated));
+    ASSERT_TRUE(until([&] { return sees(first, rotated, moved) && sees(prior, {}, moved); }));
+    connect(second, "Late");
+    ASSERT_TRUE(until([&] { return sees(second, rotated, moved); }));
+    ASSERT_TRUE(world.set_vehicle(*car, {}));
+    ASSERT_TRUE(until([&] { return sees(first, {}, moved) && sees(second, {}, moved); }));
+    EXPECT_GT(server->stats().worldDeltasSent, 0U);
+}
+
+TEST_F(NetworkTest, VehiclePoseAtMinimumBudgetEventuallyDeliversAllUncompressedEntities) {
+    config.worldBytesPerSecond = 2048;
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto npc = world.spawn_entity({}, vimp::EntityKind::Npc);
+    ASSERT_TRUE(npc);
+    ASSERT_TRUE(world.set_health(*npc, 20));
+    ASSERT_TRUE(world.set_equipment(*npc, vimp::Equipment::Radio));
+    ASSERT_TRUE(world.set_animation(*npc, {vimp::Clip::Wave, 7}));
+    vimp::EntityId last = 0;
+    for (std::size_t i = 1; i < p::max_world_entities; ++i) {
+        last = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+        ASSERT_TRUE(world.set_vehicle(last, {9000, 100, 0}));
+    }
+    start(1, &world);
+    vimp::Client observer(network, logger);
+    constexpr auto caps = p::observation_capabilities | p::entity_capabilities | p::extension_capability;
+    connect(observer, "Limited", {caps, caps});
+    ASSERT_TRUE(until([&] {
+        const auto car = rendered_entity(observer, last);
+        return car && car->vehicle.yaw == 9000;
+    }, 3500ms));
+    ASSERT_EQ(observer.latest_snapshot()->entities.size(), p::max_world_entities);
+    EXPECT_GT(server->stats().worldBudgetDeferred, 0U);
+    EXPECT_EQ(server->stats().worldBudgetReservedBytes, server->stats().worldFragmentBytes);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

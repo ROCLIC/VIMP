@@ -49,7 +49,11 @@ inline constexpr std::uint32_t weather_capability = 1U << 29;
 inline constexpr std::uint32_t interaction_capability = 1U << 30;
 inline constexpr std::uint32_t extension_capability = 1U << 31;
 inline constexpr std::uint32_t world_events_extension = 1U << 0;
-inline constexpr std::uint32_t supported_extensions = world_events_extension;
+inline constexpr std::uint32_t vehicle_state_extension = 1U << 1;
+inline constexpr std::uint32_t supported_extensions = world_events_extension | vehicle_state_extension;
+constexpr std::uint32_t view_capabilities(std::uint32_t base, std::uint32_t extensions) {
+    return (extensions & vehicle_state_extension) ? base : base & ~extension_capability;
+}
 inline constexpr std::uint32_t scene_capabilities =
     environment_capability | world_clock_capability | weather_capability;
 inline constexpr std::uint32_t entity_capabilities =
@@ -236,6 +240,7 @@ struct CatalogEntity {
     EntityState state = EntityState::Idle;
     Animation animation{};
     ActorStatus status{};
+    VehicleState vehicle{};
     bool operator==(const CatalogEntity &) const = default;
 };
 struct WorldCatalog {
@@ -257,12 +262,14 @@ struct WorldEntity {
     EntityState state = EntityState::Idle;
     Animation animation{};
     ActorStatus status{};
+    VehicleState vehicle{};
     bool operator==(const WorldEntity &) const = default;
 };
 inline constexpr std::uint8_t animation_field = 0x10;
 inline constexpr std::uint8_t health_field = 0x20;
 inline constexpr std::uint8_t equipment_field = 0x40;
-inline constexpr std::uint8_t known_fields = animation_field | health_field | equipment_field;
+inline constexpr std::uint8_t vehicle_field = 0x80;
+inline constexpr std::uint8_t known_fields = animation_field | health_field | equipment_field | vehicle_field;
 constexpr std::uint8_t fields_for(const auto &entity) {
     std::uint8_t fields = 0;
     if (entity.animation != Animation{})
@@ -271,11 +278,13 @@ constexpr std::uint8_t fields_for(const auto &entity) {
         fields |= health_field;
     if (entity.status.equipment != Equipment::None)
         fields |= equipment_field;
+    if (entity.vehicle != VehicleState{})
+        fields |= vehicle_field;
     return fields;
 }
 constexpr std::size_t field_bytes(std::uint8_t fields) {
     return ((fields & animation_field) ? 2U : 0U) + ((fields & health_field) ? 1U : 0U) +
-           ((fields & equipment_field) ? 1U : 0U);
+           ((fields & equipment_field) ? 1U : 0U) + ((fields & vehicle_field) ? 6U : 0U);
 }
 constexpr std::size_t fragment_capacity(std::uint8_t fields) {
     return (max_packet_size - header_size - world_fragment_header_size) /
@@ -303,6 +312,7 @@ struct WorldDeltaEntry {
     EntityState state = EntityState::Idle;
     Animation animation{};
     ActorStatus status{};
+    VehicleState vehicle{};
     bool operator==(const WorldDeltaEntry &) const = default;
 };
 struct WorldDelta {

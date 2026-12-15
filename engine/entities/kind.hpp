@@ -14,6 +14,17 @@ enum class EntityState : std::uint8_t {
 
 enum class Equipment : std::uint8_t { None, Backpack, Radio, BackpackAndRadio };
 
+struct VehicleState {
+    // Centidegrees on each axis, wrapped into [0, 36000).
+    std::uint16_t yaw = 0, pitch = 0, roll = 0;
+    bool operator==(const VehicleState &) const = default;
+};
+
+constexpr bool valid_vehicle(EntityKind kind, const VehicleState &state) {
+    return (kind == EntityKind::Vehicle || state == VehicleState{}) &&
+           state.yaw < 36000 && state.pitch < 36000 && state.roll < 36000;
+}
+
 struct ActorStatus {
     std::uint8_t health = 100;
     Equipment equipment = Equipment::None;

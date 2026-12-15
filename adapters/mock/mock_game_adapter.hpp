@@ -26,6 +26,17 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     std::size_t expire(Clock::time_point now);
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
     bool interact_prop(EntityId actor, EntityId target, bool open);
+    bool set_vehicle(EntityId id, VehicleState state) {
+        require_initialized();
+        return entities_.set_vehicle(id, state);
+    }
+    std::optional<VehicleState> vehicle_state(EntityId id) const {
+        require_initialized();
+        const auto entity = entities_.find(id);
+        if (!entity || entity->kind != EntityKind::Vehicle)
+            return std::nullopt;
+        return entity->vehicle;
+    }
     bool set_equipment(EntityId id, Equipment equipment) override {
         require_initialized();
         return entities_.set_equipment(id, equipment);

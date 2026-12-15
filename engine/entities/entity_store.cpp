@@ -52,6 +52,7 @@ void EntityStore::recycle(Handle handle) {
         // Retire this slot before its generation could wrap back to the first ID.
         registry_.remove<Position>(handle);
         registry_.remove<EntityKind>(handle);
+        registry_.remove<VehicleState>(handle);
         registry_.remove<Animation>(handle);
         registry_.remove<EntityState>(handle);
         registry_.remove<ActorStatus>(handle);
@@ -66,6 +67,18 @@ bool EntityStore::despawn(EntityId id) {
         return false;
     recycle(handle);
     --size_;
+    return true;
+}
+
+bool EntityStore::set_vehicle(EntityId id, VehicleState state) {
+    const auto handle = handle_from_id(id);
+    if (!registry_.valid(handle) || !registry_.all_of<EntityKind>(handle) ||
+        registry_.get<EntityKind>(handle) != EntityKind::Vehicle || !valid_vehicle(EntityKind::Vehicle, state))
+        return false;
+    if (state == VehicleState{})
+        registry_.remove<VehicleState>(handle);
+    else
+        registry_.emplace_or_replace<VehicleState>(handle, state);
     return true;
 }
 
@@ -140,9 +153,10 @@ std::optional<Entity> EntityStore::find(EntityId id) const {
     const auto *state = registry_.try_get<EntityState>(handle);
     const auto *animation = registry_.try_get<Animation>(handle);
     const auto *status = registry_.try_get<ActorStatus>(handle);
+    const auto *vehicle = registry_.try_get<VehicleState>(handle);
     return Entity{id, registry_.get<Position>(handle), registry_.get<EntityKind>(handle),
                   state ? *state : EntityState::Idle, animation ? *animation : Animation{},
-                  status ? *status : ActorStatus{}};
+                  status ? *status : ActorStatus{}, vehicle ? *vehicle : VehicleState{}};
 }
 
 std::optional<Position> EntityStore::position(EntityId id) const {
@@ -164,8 +178,9 @@ std::vector<Entity> EntityStore::entities() const {
         const auto state = activity ? *activity : EntityState::Idle;
         const auto *animation = registry_.try_get<Animation>(handle);
         const auto *status = registry_.try_get<ActorStatus>(handle);
+        const auto *vehicle = registry_.try_get<VehicleState>(handle);
         result.push_back({external_id(handle), view.get<const Position>(handle), kind, state,
-                          animation ? *animation : Animation{}, status ? *status : ActorStatus{}});
+                          animation ? *animation : Animation{}, status ? *status : ActorStatus{}, vehicle ? *vehicle : VehicleState{}});
     }
     return result;
 }

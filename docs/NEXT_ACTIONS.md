@@ -86,7 +86,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-40` · [Estabilidad en el límite de zona](VERIFICATION_REPORT.md#estabilidad-en-el-límite-de-zona).
 `S09-01` · [Retirada de flota](VERIFICATION_REPORT.md#retirada-de-flota).
 `S09-02` · [Identidad de flota persistente](VERIFICATION_REPORT.md#identidad-de-flota-persistente).
-El primer criterio abierto es `S09-03`, posición y rotación de vehículos.
+`S09-03` · [Posición y orientación de vehículos](VERIFICATION_REPORT.md#posición-y-orientación-de-vehículos).
+El primer criterio abierto es `S09-04`, velocidad autoritativa del vehículo.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

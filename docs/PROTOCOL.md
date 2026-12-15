@@ -372,6 +372,16 @@ comparten los límites de frecuencia de las acciones del avatar.
 
 Tras recibir el bit 31, el cliente ofrece una máscara mediante EXTENSIONS. El servidor devuelve la intersección una vez por conexión. El bit 0 activa WORLD_EVENT. El servidor publica un tema de 1 a 32 caracteres con las reglas de nombre de recurso y un booleano, número finito o texto de hasta 128 bytes. El origen 0 es global. Cualquier otro origen debe existir y estar en la última vista publicada del destinatario. Se comparte el límite de salida de acciones y se devuelve el número de envíos aceptados.
 
+### Orientación de vehículos
+
+El bit 1 de EXTENSIONS habilita el campo `0x80` de la máscara de entidad.
+Tras los campos de actor se escriben tres enteros de 16 bits sin signo
+en orden de red. Representan rumbo, cabeceo y balanceo en centésimas de grado,
+de 0 a 35999. Los demás tipos llevan ceros cuando la vista comparte máscara.
+Un cambio puede acompañar a la posición en el mismo delta. Volver a cero
+restablece la orientación inicial. Los clientes sin la extensión conservan
+tipo, posición e identidad sin recibir este campo.
+
 ### Actualizaciones delta de la vista
 
 El bit 14 permite que el dedicado envíe WORLD_DELTA por el canal no fiable del mundo.
@@ -424,7 +434,10 @@ de la actualización de mundo antes de encolarla. La reserva incluye todos los
 fragmentos de una vista completa o el delta negociado. En el formato compacto
 incluye las posiciones y el catálogo pendiente. El presupuesto se renueva en
 ventanas de un segundo y la siguiente actualización usa la vista más reciente
-cuando vuelve a haber capacidad.
+cuando vuelve a haber capacidad. Si una sola vista indivisible supera el
+presupuesto de una ventana, el servidor acumula el saldo sin usar hasta
+cubrir esa vista. El envío puntual puede superar la cuota de una ventana.
+Las vistas que caben en una ventana mantienen la renovación habitual.
 
 La reserva refleja los bytes ofrecidos al transporte. Un aplazamiento por cuota
 conserva la vista pendiente de actualizar. Los latidos, eventos y confirmaciones

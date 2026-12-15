@@ -21,6 +21,7 @@ struct Entity {
     EntityState state = EntityState::Idle;
     Animation animation{};
     ActorStatus status{};
+    VehicleState vehicle{};
 };
 } // namespace vimp
 // ROCLIC

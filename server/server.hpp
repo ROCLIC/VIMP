@@ -93,6 +93,22 @@ class Server {
         bool passenger() const { return vehicle && !driving(); }
         EntityId controlled_entity() const { return driving() ? vehicle : character; }
     };
+    struct WorldBudget {
+        std::size_t rate, available;
+        Clock::time_point window;
+
+        bool reserve(std::size_t bytes, Clock::time_point now) {
+            if (now - window >= std::chrono::seconds(1)) {
+                window = now;
+                // Carry unused credit only for an indivisible view larger than one window.
+                available = bytes > rate ? std::min(bytes, available + rate) : rate;
+            }
+            if (bytes > available)
+                return false;
+            available -= bytes;
+            return true;
+        }
+    };
     struct Peer {
         std::uint64_t session = 0;
         std::uint32_t capabilities = 0;
@@ -116,7 +132,7 @@ class Server {
         std::uint64_t worldRevisionSent = 0;
         Clock::time_point nextWorldRefresh{};
         std::unique_ptr<WorldBaseline> worldBaseline;
-        std::unique_ptr<TrafficLimiter> worldBudget;
+        std::unique_ptr<WorldBudget> worldBudget;
         std::vector<protocol::WorldEntity> interestWorld;
         std::vector<protocol::CatalogEntity> interestCatalog;
         bool interestSent = false;
@@ -127,8 +143,8 @@ class Server {
               connected(now), lastActivity(now), lastPing(now),
               traffic(config.maxMessagesPerSecond, config.maxBytesPerSecond, now) {
             if (config.worldBytesPerSecond)
-                worldBudget = std::make_unique<TrafficLimiter>(
-                    std::numeric_limits<std::uint32_t>::max(), config.worldBytesPerSecond, now);
+                worldBudget = std::make_unique<WorldBudget>(
+                    WorldBudget{config.worldBytesPerSecond, config.worldBytesPerSecond, now});
         }
     };
     struct SuspendedSession {
