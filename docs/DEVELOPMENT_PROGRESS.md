@@ -360,6 +360,15 @@ S09-27 reconcilia conducción predicha durante pérdida total y retardo con un c
 S09-28 contrasta solicitudes simultáneas del único asiento de conductor.
 [Control simultáneo del volante](VERIFICATION_REPORT.md#control-simultáneo-del-volante).
 
+S09-29 añade detección continua de contacto entre un vehículo móvil y otro estacionado en el adaptador simulado.
+[Colisión contra vehículo estacionado](VERIFICATION_REPORT.md#colisión-contra-vehículo-estacionado).
+
+S09-30 distingue estacionamiento, ralentí, marcha con motor, inercia y avería. Impide repostar si todavía hay movimiento por debajo de la resolución de red.
+[Estados físicos simulados](VERIFICATION_REPORT.md#estados-físicos-simulados).
+
+S09-31 completa la matriz de vehículos y separa las pruebas de red y simulación de las funciones pendientes del juego.
+[Alcance del simulador de vehículos](VERIFICATION_REPORT.md#alcance-del-simulador-de-vehículos).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

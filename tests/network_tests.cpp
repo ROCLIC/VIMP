@@ -3903,6 +3903,35 @@ TEST_F(NetworkTest, DrivingPredictionCorrectsAfterLostInputAndDelayedEngineStop)
     EXPECT_EQ(driver.session(), session);
 }
 
+TEST_F(NetworkTest, SweptCollisionStopsAtContactAndReplicatesDamageOnce) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto a = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    const auto b = world.spawn_entity({0, 10, 0}, vimp::EntityKind::Vehicle).value();
+    const auto bridge = world.spawn_entity({0, 5, 4}, vimp::EntityKind::Vehicle).value();
+    ASSERT_TRUE(world.set_vehicle(a, {0, 0, 0, 2000}));
+    start(1, &world);
+    vimp::Client viewer(network, logger);
+    connect(viewer);
+    ASSERT_TRUE(until([&] {
+        const auto item = rendered_entity(viewer, a);
+        return item && item->vehicle.speedCmPerSec == 2000;
+    }));
+    EXPECT_FALSE(world.collide_with_parked(a, a, 1s));
+    EXPECT_FALSE(world.collide_with_parked(a, bridge, 1s));
+    EXPECT_FALSE(world.collide_with_parked(a, b, 399ms));
+    ASSERT_TRUE(world.collide_with_parked(a, b, 1s));
+    EXPECT_FALSE(world.collide_with_parked(a, b, 1s));
+    ASSERT_TRUE(until([&] {
+        const auto left = rendered_entity(viewer, a), right = rendered_entity(viewer, b);
+        return left && right && left->position.y == 8 && right->position.y == 10 &&
+               left->vehicle.speedCmPerSec == 0 && left->vehicle.damage == 40 && right->vehicle.damage == 40;
+    }));
+    EXPECT_EQ(world.vehicle_state(bridge)->damage, 0);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

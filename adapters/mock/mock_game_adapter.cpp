@@ -113,6 +113,50 @@ bool MockGameAdapter::customize_vehicle(EntityId id, std::uint32_t rgb, unsigned
     return entities_.set_vehicle(id, *state);
 }
 
+bool MockGameAdapter::collide_with_parked(EntityId moving, EntityId parked,
+                                           std::chrono::milliseconds elapsed) {
+    require_initialized();
+    if (moving == parked || elapsed.count() <= 0 || elapsed.count() > 1000)
+        return false;
+    const auto a = entities_.find(moving), b = entities_.find(parked);
+    if (!a || !b || a->kind != EntityKind::Vehicle || b->kind != EntityKind::Vehicle ||
+        !a->vehicle.speedCmPerSec || b->vehicle.speedCmPerSec)
+        return false;
+
+    // Sweep two unit spheres. Only closing motion can produce a new impact.
+    const double angle = a->vehicle.yaw * std::numbers::pi / 18000.0;
+    const auto dx = std::sin(angle), dy = std::cos(angle);
+    const auto x = b->position.x - a->position.x, y = b->position.y - a->position.y;
+    const auto z = b->position.z - a->position.z;
+    const auto forward = x * dx + y * dy, lateral = x * dy - y * dx;
+    const auto discriminant = 4.0 - lateral * lateral - z * z;
+    if (forward <= 0 || discriminant <= 0)
+        return false;
+    const auto contact = std::max(0.0, forward - std::sqrt(discriminant));
+    const double reach = a->vehicle.speedCmPerSec * static_cast<double>(elapsed.count()) / 100000.0;
+    if (contact > reach)
+        return false;
+    const Position stopped{a->position.x + contact * dx, a->position.y + contact * dy, a->position.z};
+    if (std::abs(stopped.x) > 1'000'000 || std::abs(stopped.y) > 1'000'000)
+        return false;
+
+    const auto impact = std::clamp(static_cast<int>(std::lround(
+        a->vehicle.speedCmPerSec * std::sqrt(discriminant) / 100.0)), 1, 100);
+    auto struck = [impact](VehicleState state) {
+        state.damage = static_cast<std::uint8_t>(std::min(100, state.damage + impact));
+        if (state.damage == 100)
+            state.engineOn = false;
+        state.speedCmPerSec = 0;
+        return state;
+    };
+    auto state = struck(a->vehicle);
+    consume_fuel(moving, state, contact);
+    speedRemainder_.erase(moving);
+    speedRemainder_.erase(parked);
+    return entities_.set_vehicle(moving, state) && entities_.set_vehicle(parked, struck(b->vehicle)) &&
+           entities_.update(moving, stopped);
+}
+
 bool MockGameAdapter::damage_vehicle(EntityId id, int points) {
     auto state = vehicle_state(id);
     if (!state || points <= 0 || points > 100 || state->damage == 100)
@@ -125,7 +169,7 @@ bool MockGameAdapter::damage_vehicle(EntityId id, int points) {
 
 bool MockGameAdapter::refuel_vehicle(EntityId id, int millilitres) {
     auto state = vehicle_state(id);
-    if (!state || state->engineOn || state->speedCmPerSec || millilitres <= 0 ||
+    if (!state || state->engineOn || vehicle_motion(id) == VehicleMotion::Coasting || millilitres <= 0 ||
         millilitres > VehicleState::tankMl - state->fuelMl)
         return false;
     state->fuelMl = static_cast<std::uint16_t>(state->fuelMl + millilitres);
@@ -155,6 +199,20 @@ bool MockGameAdapter::set_engine(EntityId id, bool enabled) {
         return false;
     state->engineOn = enabled;
     return entities_.set_vehicle(id, *state);
+}
+
+std::optional<VehicleMotion> MockGameAdapter::vehicle_motion(EntityId id) const {
+    const auto state = vehicle_state(id);
+    if (!state)
+        return std::nullopt;
+    const auto remainder = speedRemainder_.find(id);
+    const auto speed = state->speedCmPerSec +
+                       (remainder == speedRemainder_.end() ? 0.0 : remainder->second);
+    if (speed > 0)
+        return state->engineOn ? VehicleMotion::Powered : VehicleMotion::Coasting;
+    if (state->damage == 100)
+        return VehicleMotion::Disabled;
+    return state->engineOn ? VehicleMotion::Idling : VehicleMotion::Parked;
 }
 
 bool MockGameAdapter::drive_vehicle(EntityId id, Position position, std::uint16_t yaw) {

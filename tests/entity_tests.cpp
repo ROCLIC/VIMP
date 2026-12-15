@@ -174,6 +174,35 @@ TEST(Entities, RepeatedFleetCreationAndRestoreKeepOneLiveVehiclePerSlot) {
     EXPECT_EQ(world.vehicle_state(active)->paintRgb, 0x233344U);
 }
 
+TEST(Entities, VehicleMotionTransitionsPreserveInertiaUntilBraked) {
+    using namespace std::chrono_literals;
+    using enum vimp::VehicleMotion;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    EXPECT_EQ(world.vehicle_motion(car), Idling);
+    ASSERT_TRUE(world.set_engine(car, false));
+    EXPECT_EQ(world.vehicle_motion(car), Parked);
+    ASSERT_TRUE(world.set_engine(car, true));
+    ASSERT_TRUE(world.accelerate_vehicle(car, 1, 10ms));
+    EXPECT_EQ(world.vehicle_motion(car), Powered);
+    ASSERT_TRUE(world.set_engine(car, false));
+    EXPECT_EQ(world.vehicle_motion(car), Coasting);
+    ASSERT_TRUE(world.brake_vehicle(car, 100, 10ms));
+    EXPECT_EQ(world.vehicle_motion(car), Parked);
+    ASSERT_TRUE(world.set_engine(car, true));
+    ASSERT_TRUE(world.accelerate_vehicle(car, 500, 1s));
+    ASSERT_TRUE(world.damage_vehicle(car, 100));
+    EXPECT_EQ(world.vehicle_motion(car), Coasting);
+    const auto before = world.position(car)->y;
+    ASSERT_TRUE(world.accelerate_vehicle(car, 0, 1s));
+    EXPECT_NEAR(world.position(car)->y - before, 5.0, 1e-9);
+    ASSERT_TRUE(world.brake_vehicle(car, 500, 1s));
+    EXPECT_EQ(world.vehicle_motion(car), Disabled);
+    ASSERT_TRUE(world.despawn_entity(car));
+    EXPECT_FALSE(world.vehicle_motion(car));
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

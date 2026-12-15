@@ -111,6 +111,34 @@ objeto inicial. Si faltan plazas, se revierte la incorporación y falla el inici
 La función `restore_checkpoint` devuelve la relación de claves persistentes
 con los IDs asignados por el nuevo mundo. No reutilices IDs de sesiones previas.
 
+## Alcance de la simulación de vehículos
+
+Los casos de S09 usan el mundo local de VIMP. Se pueden repetir con
+`ctest --preset windows-mingw --output-on-failure`. Para revisar un caso
+individual, usa el nombre completo de la segunda columna con
+`build/windows-mingw/bin/vimp-tests.exe --gtest_filter=NOMBRE`.
+
+| Alcance | Caso reproducible | Qué comprueba VIMP | Pendiente en el adaptador del juego |
+|---|---|---|---|
+| S09-01 a 02 | `VehiclePositionStoreTest.PersistentSlotsRebindAfterRetirementAndRestart` | Claves de flota independientes del ID de red | Asociar identificadores válidos al cargar modelos y zonas |
+| S09-03 a 04 | `NetworkTest.VehiclePoseReplicatesAllAxesAndPositionAcrossMixedViews` y `NetworkTest.VehicleSpeedConvergesForMovingStoppedAndLateObservers` | Posición en metros, ángulos y rapidez por observador | Convertir ejes, unidades y orientación nativa |
+| S09-05 a 07 | `Entities.VehicleAccelerationIntegratesDistanceAndClampsAtCruiseLimit`, `NetworkTest.SteeringFollowsAuthorizedCardinalStepsAndKeepsOtherAxes` y `Entities.BrakingStopsAtZeroWithoutReverseOrResidualTravel` | Integración plana a aceleración constante y pasos cardinales del conductor | Conectar controles, dirección continua y dinámica de cada vehículo |
+| S09-08 a 10 | `NetworkTest.EngineTransitionsReplicateAndAllowBrakingWhileOff`, `NetworkTest.FuelConsumptionAndRefillConvergeWithoutOverflow` y `NetworkTest.VehicleDamageClampsAndDisablesOnlyTheAffectedEngine` | Motor, consumo, frenado y daño de 0 a 100 | Leer y aplicar cambios a las entidades nativas |
+| S09-11 a 16 | `NetworkTest.VehicleParts*:*DriverLights*:*VehicleCustomization*` | Estados por pieza, titular, color RGB y acabado | Resolver piezas disponibles por modelo, sus índices y la representación visual |
+| S09-17 a 21 | `NetworkTest.DynamicPassengersFollowTheCarAndAConnectionDropFreesTheirSeat` y `NetworkTest.AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput` | Un conductor y tres plazas, relevo sin cambiar de sesión | Consultar asientos y puntos de acceso, reproducir animaciones de entrada y salida |
+| S09-22 a 25 | `VehiclePositionStoreTest.*:*Abandonment*:*RepeatedFleet*` | Transacciones, caducidad y reintentos por plaza | Validar la disponibilidad de modelos al restaurar |
+| S09-26 a 28 | `WorldInterpolation.VehicleBlendsShortestArcAndHoldsDiscretePartsUntilArrival`, `NetworkTest.DrivingPredictionCorrectsAfterLostInputAndDelayedEngineStop` y `NetworkTest.ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` | Arco corto, corrección de posición y exclusividad ante solicitudes concurrentes | Medir continuidad en pantalla y latencia con los controles reales |
+| S09-29 a 30 | `NetworkTest.SweptCollisionStopsAtContactAndReplicatesDamageOnce` y `Entities.VehicleMotionTransitionsPreserveInertiaUntilBraked` | Contacto con vehículo estacionado y estados derivados de movimiento y motor | Usar las formas, masas, superficies, suspensión e impactos nativos |
+
+La conducción por red conserva pasos de 0,5 m, con norte en +Y y este en +X.
+El adaptador permite ensayar por separado aceleraciones y frenadas de hasta
+20 m/s² en intervalos de 1 a 1000 ms. El escenario que usa la API decide cuándo
+integrar esos pasos. La colisión es una consulta explícita de barrido entre dos
+esferas de radio 1 m. Detiene la móvil y aplica daño a ambas. No hay resolución
+general de cuerpos rígidos ni detección automática de todos los pares en el dedicado.
+Las opciones de piezas representan datos simulados. La verificación se limita a
+estas interfaces y a la réplica observada por los clientes de VIMP.
+
 ## Matriz de sincronización del mundo
 
 Los casos de [NetworkTest](../tests/network_tests.cpp) usan el adaptador simulado

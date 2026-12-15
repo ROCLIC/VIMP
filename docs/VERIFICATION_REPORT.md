@@ -1171,6 +1171,18 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` pasó 25 veces consecutivas. En cada ejecución se enviaron dos solicitudes de conductor y una de pasajero antes del sondeo. Hubo un conductor aceptado, un rechazo por ocupación y un pasajero. La desconexión del ganador permitió al otro tomar el volante sin desplazar al pasajero.
 
+## Colisión contra vehículo estacionado
+
+`SweptCollisionStopsAtContactAndReplicatesDamageOnce` usa dos volúmenes esféricos de radio 1 m a 10 m entre centros. A 20 m/s no hay contacto a 399 ms. Al ensayar un segundo el vehículo se detiene a 8 m y un cliente observa 40 puntos de daño en ambos. El segundo intento no duplica el impacto y un tercer vehículo elevado queda intacto. Tres casos de frenado, daño y contacto pasaron cinco veces.
+
+## Estados físicos simulados
+
+`VehicleMotionTransitionsPreserveInertiaUntilBraked` verifica los estados del adaptador, incluida una velocidad residual inferior a 1 cm/s. Al inutilizar el motor a 5 m/s, el coche avanza otros cinco metros en un segundo sin impulso. Frenar hasta cero activa el estado de avería y retirar el vehículo borra el acceso al estado. Cuatro pruebas pasaron cinco veces.
+
+## Alcance del simulador de vehículos
+
+La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) identifica las pruebas de S09-01 a S09-30 y las dependencias de cada grupo. El modelo físico se ejecuta a través de la API simulada. La conducción por red conserva sus pasos y reconciliación. Compilación Windows MinGW, compatibilidad en ambas direcciones con la Alpha 0.1.10 y 21/21 pruebas CTest en 151,75 s.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

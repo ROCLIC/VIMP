@@ -112,7 +112,10 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-26` · [Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos).
 `S09-27` · [Predicción tras pérdida de red](VERIFICATION_REPORT.md#predicción-tras-pérdida-de-red).
 `S09-28` · [Control simultáneo del volante](VERIFICATION_REPORT.md#control-simultáneo-del-volante).
-El primer criterio abierto es `S09-29`, colisiones simuladas.
+`S09-29` · [Colisión contra vehículo estacionado](VERIFICATION_REPORT.md#colisión-contra-vehículo-estacionado).
+`S09-30` · [Estados físicos simulados](VERIFICATION_REPORT.md#estados-físicos-simulados).
+`S09-31` · [Alcance del simulador de vehículos](VERIFICATION_REPORT.md#alcance-del-simulador-de-vehículos).
+El primer criterio abierto es `S10-01`, scripts Lua del servidor.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
