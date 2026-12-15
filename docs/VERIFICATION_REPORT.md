@@ -1107,6 +1107,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehiclePartsWindowsReplicateIndependently` comprueba la secuencia 1, 9, 8 y 0 de la máscara, la entrada tardía y el rechazo de índices fuera del vehículo. Junto con puertas, combustible y daño se completaron 20 ejecuciones.
 
+## Luces y autoridad
+
+`DriverLightsRequireCurrentSeatAndRejectPreviousOwner` confirma que el conductor enciende la luz de cruce ante otro cliente. El observador y el antiguo titular tras bajar reciben una negativa. `VehiclePartsLightsReplicateIndependently` cubre cambios independientes y entrada tardía. Seis pruebas pasaron cinco veces. La operación está disponible en el servidor, sin comando de usuario añadido.
+
+## Estado de las ruedas
+
+`VehiclePartsWheelsReplicateIndependently` verifica las cuatro ruedas con dos observadores y otro vehículo intacto. Rechaza una quinta rueda, una máscara de 16 y un objeto ajeno. Pasaron 35 ejecuciones del filtro inicial y otras 12 con la cobertura ampliada a todos los índices en puertas, ventanas, luces y ruedas.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

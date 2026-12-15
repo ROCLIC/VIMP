@@ -29,6 +29,8 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override;
     bool set_door(EntityId id, unsigned index, bool open);
     bool set_window(EntityId id, unsigned index, bool enabled);
+    bool set_light(EntityId id, unsigned index, bool enabled) override;
+    bool set_wheel_damage(EntityId id, unsigned index, bool enabled);
     bool damage_vehicle(EntityId id, int points);
     bool refuel_vehicle(EntityId id, int millilitres);
     bool set_engine(EntityId id, bool enabled);

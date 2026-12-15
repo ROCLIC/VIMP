@@ -312,6 +312,12 @@ S09-11 sincroniza cuatro puertas por vehículo con una máscara validada.
 S09-12 separa la apertura de cada ventana de las puertas y de los demás vehículos.
 [Ventanas independientes](VERIFICATION_REPORT.md#ventanas-independientes).
 
+S09-13 valida el titular del asiento activo para las órdenes de luces en la API del servidor y replica cuatro indicadores.
+[Luces y autoridad](VERIFICATION_REPORT.md#luces-y-autoridad).
+
+S09-14 replica el daño y la recuperación de cada una de las cuatro ruedas por entidad.
+[Estado de las ruedas](VERIFICATION_REPORT.md#estado-de-las-ruedas).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

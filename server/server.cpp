@@ -898,6 +898,17 @@ std::uint32_t Server::world_millis(Clock::time_point now) const {
     return p::world_millis_at(worldClock_, clock_microseconds(now));
 }
 
+bool Server::set_driver_light(std::uint64_t session, EntityId vehicle, unsigned index, bool enabled) {
+    if (!world_ || !session || !vehicle || index >= 4)
+        return false;
+    const auto car = std::ranges::find(vehicles_, vehicle, &Vehicle::entity);
+    if (car == vehicles_.end())
+        return false;
+    const auto &seat = car->occupants[p::driver_seat];
+    return seat.session == session && seat.connection != k_HSteamNetConnection_Invalid &&
+           world_->set_light(vehicle, index, enabled);
+}
+
 bool Server::set_weather(p::Weather value) {
     if (!world_ || !p::valid_weather(value))
         return false;

@@ -393,7 +393,9 @@ motor queda apagado.
 El byte 7 identifica las puertas abiertas. Los bits 0 a 3 corresponden
 a delantera izquierda, delantera derecha, trasera izquierda y trasera derecha.
 El byte 8 indica ventanas abiertas en el mismo orden que las puertas.
-Los otros siete bits del tercer byte y los 8 bytes
+El byte 9 indica posición, cruce, intermitente izquierdo y derecho en los bits 0 a 3.
+El byte 10 registra ruedas dañadas con el mismo orden que las puertas.
+Los otros siete bits del tercer byte y los 6 bytes
 restantes se reservan a cero. La simulación
 limita la rapidez a 150 m/s. La rapidez por defecto es cero.
 

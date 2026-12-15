@@ -219,7 +219,9 @@ void read_fields(Reader &reader, std::uint8_t fields, std::uint64_t capabilities
         entity.vehicle.damage = static_cast<std::uint8_t>(reader.integer(1));
         entity.vehicle.openDoors = static_cast<std::uint8_t>(reader.integer(1));
         entity.vehicle.openWindows = static_cast<std::uint8_t>(reader.integer(1));
-        if (flags > 1 || reader.integer(8))
+        entity.vehicle.lights = static_cast<std::uint8_t>(reader.integer(1));
+        entity.vehicle.damagedWheels = static_cast<std::uint8_t>(reader.integer(1));
+        if (flags > 1 || reader.integer(6))
             throw std::invalid_argument("Unknown vehicle fields");
     }
     if (!valid_vehicle(entity.kind, entity.vehicle) ||
@@ -252,7 +254,9 @@ void write_fields(Writer &writer, std::uint8_t fields, const auto &entity) {
         writer.integer(entity.vehicle.damage, 1);
         writer.integer(entity.vehicle.openDoors, 1);
         writer.integer(entity.vehicle.openWindows, 1);
-        writer.integer(0, 8);
+        writer.integer(entity.vehicle.lights, 1);
+        writer.integer(entity.vehicle.damagedWheels, 1);
+        writer.integer(0, 6);
     }
 }
 

@@ -50,6 +50,7 @@ class Server {
     bool set_world_clock(std::uint32_t dayMs, unsigned rate);
     std::uint32_t world_millis(Clock::time_point now) const;
     std::size_t publish_world_event(EntityId source, std::string_view topic, const ResourceSetting &value);
+    bool set_driver_light(std::uint64_t session, EntityId vehicle, unsigned index, bool enabled);
     bool set_weather(protocol::Weather value);
     bool set_environment(protocol::Environment value);
     bool running() const { return listener_ != k_HSteamListenSocket_Invalid; }

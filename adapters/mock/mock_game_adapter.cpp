@@ -92,6 +92,14 @@ bool MockGameAdapter::set_window(EntityId id, unsigned index, bool enabled) {
     return set_part(id, &VehicleState::openWindows, index, enabled);
 }
 
+bool MockGameAdapter::set_light(EntityId id, unsigned index, bool enabled) {
+    return set_part(id, &VehicleState::lights, index, enabled);
+}
+
+bool MockGameAdapter::set_wheel_damage(EntityId id, unsigned index, bool enabled) {
+    return set_part(id, &VehicleState::damagedWheels, index, enabled);
+}
+
 bool MockGameAdapter::damage_vehicle(EntityId id, int points) {
     auto state = vehicle_state(id);
     if (!state || points <= 0 || points > 100 || state->damage == 100)

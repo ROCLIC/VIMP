@@ -132,8 +132,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-10 | Validar y replicar los daños y su efecto en el estado del vehículo. | VERIFIED | [Daño de vehículos](VERIFICATION_REPORT.md#daño-de-vehículos) |
 | S09-11 | Replicar de forma independiente el estado de las puertas. | VERIFIED | [Puertas independientes](VERIFICATION_REPORT.md#puertas-independientes) |
 | S09-12 | Replicar de forma independiente el estado de las ventanas. | VERIFIED | [Ventanas independientes](VERIFICATION_REPORT.md#ventanas-independientes) |
-| S09-13 | Replicar los estados de luces y sus cambios autorizados. | PENDING | Pruebas de luces |
-| S09-14 | Registrar cambios de estado de cada rueda y replicarlos en el vehículo correcto. | PENDING | Pruebas de ruedas |
+| S09-13 | Replicar los estados de luces y sus cambios autorizados. | VERIFIED | [Luces y autoridad](VERIFICATION_REPORT.md#luces-y-autoridad) |
+| S09-14 | Registrar cambios de estado de cada rueda y replicarlos en el vehículo correcto. | VERIFIED | [Estado de las ruedas](VERIFICATION_REPORT.md#estado-de-las-ruedas) |
 | S09-15 | Validar y sincronizar el estado de los componentes instalados. | PENDING | Pruebas de componentes |
 | S09-16 | Aplicar y replicar personalizaciones válidas del vehículo. | PENDING | Pruebas de personalización |
 | S09-17 | Asignar conductor y comprobar que únicamente su sesión puede conducir. | PENDING | Pruebas de autoridad del conductor |

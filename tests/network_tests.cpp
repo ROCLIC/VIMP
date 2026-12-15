@@ -159,6 +159,16 @@ class NetworkTest : public ::testing::Test {
         ASSERT_TRUE((world.*change)(car, 3, true));
         connect(late, "Late");
         ASSERT_TRUE(until([&] { return sees(first, 9) && sees(late, 9); }));
+        for (unsigned index : {1U, 2U}) {
+            ASSERT_TRUE((world.*change)(car, index, true));
+            const int expected = 9 | (1 << index);
+            ASSERT_TRUE(until([&] { return sees(first, expected) && sees(late, expected); }));
+            ASSERT_TRUE((world.*change)(car, index, false));
+            ASSERT_TRUE(until([&] { return sees(first, 9) && sees(late, 9); }));
+        }
+        auto invalid = world.vehicle_state(car).value();
+        invalid.*field = 16;
+        EXPECT_FALSE(world.set_vehicle(car, invalid));
         ASSERT_TRUE((world.*change)(car, 0, false));
         ASSERT_TRUE(until([&] { return sees(first, 8) && sees(late, 8); }));
         ASSERT_TRUE((world.*change)(car, 3, false));
@@ -3764,6 +3774,36 @@ TEST_F(NetworkTest, VehiclePartsDoorsReplicateIndependently) {
 
 TEST_F(NetworkTest, VehiclePartsWindowsReplicateIndependently) {
     check_vehicle_part(&vimp::MockGameAdapter::set_window, &vimp::VehicleState::openWindows);
+}
+
+TEST_F(NetworkTest, DriverLightsRequireCurrentSeatAndRejectPreviousOwner) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    start(2, &world, car);
+    vimp::Client driver(network, logger), observer(network, logger);
+    connect(driver, "Driver", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(observer, "Observer");
+    ASSERT_TRUE(until([&] { return driver.player_entity() && observer.extensions(); }));
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::EnterDriver, p::VehicleActionStatus::Applied, car));
+    EXPECT_FALSE(server->set_driver_light(observer.session(), car, 1, true));
+    ASSERT_TRUE(server->set_driver_light(driver.session(), car, 1, true));
+    ASSERT_TRUE(until([&] {
+        const auto item = rendered_entity(observer, car);
+        return item && item->vehicle.lights == 2;
+    }));
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::Exit, p::VehicleActionStatus::Applied));
+    EXPECT_FALSE(server->set_driver_light(driver.session(), car, 1, false));
+    EXPECT_EQ(world.vehicle_state(car)->lights, 2);
+}
+
+TEST_F(NetworkTest, VehiclePartsLightsReplicateIndependently) {
+    check_vehicle_part(&vimp::MockGameAdapter::set_light, &vimp::VehicleState::lights);
+}
+
+TEST_F(NetworkTest, VehiclePartsWheelsReplicateIndependently) {
+    check_vehicle_part(&vimp::MockGameAdapter::set_wheel_damage, &vimp::VehicleState::damagedWheels);
 }
 
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
