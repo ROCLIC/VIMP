@@ -99,3 +99,57 @@ no escribe al cerrar. En modo demo, reserva espacio también para la flota y el
 objeto inicial. Si faltan plazas, se revierte la incorporación y falla el inicio.
 La función `restore_checkpoint` devuelve la relación de claves persistentes
 con los IDs asignados por el nuevo mundo. No reutilices IDs de sesiones previas.
+
+## Matriz de sincronización del mundo
+
+Los casos de [NetworkTest](../tests/network_tests.cpp) usan el adaptador simulado
+de VIMP, el servidor y clientes locales. Cada fila señala una prueba de integración.
+El [informe](VERIFICATION_REPORT.md) amplía los casos con pruebas de componentes,
+presupuestos y condiciones de fallo. La simulación verifica mensajes y estado
+observable. Quedan fuera el renderizado del juego, sus animaciones nativas y su física.
+
+En Windows, tras compilar el perfil de pruebas, ejecuta
+`ctest --preset windows-mingw --output-on-failure`. Para aislar una fila usa
+`build/windows-mingw/bin/vimp-tests.exe --gtest_filter=NetworkTest.NOMBRE`
+sustituyendo NOMBRE por el caso de la tercera columna.
+
+| ID | Cobertura | Caso |
+|---|---|---|
+| S08-01 | Replicar el alta, posición y retirada de jugadores entre observadores relevantes. | `ReplicatesPlayerLifecycleOnlyToRelevantObservers` |
+| S08-02 | Replicar el estado de vehículos en sesiones con conductor y observadores. | `VehicleSeatsAndMovementRecoverAfterABriefTransportOutage` |
+| S08-03 | Replicar peatones simulados y verificar la continuidad de sus estados al cambiar de zona. | `PedestrianKeepsIdentityAndCurrentStateAcrossZones` |
+| S08-04 | Distinguir y replicar NPC con estados propios en un escenario de prueba. | `NpcStatesRemainIndependentInMixedViews` |
+| S08-05 | Replicar generación, movimiento y retirada de entidades de tráfico. | `TrafficTripsReplicateFromSpawnToRetirement` |
+| S08-06 | Replicar el estado de agentes policiales simulados según la relevancia de cada observador. | `OfficersFollowEachObserversAreaOfInterest` |
+| S08-07 | Replicar estados y movimiento de animales simulados. | `AnimalsReplicateMovementAndIndependentActivities` |
+| S08-08 | Sincronizar posición y estado de objetos genéricos entre observadores relevantes. | `ObjectStateAndPositionStayInsideTheRelevantView` |
+| S08-09 | Replicar props identificables e interacciones con ellos en el escenario simulado. | `PropInteractionsTargetOnlyTheReachableInstance` |
+| S08-10 | Verificar que las entidades dinámicas actualizan su estado durante el movimiento. | `AnimalsReplicateMovementAndIndependentActivities` |
+| S08-11 | Verificar el alta y la consistencia de entidades estáticas para clientes nuevos y existentes. | `StaticEntitiesMatchForExistingAndJoiningClientsAcrossFragments` |
+| S08-12 | Recuperar entidades persistentes y su estado después de una sesión o reinicio. | `PersistentStateSurvivesRestartAndRejectedSaves` |
+| S08-13 | Verificar creación y caducidad de entidades temporales. | `TemporaryEntitiesExpireAtDeadlineWithoutTouchingReplacement` |
+| S08-14 | Sincronizar animaciones y comprobar que los observadores alcanzan el estado autorizado. | `AnimationConvergesAtCurrentPhaseForLateAndExistingObservers` |
+| S08-15 | Replicar los estados de movimiento y sus transiciones. | `ObserversFollowPlayerLocomotionThroughSeatChanges` |
+| S08-16 | Replicar estados de salud tras cambios validados por el servidor. | `HealthChangesAreValidatedAndPreserveAnimations` |
+| S08-17 | Sincronizar cambios de equipamiento entre observadores relevantes. | `EquipmentTracksRelevanceAndPreservesActorHealth` |
+| S08-18 | Replicar acciones autorizadas y verificar su orden visible. | `ActorActionsArriveInOrderOnlyInsideThePublishedView` |
+| S08-19 | Replicar daños validados y comprobar la coherencia del estado resultante. | `ValidatedDamageReplicatesOnlyTheResultAndNeverUnderflows` |
+| S08-20 | Replicar condiciones ambientales y sus cambios entre clientes. | `EnvironmentChangesReachBothZonesAndLateClientsWithoutPositionChanges` |
+| S08-21 | Sincronizar la hora del mundo para clientes que entran en momentos diferentes. | `WorldClockConvergesAcrossMidnightForStaggeredJoinsAndPause` |
+| S08-22 | Replicar cambios de clima y convergencia al estado del servidor. | `WeatherConvergesAfterConcurrentChangesAndLateJoin` |
+| S08-23 | Sincronizar interacciones entre actores y entidades participantes. | `InteractionIdentifiesBothParticipantsOnlyInTheirSharedView` |
+| S08-24 | Publicar y replicar eventos del mundo al conjunto de clientes pertinente. | `WorldEventsReachSubscribedObserversOfTheirSource` |
+| S08-25 | Validar la propiedad de entidades y rechazar escrituras de propietarios no autorizados. | `MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver` |
+| S08-26 | Migrar autoridad con un traspaso coherente del estado y un único responsable activo. | `AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput` |
+| S08-27 | Verificar que el streaming incorpora y retira entidades al cambiar su disponibilidad para un cliente. | `InterestSeparatesPlayersAndSupportsLegacyObservers` |
+| S08-28 | Demostrar que el culling descarta entidades irrelevantes y las recupera al volver a necesitarlas. | `CullingRestoresOnlyCurrentActorStateAfterHiddenChanges` |
+| S08-29 | Dar prioridad a entidades relevantes bajo un presupuesto limitado de actualizaciones. | `InterestLimitsADenseWorldToTheNearestEntities` |
+| S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | `ClientsFollowEntityCreationDestructionAndSlotReuse` |
+| S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | `TemporaryEntitiesExpireAtDeadlineWithoutTouchingReplacement` |
+| S08-32 | Garantizar identificadores de red únicos y referencias coherentes durante su vigencia. | `FreshReconnectRetiresOldNetworkIdInEveryObserverView` |
+| S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | `AnimationConvergesAtCurrentPhaseForLateAndExistingObservers` |
+| S08-34 | Resolver actualizaciones incompatibles según una regla autoritativa reproducible. | `ConflictingPropWritesFollowTheSameServerOrderForBothActors` |
+| S08-35 | Recuperar una entidad o su estado válido tras pérdida de contexto o restauración del servidor. | `PersistentStateSurvivesRestartAndRejectedSaves` |
+| S08-36 | Eliminar entidades y referencias asociadas sin dejar observadores o propietarios inconsistentes. | `RetiredVehicleReleasesLegacyDriverAndPassengerWithoutRebindingReplacement` |
+| S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | `InteractionIdentifiesBothParticipantsOnlyInTheirSharedView` |
+| S08-38 | Comprobar que el servidor mantiene un mundo consistente tras cambios concurrentes y desconexiones. | `ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` |

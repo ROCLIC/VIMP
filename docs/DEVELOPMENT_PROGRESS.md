@@ -267,6 +267,12 @@ S08-36 invalida ocupantes y reservas si el adaptador retira un vehículo.
 S08-37 contrasta vistas simultáneas de jugadores, observadores y clientes con capacidades distintas.
 [Visibilidad por sesión](VERIFICATION_REPORT.md#visibilidad-por-sesión).
 
+S08-38 verifica ocupación exclusiva y continuidad del mundo ante peticiones simultáneas y desconexión.
+[Consistencia concurrente](VERIFICATION_REPORT.md#consistencia-concurrente).
+
+S08-39 enlaza cada criterio funcional de sincronización con una prueba del adaptador simulado.
+[Matriz de simulación](VERIFICATION_REPORT.md#matriz-de-simulación).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

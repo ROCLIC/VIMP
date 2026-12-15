@@ -1037,6 +1037,14 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `InteractionIdentifiesBothParticipantsOnlyInTheirSharedView` oculta el actor fuera de zona. `EquipmentTracksRelevanceAndPreservesActorHealth` sigue el equipo al cambiar de área y respeta el formato negociado. `ActorActionsRequireAnAssignedPlayerOnTheServer` excluye observadores sin avatar. Junto con las pruebas de áreas, suscripciones y acciones se completaron 35 ejecuciones de siete casos.
 
+## Consistencia concurrente
+
+`ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` enfrenta dos aspirantes al volante con una solicitud de pasajero antes del mismo sondeo. Solo uno conduce. Al desconectarse el ganador, el otro asume el vehículo. Ambos clientes descartan el avatar anterior y quedan exactamente tres entidades con posición coherente. Diez repeticiones con relevo y escrituras incompatibles, 30 casos superados.
+
+## Matriz de simulación
+
+La [matriz de sincronización](ADAPTER.md#matriz-de-sincronización-del-mundo) asocia los 38 criterios a 33 casos distintos de NetworkTest. Se contrastó cada nombre con el cuerpo de la prueba y la presencia de MockGameAdapter. Compilación Windows MinGW, compatibilidad bidireccional con la Alpha 0.1.10 y CTest completo con 21/21 en 144,46 s. El alcance termina en el estado observable de los clientes de VIMP.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

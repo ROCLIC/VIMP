@@ -81,7 +81,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-35` · [Recuperación del mundo persistente](VERIFICATION_REPORT.md#recuperación-del-mundo-persistente).
 `S08-36` · [Retirada con ocupantes](VERIFICATION_REPORT.md#retirada-con-ocupantes).
 `S08-37` · [Visibilidad por sesión](VERIFICATION_REPORT.md#visibilidad-por-sesión).
-El primer criterio abierto es `S08-38`, consistencia con cambios concurrentes y desconexiones.
+`S08-38` · [Consistencia concurrente](VERIFICATION_REPORT.md#consistencia-concurrente).
+`S08-39` · [Matriz de simulación](VERIFICATION_REPORT.md#matriz-de-simulación).
+El primer criterio abierto es `S08-40`, comparación reproducible del mundo.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

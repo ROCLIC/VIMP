@@ -3439,6 +3439,54 @@ TEST_F(NetworkTest, RetiredVehicleCancelsSuspendedDriverReservationImmediately) 
     EXPECT_TRUE(world.entities().empty());
 }
 
+TEST_F(NetworkTest, ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants) {
+    using Action = p::VehicleActionKind;
+    using Status = p::VehicleActionStatus;
+    vimp::MockGameAdapter world(false, 4);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    start(3, &world, car);
+    vimp::Client left(network, logger), right(network, logger), rider(network, logger);
+    constexpr auto caps = dynamicVehicleCapabilities;
+    connect(left, "Left", {caps, caps});
+    connect(right, "Right", {caps, caps});
+    connect(rider, "Rider", {caps, caps});
+    ASSERT_TRUE(until([&] { return left.player_entity() && right.player_entity() && rider.player_entity(); }));
+    const auto a = *left.player_entity(), b = *right.player_entity(), passenger = *rider.player_entity();
+    ASSERT_TRUE(left.request_vehicle(Action::EnterDriver, *car));
+    ASSERT_TRUE(right.request_vehicle(Action::EnterDriver, *car));
+    ASSERT_TRUE(rider.request_vehicle(Action::EnterPassenger, *car));
+    ASSERT_TRUE(until([&] {
+        return left.vehicle_action_result() && right.vehicle_action_result() && rider.vehicle_action_result();
+    }));
+    const bool won = left.vehicle_action_result()->status == Status::Applied;
+    auto &winner = won ? left : right;
+    auto &next = won ? right : left;
+    const auto retired = won ? a : b;
+    ASSERT_EQ(winner.vehicle_action_result()->status, Status::Applied);
+    ASSERT_EQ(next.vehicle_action_result()->status, Status::Occupied);
+    ASSERT_EQ(rider.vehicle_action_result()->status, Status::Applied);
+    ASSERT_EQ(winner.player_entity(), car);
+    ASSERT_FALSE(next.vehicle());
+    ASSERT_TRUE(winner.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] { return world.position(passenger) == vimp::Position{1.5, 0, 0}; }));
+    winner.disconnect();
+    ASSERT_TRUE(until([&] { return server->player_count() == 2 && !world.position(retired); }));
+    ASSERT_TRUE(vehicle_action(next, Action::EnterDriver, Status::Applied, *car));
+    ASSERT_TRUE(next.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(until([&] {
+        return world.position(passenger) == vimp::Position{1.5, 0.5, 0} &&
+               !rendered_entity(rider, retired) && !rendered_entity(next, retired);
+    }));
+    EXPECT_EQ(world.position(*car), world.position(passenger));
+    EXPECT_EQ(world.position(won ? b : a), world.position(passenger));
+    EXPECT_EQ(world.entities().size(), 3U);
+    EXPECT_EQ(rider.vehicle_seat(), 1U);
+    EXPECT_EQ(server->stats().disconnections, 1U);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();
