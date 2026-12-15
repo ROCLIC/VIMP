@@ -72,7 +72,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-26` · [Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero).
 `S08-27` · [Altas y bajas espaciales](VERIFICATION_REPORT.md#altas-y-bajas-espaciales).
 `S08-28` · [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente).
-El primer criterio abierto es `S08-29`, prioridad bajo un presupuesto limitado de actualizaciones.
+`S08-29` · [Presupuesto de prioridades](VERIFICATION_REPORT.md#presupuesto-de-prioridades).
+`S08-30` · [Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia).
+El primer criterio abierto es `S08-31`, transiciones válidas del ciclo de vida.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

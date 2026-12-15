@@ -103,8 +103,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-26 | Migrar autoridad con un traspaso coherente del estado y un único responsable activo. | VERIFIED | [Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero) |
 | S08-27 | Verificar que el streaming incorpora y retira entidades al cambiar su disponibilidad para un cliente. | VERIFIED | [Altas y bajas espaciales](VERIFICATION_REPORT.md#altas-y-bajas-espaciales) |
 | S08-28 | Demostrar que el culling descarta entidades irrelevantes y las recupera al volver a necesitarlas. | VERIFIED | [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente) |
-| S08-29 | Dar prioridad a entidades relevantes bajo un presupuesto limitado de actualizaciones. | PENDING | Banco de replicación con entidades de prioridad distinta |
-| S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | PENDING | Pruebas de reutilización y ciclo de vida |
+| S08-29 | Dar prioridad a entidades relevantes bajo un presupuesto limitado de actualizaciones. | VERIFIED | [Presupuesto de prioridades](VERIFICATION_REPORT.md#presupuesto-de-prioridades) |
+| S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | VERIFIED | [Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia) |
 | S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | PENDING | Pruebas de la máquina de estados |
 | S08-32 | Garantizar identificadores de red únicos y referencias coherentes durante su vigencia. | PENDING | Pruebas de asignación de IDs y reconexión |
 | S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | PENDING | Pruebas de replicación y conexión tardía |

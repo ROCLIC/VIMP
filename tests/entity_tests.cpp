@@ -21,6 +21,35 @@ TEST(Entities, ReusedSlotGetsNewGenerationAndRejectsOldId) {
 }
 // ROCLIC
 
+TEST(Entities, ReusedActorSlotClearsEveryOptionalComponentAndRejectsStaleWrites) {
+    vimp::EntityStore store(1);
+    vimp::EntityId previous = 0;
+    for (int cycle = 0; cycle < 1024; ++cycle) {
+        const auto id = store.spawn({}, vimp::EntityKind::Npc);
+        ASSERT_TRUE(id);
+        ASSERT_NE(*id, previous);
+        EXPECT_FALSE(store.set_health(previous, 1));
+        EXPECT_FALSE(store.set_equipment(previous, vimp::Equipment::Radio));
+        EXPECT_FALSE(store.set_animation(previous, {vimp::Clip::Wave, 2}));
+        EXPECT_FALSE(store.set_state(previous, vimp::EntityState::Talking));
+        const auto fresh = store.find(*id);
+        ASSERT_TRUE(fresh);
+        EXPECT_EQ(fresh->status, vimp::ActorStatus{});
+        EXPECT_EQ(fresh->animation, vimp::Animation{});
+        EXPECT_EQ(fresh->state, vimp::EntityState::Idle);
+        ASSERT_TRUE(store.set_state(*id, vimp::EntityState::Working));
+        ASSERT_TRUE(store.set_equipment(*id, vimp::Equipment::Backpack));
+        ASSERT_TRUE(store.set_health(*id, 24));
+        ASSERT_TRUE(store.set_animation(*id, {vimp::Clip::Nod, 30}));
+        if (cycle % 2)
+            store.clear();
+        else
+            ASSERT_TRUE(store.despawn(*id));
+        EXPECT_FALSE(store.find(*id));
+        previous = *id;
+    }
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

@@ -1001,6 +1001,14 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `CullingRestoresOnlyCurrentActorStateAfterHiddenChanges` retira el NPC a 9,01 m, confirma con otro objeto actualizado que continúa oculto a 8,5 m y comprueba que la primera representación al volver a 8 m muestra salud 73 y posición nueva. El valor intermedio 31 queda fuera de la vista. Cinco repeticiones de tres pruebas con distancia circular, reentrada y pérdida de la retirada pasaron en Windows.
 
+## Presupuesto de prioridades
+
+`PriorityBudgetTracksChangingNearestAcrossDenseFrames` conserva al jugador y su vehículo y asigna la tercera plaza al objeto más cercano, alternando entre los extremos de una fila de 1022 objetos. Con presupuesto cero devuelve una vista vacía. Cinco ejecuciones verificaron las 640 selecciones y los seis casos de prioridad, densidad y límites de envío por conexión.
+
+## Reutilización limpia
+
+`ReusedActorSlotClearsEveryOptionalComponentAndRejectsStaleWrites` alterna retirada individual y vaciado en 1024 ciclos de capacidad uno. Cada NPC nace en reposo, sin animación ni equipo y con salud completa. Los identificadores previos pierden la capacidad de modificar los cuatro componentes. Cinco pasadas de siete pruebas, incluidos vencimiento y sustitución de entidades temporales, completaron 5120 ciclos.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

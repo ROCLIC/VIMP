@@ -240,6 +240,12 @@ S08-27 comprueba la entrada y retirada espacial con tres clientes y pérdida de 
 S08-28 comprueba la recuperación de un NPC tras cambios fuera de la vista.
 [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente).
 
+S08-29 mide la selección de tres entidades entre 1024 durante 128 vistas consecutivas.
+[Presupuesto de prioridades](VERIFICATION_REPORT.md#presupuesto-de-prioridades).
+
+S08-30 comprueba el reciclaje de una plaza con todos los componentes opcionales del actor.
+[Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

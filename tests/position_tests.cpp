@@ -104,6 +104,27 @@ TEST(WorldInterest, UsesCircularDistanceAndRetainsPreviouslyVisibleKindsNearTheB
         interest.select(world, center, 0, entities.subspan(2), world.size()), entities.first(4)));
 }
 
+TEST(WorldInterest, PriorityBudgetTracksChangingNearestAcrossDenseFrames) {
+    using vimp::EntityKind;
+    std::vector<p::WorldEntity> world;
+    for (std::uint64_t id = 1; id <= 1022; ++id)
+        world.push_back({{id, static_cast<int>(id), 0, 0}, EntityKind::Object});
+    world.push_back({{1023, 7000, 0, 0}, EntityKind::Player});
+    world.push_back({{1024, 7000, 0, 0}, EntityKind::Vehicle});
+    vimp::WorldInterest interest(8);
+    interest.rebuild(world);
+    std::vector<p::WorldEntity> view;
+    for (int frame = 0; frame < 128; ++frame) {
+        const int x = frame % 2 ? 1022 : 1;
+        view = interest.select(world, {x, 0, 0}, 1023, view, 3, 1024);
+        ASSERT_EQ(view.size(), 3U);
+        EXPECT_EQ(view[0].position.xMm, x);
+        EXPECT_EQ(view[1].position.id, 1023U);
+        EXPECT_EQ(view[2].position.id, 1024U);
+    }
+    EXPECT_TRUE(interest.select(world, {}, 1023, view, 0, 1024).empty());
+}
+
 TEST(WorldInterest, PinsOwnedAndOccupiedEntitiesWithinTheRecipientLimit) {
     using vimp::EntityKind;
     const std::vector<p::WorldEntity> world{
