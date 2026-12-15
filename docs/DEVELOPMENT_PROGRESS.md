@@ -193,6 +193,10 @@ El dedicado deriva la marcha de pasos aceptados y el estado a bordo de la
 plaza asignada. El cliente conserva la identidad del avatar al cambiar de modo.
 [Transiciones de marcha y asientos](VERIFICATION_REPORT.md#movimiento-del-avatar).
 
+VIMP valida la salud en el adaptador, al decodificar y al restaurar una
+copia SQLite. La actividad y el gesto se mantienen al cambiar la salud.
+[Salud validada y recuperada](VERIFICATION_REPORT.md#salud-de-actores).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

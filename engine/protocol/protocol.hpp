@@ -40,10 +40,11 @@ inline constexpr std::uint32_t object_state_capability = 1U << 20;
 inline constexpr std::uint32_t prop_state_capability = 1U << 21;
 inline constexpr std::uint32_t animation_capability = 1U << 22;
 inline constexpr std::uint32_t locomotion_capability = 1U << 23;
+inline constexpr std::uint32_t health_capability = 1U << 24;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
     officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
-    animation_capability | locomotion_capability;
+    animation_capability | locomotion_capability | health_capability;
 constexpr std::uint32_t required_entity_capability(EntityKind kind, EntityState state) {
     switch (kind) {
     case EntityKind::Player:
@@ -213,6 +214,7 @@ struct CatalogEntity {
     EntityKind kind;
     EntityState state = EntityState::Idle;
     Animation animation{};
+    ActorStatus status{};
     bool operator==(const CatalogEntity &) const = default;
 };
 struct WorldCatalog {
@@ -233,14 +235,22 @@ struct WorldEntity {
     EntityKind kind = EntityKind::Unknown;
     EntityState state = EntityState::Idle;
     Animation animation{};
+    ActorStatus status{};
     bool operator==(const WorldEntity &) const = default;
 };
 inline constexpr std::uint8_t animation_field = 0x10;
-constexpr std::uint8_t fields_for(const WorldEntity &entity) {
-    return entity.animation.clip == Clip::None ? 0 : animation_field;
+inline constexpr std::uint8_t health_field = 0x20;
+inline constexpr std::uint8_t known_fields = animation_field | health_field;
+constexpr std::uint8_t fields_for(const auto &entity) {
+    std::uint8_t fields = 0;
+    if (entity.animation != Animation{})
+        fields |= animation_field;
+    if (entity.status.health != 100)
+        fields |= health_field;
+    return fields;
 }
 constexpr std::size_t field_bytes(std::uint8_t fields) {
-    return (fields & animation_field) ? 2U : 0U;
+    return ((fields & animation_field) ? 2U : 0U) + ((fields & health_field) ? 1U : 0U);
 }
 constexpr std::size_t fragment_capacity(std::uint8_t fields) {
     return (max_packet_size - header_size - world_fragment_header_size) /
@@ -267,6 +277,7 @@ struct WorldDeltaEntry {
     EntityKind kind = EntityKind::Unknown;
     EntityState state = EntityState::Idle;
     Animation animation{};
+    ActorStatus status{};
     bool operator==(const WorldDeltaEntry &) const = default;
 };
 struct WorldDelta {

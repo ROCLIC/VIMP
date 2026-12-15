@@ -81,6 +81,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 21 | `0x00200000` | Estado de props. Requiere el bit 7 |
 | 22 | `0x00400000` | Animaciones simuladas. Requiere el bit 7 |
 | 23 | `0x00800000` | Movimiento del avatar. Requiere el bit 7 |
+| 24 | `0x01000000` | Salud de actores. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -287,6 +288,15 @@ describen el asiento con independencia de la velocidad. El servidor conserva
 la marcha tras cada desplazamiento efectivo durante el mayor de 250 ms y dos
 intervalos de instantánea. Salir del vehículo restablece el reposo. Sin este
 bit se mantiene `0x02` y se conservan las animaciones negociadas.
+
+### Salud de actores
+
+El bit 24 permite el campo `0x20`, un byte de salud tras el gesto si este
+está presente. El rango es de 0 a 100. Solo jugadores, peatones, NPC, agentes
+y animales pueden tener valores distintos de 100. El valor por defecto es
+100 si se omite el campo. Una vista con gesto y salud admite nueve entradas
+de 24 bytes por fragmento. Las máscaras de un delta solo incluyen valores
+distintos de los predeterminados.
 
 ### Actualizaciones delta de la vista
 

@@ -20,6 +20,7 @@ struct Entity {
     EntityKind kind = EntityKind::Unknown;
     EntityState state = EntityState::Idle;
     Animation animation{};
+    ActorStatus status{};
 };
 } // namespace vimp
 // ROCLIC

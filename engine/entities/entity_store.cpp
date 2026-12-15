@@ -54,6 +54,7 @@ void EntityStore::recycle(Handle handle) {
         registry_.remove<EntityKind>(handle);
         registry_.remove<Animation>(handle);
         registry_.remove<EntityState>(handle);
+        registry_.remove<ActorStatus>(handle);
     } else {
         registry_.destroy(handle);
     }
@@ -65,6 +66,18 @@ bool EntityStore::despawn(EntityId id) {
         return false;
     recycle(handle);
     --size_;
+    return true;
+}
+
+bool EntityStore::set_health(EntityId id, int health) {
+    const auto handle = handle_from_id(id);
+    if (health < 0 || health > 100 || !registry_.valid(handle) ||
+        !registry_.all_of<EntityKind>(handle) || !living(registry_.get<EntityKind>(handle)))
+        return false;
+    auto &status = registry_.get_or_emplace<ActorStatus>(handle);
+    status.health = static_cast<std::uint8_t>(health);
+    if (status == ActorStatus{})
+        registry_.remove<ActorStatus>(handle);
     return true;
 }
 
@@ -112,8 +125,10 @@ std::optional<Entity> EntityStore::find(EntityId id) const {
         return std::nullopt;
     const auto *state = registry_.try_get<EntityState>(handle);
     const auto *animation = registry_.try_get<Animation>(handle);
+    const auto *status = registry_.try_get<ActorStatus>(handle);
     return Entity{id, registry_.get<Position>(handle), registry_.get<EntityKind>(handle),
-                  state ? *state : EntityState::Idle, animation ? *animation : Animation{}};
+                  state ? *state : EntityState::Idle, animation ? *animation : Animation{},
+                  status ? *status : ActorStatus{}};
 }
 
 std::optional<Position> EntityStore::position(EntityId id) const {
@@ -134,8 +149,9 @@ std::vector<Entity> EntityStore::entities() const {
         const auto *activity = registry_.try_get<EntityState>(handle);
         const auto state = activity ? *activity : EntityState::Idle;
         const auto *animation = registry_.try_get<Animation>(handle);
+        const auto *status = registry_.try_get<ActorStatus>(handle);
         result.push_back({external_id(handle), view.get<const Position>(handle), kind, state,
-                          animation ? *animation : Animation{}});
+                          animation ? *animation : Animation{}, status ? *status : ActorStatus{}});
     }
     return result;
 }

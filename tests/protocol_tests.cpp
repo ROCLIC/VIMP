@@ -303,6 +303,24 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, HealthFieldsRejectInvalidValuesAndMissingCapabilities) {
+    using enum vimp::EntityKind;
+    p::WorldFragment fragment{1, 2, 1, 0, {{{1, 0, 0, 0}, Player}}, p::health_field};
+    fragment.entities.front().status.health = 17;
+    auto bytes = p::encode(fragment);
+    EXPECT_FALSE(p::decode(bytes, false, p::animation_capability));
+    EXPECT_EQ(p::decode(bytes, false, p::health_capability).value(), p::Packet{fragment});
+    bytes.back() = 101;
+    EXPECT_FALSE(p::decode(bytes, false, p::health_capability));
+    fragment.entities.front().kind = Vehicle;
+    EXPECT_THROW(p::encode(fragment), std::invalid_argument);
+    p::WorldDelta delta{1, 3, 2, {{1, vimp::MotionPoint{}, Player}}};
+    delta.changes.front().status.health = 0;
+    bytes = p::encode(delta);
+    EXPECT_FALSE(p::decode(bytes));
+    EXPECT_EQ(p::decode(bytes, false, p::health_capability).value(), p::Packet{delta});
+}
+
 TEST(Protocol, AnimationRequiresValidClipPhaseAndNegotiation) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

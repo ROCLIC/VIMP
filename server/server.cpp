@@ -79,6 +79,10 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
             // Hiding a category does not imply that other actors lose animation support.
             projected |= p::animation_capability & ~capabilities;
         }
+        if (entity.status.health != 100 && (hideKind || !(capabilities & p::health_capability))) {
+            entity.status.health = 100;
+            projected |= p::health_capability & ~capabilities;
+        }
         if (missing) {
             if (hideKind)
                 entity.kind = EntityKind::Object;
@@ -813,6 +817,8 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
         present |= p::required_entity_capability(entity.kind, entity.state);
         if (entity.animation != Animation{})
             present |= p::animation_capability;
+        if (entity.status.health != 100)
+            present |= p::health_capability;
     }
     struct Variant {
         std::vector<p::WorldEntity> projected;

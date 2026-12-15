@@ -1995,6 +1995,43 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, HealthChangesAreValidatedAndPreserveAnimations) {
+    using enum vimp::EntityKind;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto actor = world.spawn_entity({}, Npc);
+    const auto object = world.spawn_entity({}, Object);
+    ASSERT_TRUE(actor && object);
+    const vimp::Animation gesture{vimp::Clip::Wave, 32};
+    ASSERT_TRUE(world.set_animation(*actor, gesture));
+    EXPECT_FALSE(world.set_health(*object, 50));
+    start(3, &world);
+    vimp::Client first(network, logger), late(network, logger), old(network, logger);
+    constexpr auto prior = p::observation_capabilities | p::npc_state_capability | p::animation_capability;
+    connect(first, "First");
+    connect(old, "Old", {prior, prior});
+    const auto sees = [&](const vimp::Client &viewer, int health) {
+        const auto item = rendered_entity(viewer, *actor);
+        return item && item->status.health == health && item->animation == gesture;
+    };
+    ASSERT_TRUE(until([&] { return sees(first, 100) && sees(old, 100); }));
+    ASSERT_TRUE(world.set_health(*actor, 62));
+    ASSERT_TRUE(until([&] { return sees(first, 62) && sees(old, 100); }));
+    EXPECT_FALSE(world.set_health(*actor, -1));
+    EXPECT_FALSE(world.set_health(*actor, 101));
+    EXPECT_FALSE(world.set_health(*actor, 256));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(late, 62); }));
+    for (const auto health : {0, 99, 100}) {
+        ASSERT_TRUE(world.set_health(*actor, health));
+        ASSERT_TRUE(until([&] { return sees(first, health) && sees(late, health) && sees(old, 100); }));
+    }
+    ASSERT_TRUE(world.despawn_entity(*actor));
+    EXPECT_FALSE(world.set_health(*actor, 15));
+}
+
 TEST_F(NetworkTest, ObserversFollowPlayerLocomotionThroughSeatChanges) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;
@@ -2175,6 +2212,7 @@ TEST_F(NetworkTest, PersistentStateSurvivesRestartAndRejectedSaves) {
         ASSERT_TRUE(until([&] { return has_state(first, *door, Prop, Idle); }));
         ASSERT_TRUE(world.set_state(*door, Open));
         ASSERT_TRUE(world.set_state(*worker, Working));
+        ASSERT_TRUE(world.set_health(*worker, 68));
         ASSERT_TRUE(world.update_entity(*worker, {-4.5, 2, 1}));
         ASSERT_TRUE(until([&] {
             return has_state(first, *door, Prop, Open) && has_state(first, *worker, Npc, Working);
@@ -2209,7 +2247,7 @@ TEST_F(NetworkTest, PersistentStateSurvivesRestartAndRejectedSaves) {
     ASSERT_TRUE(until([&] {
         const auto worker = rendered_entity(late, ids.at(90));
         return worker && worker->position == vimp::Position{-4.5, 2, 1} &&
-               worker->kind == Npc && worker->state == Working &&
+               worker->kind == Npc && worker->state == Working && worker->status.health == 68 &&
                has_state(late, ids.at(70), Prop, Open);
     }));
 }

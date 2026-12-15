@@ -877,6 +877,23 @@ transiciones. El caso y otras 15 regresiones pasaron cinco veces en Windows
 MinGW. [Escenario UDP](../tests/network_tests.cpp) ·
 [Contrato](PROTOCOL.md#movimiento-del-avatar).
 
+## Salud de actores
+
+En `HealthChangesAreValidatedAndPreserveAnimations` un NPC mantuvo su
+saludo al pasar de 100 a 62. Se rechazaron −1, 101 y 256. Un cliente
+incorporado después recibió 62 y ambos clientes actuales convergieron en
+0, 99 y 100. El cliente anterior siguió recibiendo el gesto y el valor
+predeterminado. Se rechazaron objetivos retirados y objetos inanimados.
+El caso, las validaciones del protocolo, el reinicio con salud 68 y
+otras 16 regresiones pasaron cinco veces en Windows MinGW.
+
+`WorldCheckpointAddsHealthOnlyWhenSavingAndRejectsInvalidRows` verificó
+que la lectura de una copia anterior mantiene sus seis columnas. Al guardar
+se añadió salud, se recuperaron 77 puntos junto con la posición y la
+actividad, y se rechazó una fila con 256 sin alterar el mundo.
+[UDP](../tests/network_tests.cpp) · [SQLite](../tests/vehicle_position_store_tests.cpp) ·
+[Protocolo](PROTOCOL.md#salud-de-actores).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

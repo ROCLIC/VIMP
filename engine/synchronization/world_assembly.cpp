@@ -14,7 +14,7 @@ CompleteWorld complete_world(std::uint64_t session, std::uint64_t sequence,
     for (const auto &entry : entities) {
         world.positions.entities.push_back(entry.position);
         if (entry.kind != EntityKind::Unknown)
-            world.catalog.push_back({entry.position.id, entry.kind, entry.state, entry.animation});
+            world.catalog.push_back({entry.position.id, entry.kind, entry.state, entry.animation, entry.status});
     }
     return world;
 }
@@ -38,7 +38,7 @@ std::optional<p::WorldDelta> make_world_delta(
                 const auto &position = next->position;
                 delta.changes.push_back(
                     {position.id, MotionPoint{position.xMm, position.yMm, position.zMm},
-                     next->kind, next->state, next->animation});
+                     next->kind, next->state, next->animation, next->status});
                 bytes += p::world_delta_update_size;
                 if (const auto fields = p::fields_for(*next))
                     bytes += 2 + p::field_bytes(fields);
@@ -126,7 +126,7 @@ WorldAssembly::accept_delta(const p::WorldDelta &delta) {
         if (change.position) {
             const auto point = *change.position;
             entities.push_back({{change.id, point.xMm, point.yMm, point.zMm}, change.kind,
-                                change.state, change.animation});
+                                change.state, change.animation, change.status});
         } else if (!existing) {
             return std::unexpected("World delta removes an unknown entity");
         }

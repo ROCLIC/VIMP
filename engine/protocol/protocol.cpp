@@ -186,24 +186,27 @@ std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t cap
 
 constexpr std::uint8_t deltaExtended = 0xfe;
 
-Animation read_fields(Reader &reader, std::uint8_t fields, std::uint32_t capabilities, EntityKind kind) {
-    if (!fields)
-        return {};
-    if (fields != animation_field || !(capabilities & animation_capability))
+void read_fields(Reader &reader, std::uint8_t fields, std::uint32_t capabilities, auto &entity) {
+    if ((fields & ~known_fields) || ((fields & animation_field) && !(capabilities & animation_capability)) ||
+        ((fields & health_field) && !(capabilities & health_capability)))
         throw std::invalid_argument("Unnegotiated entity fields");
-    const Animation value{static_cast<Clip>(reader.integer(1)), static_cast<std::uint8_t>(reader.integer(1))};
-    if (!valid_animation(kind, value))
-        throw std::invalid_argument("Invalid animation");
-    return value;
+    if (fields & animation_field)
+        entity.animation = {static_cast<Clip>(reader.integer(1)), static_cast<std::uint8_t>(reader.integer(1))};
+    if (fields & health_field)
+        entity.status.health = static_cast<std::uint8_t>(reader.integer(1));
+    if (!valid_animation(entity.kind, entity.animation) || !valid_status(entity.kind, entity.status))
+        throw std::invalid_argument("Invalid entity fields");
 }
 
-void write_fields(Writer &writer, std::uint8_t fields, Animation value) {
+void write_fields(Writer &writer, std::uint8_t fields, const auto &entity) {
+    if (fields_for(entity) & ~fields)
+        throw std::invalid_argument("Missing entity fields");
     if (fields & animation_field) {
-        writer.integer(static_cast<std::uint8_t>(value.clip), 1);
-        writer.integer(value.phase, 1);
-    } else if (value != Animation{}) {
-        throw std::invalid_argument("Missing animation field");
+        writer.integer(static_cast<std::uint8_t>(entity.animation.clip), 1);
+        writer.integer(entity.animation.phase, 1);
     }
+    if (fields & health_field)
+        writer.integer(entity.status.health, 1);
 }
 
 WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {
@@ -230,10 +233,11 @@ WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {
             }
             const auto [type, state] = read_tag(fields ? reader.integer(1) : kind, capabilities);
             const auto point = reader.point();
-            const auto animation = read_fields(reader, fields, capabilities, type);
-            if (fields && animation == Animation{})
+            WorldDeltaEntry change{id, point, type, state};
+            read_fields(reader, fields, capabilities, change);
+            if (fields_for(change) != fields)
                 throw std::invalid_argument("Redundant delta fields");
-            delta.changes.push_back({id, point, type, state, animation});
+            delta.changes.push_back(change);
         }
         previous = id;
     }
@@ -250,17 +254,17 @@ void write_world_delta(Writer &writer, const WorldDelta &delta) {
     for (const auto &change : delta.changes) {
         writer.integer(change.id, 8);
         if (change.position) {
-            const std::uint8_t fields = change.animation != Animation{} ? animation_field : 0;
+            const auto fields = fields_for(change);
             if (fields) {
                 writer.integer(deltaExtended, 1);
                 writer.integer(fields, 1);
             }
             writer.integer(entity_tag(change.kind, change.state), 1);
             writer.point(*change.position);
-            write_fields(writer, fields, change.animation);
+            write_fields(writer, fields, change);
         } else {
             if (change.kind != EntityKind::Unknown || change.state != EntityState::Idle ||
-                change.animation != Animation{})
+                fields_for(change))
                 throw std::invalid_argument("Invalid kind for a removed entity");
             writer.integer(deltaRemoval, 1);
         }
@@ -305,7 +309,7 @@ bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_
     if (total == 0)
         return start == 0 && count == 0 && fields == 0;
     const auto capacity = fragment_capacity(fields);
-    return !(fields & ~animation_field) && total <= max_world_entities && start < total &&
+    return !(fields & ~known_fields) && total <= max_world_entities && start < total &&
            start % capacity == 0 && count == std::min(total - start, capacity);
 }
 bool valid_join_ticket(std::string_view ticket) {
@@ -513,9 +517,9 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
                 const auto [type, state] = read_tag(reader.integer(1), entityCapabilities);
                 if (id <= previous)
                     return std::unexpected("Invalid world fragment entity");
-                fragment.entities.push_back(
-                    {{id, point.xMm, point.yMm, point.zMm}, type, state,
-                     read_fields(reader, fields, entityCapabilities, type)});
+                WorldEntity entity{{id, point.xMm, point.yMm, point.zMm}, type, state};
+                read_fields(reader, fields, entityCapabilities, entity);
+                fragment.entities.push_back(entity);
                 previous = id;
             }
             packet = std::move(fragment);
@@ -662,7 +666,7 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.entries.size(), 1);
                 for (const auto &entry : value.entries) {
                     payload.integer(entry.id, 8);
-                    if (entry.state != EntityState::Idle || entry.animation != Animation{})
+                    if (entry.state != EntityState::Idle || fields_for(entry))
                         throw std::invalid_argument("Legacy catalog cannot carry state");
                     payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
                 }
@@ -679,7 +683,7 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                     payload.integer(entity.id, 8);
                     payload.point({entity.xMm, entity.yMm, entity.zMm});
                     payload.integer(entity_tag(entry.kind, entry.state), 1);
-                    write_fields(payload, value.fields, entry.animation);
+                    write_fields(payload, value.fields, entry);
                 }
             } else if constexpr (std::is_same_v<T, ResourceEvent>) {
                 if (!valid_resource_event(value))

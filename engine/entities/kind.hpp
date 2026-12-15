@@ -12,6 +12,20 @@ enum class EntityState : std::uint8_t {
     Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active, Open, Riding
 };
 
+struct ActorStatus {
+    std::uint8_t health = 100;
+    bool operator==(const ActorStatus &) const = default;
+};
+
+constexpr bool living(EntityKind kind) {
+    return kind == EntityKind::Player || kind == EntityKind::Pedestrian || kind == EntityKind::Npc ||
+           kind == EntityKind::Officer || kind == EntityKind::Animal;
+}
+
+constexpr bool valid_status(EntityKind kind, ActorStatus status) {
+    return status.health <= 100 && (living(kind) || status == ActorStatus{});
+}
+
 enum class Clip : std::uint8_t { None, Wave, Nod };
 struct Animation {
     Clip clip = Clip::None;

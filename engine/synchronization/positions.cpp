@@ -29,10 +29,12 @@ capture_world(std::span<const Entity> entities, std::size_t limit) {
         if (!entity.id || !position)
             return std::unexpected("World contains an invalid entity or position");
         const auto kind = entity.kind <= last_entity_kind ? entity.kind : EntityKind::Unknown;
-        if (!valid_state(kind, entity.state) || !valid_animation(kind, entity.animation))
+        if (!valid_state(kind, entity.state) || !valid_animation(kind, entity.animation) ||
+            !valid_status(kind, entity.status))
             return std::unexpected("World contains an invalid entity state");
         world.push_back(
-            {{entity.id, position->xMm, position->yMm, position->zMm}, kind, entity.state, entity.animation});
+            {{entity.id, position->xMm, position->yMm, position->zMm}, kind, entity.state,
+             entity.animation, entity.status});
     }
     const auto id = [](const protocol::WorldEntity &entity) { return entity.position.id; };
     std::ranges::sort(world, {}, id);

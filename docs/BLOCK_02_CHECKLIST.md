@@ -90,7 +90,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-13 | Verificar creación y caducidad de entidades temporales. | VERIFIED | [Alta y vencimiento de entidades temporales](VERIFICATION_REPORT.md#entidades-temporales) |
 | S08-14 | Sincronizar animaciones y comprobar que los observadores alcanzan el estado autorizado. | VERIFIED | [Animación y fase por observador](VERIFICATION_REPORT.md#animaciones-simuladas) |
 | S08-15 | Replicar los estados de movimiento y sus transiciones. | VERIFIED | [Transiciones de marcha y asientos](VERIFICATION_REPORT.md#movimiento-del-avatar) |
-| S08-16 | Replicar estados de salud tras cambios validados por el servidor. | PENDING | Pruebas de salud simulada |
+| S08-16 | Replicar estados de salud tras cambios validados por el servidor. | VERIFIED | [Salud validada y recuperada](VERIFICATION_REPORT.md#salud-de-actores) |
 | S08-17 | Sincronizar cambios de equipamiento entre observadores relevantes. | PENDING | Pruebas de equipamiento simulado |
 | S08-18 | Replicar acciones autorizadas y verificar su orden visible. | PENDING | Pruebas de acciones de entidad |
 | S08-19 | Replicar daños validados y comprobar la coherencia del estado resultante. | PENDING | Pruebas de daños simulados |

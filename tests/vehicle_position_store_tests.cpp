@@ -1,5 +1,7 @@
 // ROCLIC
 #include "server/vehicle_position_store.hpp"
+#include "server/world_checkpoint.hpp"
+#include "adapters/mock/mock_game_adapter.hpp"
 #include <chrono>
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -72,6 +74,34 @@ class VehiclePositionStoreTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST_F(VehiclePositionStoreTest, WorldCheckpointAddsHealthOnlyWhenSavingAndRejectsInvalidRows) {
+    {
+        auto db = open_database(path);
+        execute(db.get(), "CREATE TABLE vimp_world_v1("
+                          "key INTEGER PRIMARY KEY,kind INTEGER NOT NULL,state INTEGER NOT NULL,"
+                          "x REAL NOT NULL,y REAL NOT NULL,z REAL NOT NULL) STRICT");
+        execute(db.get(), "INSERT INTO vimp_world_v1 VALUES(9,5,2,3,4,5)");
+    }
+    vimp::MockGameAdapter original(false);
+    original.initialize();
+    const auto ids = vimp::restore_checkpoint(path, original);
+    ASSERT_EQ(ids.size(), 1U);
+    EXPECT_EQ(original.entities().front().status.health, 100);
+    EXPECT_EQ(read_integer(open_database(path).get(),
+                           "SELECT count(*) FROM pragma_table_info('vimp_world_v1')"), 6);
+    ASSERT_TRUE(original.set_health(ids.at(9), 77));
+    vimp::save_checkpoint(path, original, ids);
+    vimp::MockGameAdapter restored(false);
+    restored.initialize();
+    const auto next = vimp::restore_checkpoint(path, restored);
+    EXPECT_EQ(restored.position(next.at(9)), (vimp::Position{3, 4, 5}));
+    EXPECT_EQ(restored.entities().front().status.health, 77);
+    EXPECT_EQ(restored.entities().front().state, vimp::EntityState::Working);
+    execute(open_database(path).get(), "UPDATE vimp_world_v1 SET health=256");
+    EXPECT_THROW(vimp::restore_checkpoint(path, restored), std::runtime_error);
+    EXPECT_EQ(restored.entities().size(), 1U);
+}
+
 TEST_F(VehiclePositionStoreTest, PreservesInactiveSlotsWhenSavingASmallerFleet) {
     const Position first{1.25, 6, 9};
     const Position middle{-12, 0, 1'000'000};

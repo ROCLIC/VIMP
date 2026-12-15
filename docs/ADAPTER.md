@@ -84,8 +84,9 @@ vimp::save_checkpoint("mundo.sqlite", adapter, {{70, doorId}, {90, workerId}});
 ```
 
 La operación reemplaza la selección anterior en una transacción SQLite. Guarda
-tipo, actividad y coordenadas de hasta 1024 entidades. No admite jugadores ni
-tráfico temporal. Usa un archivo independiente de las bases de flota y recursos.
+tipo, actividad, salud y coordenadas de hasta 1024 entidades. Las copias anteriores
+se leen con salud 100 y se actualizan al guardar. No admite jugadores, entidades
+temporales ni tráfico. Usa un archivo independiente de las bases de flota y recursos.
 Ejecuta estas operaciones al iniciar o cerrar el mundo, fuera del ciclo de ticks.
 
 ```powershell
