@@ -1071,6 +1071,10 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehiclePoseReplicatesAllAxesAndPositionAcrossMixedViews` verifica el movimiento hasta (4, −1, 2), el paso de rumbo de 359,99 a 0,01 grados, entrada tardía, vuelta a cero y una sesión sin el campo. `VehicleRotationRequiresNegotiationAndValidAxes` rechaza valores y tipos incompatibles. `VehiclePoseAtMinimumBudgetEventuallyDeliversAllUncompressedEntities` recibe 64 entidades con crédito acumulado a 2048 bytes/s. Los tres casos pasaron dos veces y se verificó la compatibilidad con la Alpha 0.1.10 en ambos sentidos. CTest Windows superó 21/21 en 147,91 s.
 
+## Velocidad autoritativa
+
+`VehicleSpeedConvergesForMovingStoppedAndLateObservers` verifica 850, 15000 y 0 cm/s en la simulación, la llegada tardía y la conservación del rumbo en un cliente anterior. `VehicleSpeedRejectsUnsupportedFieldsAndOutOfRangeValues` rechaza 15001 cm/s, extensiones ausentes y una máscara incompleta. La vista sin comprimir de 64 entidades llega con el presupuesto mínimo. Los tres casos pasaron tres veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

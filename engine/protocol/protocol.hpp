@@ -50,9 +50,14 @@ inline constexpr std::uint32_t interaction_capability = 1U << 30;
 inline constexpr std::uint32_t extension_capability = 1U << 31;
 inline constexpr std::uint32_t world_events_extension = 1U << 0;
 inline constexpr std::uint32_t vehicle_state_extension = 1U << 1;
-inline constexpr std::uint32_t supported_extensions = world_events_extension | vehicle_state_extension;
-constexpr std::uint32_t view_capabilities(std::uint32_t base, std::uint32_t extensions) {
-    return (extensions & vehicle_state_extension) ? base : base & ~extension_capability;
+inline constexpr std::uint32_t vehicle_dynamics_extension = 1U << 2;
+inline constexpr std::uint32_t supported_extensions =
+    world_events_extension | vehicle_state_extension | vehicle_dynamics_extension;
+inline constexpr std::uint64_t dynamics_view = 1ULL << 32;
+constexpr std::uint64_t view_capabilities(std::uint32_t base, std::uint32_t extensions) {
+    if (!(base & extension_capability) || !(extensions & vehicle_state_extension))
+        return base & ~extension_capability;
+    return (extensions & vehicle_dynamics_extension) ? base | dynamics_view : base;
 }
 inline constexpr std::uint32_t scene_capabilities =
     environment_capability | world_clock_capability | weather_capability;
@@ -269,7 +274,9 @@ inline constexpr std::uint8_t animation_field = 0x10;
 inline constexpr std::uint8_t health_field = 0x20;
 inline constexpr std::uint8_t equipment_field = 0x40;
 inline constexpr std::uint8_t vehicle_field = 0x80;
-inline constexpr std::uint8_t known_fields = animation_field | health_field | equipment_field | vehicle_field;
+inline constexpr std::uint8_t dynamics_field = 0x08;
+inline constexpr std::uint8_t known_fields =
+    animation_field | health_field | equipment_field | vehicle_field | dynamics_field;
 constexpr std::uint8_t fields_for(const auto &entity) {
     std::uint8_t fields = 0;
     if (entity.animation != Animation{})
@@ -280,11 +287,14 @@ constexpr std::uint8_t fields_for(const auto &entity) {
         fields |= equipment_field;
     if (entity.vehicle != VehicleState{})
         fields |= vehicle_field;
+    if (entity.vehicle.speedCmPerSec)
+        fields |= dynamics_field;
     return fields;
 }
 constexpr std::size_t field_bytes(std::uint8_t fields) {
     return ((fields & animation_field) ? 2U : 0U) + ((fields & health_field) ? 1U : 0U) +
-           ((fields & equipment_field) ? 1U : 0U) + ((fields & vehicle_field) ? 6U : 0U);
+           ((fields & equipment_field) ? 1U : 0U) + ((fields & vehicle_field) ? 6U : 0U) +
+           ((fields & dynamics_field) ? 16U : 0U);
 }
 constexpr std::size_t fragment_capacity(std::uint8_t fields) {
     return (max_packet_size - header_size - world_fragment_header_size) /
@@ -451,7 +461,7 @@ bool valid_join_ticket(std::string_view ticket);
 std::vector<std::uint8_t> encode(const Packet &packet);
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
                                         bool allowCompressedWorld = false,
-                                        std::uint32_t entityCapabilities = 0);
+                                        std::uint64_t entityCapabilities = 0);
 
 class PreparedWorldFragment {
   public:

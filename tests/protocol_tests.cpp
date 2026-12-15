@@ -202,6 +202,21 @@ TEST(Protocol, JoinInvitationIsARequiredCapabilityAndHasFixedEncoding) {
                                           std::string(p::join_ticket_size, 'x')}),
                  std::invalid_argument);
 }
+TEST(Protocol, VehicleSpeedRejectsUnsupportedFieldsAndOutOfRangeValues) {
+    constexpr auto caps = p::view_capabilities(p::supported_capabilities, p::supported_extensions);
+    p::WorldFragment frame{1, 2, 1, 0, {{{7, 1, 2, 3}, vimp::EntityKind::Vehicle}},
+                           p::vehicle_field | p::dynamics_field};
+    frame.entities.front().vehicle.speedCmPerSec = 15000;
+    auto bytes = p::encode(frame);
+    EXPECT_FALSE(p::decode(bytes, false, p::extension_capability));
+    ASSERT_TRUE(p::decode(bytes, false, caps));
+    bytes[bytes.size() - 15] += 1;
+    EXPECT_FALSE(p::decode(bytes, false, caps));
+    frame.entities.front().vehicle.speedCmPerSec = 15001;
+    EXPECT_THROW(p::encode(frame), std::invalid_argument);
+    EXPECT_FALSE(p::valid_world_fragment_shape(1, 0, 1, p::dynamics_field));
+}
+
 TEST(Protocol, VehicleRotationRequiresNegotiationAndValidAxes) {
     p::WorldFragment fragment{1, 2, 1, 0, {{{11, -400, 50, 0}, vimp::EntityKind::Vehicle}},
                               p::vehicle_field};

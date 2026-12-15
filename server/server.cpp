@@ -67,10 +67,10 @@ std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::World
     }
 }
 
-std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t capabilities) {
-    std::uint32_t projected = 0;
+std::uint64_t project_entities(std::span<p::WorldEntity> world, std::uint64_t capabilities) {
+    std::uint64_t projected = 0;
     if ((capabilities & p::entity_capabilities) == p::entity_capabilities &&
-        (capabilities & p::extension_capability))
+        (capabilities & p::dynamics_view))
         return 0;
     for (auto &entity : world) {
         const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
@@ -92,6 +92,9 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
         if (entity.vehicle != VehicleState{} && !(capabilities & p::extension_capability)) {
             entity.vehicle = {};
             projected |= p::extension_capability;
+        } else if (entity.vehicle.speedCmPerSec && !(capabilities & p::dynamics_view)) {
+            entity.vehicle.speedCmPerSec = 0;
+            projected |= p::dynamics_view;
         }
         if (missing) {
             if (hideKind)
@@ -609,6 +612,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                extensions && extensions->session == peer.session && !peer.extensions &&
                (peer.capabilities & p::extension_capability)) {
         peer.extensions = extensions->mask & p::supported_extensions;
+        if (!(*peer.extensions & p::vehicle_state_extension))
+            *peer.extensions &= ~p::vehicle_dynamics_extension;
         if ((*peer.extensions & p::vehicle_state_extension) &&
             std::ranges::any_of(lastWorld_, [](const auto &item) { return item.vehicle != VehicleState{}; }))
             peer.worldRevisionSent = 0;
@@ -988,7 +993,7 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
     if (std::ranges::none_of(peers_, due))
         return;
 
-    std::uint32_t present = 0;
+    std::uint64_t present = 0;
     for (const auto &entity : lastWorld_) {
         present |= p::required_entity_capability(entity.kind, entity.state);
         if (entity.animation != Animation{})
@@ -999,13 +1004,15 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
             present |= p::equipment_capability;
         if (entity.vehicle != VehicleState{})
             present |= p::extension_capability;
+        if (entity.vehicle.speedCmPerSec)
+            present |= p::dynamics_view;
     }
     struct Variant {
         std::vector<p::WorldEntity> projected;
         std::vector<p::PreparedWorldFragment> fragments;
     };
     Variant original;
-    std::map<std::uint32_t, Variant> variants;
+    std::map<std::uint64_t, Variant> variants;
     for (auto &entry : peers_) {
         if (!due(entry))
             continue;
@@ -1029,10 +1036,10 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
                              std::span<const p::WorldEntity> visible,
                              std::span<p::PreparedWorldFragment> fragments,
                              Clock::time_point now, std::uint64_t sequence) {
-    constexpr auto capacity = p::fragment_capacity(0xf0);
+    constexpr auto capacity = p::fragment_capacity(p::known_fields);
     constexpr auto fullFragments = (p::max_world_entities + capacity - 1) / capacity;
     static_assert(fullFragments * (p::header_size + p::world_fragment_header_size) +
-                      p::max_world_entities * (p::world_entity_size + p::field_bytes(0xf0)) <= 2 * min_world_budget);
+                      p::max_world_entities * (p::world_entity_size + p::field_bytes(p::known_fields)) <= 2 * min_world_budget);
     const bool compress = (peer.capabilities & p::compressed_world_capability) != 0;
     std::optional<std::size_t> fullSize;
     const auto measureFull = [&] {
@@ -1097,7 +1104,7 @@ bool Server::reserve_world_bytes(Peer &peer, std::size_t bytes, Clock::time_poin
 void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t sequence) {
     // Equal IDs can carry different metadata for clients with different capabilities.
     using Views = std::map<std::vector<EntityId>, std::vector<p::PreparedWorldFragment>>;
-    std::map<std::uint32_t, Views> encodedViews;
+    std::map<std::uint64_t, Views> encodedViews;
     std::vector<EntityId> ids;
     for (auto &[connection, peer] : peers_) {
         if (!(peer.capabilities & p::position_snapshot_capability))

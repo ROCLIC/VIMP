@@ -95,7 +95,7 @@ std::vector<std::uint8_t> compress_world(std::span<const std::uint8_t> input) {
 }
 
 std::expected<Packet, std::string> decode_compressed_world(
-    std::span<const std::uint8_t> input, std::uint32_t capabilities) {
+    std::span<const std::uint8_t> input, std::uint64_t capabilities) {
     if (input.size() <= world_prefix_size)
         return std::unexpected("Missing compressed world fragment body");
     std::array<std::uint8_t, max_packet_size> expanded;
@@ -178,7 +178,7 @@ std::uint8_t entity_tag(EntityKind kind, EntityState state) {
     return static_cast<std::uint8_t>(static_cast<unsigned>(kind) | (static_cast<unsigned>(state) << 4));
 }
 
-std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t capabilities) {
+std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint64_t capabilities) {
     const auto kind = static_cast<EntityKind>(tag & 15);
     const auto state = static_cast<EntityState>(tag >> 4);
     if (kind > last_entity_kind || !valid_state(kind, state) ||
@@ -189,7 +189,9 @@ std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t cap
 
 constexpr std::uint8_t deltaExtended = 0xfe;
 
-void read_fields(Reader &reader, std::uint8_t fields, std::uint32_t capabilities, auto &entity) {
+void read_fields(Reader &reader, std::uint8_t fields, std::uint64_t capabilities, auto &entity) {
+    if ((fields & dynamics_field) && (!(fields & vehicle_field) || !(capabilities & dynamics_view)))
+        throw std::invalid_argument("Unnegotiated vehicle dynamics");
     if ((fields & ~known_fields) || ((fields & animation_field) && !(capabilities & animation_capability)) ||
         ((fields & health_field) && !(capabilities & health_capability)) ||
         ((fields & equipment_field) && !(capabilities & equipment_capability)) ||
@@ -205,6 +207,11 @@ void read_fields(Reader &reader, std::uint8_t fields, std::uint32_t capabilities
         entity.vehicle.yaw = static_cast<std::uint16_t>(reader.integer(2));
         entity.vehicle.pitch = static_cast<std::uint16_t>(reader.integer(2));
         entity.vehicle.roll = static_cast<std::uint16_t>(reader.integer(2));
+    }
+    if (fields & dynamics_field) {
+        entity.vehicle.speedCmPerSec = static_cast<std::uint16_t>(reader.integer(2));
+        if (reader.integer(8) || reader.integer(6))
+            throw std::invalid_argument("Unknown vehicle fields");
     }
     if (!valid_vehicle(entity.kind, entity.vehicle) ||
         !valid_animation(entity.kind, entity.animation) || !valid_status(entity.kind, entity.status))
@@ -229,9 +236,14 @@ void write_fields(Writer &writer, std::uint8_t fields, const auto &entity) {
         writer.integer(entity.vehicle.pitch, 2);
         writer.integer(entity.vehicle.roll, 2);
     }
+    if (fields & dynamics_field) {
+        writer.integer(entity.vehicle.speedCmPerSec, 2);
+        writer.integer(0, 8);
+        writer.integer(0, 6);
+    }
 }
 
-WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {
+WorldDelta read_world_delta(Reader &reader, std::uint64_t capabilities) {
     WorldDelta delta{reader.integer(8), reader.integer(8), reader.integer(8), {}};
     const auto count = reader.integer(1);
     if (!delta.session || !delta.baseline || delta.sequence <= delta.baseline ||
@@ -331,7 +343,8 @@ bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_
     if (total == 0)
         return start == 0 && count == 0 && fields == 0;
     const auto capacity = fragment_capacity(fields);
-    return !(fields & ~known_fields) && total <= max_world_entities && start < total &&
+    return (!(fields & dynamics_field) || (fields & vehicle_field)) &&
+           !(fields & ~known_fields) && total <= max_world_entities && start < total &&
            start % capacity == 0 && count == std::min(total - start, capacity);
 }
 bool valid_join_ticket(std::string_view ticket) {
@@ -345,7 +358,7 @@ bool valid_resource_event(const ResourceEvent &event) {
 }
 
 std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
-                                        bool allowCompressedWorld, std::uint32_t entityCapabilities) {
+                                        bool allowCompressedWorld, std::uint64_t entityCapabilities) {
     if (bytes.size() < header_size || bytes.size() > max_packet_size)
         return std::unexpected("Packet length outside bounds");
     try {
@@ -526,8 +539,11 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             const auto total = static_cast<std::uint8_t>(reader.integer(1));
             const auto start = static_cast<std::uint8_t>(reader.integer(1));
             const auto layout = reader.integer(1);
-            const auto fields = static_cast<std::uint8_t>(layout & 0xf0);
-            const auto count = static_cast<std::uint8_t>(layout & 0x0f);
+            // A pose-only fragment fits at most eight entries. Counts 9..15 encode
+            // a dynamics fragment of 1..7 entries without changing older layouts.
+            const bool dynamics = (layout & vehicle_field) && (layout & 0x0f) > 8;
+            const auto fields = static_cast<std::uint8_t>(layout & (dynamics ? 0xf8 : 0xf0));
+            const auto count = static_cast<std::uint8_t>(layout & (dynamics ? 0x07 : 0x0f));
             if (!session || !sequence || !valid_world_fragment_shape(total, start, count, fields) ||
                 bytes.size() - reader.offset != count * (world_entity_size + field_bytes(fields)))
                 return std::unexpected("Invalid world fragment header");
@@ -852,7 +868,7 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
         packet);
     auto bytes = std::span(payload.bytes);
     overwrite_integer(bytes.subspan(header_size - 4, 4), bytes.size() - header_size);
-    const auto validation = decode(bytes, false, supported_capabilities);
+    const auto validation = decode(bytes, false, view_capabilities(supported_capabilities, supported_extensions));
     if (!validation)
         throw std::invalid_argument(validation.error());
     return std::move(payload.bytes);

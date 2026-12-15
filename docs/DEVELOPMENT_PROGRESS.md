@@ -285,6 +285,9 @@ S09-02 asocia cada plaza SQLite a una entidad viva sin renumerar al retirar otra
 S09-03 replica rumbo, cabeceo y balanceo junto a la posición en vistas completas y deltas.
 [Posición y orientación de vehículos](VERIFICATION_REPORT.md#posición-y-orientación-de-vehículos).
 
+S09-04 transmite la rapidez del vehículo en centímetros por segundo a clientes compatibles.
+[Velocidad autoritativa](VERIFICATION_REPORT.md#velocidad-autoritativa).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

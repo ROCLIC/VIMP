@@ -382,6 +382,18 @@ Un cambio puede acompañar a la posición en el mismo delta. Volver a cero
 restablece la orientación inicial. Los clientes sin la extensión conservan
 tipo, posición e identidad sin recibir este campo.
 
+### Dinámica de vehículos
+
+El bit 2 de EXTENSIONS requiere el bit 1. La máscara `0x88` añade 16 bytes
+tras los tres ángulos. Los dos primeros contienen la rapidez sin signo
+en cm/s (0 a 15000). Los 14 restantes se reservan a cero. La simulación
+limita la rapidez a 150 m/s. La rapidez por defecto es cero.
+
+Con orientación sola caben como máximo ocho entidades por fragmento.
+Los valores de cantidad 9 a 15 con el bit alto indican dinámica y codifican
+la cantidad en los tres bits inferiores. Sigue aplicándose la capacidad
+calculada con todos los campos. En deltas se usa directamente la máscara.
+
 ### Actualizaciones delta de la vista
 
 El bit 14 permite que el dedicado envíe WORLD_DELTA por el canal no fiable del mundo.

@@ -3536,7 +3536,7 @@ TEST_F(NetworkTest, VehiclePoseAtMinimumBudgetEventuallyDeliversAllUncompressedE
     vimp::EntityId last = 0;
     for (std::size_t i = 1; i < p::max_world_entities; ++i) {
         last = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
-        ASSERT_TRUE(world.set_vehicle(last, {9000, 100, 0}));
+        ASSERT_TRUE(world.set_vehicle(last, {9000, 100, 0, 1630}));
     }
     start(1, &world);
     vimp::Client observer(network, logger);
@@ -3544,11 +3544,41 @@ TEST_F(NetworkTest, VehiclePoseAtMinimumBudgetEventuallyDeliversAllUncompressedE
     connect(observer, "Limited", {caps, caps});
     ASSERT_TRUE(until([&] {
         const auto car = rendered_entity(observer, last);
-        return car && car->vehicle.yaw == 9000;
+        return car && car->vehicle.yaw == 9000 && car->vehicle.speedCmPerSec == 1630;
     }, 3500ms));
     ASSERT_EQ(observer.latest_snapshot()->entities.size(), p::max_world_entities);
     EXPECT_GT(server->stats().worldBudgetDeferred, 0U);
     EXPECT_EQ(server->stats().worldBudgetReservedBytes, server->stats().worldFragmentBytes);
+}
+
+TEST_F(NetworkTest, VehicleSpeedConvergesForMovingStoppedAndLateObservers) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, 16);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    for (int i = 0; i < 12; ++i)
+        ASSERT_TRUE(world.spawn_entity({}));
+    ASSERT_TRUE(world.set_vehicle(*car, {3000, 0, 0, 850}));
+    start(3, &world, car);
+    vimp::Client viewer(network, logger), late(network, logger), old(network, logger);
+    vimp::ConnectOptions pose;
+    pose.requestedExtensions = p::vehicle_state_extension;
+    connect(viewer, "Current");
+    connect(old, "Pose", pose);
+    const auto sees = [&](const auto &client, int speed) {
+        const auto vehicle = rendered_entity(client, *car);
+        return vehicle && vehicle->vehicle.yaw == 3000 && vehicle->vehicle.speedCmPerSec == speed;
+    };
+    ASSERT_TRUE(until([&] { return sees(viewer, 850) && sees(old, 0); }));
+    ASSERT_TRUE(world.set_vehicle(*car, {3000, 0, 0, 15000}));
+    EXPECT_FALSE(world.set_vehicle(*car, {3000, 0, 0, 15001}));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(viewer, 15000) && sees(late, 15000) && sees(old, 0); }));
+    ASSERT_TRUE(world.set_vehicle(*car, {3000, 0, 0, 0}));
+    ASSERT_TRUE(until([&] { return sees(viewer, 0) && sees(late, 0) && sees(old, 0); }));
+    EXPECT_GT(server->stats().worldDeltasSent, 0U);
 }
 
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
