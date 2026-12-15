@@ -1267,6 +1267,18 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `EnforcesOwnershipAndProvidesNoFileOrProcessAPIs`, `RoutesTypedEventsOnlyToDirectDependencies` y `ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` restringen mundo, módulos, rutas de eventos y almacenamiento. Cinco repeticiones correctas en Windows.
 
+## Perfilado por recurso
+
+`ctest --preset windows-mingw -R resource-profile` pasó en 4,27 s. `tests/resource_profile_smoke.py` exige muestras crecientes en ambos recursos, máximo de tiempo positivo dentro del total y memoria actual positiva dentro del pico, con un cliente conectado.
+
+## Diagnóstico de fallos Lua
+
+`DiagnosticsIdentifyResourceSourceAndLineWithoutStoppingNeighbor` pasó cinco veces. El registro identifica broken, resource línea 2 y missing_function dentro de 240 bytes. El vecino sigue ejecutando su tick.
+
+## Recarga en ejecución
+
+`LiveReloadSwapsSubscriptionsAndRollsBackFailedStart` e `IgnoresPendingStorageResultAfterResourceRestart` pasaron cinco veces. La sesión 7 conserva el evento encolado al fallar el arranque y solo acepta el nuevo tema tras confirmar. Se comprueban objetos, envío y generación.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

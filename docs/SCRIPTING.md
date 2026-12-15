@@ -261,3 +261,15 @@ El prefijo de red `vimpbag_` se reserva para estas copias. Se envía el
 Comparte el cupo de ocho envíos por turno y reintenta envíos rechazados.
 La baja corta las actualizaciones futuras. El cliente conserva la última
 copia hasta cerrar su VM. No se deben replicar secretos.
+
+### Recarga en el anfitrión
+
+Con el hilo de aplicación entre turnos, `ResourceManager::reload(root, selected)`
+prepara el grupo completo indicado y sus dependencias. Incluye en selected
+todos los recursos que deben seguir ejecutándose. El arranque provisional
+rechaza red saliente y almacenamiento, por lo que estas operaciones deben
+esperar al primer tick. Los registros de diagnóstico permanecen visibles.
+Si falla el inicio, se recuperan las VM anteriores con sus colas y objetos.
+Al confirmar se liberan las VM previas, sus objetos y suscripciones, y se
+descartan respuestas SQLite de otra generación. Es una operación local
+del anfitrión. No hay comando remoto de recarga.

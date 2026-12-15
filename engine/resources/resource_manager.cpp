@@ -190,12 +190,14 @@ void ResourceManager::start(const std::filesystem::path &root,
             };
             auto sendNet = [this, name](std::uint64_t peer, std::string_view topic,
                                         ResourceSetting value) {
-                return networkSender_ && networkSender_(peer, name, topic, std::move(value));
+                return !stagingReload_ && networkSender_ && networkSender_(peer, name, topic, std::move(value));
             };
             ScriptRuntime::StorageSink store;
             if (storage_) {
                 store = [this, name](StorageOperation operation, std::string_view key,
                                      std::optional<ResourceSetting> value) {
+                    if (stagingReload_)
+                        return std::optional<std::uint64_t>{};
                     return storage_->submit(generation_, name, operation, key, std::move(value));
                 };
             }
@@ -216,6 +218,34 @@ void ResourceManager::start(const std::filesystem::path &root,
         stop();
         throw;
     }
+}
+
+// ROCLIC
+void ResourceManager::reload(const std::filesystem::path &root,
+                             std::span<const std::string> selected) {
+    if (stagingReload_ || selected.empty() || resources_.empty())
+        throw std::logic_error("Reload requires a running group and a nonempty selection");
+    const auto generation = generation_;
+    const auto cursor = nextResource_;
+    std::vector<Resource> previous;
+    previous.swap(resources_);
+    nextResource_ = 0;
+    stagingReload_ = true;
+    try {
+        start(root, selected);
+        if (resources_.empty())
+            throw std::invalid_argument("No scripts for this side");
+    } catch (...) {
+        stop();
+        previous.swap(resources_);
+        generation_ = generation;
+        nextResource_ = cursor;
+        stagingReload_ = false;
+        throw;
+    }
+    stagingReload_ = false;
+    while (!previous.empty())
+        previous.pop_back();
 }
 
 bool ResourceManager::receive_network_event(std::uint64_t sender, std::string_view resource,

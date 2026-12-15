@@ -432,6 +432,15 @@ S10-20 verifica aislamiento de máquinas lua.
 S10-21 verifica permisos efectivos de scripts.
 [Permisos efectivos de scripts](VERIFICATION_REPORT.md#permisos-efectivos-de-scripts).
 
+S10-22 verifica el informe de tiempo y memoria.
+[Perfilado por recurso](VERIFICATION_REPORT.md#perfilado-por-recurso).
+
+S10-23 comprueba la localización de un fallo sin detener otra VM.
+[Diagnóstico de fallos Lua](VERIFICATION_REPORT.md#diagnóstico-de-fallos-lua).
+
+S10-24 añade recarga del grupo de recursos entre turnos.
+[Recarga en ejecución](VERIFICATION_REPORT.md#recarga-en-ejecución).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

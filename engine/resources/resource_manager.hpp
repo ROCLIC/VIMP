@@ -40,6 +40,7 @@ class ResourceManager {
     ResourceManager &operator=(const ResourceManager &) = delete;
     void start(const std::filesystem::path &root);
     void start(const std::filesystem::path &root, std::span<const std::string> selected);
+    void reload(const std::filesystem::path &root, std::span<const std::string> selected);
     std::vector<ResourceFailure> tick(double elapsedSeconds, PlayerRoster roster = {});
     void stop() noexcept;
     std::vector<std::string> active_resources() const;
@@ -73,6 +74,7 @@ class ResourceManager {
     std::uint64_t generation_ = 0;
     std::vector<Resource> resources_;
     std::size_t nextResource_ = 0;
+    bool stagingReload_ = false;
     bool profileTicks_ = false;
 };
 } // namespace vimp

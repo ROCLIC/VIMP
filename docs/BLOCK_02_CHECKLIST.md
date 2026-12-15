@@ -177,9 +177,9 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-19 | Imponer límites de memoria por recurso y recuperarse de su agotamiento. | VERIFIED | [Recuperación tras agotar memoria](VERIFICATION_REPORT.md#recuperación-tras-agotar-memoria) |
 | S10-20 | Aislar estado, funciones y fallos entre recursos. | VERIFIED | [Aislamiento de máquinas Lua](VERIFICATION_REPORT.md#aislamiento-de-máquinas-lua) |
 | S10-21 | Aplicar permisos efectivos a operaciones de scripts y rechazar las no autorizadas. | VERIFIED | [Permisos efectivos de scripts](VERIFICATION_REPORT.md#permisos-efectivos-de-scripts) |
-| S10-22 | Medir tiempo y memoria por recurso y verificar el informe de profiling. | PENDING | tests/resource_profile_smoke.py |
-| S10-23 | Permitir depurar una incidencia con información del punto de ejecución y del contexto del recurso. | PENDING | Pruebas de herramientas de depuración |
-| S10-24 | Recargar código Lua en ejecución y comprobar la transición del recurso y sus suscripciones. | PENDING | Pruebas de hot reload |
+| S10-22 | Medir tiempo y memoria por recurso y verificar el informe de profiling. | VERIFIED | [Perfilado por recurso](VERIFICATION_REPORT.md#perfilado-por-recurso) |
+| S10-23 | Permitir depurar una incidencia con información del punto de ejecución y del contexto del recurso. | VERIFIED | [Diagnóstico de fallos Lua](VERIFICATION_REPORT.md#diagnóstico-de-fallos-lua) |
+| S10-24 | Recargar código Lua en ejecución y comprobar la transición del recurso y sus suscripciones. | VERIFIED | [Recarga en ejecución](VERIFICATION_REPORT.md#recarga-en-ejecución) |
 | S10-25 | Comprobar que RegisterNetEvent o su equivalente declara un evento apto para la red. | PENDING | Pruebas de equivalencia de APIs Lua |
 | S10-26 | Comprobar que AddEventHandler o su equivalente registra un manejador y lo invoca una vez por evento. | PENDING | Pruebas de equivalencia de APIs Lua |
 | S10-27 | Comprobar que RemoveEventHandler o su equivalente retira el manejador correcto. | PENDING | Pruebas de equivalencia de APIs Lua |

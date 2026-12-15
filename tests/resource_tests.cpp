@@ -340,6 +340,63 @@ TEST_F(ResourceTest, RoutesConcurrentCallbacksAndErrorsToOriginalCaller) {
                                                        "serviceok" + name + "last"}));
 }
 
+TEST_F(ResourceTest, DiagnosticsIdentifyResourceSourceAndLineWithoutStoppingNeighbor) {
+    add("broken", R"lua(function on_tick()
+        missing_function()
+    end)lua");
+    add("neighbor", "function on_tick() console.info('alive') end");
+    unsigned alive = 0;
+    vimp::ResourceManager manager(world, [&](auto name, auto message) {
+        if (name == "neighbor" && message == "alive")
+            ++alive;
+    });
+    manager.start(root);
+    const auto failures = manager.tick(0.01);
+    ASSERT_EQ(failures.size(), 1U);
+    EXPECT_EQ(failures[0].name, "broken");
+    EXPECT_NE(failures[0].reason.find("resource:2:"), std::string::npos);
+    EXPECT_NE(failures[0].reason.find("missing_function"), std::string::npos);
+    EXPECT_LE(failures[0].reason.size(), 240U);
+    EXPECT_TRUE(manager.tick(0.01).empty());
+    EXPECT_GE(alive, 1U);
+}
+
+TEST_F(ResourceTest, LiveReloadSwapsSubscriptionsAndRollsBackFailedStart) {
+    add("dock", R"lua(
+        world.spawn_object(1,2,3)
+        net.listen("old")
+        function on_network_event() console.info("old") end
+    )lua");
+    std::vector<std::string> logs;
+    vimp::ResourceManager manager(world, [&](auto, auto text) { logs.emplace_back(text); });
+    std::vector<std::string> selected{"dock"};
+    unsigned sent = 0;
+    manager.set_network_sender([&](auto, auto, auto, auto) { ++sent; return true; });
+    const std::vector<vimp::PlayerSession> sessions{{7, "Guest"}};
+    manager.start(root);
+    ASSERT_TRUE(manager.receive_network_event(7, "dock", "old", true));
+    add("dock", "world.spawn_object(4,5,6) net.send('7','test',true) missing()");
+    EXPECT_THROW(manager.reload(root, selected), std::runtime_error);
+    ASSERT_EQ(world.entities().size(), 2U);
+    EXPECT_EQ(sent, 0U);
+    EXPECT_TRUE(manager.tick(0.01, {sessions, 1}).empty());
+    ASSERT_TRUE(manager.receive_network_event(7, "dock", "old", true));
+    add("dock", R"lua(
+        net.listen("new")
+        function on_network_event(peer, key, value)
+            console.info(key)
+            net.send(peer, "test", value)
+        end
+    )lua");
+    manager.reload(root, selected);
+    EXPECT_EQ(world.entities().size(), 1U);
+    EXPECT_FALSE(manager.receive_network_event(7, "dock", "old", true));
+    EXPECT_TRUE(manager.receive_network_event(7, "dock", "new", true));
+    EXPECT_TRUE(manager.tick(0.01, {sessions, 1}).empty());
+    EXPECT_EQ(sent, 1U);
+    EXPECT_EQ(logs, (std::vector<std::string>{"old", "new"}));
+}
+
 TEST_F(ResourceTest, LoadsOnlyTheLocalSideAndLimitsNetworkTopics) {
     add("layout", "world.spawn_object(4,0,0)");
     add("harbor", R"lua(

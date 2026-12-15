@@ -136,7 +136,10 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-19` · [Recuperación tras agotar memoria](VERIFICATION_REPORT.md#recuperación-tras-agotar-memoria).
 `S10-20` · [Aislamiento de máquinas Lua](VERIFICATION_REPORT.md#aislamiento-de-máquinas-lua).
 `S10-21` · [Permisos efectivos de scripts](VERIFICATION_REPORT.md#permisos-efectivos-de-scripts).
-El primer criterio abierto es `S10-22`, perfilado de recursos.
+`S10-22` · [Perfilado por recurso](VERIFICATION_REPORT.md#perfilado-por-recurso).
+`S10-23` · [Diagnóstico de fallos Lua](VERIFICATION_REPORT.md#diagnóstico-de-fallos-lua).
+`S10-24` · [Recarga en ejecución](VERIFICATION_REPORT.md#recarga-en-ejecución).
+El primer criterio abierto es `S10-25`, declaración de eventos de red.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
