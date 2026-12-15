@@ -74,6 +74,24 @@ std::size_t MockGameAdapter::expire(Clock::time_point now) {
     });
 }
 
+bool MockGameAdapter::set_part(EntityId id, std::uint8_t VehicleState::*field, unsigned index, bool enabled) {
+    auto state = vehicle_state(id);
+    if (!state || index >= 4)
+        return false;
+    auto &value = (*state).*field;
+    const auto mask = 1U << index;
+    value = static_cast<std::uint8_t>(enabled ? value | mask : value & ~mask);
+    return entities_.set_vehicle(id, *state);
+}
+
+bool MockGameAdapter::set_door(EntityId id, unsigned index, bool open) {
+    return set_part(id, &VehicleState::openDoors, index, open);
+}
+
+bool MockGameAdapter::set_window(EntityId id, unsigned index, bool enabled) {
+    return set_part(id, &VehicleState::openWindows, index, enabled);
+}
+
 bool MockGameAdapter::damage_vehicle(EntityId id, int points) {
     auto state = vehicle_state(id);
     if (!state || points <= 0 || points > 100 || state->damage == 100)

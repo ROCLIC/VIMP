@@ -306,6 +306,12 @@ S09-09 contabiliza un mililitro por diez metros de recorrido con motor encendido
 S09-10 acumula daño validado por vehículo e impide encender un motor inutilizado.
 [Daño de vehículos](VERIFICATION_REPORT.md#daño-de-vehículos).
 
+S09-11 sincroniza cuatro puertas por vehículo con una máscara validada.
+[Puertas independientes](VERIFICATION_REPORT.md#puertas-independientes).
+
+S09-12 separa la apertura de cada ventana de las puertas y de los demás vehículos.
+[Ventanas independientes](VERIFICATION_REPORT.md#ventanas-independientes).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

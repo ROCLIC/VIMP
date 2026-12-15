@@ -1099,6 +1099,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehicleDamageClampsAndDisablesOnlyTheAffectedEngine` rechaza −1 y 101, suma 49 y 70 con tope de 100, impide reencender o acelerar y conserva el segundo vehículo intacto. El observador inicial y el tardío concuerdan en el estado final. Cinco casos de daño, consumo, encendido y velocidad pasaron cinco veces.
 
+## Puertas independientes
+
+`VehiclePartsDoorsReplicateIndependently` abre la delantera izquierda y después la trasera derecha. Dos observadores comprueban el cierre por separado y mantienen el vehículo vecino intacto. La API rechaza el índice 4 y los objetos sin puertas. Tres pruebas pasaron cinco veces.
+
+## Ventanas independientes
+
+`VehiclePartsWindowsReplicateIndependently` comprueba la secuencia 1, 9, 8 y 0 de la máscara, la entrada tardía y el rechazo de índices fuera del vehículo. Junto con puertas, combustible y daño se completaron 20 ejecuciones.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

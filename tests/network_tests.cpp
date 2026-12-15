@@ -132,6 +132,39 @@ class NetworkTest : public ::testing::Test {
                    << static_cast<int>(expected);
         return ::testing::AssertionSuccess();
     }
+    void check_vehicle_part(bool (vimp::MockGameAdapter::*change)(vimp::EntityId, unsigned, bool),
+                            std::uint8_t vimp::VehicleState::*field) {
+        config.snapshotRateHz = 20;
+        vimp::MockGameAdapter world(false);
+        const ResetServerOnExit cleanup{server};
+        world.initialize();
+        const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+        const auto other = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+        const auto object = world.spawn_entity({}).value();
+        start(2, &world, car);
+        vimp::Client first(network, logger), late(network, logger);
+        connect(first, "First");
+        const auto sees = [&](auto &client, int value) {
+            const auto frame = client.render_world(vimp::Clock::now());
+            if (!frame || frame->entities.size() != 3)
+                return false;
+            const auto &entries = frame->entities;
+            return entries[0].id == car && entries[0].vehicle.*field == value &&
+                   entries[1].id == other && entries[1].vehicle == vimp::VehicleState{};
+        };
+        EXPECT_FALSE((world.*change)(object, 0, true));
+        EXPECT_FALSE((world.*change)(car, 4, true));
+        ASSERT_TRUE((world.*change)(car, 0, true));
+        ASSERT_TRUE(until([&] { return sees(first, 1); }));
+        ASSERT_TRUE((world.*change)(car, 3, true));
+        connect(late, "Late");
+        ASSERT_TRUE(until([&] { return sees(first, 9) && sees(late, 9); }));
+        ASSERT_TRUE((world.*change)(car, 0, false));
+        ASSERT_TRUE(until([&] { return sees(first, 8) && sees(late, 8); }));
+        ASSERT_TRUE((world.*change)(car, 3, false));
+        ASSERT_TRUE(until([&] { return sees(first, 0) && sees(late, 0); }));
+    }
+
     struct Raw {
         vimp::NetworkRuntime &network;
         HSteamNetConnection handle;
@@ -3723,6 +3756,14 @@ TEST_F(NetworkTest, VehicleDamageClampsAndDisablesOnlyTheAffectedEngine) {
     EXPECT_FALSE(world.accelerate_vehicle(car, 100, 1s));
     connect(late, "Late");
     ASSERT_TRUE(until([&] { return sees(first, 100) && sees(late, 100); }));
+}
+
+TEST_F(NetworkTest, VehiclePartsDoorsReplicateIndependently) {
+    check_vehicle_part(&vimp::MockGameAdapter::set_door, &vimp::VehicleState::openDoors);
+}
+
+TEST_F(NetworkTest, VehiclePartsWindowsReplicateIndependently) {
+    check_vehicle_part(&vimp::MockGameAdapter::set_window, &vimp::VehicleState::openWindows);
 }
 
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {

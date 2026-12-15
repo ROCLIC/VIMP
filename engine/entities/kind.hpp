@@ -22,17 +22,21 @@ struct VehicleState {
     static constexpr std::uint16_t tankMl = 60000;
     std::uint16_t fuelMl = tankMl;
     std::uint8_t damage = 0;
+    std::uint8_t openDoors = 0;
+    std::uint8_t openWindows = 0;
     bool operator==(const VehicleState &) const = default;
 };
 
 constexpr bool has_dynamics(const VehicleState &state) {
-    return state.speedCmPerSec != 0 || !state.engineOn || state.fuelMl != VehicleState::tankMl || state.damage;
+    return state.speedCmPerSec != 0 || !state.engineOn || state.fuelMl != VehicleState::tankMl ||
+           state.damage || state.openDoors || state.openWindows;
 }
 
 constexpr bool valid_vehicle(EntityKind kind, const VehicleState &state) {
     return (kind == EntityKind::Vehicle || state == VehicleState{}) &&
            state.yaw < 36000 && state.pitch < 36000 && state.roll < 36000 && state.speedCmPerSec <= 15000 &&
-           state.fuelMl <= VehicleState::tankMl && state.damage <= 100 &&
+           state.fuelMl <= VehicleState::tankMl && state.damage <= 100 && state.openDoors <= 15 &&
+           state.openWindows <= 15 &&
            (!state.engineOn || (state.fuelMl && state.damage < 100));
 }
 

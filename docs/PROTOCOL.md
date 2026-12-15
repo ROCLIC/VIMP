@@ -389,7 +389,11 @@ tras los tres ángulos. Los dos primeros contienen la rapidez sin signo
 en cm/s (0 a 15000). El bit bajo del tercer byte indica motor apagado.
 Los bytes 4 y 5 indican los mililitros que faltan para llenar el depósito de
 60000 ml. El motor se apaga al llegar a cero combustible. El byte 6 mide el daño acumulado entre 0 y 100. Al alcanzar 100 el
-motor queda apagado. Los otros siete bits del tercer byte y los 10 bytes
+motor queda apagado.
+El byte 7 identifica las puertas abiertas. Los bits 0 a 3 corresponden
+a delantera izquierda, delantera derecha, trasera izquierda y trasera derecha.
+El byte 8 indica ventanas abiertas en el mismo orden que las puertas.
+Los otros siete bits del tercer byte y los 8 bytes
 restantes se reservan a cero. La simulación
 limita la rapidez a 150 m/s. La rapidez por defecto es cero.
 
