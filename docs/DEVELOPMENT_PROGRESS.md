@@ -231,6 +231,9 @@ S08-24 distribuye eventos fiables por suscripción y visibilidad del origen.
 S08-25 vuelve a validar sesión y conexión del conductor al consumir cada orden pendiente.
 [Propiedad de movimiento](VERIFICATION_REPORT.md#propiedad-de-movimiento).
 
+S08-26 verifica la continuidad de la posición y del asiento de pasajero durante el relevo.
+[Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

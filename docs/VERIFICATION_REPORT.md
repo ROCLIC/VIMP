@@ -989,6 +989,10 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver` envía desde otra conexión una orden con la sesión y secuencia del conductor. El servidor descarta al remitente, mantiene el vehículo en (2, 0, 0) y acepta el primer avance legítimo hasta (2, 0,5, 0). A pie, el destino procede exclusivamente del avatar asignado en el servidor. Se repitieron cinco veces seis pruebas de propiedad, flota, pasajeros, reanudación y recursos, con 30 éxitos.
 
+## Relevo con pasajero
+
+`AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput` mantiene tres sesiones, conserva al pasajero en el asiento 1 y rechaza la segunda toma del volante. Al caminar el primer conductor hacia el este y conducir el segundo hacia el norte, el avatar llega a x = 2,75 y el vehículo y pasajero a x = 1,5 e y = 0,5. Los cuatro casos de relevo, caducidad y órdenes pendientes pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

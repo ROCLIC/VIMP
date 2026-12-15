@@ -3229,6 +3229,45 @@ TEST_F(NetworkTest, InterestRecoversAnEmptyViewAfterTheExitUpdateIsLost) {
     EXPECT_EQ(observer.state(), vimp::ClientState::Active);
 }
 
+TEST_F(NetworkTest, AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    start(3, &world, car);
+    vimp::Client first(network, logger), second(network, logger), rider(network, logger);
+    constexpr auto caps = dynamicVehicleCapabilities;
+    connect(first, "First", {caps, caps});
+    connect(second, "Second", {caps, caps});
+    connect(rider, "Rider", {caps, caps});
+    ASSERT_TRUE(until([&] { return first.player_entity() && second.player_entity() && rider.player_entity(); }));
+    const auto avatar = *first.player_entity();
+    const auto passenger = *rider.player_entity();
+    using Action = p::VehicleActionKind;
+    using Status = p::VehicleActionStatus;
+    ASSERT_TRUE(vehicle_action(first, Action::EnterDriver, Status::Applied, *car));
+    ASSERT_TRUE(vehicle_action(rider, Action::EnterPassenger, Status::Applied, *car));
+    ASSERT_TRUE(first.move(vimp::MoveDirection::East));
+    const vimp::Position stop{1.5, 0, 0};
+    ASSERT_TRUE(until([&] { return world.position(passenger) == stop; }));
+    ASSERT_TRUE(vehicle_action(first, Action::Exit, Status::Applied));
+    ASSERT_TRUE(vehicle_action(second, Action::EnterDriver, Status::Applied, *car));
+    ASSERT_TRUE(vehicle_action(first, Action::EnterDriver, Status::Occupied, *car));
+    EXPECT_EQ(world.position(*car), stop);
+    ASSERT_TRUE(first.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(second.move(vimp::MoveDirection::North));
+    const vimp::Position arrival{1.5, 0.5, 0}, walked{2.75, 0, 0};
+    ASSERT_TRUE(until([&] {
+        return world.position(avatar) == walked && world.position(passenger) == arrival;
+    }));
+    EXPECT_EQ(world.position(*car), arrival);
+    EXPECT_EQ(second.player_entity(), car);
+    EXPECT_EQ(first.player_entity(), avatar);
+    EXPECT_EQ(rider.vehicle_seat(), 1);
+    EXPECT_EQ(server->stats().sessions, 3U);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

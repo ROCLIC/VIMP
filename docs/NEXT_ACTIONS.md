@@ -69,7 +69,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-23` · [Interacciones entre actor y prop](VERIFICATION_REPORT.md#interacciones-con-participantes).
 `S08-24` · [Eventos globales y por entidad](VERIFICATION_REPORT.md#eventos-del-mundo).
 `S08-25` · [Propiedad de movimiento](VERIFICATION_REPORT.md#propiedad-de-movimiento).
-El primer criterio abierto es `S08-26`, traspaso de autoridad con estado coherente.
+`S08-26` · [Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero).
+El primer criterio abierto es `S08-27`, altas y bajas de entidades en la vista de cada cliente.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
