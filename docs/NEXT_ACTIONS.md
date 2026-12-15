@@ -146,7 +146,15 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-29` · [Petición Lua al servidor](VERIFICATION_REPORT.md#petición-lua-al-servidor).
 `S10-30` · [Respuesta dirigida al cliente](VERIFICATION_REPORT.md#respuesta-dirigida-al-cliente).
 `S10-31` · [Argumentos de comandos Lua](VERIFICATION_REPORT.md#argumentos-de-comandos-lua).
-El primer criterio abierto es `S10-32`, inicio de tareas cooperativas.
+`S10-32` · [Inicio de trabajo cooperativo](VERIFICATION_REPORT.md#inicio-de-trabajo-cooperativo).
+`S10-33` · [Espera cooperativa](VERIFICATION_REPORT.md#espera-cooperativa).
+`S10-34` · [Ejecución al vencer el plazo](VERIFICATION_REPORT.md#ejecución-al-vencer-el-plazo).
+`S10-35` · [Resolución de exports publicados](VERIFICATION_REPORT.md#resolución-de-exports-publicados).
+`S10-36` · [Identificador decimal de sesión](VERIFICATION_REPORT.md#identificador-decimal-de-sesión).
+`S10-37` · [Enumeración de jugadores](VERIFICATION_REPORT.md#enumeración-de-jugadores).
+`S10-38` · [Nombre por sesión](VERIFICATION_REPORT.md#nombre-por-sesión).
+`S10-39` · [Latencia por sesión](VERIFICATION_REPORT.md#latencia-por-sesión).
+El primer criterio abierto es `S10-40`, lectura de coordenadas.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

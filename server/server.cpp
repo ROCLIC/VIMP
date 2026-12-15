@@ -599,6 +599,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             peer.previousResumeToken.reset();
             peer.lastActivity = now;
             lastRttMs_ = *rtt;
+            auto session = std::ranges::lower_bound(sessions_, peer.session, {}, &PlayerSession::id);
+            if (session != sessions_.end() && session->id == peer.session)
+                session->pingMs = *rtt;
             ++stats_.pongs;
         }
     } else if (const auto *disconnect = std::get_if<p::ClientDisconnect>(&*decoded);

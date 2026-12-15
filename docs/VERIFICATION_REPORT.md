@@ -1307,6 +1307,38 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `CommandsInvokeDependencyExportsInLaterTicks` y `ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` reciben calculate con try y show con ready en sus contextos respectivos. Cinco repeticiones correctas en Windows.
 
+## Inicio de trabajo cooperativo
+
+`CooperativeThreadsRotateFairlyWithoutBlockingTickOrTimers` comprueba threads.create y el reparto entre 16 tareas sin impedir el tick ni los temporizadores. Cinco repeticiones correctas en Windows.
+
+## Espera cooperativa
+
+`CoroutineRetainsLocalsAndDefersNestedWorkAcrossWaits` conserva variables locales, difiere una tarea anidada y respeta threads.wait en tiempo simulado. Cinco repeticiones correctas en Windows.
+
+## Ejecución al vencer el plazo
+
+`SchedulerOrdersOverdueWorkByDeadlineThenRegistration` y `ReadsTypedSettingsAndRunsCancellableOneShotTimers` validan timers.after, vencimiento, orden y cancelación. Cinco repeticiones correctas en Windows.
+
+## Resolución de exports publicados
+
+`CommandsInvokeDependencyExportsInLaterTicks` y `RoutesConcurrentCallbacksAndErrorsToOriginalCaller` resuelven método por dependencia y nombre con respuesta diferida por consumidor. Cinco repeticiones correctas en Windows.
+
+## Identificador decimal de sesión
+
+`ExposesOnlyDecimalSessionIdentifierWithoutRounding` devuelve exactamente 18446744073709551615 como texto, nombre y ningún tercer dato en cinco repeticiones.
+
+## Enumeración de jugadores
+
+`EnumeratesCurrentSessionsWithoutStaleEntries` pasó cinco veces. La enumeración con players.count y players.get pasó de dos sesiones a una y luego a ninguna, sin entradas residuales.
+
+## Nombre por sesión
+
+`ResolvesNameBySessionInsteadOfOrdinal` y `ReplicatesBagOnlyToAuthorizedSession` pasaron cinco veces. La sesión 42 devuelve Two y después nil al salir. Se rechazan ordinal, ceros iniciales y sufijo.
+
+## Latencia por sesión
+
+`PingPongMeasuresBothDirections` y `ReportsOnlyAvailableSessionLatency` pasaron cinco veces. La muestra de red coincide con la sesión del cliente. Lua distingue 2,5 ms, sesión sin muestra y sesión ausente.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

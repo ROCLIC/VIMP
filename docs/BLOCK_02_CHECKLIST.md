@@ -187,14 +187,14 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-29 | Comprobar que TriggerServerEvent o su equivalente entrega el evento del cliente al servidor. | VERIFIED | [Petición Lua al servidor](VERIFICATION_REPORT.md#petición-lua-al-servidor) |
 | S10-30 | Comprobar que TriggerClientEvent o su equivalente entrega el evento a los clientes previstos. | VERIFIED | [Respuesta dirigida al cliente](VERIFICATION_REPORT.md#respuesta-dirigida-al-cliente) |
 | S10-31 | Comprobar que RegisterCommand o su equivalente registra un comando y entrega sus argumentos. | VERIFIED | [Argumentos de comandos Lua](VERIFICATION_REPORT.md#argumentos-de-comandos-lua) |
-| S10-32 | Comprobar que CreateThread o su equivalente inicia trabajo cooperativo. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-33 | Comprobar que Wait o su equivalente suspende la tarea durante el intervalo solicitado. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-34 | Comprobar que SetTimeout o su equivalente activa la devolución de llamada al vencer el plazo. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-35 | Comprobar que Exports o su equivalente conserva la resolución y la invocación esperadas por el recurso consumidor. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-36 | Comprobar que GetPlayerIdentifiers o su equivalente devuelve los identificadores de jugador permitidos por el contrato. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-37 | Comprobar que GetPlayers o su equivalente enumera las sesiones de jugadores previstas. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-38 | Comprobar que GetPlayerName o su equivalente consulta el nombre del jugador indicado. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-39 | Comprobar que GetPlayerPing o su equivalente devuelve la latencia disponible de la sesión indicada. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-32 | Comprobar que CreateThread o su equivalente inicia trabajo cooperativo. | VERIFIED | [Inicio de trabajo cooperativo](VERIFICATION_REPORT.md#inicio-de-trabajo-cooperativo) |
+| S10-33 | Comprobar que Wait o su equivalente suspende la tarea durante el intervalo solicitado. | VERIFIED | [Espera cooperativa](VERIFICATION_REPORT.md#espera-cooperativa) |
+| S10-34 | Comprobar que SetTimeout o su equivalente activa la devolución de llamada al vencer el plazo. | VERIFIED | [Ejecución al vencer el plazo](VERIFICATION_REPORT.md#ejecución-al-vencer-el-plazo) |
+| S10-35 | Comprobar que Exports o su equivalente conserva la resolución y la invocación esperadas por el recurso consumidor. | VERIFIED | [Resolución de exports publicados](VERIFICATION_REPORT.md#resolución-de-exports-publicados) |
+| S10-36 | Comprobar que GetPlayerIdentifiers o su equivalente devuelve los identificadores de jugador permitidos por el contrato. | VERIFIED | [Identificador decimal de sesión](VERIFICATION_REPORT.md#identificador-decimal-de-sesión) |
+| S10-37 | Comprobar que GetPlayers o su equivalente enumera las sesiones de jugadores previstas. | VERIFIED | [Enumeración de jugadores](VERIFICATION_REPORT.md#enumeración-de-jugadores) |
+| S10-38 | Comprobar que GetPlayerName o su equivalente consulta el nombre del jugador indicado. | VERIFIED | [Nombre por sesión](VERIFICATION_REPORT.md#nombre-por-sesión) |
+| S10-39 | Comprobar que GetPlayerPing o su equivalente devuelve la latencia disponible de la sesión indicada. | VERIFIED | [Latencia por sesión](VERIFICATION_REPORT.md#latencia-por-sesión) |
 | S10-40 | Comprobar que GetEntityCoords o su equivalente devuelve las coordenadas de la entidad solicitada. | PENDING | Pruebas de equivalencia de APIs Lua |
 | S10-41 | Comprobar que SetEntityCoords o su equivalente actualiza coordenadas con las validaciones previstas. | PENDING | Pruebas de equivalencia de APIs Lua |
 | S10-42 | Comprobar que DoesEntityExist o su equivalente distingue entidades vigentes y retiradas. | PENDING | Pruebas de equivalencia de APIs Lua |

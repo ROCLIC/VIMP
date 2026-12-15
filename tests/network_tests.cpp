@@ -244,6 +244,10 @@ TEST_F(NetworkTest, PingPongMeasuresBothDirections) {
     ASSERT_TRUE(until([&] { return client.pong_count() > 0 && server->stats().pongs > 0; }));
     ASSERT_TRUE(client.rtt_ms());
     EXPECT_GE(*client.rtt_ms(), 0);
+    const auto roster = server->player_roster();
+    ASSERT_EQ(roster.sessions.size(), 1U);
+    EXPECT_EQ(roster.sessions.front().id, client.session());
+    EXPECT_EQ(roster.sessions.front().pingMs, server->last_rtt_ms());
     EXPECT_GE(server->last_rtt_ms(), 0);
 }
 

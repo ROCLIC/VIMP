@@ -316,6 +316,68 @@ TEST(ScriptRuntime, RemovesOnlySelectedHandlerEvenDuringDelivery) {
     EXPECT_EQ(logs, (std::vector<std::string>{"removed", "kept", "kept"}));
 }
 
+TEST(ScriptRuntime, ExposesOnlyDecimalSessionIdentifierWithoutRounding) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        function on_tick()
+            local id, name, private = players.get(1)
+            if name == "Guest" and private == nil then console.info(id) end
+        end
+    )lua");
+    const vimp::PlayerSession guest{18446744073709551615ULL, "Guest"};
+    script.tick(0.01, {{&guest, 1}, 1});
+    EXPECT_EQ(logs, (std::vector<std::string>{"18446744073709551615"}));
+}
+
+TEST(ScriptRuntime, EnumeratesCurrentSessionsWithoutStaleEntries) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        function on_tick()
+            for i = 1, players.count() do
+                local id, name = players.get(i)
+                console.info(id .. name)
+            end
+            if players.get(players.count() + 1) then console.info("bad") end
+        end
+    )lua");
+    const vimp::PlayerSession guests[]{{7, "One"}, {42, "Two"}};
+    script.tick(0.01, {guests, 1});
+    script.tick(0.01, {{guests + 1, 1}, 2});
+    script.tick(0.01, {{}, 3});
+    EXPECT_EQ(logs, (std::vector<std::string>{"7One", "42Two", "42Two"}));
+}
+
+TEST(ScriptRuntime, ResolvesNameBySessionInsteadOfOrdinal) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        function on_tick()
+            if players.name("1") or players.name("042") or players.name("42x") then return end
+            console.info(players.name("42") or "gone")
+        end
+    )lua");
+    const vimp::PlayerSession guests[]{{7, "One"}, {42, "Two"}};
+    script.tick(0.01, {guests, 1});
+    script.tick(0.01, {{guests, 1}, 2});
+    EXPECT_EQ(logs, (std::vector<std::string>{"Two", "gone"}));
+}
+
+TEST(ScriptRuntime, ReportsOnlyAvailableSessionLatency) {
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(nullptr, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        function on_tick()
+            if players.ping("7") == nil and players.ping("42") == 2.5 and
+                players.ping("99") == nil then console.info("measured") end
+        end
+    )lua");
+    const vimp::PlayerSession guests[]{{7, "One"}, {42, "Two", 2.5}};
+    script.tick(0.01, {guests, 1});
+    EXPECT_EQ(logs, (std::vector<std::string>{"measured"}));
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();

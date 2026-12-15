@@ -93,6 +93,16 @@ struct ScriptRuntime::Context {
                 const auto &entry = sessions[static_cast<std::size_t>(index - 1)];
                 return {std::to_string(entry.id), std::string_view(entry.name)};
             });
+        roster.set_function("name", [this](std::string_view peer) -> std::optional<std::string_view> {
+            if (const auto *entry = find_session(peer))
+                return entry->name;
+            return std::nullopt;
+        });
+        roster.set_function("ping", [this](std::string_view peer) -> std::optional<double> {
+            if (const auto *entry = find_session(peer))
+                return entry->pingMs;
+            return std::nullopt;
+        });
         auto console = lua.create_named_table("console");
         console.set_function("info",
                              [this](std::string_view message) { return write_log(message); });
@@ -262,14 +272,20 @@ struct ScriptRuntime::Context {
     }
 
     std::uint64_t session_id(std::string_view peer) const {
+        const auto *entry = find_session(peer);
+        return entry ? entry->id : 0;
+    }
+
+    const PlayerSession *find_session(std::string_view peer) const {
         std::uint64_t id = 0;
-        if (peer.empty() || peer.size() > 20)
-            return 0;
+        if (peer.empty() || peer.size() > 20 || peer.front() == '0')
+            return nullptr;
         const auto end = peer.data() + peer.size();
         auto [parsed, error] = std::from_chars(peer.data(), end, id);
-        return error == std::errc{} && parsed == end &&
-                       std::ranges::find(sessions, id, &PlayerSession::id) != sessions.end()
-                   ? id : 0;
+        if (error != std::errc{} || parsed != end)
+            return nullptr;
+        auto it = std::ranges::lower_bound(sessions, id, {}, &PlayerSession::id);
+        return it != sessions.end() && it->id == id ? &*it : nullptr;
     }
 
     void flush_state() {

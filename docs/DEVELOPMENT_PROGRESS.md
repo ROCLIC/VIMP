@@ -462,6 +462,30 @@ S10-30 verifica respuesta dirigida al cliente.
 S10-31 verifica argumentos de comandos lua.
 [Argumentos de comandos Lua](VERIFICATION_REPORT.md#argumentos-de-comandos-lua).
 
+S10-32 verifica inicio de trabajo cooperativo.
+[Inicio de trabajo cooperativo](VERIFICATION_REPORT.md#inicio-de-trabajo-cooperativo).
+
+S10-33 verifica espera cooperativa.
+[Espera cooperativa](VERIFICATION_REPORT.md#espera-cooperativa).
+
+S10-34 verifica ejecución al vencer el plazo.
+[Ejecución al vencer el plazo](VERIFICATION_REPORT.md#ejecución-al-vencer-el-plazo).
+
+S10-35 verifica resolución de exports publicados.
+[Resolución de exports publicados](VERIFICATION_REPORT.md#resolución-de-exports-publicados).
+
+S10-36 comprueba el identificador público.
+[Identificador decimal de sesión](VERIFICATION_REPORT.md#identificador-decimal-de-sesión).
+
+S10-37 comprueba la lista de jugadores conectados.
+[Enumeración de jugadores](VERIFICATION_REPORT.md#enumeración-de-jugadores).
+
+S10-38 incorpora players.name.
+[Nombre por sesión](VERIFICATION_REPORT.md#nombre-por-sesión).
+
+S10-39 registra el RTT validado de cada sesión.
+[Latencia por sesión](VERIFICATION_REPORT.md#latencia-por-sesión).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

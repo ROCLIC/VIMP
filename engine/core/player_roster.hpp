@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -10,6 +11,7 @@ namespace vimp {
 struct PlayerSession {
     std::uint64_t id;
     std::string name;
+    std::optional<double> pingMs{};
 };
 
 // ROCLIC

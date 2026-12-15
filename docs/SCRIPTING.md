@@ -282,3 +282,11 @@ del manejador global. Para red se requiere además net.listen. El origen
 es el nombre de recurso para eventos locales y la sesión decimal para red.
 `events.remove(id)` devuelve true solo al retirar una función. Las altas
 durante la entrega esperan al evento siguiente y las bajas son inmediatas.
+
+### Consulta de sesiones
+
+`players.get(i)` enumera desde 1 hasta players.count(). Devuelve el ID
+decimal y nombre público. `players.name(id)` y `players.ping(id)` reciben
+el texto decimal sin ceros iniciales. Devuelven nil si no existe la
+sesión. La latencia en ms es el último viaje de ida y vuelta confirmado
+por el servidor para esa sesión. Hasta la primera muestra devuelve nil.
