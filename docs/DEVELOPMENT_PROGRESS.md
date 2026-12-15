@@ -324,6 +324,21 @@ S09-15 sincroniza alerón, portaequipajes, faldones y parachoques especial como 
 S09-16 sincroniza color RGB de 24 bits y cuatro acabados del adaptador simulado sin alterar los componentes.
 [Pintura y acabado](VERIFICATION_REPORT.md#pintura-y-acabado).
 
+S09-17 valida la asignación del asiento de conductor y sus permisos sobre la flota actual.
+[Conducción exclusiva](VERIFICATION_REPORT.md#conducción-exclusiva).
+
+S09-18 verifica el desplazamiento de pasajeros en el dedicado y en vistas con capacidad reducida.
+[Pasajeros en marcha](VERIFICATION_REPORT.md#pasajeros-en-marcha).
+
+S09-19 verifica la capacidad de tres pasajeros y un conductor, la ocupación exclusiva y la reasignación de vacantes.
+[Capacidad y liberación de asientos](VERIFICATION_REPORT.md#capacidad-y-liberación-de-asientos).
+
+S09-20 confirma que se puede caminar, entrar, conducir y salir con la sesión original.
+[Entrada y salida en una sesión](VERIFICATION_REPORT.md#entrada-y-salida-en-una-sesión).
+
+S09-21 verifica que la autoridad del nuevo conductor excluye al anterior en dirección y luces.
+[Traspaso de conducción](VERIFICATION_REPORT.md#traspaso-de-conducción).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

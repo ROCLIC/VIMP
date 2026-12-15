@@ -136,11 +136,11 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-14 | Registrar cambios de estado de cada rueda y replicarlos en el vehículo correcto. | VERIFIED | [Estado de las ruedas](VERIFICATION_REPORT.md#estado-de-las-ruedas) |
 | S09-15 | Validar y sincronizar el estado de los componentes instalados. | VERIFIED | [Componentes instalados](VERIFICATION_REPORT.md#componentes-instalados) |
 | S09-16 | Aplicar y replicar personalizaciones válidas del vehículo. | VERIFIED | [Pintura y acabado](VERIFICATION_REPORT.md#pintura-y-acabado) |
-| S09-17 | Asignar conductor y comprobar que únicamente su sesión puede conducir. | PENDING | Pruebas de autoridad del conductor |
-| S09-18 | Transportar pasajeros y replicar su posición durante el desplazamiento del vehículo. | PENDING | tests/vehicle_seating_smoke.py |
-| S09-19 | Asignar asientos distintos dentro de la capacidad prevista y liberar los que queden vacantes. | PENDING | Pruebas de ocupación y liberación |
-| S09-20 | Comprobar entrada y salida del vehículo con transiciones válidas y sin cambiar de sesión. | PENDING | Pruebas de entrada y salida |
-| S09-21 | Transferir la autoridad de conducción al nuevo titular sin conservar permisos del anterior. | PENDING | Pruebas de traspaso de control |
+| S09-17 | Asignar conductor y comprobar que únicamente su sesión puede conducir. | VERIFIED | [Conducción exclusiva](VERIFICATION_REPORT.md#conducción-exclusiva) |
+| S09-18 | Transportar pasajeros y replicar su posición durante el desplazamiento del vehículo. | VERIFIED | [Pasajeros en marcha](VERIFICATION_REPORT.md#pasajeros-en-marcha) |
+| S09-19 | Asignar asientos distintos dentro de la capacidad prevista y liberar los que queden vacantes. | VERIFIED | [Capacidad y liberación de asientos](VERIFICATION_REPORT.md#capacidad-y-liberación-de-asientos) |
+| S09-20 | Comprobar entrada y salida del vehículo con transiciones válidas y sin cambiar de sesión. | VERIFIED | [Entrada y salida en una sesión](VERIFICATION_REPORT.md#entrada-y-salida-en-una-sesión) |
+| S09-21 | Transferir la autoridad de conducción al nuevo titular sin conservar permisos del anterior. | VERIFIED | [Traspaso de conducción](VERIFICATION_REPORT.md#traspaso-de-conducción) |
 | S09-22 | Guardar y restaurar el estado persistente del vehículo tras un reinicio ordenado. | PENDING | tests/vehicle_fleet_smoke.py y pruebas de almacenamiento |
 | S09-23 | Recuperar vehículos válidos tras una interrupción y comprobar la integridad de los datos. | PENDING | Pruebas de recuperación de flota |
 | S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | PENDING | Escenario de abandono y desconexión |

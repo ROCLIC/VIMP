@@ -1123,6 +1123,26 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `VehicleCustomizationKeepsComponentsAndProjectsOlderSpeedView` confirma el color 1267ab y acabado perlado en dos clientes. Un tercer cliente limitado a rapidez mantiene 200 cm/s. Se rechazan el color de 25 bits y el acabado 256 y se verifica el restablecimiento de ambos valores. Doce pruebas de réplica y protocolo pasaron tres veces.
 
+## Conducción exclusiva
+
+`VehicleControlIsExclusiveAndKeepsServerPositionAcrossDrivers`, `MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver`, `SteeringFollowsAuthorizedCardinalStepsAndKeepsOtherAxes` y `DriverLightsRequireCurrentSeatAndRejectPreviousOwner` pasaron cinco veces con la dinámica actual. Las órdenes de otra sesión, un pasajero o un anterior titular no permiten tomar el control del vehículo.
+
+## Pasajeros en marcha
+
+`vimp-vehicle-seating-smoke` pasó en 4,72 s. `DynamicPassengersFollowTheCarAndAConnectionDropFreesTheirSeat` confirma el avance de los avatares junto al coche. `NarrowSnapshotKeepsPassengerAndVehicleBeyondTheLowestIds` y `VehicleSeatsAndMovementRecoverAfterABriefTransportOutage` comprueban que la posición se conserva con una vista limitada y tras pérdida de transporte. Tres repeticiones completas.
+
+## Capacidad y liberación de asientos
+
+`DynamicPassengersFollowTheCarAndAConnectionDropFreesTheirSeat` asigna 1, 2 y 3, rechaza al cuarto pasajero y le concede la plaza 2 después de una baja. `SilentDriverTimeoutReleasesAvatarSeatAndCapacity` y `ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants` cubren caducidad y peticiones concurrentes. Cinco repeticiones de tres pruebas.
+
+## Entrada y salida en una sesión
+
+`DynamicDriverCanDriveExitWalkAndHandOffTheVehicle` conserva avatar y sesión. Se validaron además el avatar reservado del conductor inicial, la confirmación de pasos pendientes y la negativa por distancia tridimensional sin pérdida de sesión. Cuatro casos de red pasaron cinco veces.
+
+## Traspaso de conducción
+
+`AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput` mantiene al pasajero y separa el paseo del antiguo conductor de la nueva trayectoria. `DriverLightsRequireCurrentSeatAndRejectPreviousOwner` impide que el anterior titular apague la luz. Con relevo voluntario y desconexión simultánea se verificaron cuatro casos cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
