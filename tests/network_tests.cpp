@@ -1995,6 +1995,46 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, ObserversFollowPlayerLocomotionThroughSeatChanges) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    using enum p::VehicleActionKind;
+    config.snapshotRateHz = 20;
+    config.interestRadius = 8;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto vehicle = world.spawn_entity({1, 0, 0}, Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(3, &world, vehicle);
+    vimp::Client actor(network, logger), viewer(network, logger), old(network, logger);
+    connect(actor, "Actor", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(viewer, "Viewer");
+    connect(old, "Previous", {p::observation_capabilities, p::observation_capabilities});
+    ASSERT_TRUE(until([&] { return actor.player_entity().has_value(); }));
+    const auto id = *actor.player_entity();
+    const auto both = [&](vimp::EntityState state) {
+        return has_state(viewer, id, Player, state) && has_state(old, id, Player, Idle);
+    };
+    ASSERT_TRUE(until([&] { return both(Idle); }));
+    ASSERT_TRUE(actor.move(vimp::MoveDirection::East));
+    ASSERT_TRUE(until([&] { return both(Walking); }));
+    ASSERT_TRUE(until([&] { return both(Idle); }));
+    EXPECT_EQ(rendered_entity(viewer, id)->position.x, 0.25);
+    constexpr auto applied = p::VehicleActionStatus::Applied;
+    ASSERT_TRUE(vehicle_action(actor, EnterDriver, applied, *vehicle));
+    ASSERT_TRUE(until([&] { return both(Driving); }));
+    ASSERT_TRUE(vehicle_action(actor, Exit, applied));
+    ASSERT_TRUE(until([&] { return both(Idle); }));
+    ASSERT_TRUE(vehicle_action(actor, EnterPassenger, applied, *vehicle));
+    ASSERT_TRUE(until([&] { return both(Riding); }));
+    ASSERT_TRUE(vehicle_action(actor, Exit, applied));
+    ASSERT_TRUE(until([&] { return both(Idle); }));
+    ASSERT_TRUE(actor.move(vimp::MoveDirection::North));
+    ASSERT_TRUE(until([&] { return both(Walking); }));
+    EXPECT_EQ(actor.player_entity(), id);
+}
+
 TEST_F(NetworkTest, AnimationCacheSeparatesMixedCapabilitiesWithinOneZone) {
     using enum vimp::EntityKind;
     using enum vimp::Clip;

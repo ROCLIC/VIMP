@@ -80,6 +80,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 20 | `0x00100000` | Estado activo de objetos. Requiere el bit 7 |
 | 21 | `0x00200000` | Estado de props. Requiere el bit 7 |
 | 22 | `0x00400000` | Animaciones simuladas. Requiere el bit 7 |
+| 23 | `0x00800000` | Movimiento del avatar. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -277,6 +278,15 @@ cero. Jugadores, peatones, NPC y agentes admiten gestos. En WORLD_DELTA,
 `0xfe` introduce la máscara y el tipo antes de las coordenadas y los campos
 adicionales. Una actualización con gesto ocupa 25 bytes. Para retirar el
 gesto se transmite el estado básico de la entidad.
+
+### Movimiento del avatar
+
+Con el bit 23 el avatar puede estar en reposo (`0x02`), caminando (`0x12`),
+al volante (`0x42`) o como pasajero (`0xb2`). Los últimos dos estados
+describen el asiento con independencia de la velocidad. El servidor conserva
+la marcha tras cada desplazamiento efectivo durante el mayor de 250 ms y dos
+intervalos de instantánea. Salir del vehículo restablece el reposo. Sin este
+bit se mantiene `0x02` y se conservan las animaciones negociadas.
 
 ### Actualizaciones delta de la vista
 

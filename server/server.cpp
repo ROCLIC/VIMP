@@ -73,13 +73,15 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
         return 0;
     for (auto &entity : world) {
         const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
-        if (entity.animation != Animation{} && (missing || !(capabilities & p::animation_capability))) {
+        const bool hideKind = missing && entity.kind > EntityKind::Vehicle;
+        if (entity.animation != Animation{} && (hideKind || !(capabilities & p::animation_capability))) {
             entity.animation = {};
             // Hiding a category does not imply that other actors lose animation support.
             projected |= p::animation_capability & ~capabilities;
         }
         if (missing) {
-            entity.kind = EntityKind::Object;
+            if (hideKind)
+                entity.kind = EntityKind::Object;
             entity.state = EntityState::Idle;
             projected |= missing;
         }
@@ -632,6 +634,7 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
             return Status::Unavailable;
         release_seat(player, connection);
         player.position = *exit;
+        player.walkingUntil = {};
         player.vehicle = 0;
         player.seat = p::no_vehicle_seat;
         return Status::Applied;
@@ -726,6 +729,12 @@ bool Server::process_movement(Player &player, Clock::time_point now) {
     if (!world_->update_entity(player.controlled_entity(), world_units(position)))
         return false;
     player.pending.pop_front();
+    if (!player.vehicle && position != player.position) {
+        // Keep a single accepted step visible through at least one snapshot interval.
+        const auto interval = std::chrono::milliseconds((1000U + config_.snapshotRateHz - 1) /
+                                                        config_.snapshotRateHz);
+        player.walkingUntil = now + std::max(5 * movement_interval, 2 * interval);
+    }
     player.position = position;
     player.acknowledged = command.sequence;
     return true;
@@ -760,6 +769,18 @@ void Server::broadcast_positions(Clock::time_point now) {
         return;
     }
     invalidWorldReported_ = false;
+    for (const auto &entry : peers_) {
+        const auto &player = entry.second.player;
+        if (!player || !player->character)
+            continue;
+        const auto state = player->locomotion(now);
+        if (state == EntityState::Idle)
+            continue;
+        const auto found = std::ranges::lower_bound(*world, player->character, {}, world_entity_id);
+        if (found != world->end() && found->position.id == player->character &&
+            found->kind == EntityKind::Player)
+            found->state = state;
+    }
     if (*world != lastWorld_) {
         lastWorld_ = std::move(*world);
         ++worldRevision_;

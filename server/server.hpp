@@ -70,6 +70,15 @@ class Server {
         std::deque<MoveCommand> pending;
         EntityId vehicle = 0;
         std::uint8_t seat = protocol::no_vehicle_seat;
+        Clock::time_point walkingUntil{};
+
+        EntityState locomotion(Clock::time_point now) const {
+            if (driving())
+                return EntityState::Driving;
+            if (passenger())
+                return EntityState::Riding;
+            return now < walkingUntil ? EntityState::Walking : EntityState::Idle;
+        }
 
         bool driving() const { return seat == protocol::driver_seat; }
         bool passenger() const { return vehicle && !driving(); }

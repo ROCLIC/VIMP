@@ -189,6 +189,10 @@ El gesto y su fase se transmiten sin sustituir la actividad del actor.
 La caché separa las vistas cuando difiere la capacidad de ver gestos.
 [Animación y fase por observador](VERIFICATION_REPORT.md#animaciones-simuladas).
 
+El dedicado deriva la marcha de pasos aceptados y el estado a bordo de la
+plaza asignada. El cliente conserva la identidad del avatar al cambiar de modo.
+[Transiciones de marcha y asientos](VERIFICATION_REPORT.md#movimiento-del-avatar).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

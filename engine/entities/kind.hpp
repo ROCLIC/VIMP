@@ -9,7 +9,7 @@ enum class EntityKind : std::uint8_t {
 };
 inline constexpr auto last_entity_kind = EntityKind::Prop;
 enum class EntityState : std::uint8_t {
-    Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active, Open
+    Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active, Open, Riding
 };
 
 enum class Clip : std::uint8_t { None, Wave, Nod };
@@ -30,6 +30,9 @@ constexpr bool valid_state(EntityKind kind, EntityState state) {
     if (state == EntityState::Idle)
         return true;
     switch (kind) {
+    case EntityKind::Player:
+        return state == EntityState::Walking || state == EntityState::Driving ||
+               state == EntityState::Riding;
     case EntityKind::Object:
         return state == EntityState::Active;
     case EntityKind::Pedestrian:

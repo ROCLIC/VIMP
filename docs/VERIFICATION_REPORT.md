@@ -866,6 +866,17 @@ tardía, las validaciones de formato y la mezcla de fragmentos pasaron cinco
 repeticiones en Windows MinGW. Se verifican estados simulados.
 [UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#animaciones-simuladas).
 
+## Movimiento del avatar
+
+En `ObserversFollowPlayerLocomotionThroughSeatChanges` una sesión de jugador
+y dos observadores compartieron una zona de 8 m. Un paso autorizado de 0,25 m
+activó la marcha y después se recuperó el reposo. El mismo ID pasó por el
+asiento de conductor, salió, ocupó un asiento de pasajero, salió y volvió a
+caminar. El observador sin el bit 23 conservó el tipo jugador en todas las
+transiciones. El caso y otras 15 regresiones pasaron cinco veces en Windows
+MinGW. [Escenario UDP](../tests/network_tests.cpp) ·
+[Contrato](PROTOCOL.md#movimiento-del-avatar).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
