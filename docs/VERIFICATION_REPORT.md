@@ -1045,6 +1045,20 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 La [matriz de sincronización](ADAPTER.md#matriz-de-sincronización-del-mundo) asocia los 38 criterios a 33 casos distintos de NetworkTest. Se contrastó cada nombre con el cuerpo de la prueba y la presencia de MockGameAdapter. Compilación Windows MinGW, compatibilidad bidireccional con la Alpha 0.1.10 y CTest completo con 21/21 en 144,46 s. El alcance termina en el estado observable de los clientes de VIMP.
 
+## Estabilidad en el límite de zona
+
+Se reproduce matemáticamente el filtro de distancia de la referencia A `60ea182` y se compara con el selector real de VIMP. Fuente estable, observador en el origen, 48 peatones sin saturación ni prioridades. Durante 100 muestras alternan entre 149 y 151 m sobre un eje y en la muestra final pasan a 169 m. La altura común evita diferencias entre radio horizontal y distancia tridimensional.
+
+| Indicador sin contar el alta inicial | Radio fijo de 150 m | VIMP con entrada a 150 m y salida por encima de 168,75 m |
+|---|---:|---:|
+| Altas y bajas acumuladas | 4752 | 48 |
+| Observaciones individuales retenidas fuera de 150 m | 0 | 2400 |
+| Entidades visibles al final | 0 | 0 |
+
+VIMP reduce un 98,99 % los cambios de pertenencia en esta trayectoria. Mantener 48 entidades durante 50 muestras fuera del radio de entrada puede aumentar el trabajo de replicación. La comparación mide estabilidad de la vista. No mide bytes, rendimiento general ni una ejecución del otro servidor.
+
+Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacionados, ejecutar `build/windows-mingw/bin/vimp-tests.exe --gtest_filter=WorldInterest.*:*CullingRestores*:*InterestSeparates* --gtest_repeat=10`. Pasaron las 60 ejecuciones.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -114,7 +114,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | VERIFIED | [Visibilidad por sesión](VERIFICATION_REPORT.md#visibilidad-por-sesión) |
 | S08-38 | Comprobar que el servidor mantiene un mundo consistente tras cambios concurrentes y desconexiones. | VERIFIED | [Consistencia concurrente](VERIFICATION_REPORT.md#consistencia-concurrente) |
 | S08-39 | Ejercitar todos los sistemas de sincronización del apartado con el adaptador simulado de VIMP. | VERIFIED | [Matriz de simulación](VERIFICATION_REPORT.md#matriz-de-simulación) |
-| S08-40 | Comparar las capacidades del mundo con una referencia documentada y demostrar avances medibles en escenarios equivalentes. | PENDING | Auditoría comparativa interna y evidencia reproducible |
+| S08-40 | Comparar las capacidades del mundo con una referencia documentada y demostrar avances medibles en escenarios equivalentes. | VERIFIED | [Estabilidad en el límite de zona](VERIFICATION_REPORT.md#estabilidad-en-el-límite-de-zona) |
 
 ## 9. Sistema avanzado de vehículos
 

@@ -104,6 +104,40 @@ TEST(WorldInterest, UsesCircularDistanceAndRetainsPreviouslyVisibleKindsNearTheB
         interest.select(world, center, 0, entities.subspan(2), world.size()), entities.first(4)));
 }
 
+TEST(WorldInterest, BoundaryChurnAgainstFixedRadiusAtEqualCapacity) {
+    constexpr std::size_t count = 48;
+    constexpr int radius = 150;
+    std::vector<p::WorldEntity> world, view;
+    for (std::uint64_t id = 1; id <= count; ++id)
+        world.push_back({{id, 0, 0, 0}, vimp::EntityKind::Pedestrian});
+    vimp::WorldInterest interest(radius);
+    bool prior = false;
+    std::size_t fixedChanges = 0, changes = 0, retained = 0;
+    for (int frame = 0; frame <= 100; ++frame) {
+        const int x = frame == 100 ? 169000 : (frame % 2 ? 151000 : 149000);
+        for (auto &entity : world)
+            entity.position.xMm = x;
+        interest.rebuild(world);
+        const bool inside = x <= radius * 1000;
+        auto next = interest.select(world, {}, 0, view, count);
+        ASSERT_TRUE(next.empty() || next == world);
+        if (frame > 0) {
+            if (inside != prior)
+                fixedChanges += count;
+            if (next.empty() != view.empty())
+                changes += count;
+        }
+        if (!inside)
+            retained += next.size();
+        prior = inside;
+        view = std::move(next);
+    }
+    EXPECT_TRUE(view.empty());
+    EXPECT_EQ(fixedChanges, 4752U);
+    EXPECT_EQ(changes, 48U);
+    EXPECT_EQ(retained, 2400U);
+}
+
 TEST(WorldInterest, PriorityBudgetTracksChangingNearestAcrossDenseFrames) {
     using vimp::EntityKind;
     std::vector<p::WorldEntity> world;

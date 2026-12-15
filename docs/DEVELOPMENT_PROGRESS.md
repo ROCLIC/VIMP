@@ -273,6 +273,9 @@ S08-38 verifica ocupación exclusiva y continuidad del mundo ante peticiones sim
 S08-39 enlaza cada criterio funcional de sincronización con una prueba del adaptador simulado.
 [Matriz de simulación](VERIFICATION_REPORT.md#matriz-de-simulación).
 
+S08-40 finaliza las 40 comprobaciones del mundo con una comparación del filtrado espacial.
+[Estabilidad en el límite de zona](VERIFICATION_REPORT.md#estabilidad-en-el-límite-de-zona).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |
