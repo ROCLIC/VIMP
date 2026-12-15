@@ -129,7 +129,14 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-12` · [Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports).
 `S10-13` · [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto).
 `S10-14` · [Estado replicado con autorización](VERIFICATION_REPORT.md#estado-replicado-con-autorización).
-El primer criterio abierto es `S10-15`, serialización de datos.
+`S10-15` · [Serialización de valores Lua](VERIFICATION_REPORT.md#serialización-de-valores-lua).
+`S10-16` · [Aislamiento de errores en ejecución](VERIFICATION_REPORT.md#aislamiento-de-errores-en-ejecución).
+`S10-17` · [Watchdog de Lua](VERIFICATION_REPORT.md#watchdog-de-lua).
+`S10-18` · [Presupuesto por turno](VERIFICATION_REPORT.md#presupuesto-por-turno).
+`S10-19` · [Recuperación tras agotar memoria](VERIFICATION_REPORT.md#recuperación-tras-agotar-memoria).
+`S10-20` · [Aislamiento de máquinas Lua](VERIFICATION_REPORT.md#aislamiento-de-máquinas-lua).
+`S10-21` · [Permisos efectivos de scripts](VERIFICATION_REPORT.md#permisos-efectivos-de-scripts).
+El primer criterio abierto es `S10-22`, perfilado de recursos.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

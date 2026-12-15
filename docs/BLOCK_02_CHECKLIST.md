@@ -170,13 +170,13 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-12 | Publicar y consumir exports entre recursos conforme a su contrato. | VERIFIED | [Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports) |
 | S10-13 | Registrar y ejecutar comandos según el contexto y los permisos previstos. | VERIFIED | [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto) |
 | S10-14 | Mantener State Bags y replicar sus cambios a los suscriptores autorizados. | VERIFIED | [Estado replicado con autorización](VERIFICATION_REPORT.md#estado-replicado-con-autorización) |
-| S10-15 | Serializar los tipos de datos admitidos y rechazar entradas fuera del contrato. | PENDING | Pruebas de ida y vuelta y límites |
-| S10-16 | Gestionar errores de Lua y registrar su origen sin detener recursos sanos. | PENDING | Pruebas de manejo de errores |
-| S10-17 | Detectar trabajo Lua problemático e interrumpirlo mediante el watchdog. | PENDING | Pruebas del watchdog |
-| S10-18 | Imponer límites de tiempo o instrucciones por ejecución y verificar su cumplimiento. | PENDING | Pruebas de presupuestos de ejecución |
-| S10-19 | Imponer límites de memoria por recurso y recuperarse de su agotamiento. | PENDING | Pruebas de cuotas de memoria |
-| S10-20 | Aislar estado, funciones y fallos entre recursos. | PENDING | Pruebas de aislamiento de Lua |
-| S10-21 | Aplicar permisos efectivos a operaciones de scripts y rechazar las no autorizadas. | PENDING | Pruebas de permisos de recursos |
+| S10-15 | Serializar los tipos de datos admitidos y rechazar entradas fuera del contrato. | VERIFIED | [Serialización de valores Lua](VERIFICATION_REPORT.md#serialización-de-valores-lua) |
+| S10-16 | Gestionar errores de Lua y registrar su origen sin detener recursos sanos. | VERIFIED | [Aislamiento de errores en ejecución](VERIFICATION_REPORT.md#aislamiento-de-errores-en-ejecución) |
+| S10-17 | Detectar trabajo Lua problemático e interrumpirlo mediante el watchdog. | VERIFIED | [Watchdog de Lua](VERIFICATION_REPORT.md#watchdog-de-lua) |
+| S10-18 | Imponer límites de tiempo o instrucciones por ejecución y verificar su cumplimiento. | VERIFIED | [Presupuesto por turno](VERIFICATION_REPORT.md#presupuesto-por-turno) |
+| S10-19 | Imponer límites de memoria por recurso y recuperarse de su agotamiento. | VERIFIED | [Recuperación tras agotar memoria](VERIFICATION_REPORT.md#recuperación-tras-agotar-memoria) |
+| S10-20 | Aislar estado, funciones y fallos entre recursos. | VERIFIED | [Aislamiento de máquinas Lua](VERIFICATION_REPORT.md#aislamiento-de-máquinas-lua) |
+| S10-21 | Aplicar permisos efectivos a operaciones de scripts y rechazar las no autorizadas. | VERIFIED | [Permisos efectivos de scripts](VERIFICATION_REPORT.md#permisos-efectivos-de-scripts) |
 | S10-22 | Medir tiempo y memoria por recurso y verificar el informe de profiling. | PENDING | tests/resource_profile_smoke.py |
 | S10-23 | Permitir depurar una incidencia con información del punto de ejecución y del contexto del recurso. | PENDING | Pruebas de herramientas de depuración |
 | S10-24 | Recargar código Lua en ejecución y comprobar la transición del recurso y sus suscripciones. | PENDING | Pruebas de hot reload |

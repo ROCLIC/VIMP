@@ -1239,6 +1239,34 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `ReplicatesBagOnlyToAuthorizedSession` y `LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester` pasaron cinco veces en red local. Dos sesiones, lectura inicial 21 y cambio a 42 solo para la suscrita, sin entrega de 43 tras la baja. Se rechazan escrituras desde el cliente y eventos entrantes con el prefijo reservado en servidor.
 
+## Serialización de valores Lua
+
+`RoundTripsBoundedValuesInReliableResourceEvents` conserva booleanos, número, texto vacío, binario y 128 bytes. Rechaza truncamientos, infinito, 129 bytes, sesión nula y nombre inválido. Cinco repeticiones correctas en Windows.
+
+## Aislamiento de errores en ejecución
+
+`StopsDependentsOnTickFailureAndKeepsIndependentResources` registra el nombre del origen y su dependiente en orden. El recurso independiente sigue activo con su objeto. Cinco repeticiones correctas en Windows.
+
+## Watchdog de Lua
+
+`StopsAnInfiniteTickAndRemovesItsObjects` y `CooperativeWatchdogInterruptsRunawayTaskAfterYield` interrumpen bucles en el tick y tras reanudar una tarea. Se libera el objeto propio. Cinco repeticiones correctas en Windows.
+
+## Presupuesto por turno
+
+`ResetsBudgetBetweenTicksAndRejectsOversizedFiniteWork` completó veinte turnos de 2000 iteraciones y detuvo el de 100000 con budget exceeded en cinco repeticiones. El hook comprueba cada 1000 instrucciones, con límite de 25 comprobaciones o 5 ms.
+
+## Recuperación tras agotar memoria
+
+`HeapExhaustionReleasesMemoryAndAllowsRestart` y `RejectsBytecodeMalformedScriptsAndMemoryExhaustion` pasaron cinco veces. El pico queda dentro de 2 MiB, el consumo activo vuelve a cero y un nuevo script ejecuta su primer turno.
+
+## Aislamiento de máquinas Lua
+
+`SuspendedTaskCancellationIsLocalAndCannotCancelRunningSelf`, `ExposesOnlyTheSettingsOfTheRunningResource` y `StopsDependentsOnTickFailureAndKeepsIndependentResources` aíslan las tareas, ajustes y fallos de recursos independientes. Cinco repeticiones correctas en Windows.
+
+## Permisos efectivos de scripts
+
+`EnforcesOwnershipAndProvidesNoFileOrProcessAPIs`, `RoutesTypedEventsOnlyToDirectDependencies` y `ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` restringen mundo, módulos, rutas de eventos y almacenamiento. Cinco repeticiones correctas en Windows.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

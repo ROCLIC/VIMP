@@ -411,6 +411,27 @@ S10-13 valida comandos locales y comandos dirigidos por el anfitrión.
 S10-14 añade State Bags por recurso con suscripciones de servidor.
 [Estado replicado con autorización](VERIFICATION_REPORT.md#estado-replicado-con-autorización).
 
+S10-15 verifica serialización de valores lua.
+[Serialización de valores Lua](VERIFICATION_REPORT.md#serialización-de-valores-lua).
+
+S10-16 verifica aislamiento de errores en ejecución.
+[Aislamiento de errores en ejecución](VERIFICATION_REPORT.md#aislamiento-de-errores-en-ejecución).
+
+S10-17 verifica watchdog de lua.
+[Watchdog de Lua](VERIFICATION_REPORT.md#watchdog-de-lua).
+
+S10-18 comprueba el límite de trabajo finito.
+[Presupuesto por turno](VERIFICATION_REPORT.md#presupuesto-por-turno).
+
+S10-19 comprueba el agotamiento de memoria en inicio y ejecución.
+[Recuperación tras agotar memoria](VERIFICATION_REPORT.md#recuperación-tras-agotar-memoria).
+
+S10-20 verifica aislamiento de máquinas lua.
+[Aislamiento de máquinas Lua](VERIFICATION_REPORT.md#aislamiento-de-máquinas-lua).
+
+S10-21 verifica permisos efectivos de scripts.
+[Permisos efectivos de scripts](VERIFICATION_REPORT.md#permisos-efectivos-de-scripts).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

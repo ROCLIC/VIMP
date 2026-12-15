@@ -234,6 +234,50 @@ TEST(ScriptRuntime, CooperativeWatchdogInterruptsRunawayTaskAfterYield) {
     EXPECT_TRUE(world.entities().empty());
 }
 
+TEST(ScriptRuntime, ResetsBudgetBetweenTicksAndRejectsOversizedFiniteWork) {
+    vimp::ScriptRuntime script(nullptr);
+    script.start(R"lua(
+        local n = 0
+        function on_tick()
+            n = n + 1
+            local sum = 0
+            for i = 1, (n <= 20 and 2000 or 100000) do sum = sum + i end
+        end
+    )lua");
+    for (int i = 0; i < 20; ++i)
+        ASSERT_NO_THROW(script.tick(0.01));
+    try {
+        script.tick(0.01);
+        FAIL() << "Oversized loop completed";
+    } catch (const std::runtime_error &e) {
+        EXPECT_NE(std::string(e.what()).find("budget exceeded"), std::string::npos);
+    }
+    EXPECT_FALSE(script.active());
+}
+
+TEST(ScriptRuntime, HeapExhaustionReleasesMemoryAndAllowsRestart) {
+    vimp::ScriptRuntime script(nullptr);
+    script.start(R"lua(
+        function on_tick()
+            local data = "x"
+            for i = 1, 23 do data = data .. data end
+        end
+    )lua");
+    try {
+        script.tick(0.01);
+        FAIL() << "Allocation exceeded quota";
+    } catch (const std::runtime_error &e) {
+        EXPECT_NE(std::string(e.what()).find("memory"), std::string::npos);
+    }
+    EXPECT_FALSE(script.active());
+    EXPECT_EQ(script.heap_usage().bytes, 0U);
+    EXPECT_GT(script.heap_usage().peakBytes, 512U * 1024U);
+    EXPECT_LE(script.heap_usage().peakBytes, 2U * 1024U * 1024U);
+    script.start("function on_tick() end");
+    script.tick(0.01);
+    EXPECT_TRUE(script.active());
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();
