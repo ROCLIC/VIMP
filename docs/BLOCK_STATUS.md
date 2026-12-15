@@ -6,8 +6,8 @@
 abarca 178 requisitos en los apartados 6 a 10. El primer apartado de ejecución es
 `S06`, arquitectura central. Sus 24 requisitos están verificados.
 `S07`, motor de red, tiene sus 33 criterios verificados. El apartado abierto
-es `S08`, sincronización del mundo, con 26 criterios verificados. El bloque
-acumula 83 requisitos y un control de cierre aprobado.
+es `S08`, sincronización del mundo, con 28 criterios verificados. El bloque
+acumula 85 requisitos y un control de cierre aprobado.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 **Cierre archivado del bloque 01** `9ee85a3ef946c976924a16af344f43e184b3c2ef`

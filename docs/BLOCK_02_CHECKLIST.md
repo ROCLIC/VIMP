@@ -101,8 +101,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-24 | Publicar y replicar eventos del mundo al conjunto de clientes pertinente. | VERIFIED | [Eventos globales y por entidad](VERIFICATION_REPORT.md#eventos-del-mundo) |
 | S08-25 | Validar la propiedad de entidades y rechazar escrituras de propietarios no autorizados. | VERIFIED | [Propiedad de movimiento](VERIFICATION_REPORT.md#propiedad-de-movimiento) |
 | S08-26 | Migrar autoridad con un traspaso coherente del estado y un único responsable activo. | VERIFIED | [Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero) |
-| S08-27 | Verificar que el streaming incorpora y retira entidades al cambiar su disponibilidad para un cliente. | PENDING | Pruebas de streaming espacial |
-| S08-28 | Demostrar que el culling descarta entidades irrelevantes y las recupera al volver a necesitarlas. | PENDING | Pruebas de relevancia y reentrada |
+| S08-27 | Verificar que el streaming incorpora y retira entidades al cambiar su disponibilidad para un cliente. | VERIFIED | [Altas y bajas espaciales](VERIFICATION_REPORT.md#altas-y-bajas-espaciales) |
+| S08-28 | Demostrar que el culling descarta entidades irrelevantes y las recupera al volver a necesitarlas. | VERIFIED | [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente) |
 | S08-29 | Dar prioridad a entidades relevantes bajo un presupuesto limitado de actualizaciones. | PENDING | Banco de replicación con entidades de prioridad distinta |
 | S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | PENDING | Pruebas de reutilización y ciclo de vida |
 | S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | PENDING | Pruebas de la máquina de estados |

@@ -3268,6 +3268,43 @@ TEST_F(NetworkTest, AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput
     EXPECT_EQ(server->stats().sessions, 3U);
 }
 
+TEST_F(NetworkTest, CullingRestoresOnlyCurrentActorStateAfterHiddenChanges) {
+    config.interestRadius = 8;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto actor = world.spawn_entity({8, 0, 0}, vimp::EntityKind::Npc);
+    const auto marker = world.spawn_entity({});
+    ASSERT_TRUE(actor && marker);
+    start(1, &world);
+    vimp::Client viewer(network, logger);
+    connect(viewer);
+    ASSERT_TRUE(until([&] { return rendered_entity(viewer, *actor).has_value(); }));
+    ASSERT_TRUE(world.update_entity(*actor, {9.01, 0, 0}));
+    ASSERT_TRUE(until([&] { return !rendered_entity(viewer, *actor); }));
+    ASSERT_TRUE(world.set_health(*actor, 31));
+    ASSERT_TRUE(world.update_entity(*actor, {8.5, 0, 0}));
+    ASSERT_TRUE(world.update_entity(*marker, {1, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        const auto &frame = viewer.latest_snapshot();
+        return frame && frame->entities.size() == 1 && frame->entities.front().id == *marker &&
+               frame->entities.front().xMm == 1000;
+    }));
+    EXPECT_FALSE(rendered_entity(viewer, *actor));
+    ASSERT_TRUE(world.set_health(*actor, 73));
+    ASSERT_TRUE(world.update_entity(*actor, {-8, 0, 0}));
+    ASSERT_TRUE(until([&] {
+        const auto visible = rendered_entity(viewer, *actor);
+        if (!visible)
+            return false;
+        EXPECT_EQ(visible->status.health, 73);
+        EXPECT_EQ(visible->position.x, -8);
+        return true;
+    }));
+    EXPECT_EQ(server->stats().sessions, 1U);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

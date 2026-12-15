@@ -234,6 +234,12 @@ S08-25 vuelve a validar sesión y conexión del conductor al consumir cada orden
 S08-26 verifica la continuidad de la posición y del asiento de pasajero durante el relevo.
 [Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero).
 
+S08-27 comprueba la entrada y retirada espacial con tres clientes y pérdida de una actualización.
+[Altas y bajas espaciales](VERIFICATION_REPORT.md#altas-y-bajas-espaciales).
+
+S08-28 comprueba la recuperación de un NPC tras cambios fuera de la vista.
+[Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

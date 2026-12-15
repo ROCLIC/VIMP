@@ -993,6 +993,14 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput` mantiene tres sesiones, conserva al pasajero en el asiento 1 y rechaza la segunda toma del volante. Al caminar el primer conductor hacia el este y conducir el segundo hacia el norte, el avatar llega a x = 2,75 y el vehículo y pasajero a x = 1,5 e y = 0,5. Los cuatro casos de relevo, caducidad y órdenes pendientes pasaron cinco veces.
 
+## Altas y bajas espaciales
+
+`InterestSeparatesPlayersAndSupportsLegacyObservers` mantiene una entidad visible al pasar de 4 a 6,5 m, la retira a 7 m y la recupera a 4 m en dos formatos sin alterar la vista lejana. `InterestReevaluatesThePinnedEntityWhenAPlayerBoardsInPlace` cubre el cambio de entidad controlada sin desplazamiento. `InterestRecoversAnEmptyViewAfterTheExitUpdateIsLost` recupera la vista vacía tras 260 ms de pérdida total simulada. Las tres pruebas pasaron cinco veces en Windows.
+
+## Reentrada con estado vigente
+
+`CullingRestoresOnlyCurrentActorStateAfterHiddenChanges` retira el NPC a 9,01 m, confirma con otro objeto actualizado que continúa oculto a 8,5 m y comprueba que la primera representación al volver a 8 m muestra salud 73 y posición nueva. El valor intermedio 31 queda fuera de la vista. Cinco repeticiones de tres pruebas con distancia circular, reentrada y pérdida de la retirada pasaron en Windows.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

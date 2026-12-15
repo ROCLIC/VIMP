@@ -70,7 +70,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-24` · [Eventos globales y por entidad](VERIFICATION_REPORT.md#eventos-del-mundo).
 `S08-25` · [Propiedad de movimiento](VERIFICATION_REPORT.md#propiedad-de-movimiento).
 `S08-26` · [Relevo con pasajero](VERIFICATION_REPORT.md#relevo-con-pasajero).
-El primer criterio abierto es `S08-27`, altas y bajas de entidades en la vista de cada cliente.
+`S08-27` · [Altas y bajas espaciales](VERIFICATION_REPORT.md#altas-y-bajas-espaciales).
+`S08-28` · [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente).
+El primer criterio abierto es `S08-29`, prioridad bajo un presupuesto limitado de actualizaciones.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
