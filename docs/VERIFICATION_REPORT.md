@@ -985,6 +985,10 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `WorldEventsReachSubscribedObserversOfTheirSource` conecta cuatro clientes. Dos reciben el evento cercano, uno recibe el remoto y los tres suscritos reciben el global. El cuarto conserva su sesión sin la extensión. Se rechazan el origen retirado y el tema inválido. `WorldEventsUseBoundedValuesAndReliableExtensionNegotiation` cubre los límites del mensaje. Cinco repeticiones del filtro de siete pruebas y 21/21 controles CTest en Windows (142,12 s).
 
+## Propiedad de movimiento
+
+`MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver` envía desde otra conexión una orden con la sesión y secuencia del conductor. El servidor descarta al remitente, mantiene el vehículo en (2, 0, 0) y acepta el primer avance legítimo hasta (2, 0,5, 0). A pie, el destino procede exclusivamente del avatar asignado en el servidor. Se repitieron cinco veces seis pruebas de propiedad, flota, pasajeros, reanudación y recursos, con 30 éxitos.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

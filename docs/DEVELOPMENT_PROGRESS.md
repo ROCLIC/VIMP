@@ -228,6 +228,9 @@ y comunica la identidad del actor solo a quien comparte la vista de ambos.
 S08-24 distribuye eventos fiables por suscripción y visibilidad del origen.
 [Eventos globales y por entidad](VERIFICATION_REPORT.md#eventos-del-mundo).
 
+S08-25 vuelve a validar sesión y conexión del conductor al consumir cada orden pendiente.
+[Propiedad de movimiento](VERIFICATION_REPORT.md#propiedad-de-movimiento).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

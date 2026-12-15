@@ -279,6 +279,34 @@ TEST_F(NetworkTest, HeartbeatTimeoutReleasesSilentSession) {
     EXPECT_EQ(server->player_count(), 0);
 }
 
+TEST_F(NetworkTest, MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver) {
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const vimp::Position origin{2, 0, 0};
+    const auto vehicle = world.spawn_entity(origin, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(vehicle);
+    start(2, &world, vehicle);
+    auto walker = raw();
+    raw_ready(*walker);
+    constexpr auto caps = dynamicVehicleCapabilities;
+    ASSERT_TRUE(network.send(walker->handle, p::ClientHello{1, "Walker", caps, caps}));
+    ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+    vimp::Client driver(network, logger);
+    connect(driver, "Owner", {caps, caps});
+    ASSERT_TRUE(until([&] { return driver.player_entity().has_value(); }));
+    ASSERT_TRUE(vehicle_action(driver, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, *vehicle));
+    ASSERT_TRUE(network.send(walker->handle,
+                             p::MoveInput{driver.session(), 1, vimp::MoveDirection::East}));
+    ASSERT_TRUE(until([&] { return server->stats().invalidPackets == 1 && server->player_count() == 1; }));
+    EXPECT_EQ(world.position(*vehicle), origin);
+    ASSERT_TRUE(driver.move(vimp::MoveDirection::North));
+    const vimp::Position expected{2, 0.5, 0};
+    ASSERT_TRUE(until([&] { return world.position(*vehicle) == expected; }));
+    EXPECT_EQ(driver.vehicle(), vehicle);
+}
+
 TEST_F(NetworkTest, SilentDriverTimeoutReleasesAvatarSeatAndCapacity) {
     vimp::MockGameAdapter world(false);
     const ResetServerOnExit cleanup{server};

@@ -810,12 +810,21 @@ void Server::update_seated_characters() {
     }
 }
 
-bool Server::process_movement(Player &player, Clock::time_point now) {
+bool Server::process_movement(HSteamNetConnection connection, Peer &peer, Clock::time_point now) {
+    auto &player = *peer.player;
     if (player.passenger() || now < player.nextMove)
         return true;
     if (player.pending.empty()) {
         player.nextMove = now;
         return true;
+    }
+    // Resolve the target from the session and recheck the seat when consuming queued input.
+    if (player.driving()) {
+        const auto *seat = find_seat(player);
+        if (!seat || seat->connection != connection || seat->session != peer.session)
+            return false;
+    } else if (!player.character || player.vehicle) {
+        return false;
     }
     // The server clock determines the amount of movement, even if inputs arrive in a burst.
     player.nextMove = std::max(now, player.nextMove + movement_interval);
@@ -1201,7 +1210,7 @@ void Server::poll(ServerPollTiming *timing) {
                 expired.emplace_back(connection, p::ErrorCode::HandshakeTimeout);
         } else if (now - peer.lastActivity >= std::chrono::milliseconds(config_.clientTimeoutMs)) {
             expired.emplace_back(connection, p::ErrorCode::Timeout);
-        } else if (peer.player && !process_movement(*peer.player, now)) {
+        } else if (peer.player && !process_movement(connection, peer, now)) {
             expired.emplace_back(connection, p::ErrorCode::InternalError);
         } else if (now - peer.lastPing >= std::chrono::milliseconds(config_.heartbeatIntervalMs)) {
             // Keep a bounded history so delayed replies survive subsequent heartbeat sends.

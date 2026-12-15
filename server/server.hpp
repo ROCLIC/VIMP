@@ -161,7 +161,7 @@ class Server {
                          std::span<protocol::PreparedWorldFragment> fragments,
                          Clock::time_point now, std::uint64_t sequence);
     bool reserve_world_bytes(Peer &peer, std::size_t bytes, Clock::time_point now);
-    bool process_movement(Player &player, Clock::time_point now);
+    bool process_movement(HSteamNetConnection connection, Peer &peer, Clock::time_point now);
     Seat *find_seat(const Player &player);
     void release_seat(const Player &player, HSteamNetConnection connection);
     void update_seated_characters();
