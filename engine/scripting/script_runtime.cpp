@@ -170,15 +170,57 @@ struct ScriptRuntime::Context {
                 return request_storage(StorageOperation::Erase, key);
             });
         }
+        auto state = lua.create_named_table("state");
+        state.set_function("get", [this](std::string_view key, sol::this_state current) {
+            auto it = bag.find(key);
+            if (it == bag.end())
+                return sol::make_object(current, sol::nil);
+            return std::visit([&](const auto &value) { return sol::make_object(current, value); },
+                              it->second);
+        });
+        if (world) {
+            state.set_function("set", [this](std::string_view key, const sol::object &value) {
+                if (!valid_key(key) || (!bag.contains(key) && bag.size() >= max_registered_topics))
+                    return false;
+                auto payload = event_value(value);
+                if (!payload)
+                    return false;
+                if (auto it = bag.find(key); it != bag.end() && it->second == *payload)
+                    return true;
+                bag.insert_or_assign(std::string(key), std::move(*payload));
+                for (auto &sub : subscriptions)
+                    if (sub.key == key)
+                        sub.dirty = true;
+                return true;
+            });
+            state.set_function("subscribe", [this](std::string_view peer, std::string_view key) {
+                auto id = session_id(peer);
+                if (!sendNetwork || !valid_key(key) || !id)
+                    return false;
+                for (auto &sub : subscriptions)
+                    if (sub.peer == id && sub.key == key)
+                        return true;
+                if (subscriptions.size() >= 64)
+                    return false;
+                subscriptions.push_back({id, std::string(key), true});
+                return true;
+            });
+            state.set_function("unsubscribe", [this](std::string_view peer, std::string_view key) {
+                const auto id = session_id(peer);
+                return std::erase_if(subscriptions, [&](const auto &sub) {
+                    return sub.peer == id && sub.key == key;
+                }) != 0;
+            });
+        }
         if (sendNetwork) {
             auto net = lua.create_named_table("net");
             net.set_function("listen", [this](std::string_view topic) {
-                return register_topic(networkTopics, topic);
+                return !topic.starts_with(bagPrefix) && register_topic(networkTopics, topic);
             });
             net.set_function("send", [this](std::string_view peer, std::string_view topic,
                                             const sol::object &value) {
                 if (peer.empty() || peer.size() > 20 || eventsSent >= max_events_sent ||
-                    !valid_resource_name(topic))
+                    topic.starts_with(bagPrefix) || !valid_resource_name(topic))
                     return false;
                 std::uint64_t session = 0;
                 const auto end = peer.data() + peer.size();
@@ -189,6 +231,50 @@ struct ScriptRuntime::Context {
                 auto payload = event_value(value);
                 return payload && sendNetwork(session, topic, std::move(*payload));
             });
+        }
+    }
+
+    // ROCLIC
+    static constexpr std::string_view bagPrefix = "vimpbag_";
+    struct Subscription {
+        std::uint64_t peer;
+        std::string key;
+        bool dirty;
+    };
+    ResourceSettings bag;
+    std::vector<Subscription> subscriptions;
+    std::size_t bagCursor = 0;
+
+    static bool valid_key(std::string_view key) {
+        return valid_resource_name(key) && key.size() <= 32 - bagPrefix.size();
+    }
+
+    std::uint64_t session_id(std::string_view peer) const {
+        std::uint64_t id = 0;
+        if (peer.empty() || peer.size() > 20)
+            return 0;
+        const auto end = peer.data() + peer.size();
+        auto [parsed, error] = std::from_chars(peer.data(), end, id);
+        return error == std::errc{} && parsed == end &&
+                       std::ranges::find(sessions, id, &PlayerSession::id) != sessions.end()
+                   ? id : 0;
+    }
+
+    void flush_state() {
+        std::erase_if(subscriptions, [&](const auto &sub) {
+            return std::ranges::find(sessions, sub.peer, &PlayerSession::id) == sessions.end();
+        });
+        for (auto remaining = subscriptions.size(); remaining && eventsSent < max_events_sent;
+             --remaining) {
+            bagCursor %= subscriptions.size();
+            auto &sub = subscriptions[bagCursor++];
+            if (!sub.dirty)
+                continue;
+            auto it = bag.find(sub.key);
+            if (it != bag.end()) {
+                ++eventsSent;
+                sub.dirty = !sendNetwork(sub.peer, std::string(bagPrefix) + sub.key, it->second);
+            }
         }
     }
 
@@ -385,6 +471,15 @@ struct ScriptRuntime::Context {
             request->queued = true;
         } else if (pendingEvents.size() >= max_pending_events)
             return false;
+        if (event.kind == ScriptEventKind::Network && event.name.starts_with(bagPrefix)) {
+            const auto key = event.name.substr(bagPrefix.size());
+            if (world || event.peer || !valid_key(key) || !event.value ||
+                !valid_resource_event_value(*event.value) ||
+                (!bag.contains(key) && bag.size() >= max_registered_topics))
+                return false;
+            bag.insert_or_assign(key, std::move(*event.value));
+            return true;
+        }
         if (event.kind == ScriptEventKind::Network && !networkTopics.contains(event.name))
             return false;
         if (event.kind == ScriptEventKind::Command && !commandTopics.contains(event.name))
@@ -728,6 +823,7 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
         context_->run_tasks();
         context_->deliver_player_changes(roster);
         context_->deliver_events();
+        context_->flush_state();
         context_->sessions = {};
     } catch (...) {
         stop();

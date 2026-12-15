@@ -1235,6 +1235,10 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` y `CommandsInvokeDependencyExportsInLaterTicks` pasaron cinco veces. El cliente ejecuta show ready sin acceso al mundo o almacenamiento. En servidor se rechazan comando sin registro y argumento de 129 bytes, y echo se difiere al turno siguiente.
 
+## Estado replicado con autorización
+
+`ReplicatesBagOnlyToAuthorizedSession` y `LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester` pasaron cinco veces en red local. Dos sesiones, lectura inicial 21 y cambio a 42 solo para la suscrita, sin entrega de 43 tras la baja. Se rechazan escrituras desde el cliente y eventos entrantes con el prefijo reservado en servidor.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

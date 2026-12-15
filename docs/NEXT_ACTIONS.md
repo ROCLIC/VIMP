@@ -128,7 +128,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-11` · [Resultados por solicitante](VERIFICATION_REPORT.md#resultados-por-solicitante).
 `S10-12` · [Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports).
 `S10-13` · [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto).
-El primer criterio abierto es `S10-14`, replicación autorizada de State Bags.
+`S10-14` · [Estado replicado con autorización](VERIFICATION_REPORT.md#estado-replicado-con-autorización).
+El primer criterio abierto es `S10-15`, serialización de datos.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

@@ -248,3 +248,16 @@ El estado es `ok` incluso para false, o `no_result` con nil si falta un
 resultado válido. Cada respuesta dispone de espacio reservado y se coteja
 por ID, proveedor y método. El cierre de la VM cancela sus solicitudes.
 Los exports sin callback siguen usando on_export_result.
+
+### Estado replicado por recurso
+
+`state.get(clave)` consulta la última copia o nil. En servidor,
+`state.set(clave, valor)`, `state.subscribe(id, clave)` y
+`state.unsubscribe(id, clave)` devuelven un booleano. El servidor debe
+autorizar al suscriptor antes de llamar subscribe con una sesión vigente.
+Admite ocho claves de hasta 24 caracteres y 64 pares sesión/clave por VM.
+El prefijo de red `vimpbag_` se reserva para estas copias. Se envía el
+último valor al suscribir y al cambiar, agrupando escrituras del turno.
+Comparte el cupo de ocho envíos por turno y reintenta envíos rechazados.
+La baja corta las actualizaciones futuras. El cliente conserva la última
+copia hasta cerrar su VM. No se deben replicar secretos.

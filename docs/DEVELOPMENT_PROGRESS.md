@@ -408,6 +408,9 @@ S10-12 comprueba resolución, publicación y respuesta diferida.
 S10-13 valida comandos locales y comandos dirigidos por el anfitrión.
 [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto).
 
+S10-14 añade State Bags por recurso con suscripciones de servidor.
+[Estado replicado con autorización](VERIFICATION_REPORT.md#estado-replicado-con-autorización).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

@@ -3986,6 +3986,74 @@ TEST_F(NetworkTest, LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester
     server.reset();
 }
 
+TEST_F(NetworkTest, ReplicatesBagOnlyToAuthorizedSession) {
+    start();
+    vimp::Client sender(network, logger), other(network, logger);
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    std::vector<std::string> replies;
+    unsigned unintended = 0;
+    vimp::ScriptRuntime host(&world, {}, {}, [&](auto session, auto topic, auto value) {
+        return server->send_resource_event({session, "harbor", std::string(topic), value});
+    });
+    vimp::ScriptRuntime local(nullptr, [&](auto text) { replies.emplace_back(text); }, {},
+                              [&](auto session, auto topic, auto value) {
+        return !session && sender.send_resource_event("harbor", topic, value);
+    });
+    server->set_resource_event_sink([&](const auto &event) {
+        EXPECT_EQ(event.session, sender.session());
+        EXPECT_TRUE(host.enqueue_event({{}, event.topic, event.value, vimp::ScriptEventKind::Network,
+                                        event.session}));
+    });
+    sender.set_resource_event_sink([&](const auto &event) {
+        EXPECT_EQ(event.session, sender.session());
+        EXPECT_TRUE(local.enqueue_event({{}, event.topic, event.value, vimp::ScriptEventKind::Network, 0}));
+    });
+    other.set_resource_event_sink([&](const auto &) { ++unintended; });
+    constexpr auto caps = p::base_capabilities | p::resource_events_capability;
+    connect(sender, "Sender", {caps, caps});
+    connect(other, "Other", {caps, caps});
+    ASSERT_TRUE(until([&] { return sender.session() && other.session(); }));
+    host.start(R"lua(
+        net.listen("request")
+        state.set("score", 21)
+        function on_network_event(peer, topic, value)
+            if value == 0 then state.subscribe(peer, "score")
+            elseif value == 1 then state.set("score", 42)
+            else state.unsubscribe(peer, "score") state.set("score", 43) end
+        end
+    )lua");
+    EXPECT_FALSE(host.enqueue_event({{}, "vimpbag_score", 100., vimp::ScriptEventKind::Network,
+                                     sender.session()}));
+    local.start(R"lua(
+        local seen
+        function on_start()
+            if not state.set and not net.send("0","vimpbag_score", 100) then
+                net.send("0", "request", 0)
+            end
+        end
+        function on_tick()
+            local score = state.get("score")
+            if score ~= seen then
+                seen = score
+                console.info("score" .. math.floor(score))
+                net.send("0", "request", score == 21 and 1 or 2)
+            end
+        end
+    )lua");
+    int extra = 0;
+    ASSERT_TRUE(until([&] {
+        host.begin_event_batch();
+        host.tick(0.01, server->player_roster());
+        local.begin_event_batch();
+        local.tick(0.01);
+        return replies.size() >= 2 && ++extra >= 20;
+    }));
+    EXPECT_EQ(replies, (std::vector<std::string>{"score21", "score42"}));
+    EXPECT_EQ(unintended, 0U);
+    server.reset();
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

@@ -169,7 +169,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-11 | Invocar callbacks y entregar resultados o errores al solicitante adecuado. | VERIFIED | [Resultados por solicitante](VERIFICATION_REPORT.md#resultados-por-solicitante) |
 | S10-12 | Publicar y consumir exports entre recursos conforme a su contrato. | VERIFIED | [Contrato de exports](VERIFICATION_REPORT.md#contrato-de-exports) |
 | S10-13 | Registrar y ejecutar comandos según el contexto y los permisos previstos. | VERIFIED | [Comandos por contexto](VERIFICATION_REPORT.md#comandos-por-contexto) |
-| S10-14 | Mantener State Bags y replicar sus cambios a los suscriptores autorizados. | PENDING | Pruebas de estado y replicación |
+| S10-14 | Mantener State Bags y replicar sus cambios a los suscriptores autorizados. | VERIFIED | [Estado replicado con autorización](VERIFICATION_REPORT.md#estado-replicado-con-autorización) |
 | S10-15 | Serializar los tipos de datos admitidos y rechazar entradas fuera del contrato. | PENDING | Pruebas de ida y vuelta y límites |
 | S10-16 | Gestionar errores de Lua y registrar su origen sin detener recursos sanos. | PENDING | Pruebas de manejo de errores |
 | S10-17 | Detectar trabajo Lua problemático e interrumpirlo mediante el watchdog. | PENDING | Pruebas del watchdog |
