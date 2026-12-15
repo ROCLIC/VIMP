@@ -45,7 +45,9 @@ inline constexpr std::uint32_t equipment_capability = 1U << 25;
 inline constexpr std::uint32_t actor_action_capability = 1U << 26;
 inline constexpr std::uint32_t environment_capability = 1U << 27;
 inline constexpr std::uint32_t world_clock_capability = 1U << 28;
-inline constexpr std::uint32_t scene_capabilities = environment_capability | world_clock_capability;
+inline constexpr std::uint32_t weather_capability = 1U << 29;
+inline constexpr std::uint32_t scene_capabilities =
+    environment_capability | world_clock_capability | weather_capability;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
     officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
@@ -111,7 +113,8 @@ enum class Type : std::uint8_t {
     ActionRequest,
     ActorAction,
     EnvironmentUpdate,
-    WorldClock
+    WorldClock,
+    WeatherUpdate
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -343,6 +346,21 @@ constexpr std::uint32_t world_millis_at(const WorldClock &clock, std::uint64_t s
     const auto elapsed = serverUs > clock.serverUs ? (serverUs - clock.serverUs) % dayUs : 0;
     return static_cast<std::uint32_t>((clock.dayMs + elapsed * clock.rate / 1000) % day_ms);
 }
+enum class WeatherKind : std::uint8_t { Clear, Cloudy, Rain, Fog };
+struct Weather {
+    WeatherKind kind = WeatherKind::Clear;
+    std::uint8_t intensity = 0;
+    bool operator==(const Weather &) const = default;
+};
+constexpr bool valid_weather(Weather value) {
+    return value.kind <= WeatherKind::Fog && value.intensity <= 100 &&
+           ((value.kind == WeatherKind::Clear) == (value.intensity == 0));
+}
+struct WeatherUpdate {
+    std::uint64_t session, revision;
+    Weather value;
+    bool operator==(const WeatherUpdate &) const = default;
+};
 struct ResourceEvent {
     std::uint64_t session;
     std::string resource;
@@ -386,7 +404,7 @@ struct VehicleActionResult {
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
                             WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult,
-                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate, WorldClock>;
+                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate, WorldClock, WeatherUpdate>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

@@ -793,6 +793,18 @@ std::uint32_t Server::world_millis(Clock::time_point now) const {
     return p::world_millis_at(worldClock_, clock_microseconds(now));
 }
 
+bool Server::set_weather(p::Weather value) {
+    if (!world_ || !p::valid_weather(value))
+        return false;
+    if (weather_ == value)
+        return true;
+    if (weatherRevision_ == std::numeric_limits<std::uint64_t>::max())
+        return false;
+    weather_ = value;
+    ++weatherRevision_;
+    return true;
+}
+
 bool Server::set_environment(p::Environment value) {
     if (!world_ || !p::valid_environment(value))
         return false;
@@ -815,6 +827,9 @@ void Server::broadcast_positions(Clock::time_point now) {
             if (network_.send(connection, update))
                 peer.clockSent = update.revision;
         }
+        if ((peer.capabilities & p::weather_capability) && peer.weatherSent != weatherRevision_ &&
+            network_.send(connection, p::WeatherUpdate{peer.session, weatherRevision_, weather_}))
+            peer.weatherSent = weatherRevision_;
         if ((peer.capabilities & p::environment_capability) && peer.environmentSent != environmentRevision_ &&
             network_.send(connection, p::EnvironmentUpdate{peer.session, environmentRevision_, environment_}))
             peer.environmentSent = environmentRevision_;

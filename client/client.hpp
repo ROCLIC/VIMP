@@ -50,6 +50,7 @@ class Client {
     bool send_resource_event(std::string_view resource, std::string_view topic,
                              ResourceSetting value);
     std::optional<std::uint32_t> world_millis(Clock::time_point now) const;
+    const std::optional<protocol::WeatherUpdate> &weather() const { return weather_; }
     const std::optional<protocol::EnvironmentUpdate> &environment() const { return environment_; }
     ClientState state() const { return state_; }
     std::uint64_t session() const { return session_; }
@@ -101,6 +102,7 @@ class Client {
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;
     std::optional<protocol::WorldClock> worldClock_;
+    std::optional<protocol::WeatherUpdate> weather_;
     std::optional<protocol::EnvironmentUpdate> environment_;
     ActionSink actionSink_;
     std::uint64_t actionSequence_ = 0;

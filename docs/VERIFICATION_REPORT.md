@@ -958,6 +958,18 @@ Se rechazaron ritmos y horas inválidos. Las ocho pruebas de reloj, ambiente,
 acciones y daños pasaron cinco veces en Windows MinGW.
 [UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#hora-del-mundo).
 
+## Clima simulado
+
+En `WeatherConvergesAfterConcurrentChangesAndLateJoin` dos sesiones
+pasaron de despejado a nubosidad 65. Se solicitaron lluvia 10, lluvia 80
+y la repetición de 80 antes de la siguiente publicación. Ambas sesiones
+y una tercera recién conectada recibieron lluvia 80 con revisión 4. Las
+tres convergieron después en niebla 40 y despejado. La revisión ambiental
+siguió en 1. La prueba de formato rechazó condiciones desconocidas e
+intensidades inválidas. Los seis casos de clima, ambiente y reloj pasaron
+cinco veces en Windows MinGW. [UDP](../tests/network_tests.cpp) ·
+[Formato](PROTOCOL.md#clima-simulado).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

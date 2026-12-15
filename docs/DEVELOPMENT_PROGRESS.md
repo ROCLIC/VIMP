@@ -217,6 +217,10 @@ El servidor fija el origen del día simulado y su ritmo. El cliente usa el
 desfase estimado del reloj del dedicado para calcular la hora local del mundo.
 [Hora compartida y entradas escalonadas](VERIFICATION_REPORT.md#hora-del-mundo).
 
+Cada cliente recibe el clima de la última revisión. Una variación de
+intensidad no altera el viento ni la visibilidad configurados por separado.
+[Clima e intensidad por revisión](VERIFICATION_REPORT.md#clima-simulado).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

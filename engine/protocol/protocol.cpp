@@ -566,6 +566,14 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = result;
             break;
         }
+        case Type::WeatherUpdate: {
+            const WeatherUpdate update{reader.integer(8), reader.integer(8),
+                {static_cast<WeatherKind>(reader.integer(1)), static_cast<std::uint8_t>(reader.integer(1))}};
+            if (!update.session || !update.revision || !valid_weather(update.value))
+                return std::unexpected("Invalid weather update");
+            packet = update;
+            break;
+        }
         case Type::WorldClock: {
             const WorldClock clock{reader.integer(8), reader.integer(8), reader.integer(8),
                                    static_cast<std::uint32_t>(reader.integer(4)),
@@ -766,6 +774,11 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.serverUs, 8);
                 payload.integer(value.dayMs, 4);
                 payload.integer(value.rate, 1);
+            } else if constexpr (std::is_same_v<T, WeatherUpdate>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.revision, 8);
+                payload.integer(static_cast<std::uint8_t>(value.value.kind), 1);
+                payload.integer(value.value.intensity, 1);
             } else if constexpr (std::is_same_v<T, ActionRequest> || std::is_same_v<T, ActorAction>) {
                 payload.integer(value.session, 8);
                 if constexpr (std::is_same_v<T, ActorAction>) {

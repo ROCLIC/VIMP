@@ -65,7 +65,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-19` · [Daños simulados y coherencia entre clientes](VERIFICATION_REPORT.md#daños-simulados).
 `S08-20` · [Condiciones ambientales entre zonas](VERIFICATION_REPORT.md#condiciones-ambientales).
 `S08-21` · [Hora compartida y entradas escalonadas](VERIFICATION_REPORT.md#hora-del-mundo).
-El primer criterio abierto es `S08-22`, cambios de clima y convergencia.
+`S08-22` · [Clima e intensidad por revisión](VERIFICATION_REPORT.md#clima-simulado).
+El primer criterio abierto es `S08-23`, interacciones entre actores y entidades participantes.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

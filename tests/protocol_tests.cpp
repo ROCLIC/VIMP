@@ -303,6 +303,18 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, WeatherRejectsUnknownConditionsAndInvalidIntensities) {
+    const p::Packet rain = p::WeatherUpdate{3, 1, {p::WeatherKind::Rain, 100}};
+    auto bytes = p::encode(rain);
+    EXPECT_EQ(bytes.size(), 30U);
+    EXPECT_EQ(p::decode(bytes).value(), rain);
+    bytes.back() = 101;
+    EXPECT_FALSE(p::decode(bytes));
+    bytes.back() = 1;
+    bytes[bytes.size() - 2] = 255;
+    EXPECT_FALSE(p::decode(bytes));
+}
+
 TEST(Protocol, WorldClockHandlesRolloverAndRequiresClockSync) {
     const p::WorldClock clock{9, 1, 1000, p::day_ms - 60, 60};
     EXPECT_EQ(p::world_millis_at(clock, 0), p::day_ms - 60);

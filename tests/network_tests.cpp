@@ -1995,6 +1995,42 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, WeatherConvergesAfterConcurrentChangesAndLateJoin) {
+    using enum p::WeatherKind;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(3, &world);
+    vimp::Client a(network, logger), b(network, logger), late(network, logger);
+    connect(a, "First");
+    connect(b, "Second");
+    const auto sees = [](const vimp::Client &viewer, std::uint64_t revision, p::Weather value) {
+        return viewer.weather() && *viewer.weather() == p::WeatherUpdate{viewer.session(), revision, value};
+    };
+    ASSERT_TRUE(until([&] { return sees(a, 1, {}) && sees(b, 1, {}); }));
+    EXPECT_FALSE(server->set_weather({Clear, 50}));
+    EXPECT_FALSE(server->set_weather({Fog, 101}));
+    EXPECT_FALSE(server->set_weather({Rain, 0}));
+    ASSERT_TRUE(server->set_weather({Cloudy, 65}));
+    ASSERT_TRUE(until([&] { return sees(a, 2, {Cloudy, 65}) && sees(b, 2, {Cloudy, 65}); }));
+    ASSERT_TRUE(server->set_weather({Rain, 10}));
+    ASSERT_TRUE(server->set_weather({Rain, 80}));
+    ASSERT_TRUE(server->set_weather({Rain, 80}));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] {
+        return sees(a, 4, {Rain, 80}) && sees(b, 4, {Rain, 80}) && sees(late, 4, {Rain, 80});
+    }));
+    ASSERT_TRUE(server->set_weather({Fog, 40}));
+    ASSERT_TRUE(until([&] {
+        return sees(a, 5, {Fog, 40}) && sees(b, 5, {Fog, 40}) && sees(late, 5, {Fog, 40});
+    }));
+    ASSERT_TRUE(server->set_weather({}));
+    ASSERT_TRUE(until([&] { return sees(a, 6, {}) && sees(b, 6, {}) && sees(late, 6, {}); }));
+    ASSERT_TRUE(a.environment());
+    EXPECT_EQ(a.environment()->revision, 1U);
+}
+
 TEST_F(NetworkTest, WorldClockConvergesAcrossMidnightForStaggeredJoinsAndPause) {
     config.snapshotRateHz = 20;
     vimp::MockGameAdapter world(false);

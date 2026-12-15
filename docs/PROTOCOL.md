@@ -47,6 +47,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 19 | ACTOR_ACTION | `u64 session`, `u64 sequence`, `u64 actor`, `u8 action` | 37 | Fiable |
 | 20 | ENVIRONMENT_UPDATE | `u64 session`, `u64 revision`, `u16 visibilityMeters`, `u16 windCmPerSecond`, `u16 windDegrees` | 34 | Fiable |
 | 21 | WORLD_CLOCK | `u64 session`, `u64 revision`, `u64 serverUs`, `u32 dayMs`, `u8 rate` | 41 | Fiable |
+| 22 | WEATHER_UPDATE | `u64 session`, `u64 revision`, `u8 kind`, `u8 intensity` | 30 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -90,6 +91,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 26 | `0x04000000` | Acciones de avatar. Requiere el bit 7 |
 | 27 | `0x08000000` | Condiciones ambientales. Requiere el bit 7 |
 | 28 | `0x10000000` | Hora del mundo. Requiere los bits 7 y 13 |
+| 29 | `0x20000000` | Clima simulado. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -342,6 +344,13 @@ simulada (0 a 86399999) y un multiplicador entero de 0 a 60. El cero pausa
 el reloj. Una hora en marcha solo se muestra con una estimación del desfase
 obtenida por el sincronizador. El servidor envía la referencia al incorporarse
 y al cambiar de revisión. Los clientes calculan el avance módulo 24 horas.
+
+### Clima simulado
+
+El bit 29 activa WEATHER_UPDATE. El tipo 0 significa despejado e intensidad
+cero. Los tipos 1, 2 y 3 representan nubosidad, lluvia y niebla. Admiten
+intensidades de 1 a 100. El servidor publica la revisión vigente por sesión
+y agrupa los cambios ocurridos antes de la siguiente réplica.
 
 ### Actualizaciones delta de la vista
 

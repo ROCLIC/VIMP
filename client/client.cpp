@@ -103,6 +103,7 @@ void Client::open_connection(ConnectOptions options) {
     rttMs_.reset();
     snapshot_.reset();
     environment_.reset();
+    weather_.reset();
     worldClock_.reset();
     worldAssembly_ = {};
     interpolation_.reset();
@@ -461,6 +462,15 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             return;
         }
         worldClock_ = *clock;
+        return;
+    }
+    if (const auto *update = std::get_if<p::WeatherUpdate>(&*packet)) {
+        if (update->session != session_ || !(capabilities_ & p::weather_capability) ||
+            (weather_ && update->revision <= weather_->revision)) {
+            finish(ClientState::Failed, "Invalid weather session or revision");
+            return;
+        }
+        weather_ = *update;
         return;
     }
     if (const auto *update = std::get_if<p::EnvironmentUpdate>(&*packet)) {
