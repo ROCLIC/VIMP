@@ -281,6 +281,34 @@ TEST_F(ResourceTest, SharedModulePrecedesEachSideAndStartWithIndependentState) {
                                               "shared1", "client2", "start3"}));
 }
 
+TEST_F(ResourceTest, SuspendedTaskCancellationIsLocalAndCannotCancelRunningSelf) {
+    add("one", R"lua(
+        local id
+        id = threads.create(function()
+            if not threads.cancel(id) then console.info("started") end
+            threads.wait(0.02)
+            console.info("unexpected")
+        end)
+        timers.after(0.02, function()
+            if threads.cancel(id) and not threads.cancel(id) then console.info("cancelled") end
+        end)
+    )lua");
+    add("two", R"lua(
+        threads.create(function()
+            threads.wait(0.02)
+            console.info("completed")
+        end)
+    )lua", {"one"});
+    std::vector<std::string> log;
+    vimp::ResourceManager manager(world, [&](std::string_view resource, std::string_view message) {
+        log.emplace_back(std::string(resource) + "/" + std::string(message));
+    });
+    manager.start(root);
+    for (int i = 0; i < 5; ++i)
+        ASSERT_TRUE(manager.tick(0.01).empty());
+    EXPECT_EQ(log, (std::vector<std::string>{"one/started", "one/cancelled", "two/completed"}));
+}
+
 TEST_F(ResourceTest, LoadsOnlyTheLocalSideAndLimitsNetworkTopics) {
     add("layout", "world.spawn_object(4,0,0)");
     add("harbor", R"lua(

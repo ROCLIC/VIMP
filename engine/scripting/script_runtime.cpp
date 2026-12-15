@@ -107,6 +107,8 @@ struct ScriptRuntime::Context {
         lua_setfield(vm.get(), -2, "create");
         lua_pushcfunction(vm.get(), wait_task);
         lua_setfield(vm.get(), -2, "wait");
+        lua_pushcfunction(vm.get(), cancel_task);
+        lua_setfield(vm.get(), -2, "cancel");
         lua_setglobal(vm.get(), "threads");
         auto timerApi = lua.create_named_table("timers");
         timerApi.set_function("now", [this] { return simulationTime; });
@@ -512,6 +514,19 @@ struct ScriptRuntime::Context {
         lua_xmove(lua, thread, 1);
         *slot = Task{thread, reference, context.nextTask++, context.simulationTime};
         lua_pushinteger(lua, slot->id);
+        return 1;
+    }
+
+    static int cancel_task(lua_State *lua) {
+        auto &context = **static_cast<Context **>(lua_getextraspace(lua));
+        const auto id = luaL_checkinteger(lua, 1);
+        const auto task = std::ranges::find(context.tasks, id, &Task::id);
+        const bool found = task != context.tasks.end() && task->thread && task->thread != lua;
+        if (found) {
+            luaL_unref(lua, LUA_REGISTRYINDEX, task->reference);
+            *task = {};
+        }
+        lua_pushboolean(lua, found);
         return 1;
     }
 

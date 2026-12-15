@@ -390,6 +390,12 @@ S10-06 limita la reanudación a cuatro tareas por tick con rotación entre las 1
 S10-07 confirma el vencimiento único, la cancelación y los límites de temporizadores en el planificador actualizado.
 [Activación y cancelación de temporizadores](VERIFICATION_REPORT.md#activación-y-cancelación-de-temporizadores).
 
+S10-08 añade cancelación local de tareas y verifica entrega de resultados por recurso y generación.
+[Cancelación y entrega asíncrona](VERIFICATION_REPORT.md#cancelación-y-entrega-asíncrona).
+
+S10-09 confirma que los eventos locales se entregan al recurso declarado dentro del límite del tick.
+[Eventos locales tipados](VERIFICATION_REPORT.md#eventos-locales-tipados).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

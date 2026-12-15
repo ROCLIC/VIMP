@@ -213,6 +213,11 @@ tick en turno rotativo tras los temporizadores. Las tareas creadas durante
 esa fase esperan al siguiente turno. Comparten el límite de ejecución del
 recurso y se descartan al detenerlo.
 
+`threads.cancel(id)` retira una tarea pendiente o suspendida de la VM actual.
+Devuelve `false` si ya terminó, si se canceló antes o si intenta cancelarse
+a sí misma. Una escritura SQLite aceptada sigue su propio ciclo. Una recarga
+descarta la entrega a la generación anterior sin deshacer el guardado.
+
 ## Temporizadores
 
 `timers.after(seconds, callback)` programa una sola llamada tras un intervalo de entre

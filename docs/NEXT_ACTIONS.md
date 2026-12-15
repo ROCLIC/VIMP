@@ -122,7 +122,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-05` · [Corrutinas de Lua](VERIFICATION_REPORT.md#corrutinas-de-lua).
 `S10-06` · [Turnos cooperativos](VERIFICATION_REPORT.md#turnos-cooperativos).
 `S10-07` · [Activación y cancelación de temporizadores](VERIFICATION_REPORT.md#activación-y-cancelación-de-temporizadores).
-El primer criterio abierto es `S10-08`, resultados y cancelación de tareas asíncronas.
+`S10-08` · [Cancelación y entrega asíncrona](VERIFICATION_REPORT.md#cancelación-y-entrega-asíncrona).
+`S10-09` · [Eventos locales tipados](VERIFICATION_REPORT.md#eventos-locales-tipados).
+El primer criterio abierto es `S10-10`, eventos Lua de red entre cliente y servidor.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

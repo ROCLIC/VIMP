@@ -1211,6 +1211,14 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `ReadsTypedSettingsAndRunsCancellableOneShotTimers` comprueba que la primera cancelación tiene éxito y repetirla falla. Un temporizador anidado espera su plazo y el cancelado no se ejecuta. `SpreadsExpiredTimersAcrossTicksAndCapsPendingWork` comprueba el límite y reparto por tick. Cinco pruebas de temporizadores y corrutinas pasaron cinco veces.
 
+## Cancelación y entrega asíncrona
+
+`SuspendedTaskCancellationIsLocalAndCannotCancelRunningSelf` cancela una tarea suspendida sin afectar la del otro recurso con el mismo ID. `IgnoresPendingStorageResultAfterResourceRestart` descarta el resultado de otro ciclo de vida. Ambos pasaron cinco veces. La batería SQLite y `vimp-resource-storage-smoke` pasaron en 2,35 s con resultados tipados y persistencia por recurso.
+
+## Eventos locales tipados
+
+`RoutesTypedEventsOnlyToDirectDependencies` comprueba origen y destino de un booleano falso, número y texto. Rechaza eventos a una dependencia indirecta, al propio recurso y argumentos inválidos. `DefersIncomingEventsAndBoundsQueueAndDispatch` comprueba la cola y el reparto por tick. Diez ejecuciones correctas.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
