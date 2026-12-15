@@ -3305,6 +3305,45 @@ TEST_F(NetworkTest, CullingRestoresOnlyCurrentActorStateAfterHiddenChanges) {
     EXPECT_EQ(server->stats().sessions, 1U);
 }
 
+TEST_F(NetworkTest, FreshReconnectRetiresOldNetworkIdInEveryObserverView) {
+    vimp::MockGameAdapter world(false, 2);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    start(3, &world);
+    vimp::Client player(network, logger), witness(network, logger), other(network, logger);
+    constexpr auto caps = p::observation_capabilities | p::player_movement_capability;
+    connect(witness, "Witness");
+    connect(other, "Other", {caps, caps});
+    connect(player, "Returning", {caps, caps});
+    ASSERT_TRUE(until([&] {
+        return player.player_entity() && other.player_entity() &&
+               rendered_entity(witness, *player.player_entity()) &&
+               rendered_entity(other, *player.player_entity());
+    }));
+    const auto retired = *player.player_entity();
+    const auto stable = *other.player_entity();
+    const auto session = player.session();
+    ASSERT_NE(stable, retired);
+    player.disconnect();
+    ASSERT_TRUE(until([&] {
+        return player.state() == vimp::ClientState::Closed && !world.position(retired) &&
+               !rendered_entity(witness, retired) && !rendered_entity(other, retired);
+    }));
+    player.connect("127.0.0.1", config.port, "Returning", {caps, caps});
+    ASSERT_TRUE(until([&] {
+        return player.player_entity() && rendered_entity(witness, *player.player_entity()) &&
+               rendered_entity(other, *player.player_entity()) && rendered_entity(player, stable);
+    }));
+    EXPECT_NE(player.session(), session);
+    EXPECT_NE(*player.player_entity(), retired);
+    EXPECT_NE(*player.player_entity(), stable);
+    EXPECT_EQ(other.player_entity(), stable);
+    EXPECT_FALSE(world.update_entity(retired, {5, 0, 0}));
+    EXPECT_FALSE(rendered_entity(witness, retired));
+    EXPECT_FALSE(rendered_entity(other, retired));
+    EXPECT_EQ(world.entities().size(), 2U);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

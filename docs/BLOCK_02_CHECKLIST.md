@@ -105,8 +105,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-28 | Demostrar que el culling descarta entidades irrelevantes y las recupera al volver a necesitarlas. | VERIFIED | [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente) |
 | S08-29 | Dar prioridad a entidades relevantes bajo un presupuesto limitado de actualizaciones. | VERIFIED | [Presupuesto de prioridades](VERIFICATION_REPORT.md#presupuesto-de-prioridades) |
 | S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | VERIFIED | [Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia) |
-| S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | PENDING | Pruebas de la máquina de estados |
-| S08-32 | Garantizar identificadores de red únicos y referencias coherentes durante su vigencia. | PENDING | Pruebas de asignación de IDs y reconexión |
+| S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | VERIFIED | [Transiciones del ciclo de vida](VERIFICATION_REPORT.md#transiciones-del-ciclo-de-vida) |
+| S08-32 | Garantizar identificadores de red únicos y referencias coherentes durante su vigencia. | VERIFIED | [Identidad de red al reconectar](VERIFICATION_REPORT.md#identidad-de-red-al-reconectar) |
 | S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | PENDING | Pruebas de replicación y conexión tardía |
 | S08-34 | Resolver actualizaciones incompatibles según una regla autoritativa reproducible. | PENDING | Pruebas de escrituras en conflicto |
 | S08-35 | Recuperar una entidad o su estado válido tras pérdida de contexto o restauración del servidor. | PENDING | Pruebas de recuperación de entidades |

@@ -74,7 +74,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-28` · [Reentrada con estado vigente](VERIFICATION_REPORT.md#reentrada-con-estado-vigente).
 `S08-29` · [Presupuesto de prioridades](VERIFICATION_REPORT.md#presupuesto-de-prioridades).
 `S08-30` · [Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia).
-El primer criterio abierto es `S08-31`, transiciones válidas del ciclo de vida.
+`S08-31` · [Transiciones del ciclo de vida](VERIFICATION_REPORT.md#transiciones-del-ciclo-de-vida).
+`S08-32` · [Identidad de red al reconectar](VERIFICATION_REPORT.md#identidad-de-red-al-reconectar).
+El primer criterio abierto es `S08-33`, replicación de cambios y entrada tardía.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

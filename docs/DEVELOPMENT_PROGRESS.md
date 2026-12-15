@@ -246,6 +246,12 @@ S08-29 mide la selección de tres entidades entre 1024 durante 128 vistas consec
 S08-30 comprueba el reciclaje de una plaza con todos los componentes opcionales del actor.
 [Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia).
 
+S08-31 cubre activación, cambios de actividad válidos, vencimiento y retirada.
+[Transiciones del ciclo de vida](VERIFICATION_REPORT.md#transiciones-del-ciclo-de-vida).
+
+S08-32 contrasta una conexión nueva con la reanudación de una sesión reservada.
+[Identidad de red al reconectar](VERIFICATION_REPORT.md#identidad-de-red-al-reconectar).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

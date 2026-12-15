@@ -50,6 +50,34 @@ TEST(Entities, ReusedActorSlotClearsEveryOptionalComponentAndRejectsStaleWrites)
     }
 }
 
+TEST(Entities, LifecycleRejectsInvalidTransitionsBeforeActivationAndAfterRetirement) {
+    using namespace std::chrono_literals;
+    using enum vimp::EntityState;
+    vimp::MockGameAdapter world(false, 1);
+    const auto now = vimp::MockGameAdapter::Clock::time_point{};
+    EXPECT_THROW(world.spawn_entity({}), std::logic_error);
+    world.initialize();
+    EXPECT_THROW(world.initialize(), std::logic_error);
+    const auto id = world.spawn_temporary({}, vimp::EntityKind::Npc, 1s, now);
+    ASSERT_TRUE(id);
+    ASSERT_TRUE(world.is_temporary(*id));
+    EXPECT_EQ(world.entities().front().state, Idle);
+    ASSERT_TRUE(world.set_state(*id, Working));
+    EXPECT_FALSE(world.set_state(*id, Driving));
+    EXPECT_EQ(world.entities().front().state, Working);
+    ASSERT_TRUE(world.set_state(*id, Talking));
+    ASSERT_TRUE(world.set_state(*id, Idle));
+    EXPECT_EQ(world.expire(now + 999ms), 0U);
+    EXPECT_EQ(world.expire(now + 1s), 1U);
+    EXPECT_EQ(world.expire(now + 2s), 0U);
+    EXPECT_FALSE(world.is_temporary(*id));
+    EXPECT_FALSE(world.set_state(*id, Working));
+    EXPECT_FALSE(world.despawn_entity(*id));
+    EXPECT_TRUE(world.entities().empty());
+    world.shutdown();
+    EXPECT_THROW(world.update_entity(*id, {}), std::logic_error);
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

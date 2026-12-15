@@ -1009,6 +1009,14 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `ReusedActorSlotClearsEveryOptionalComponentAndRejectsStaleWrites` alterna retirada individual y vaciado en 1024 ciclos de capacidad uno. Cada NPC nace en reposo, sin animación ni equipo y con salud completa. Los identificadores previos pierden la capacidad de modificar los cuatro componentes. Cinco pasadas de siete pruebas, incluidos vencimiento y sustitución de entidades temporales, completaron 5120 ciclos.
 
+## Transiciones del ciclo de vida
+
+`LifecycleRejectsInvalidTransitionsBeforeActivationAndAfterRetirement` rechaza la creación antes de iniciar, la doble inicialización y la conducción de un NPC que trabaja. Permite hablar y volver al reposo. El actor sigue vivo a 999 ms, se retira una vez al segundo y rechaza modificaciones posteriores. Cinco pruebas de ciclo de vida, tráfico, temporales e interpolación pasaron cinco veces.
+
+## Identidad de red al reconectar
+
+`FreshReconnectRetiresOldNetworkIdInEveryObserverView` llena dos plazas, desconecta a un jugador y comprueba la retirada ante dos observadores. El regreso da otra sesión e ID, conserva el ID del compañero y rechaza escrituras con el anterior. El primer montaje exigía asientos sin flota y se corrigió para negociar movimiento a pie. Los cinco casos de asignación, reconexión, generación y reanudación pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
