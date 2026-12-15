@@ -234,6 +234,53 @@ TEST_F(ResourceTest, RoutesTypedEventsOnlyToDirectDependencies) {
                                         "receiver: number received", "receiver: text received"}));
 }
 
+TEST_F(ResourceTest, ClientScriptRunsCommandsWithNoWorldOrPrivateStorage) {
+    const auto original = world.entities().front();
+    add("localui", "world.spawn_object(1,2,3)");
+    std::ofstream(root / "localui/resource.json")
+        << R"({"name":"localui","script":"main.lua","clientScript":"view.lua"})";
+    std::ofstream(root / "localui/view.lua") << R"lua(
+        if not world and not storage and not io and not os then
+            commands.listen("show")
+            function on_start() commands.run("show","ready") end
+            function on_command(name,text) console.info(name .. " " .. text) end
+        end
+    )lua";
+    std::vector<std::string> logs;
+    vimp::ResourceManager client(nullptr, [&](std::string_view, std::string_view item) {
+        logs.emplace_back(item);
+    });
+    client.start(root);
+    ASSERT_TRUE(client.tick(0.01).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"show ready"}));
+    ASSERT_EQ(world.entities().size(), 1U);
+    EXPECT_EQ(world.position(original.id), original.position);
+}
+
+TEST_F(ResourceTest, SharedModulePrecedesEachSideAndStartWithIndependentState) {
+    add("order", R"lua(mark("server")
+        function on_start() mark("start") end)lua");
+    std::ofstream(root / "order/resource.json")
+        << R"({"name":"order","script":"main.lua","clientScript":"view.lua","sharedScript":"base.lua"})";
+    std::ofstream(root / "order/base.lua") << R"lua(
+        local seen = 0
+        function mark(stage)
+            seen = seen + 1
+            console.info(stage .. seen)
+        end
+        mark("shared")
+    )lua";
+    std::ofstream(root / "order/view.lua") << R"lua(mark("client")
+        function on_start() mark("start") end)lua";
+    std::vector<std::string> logs;
+    const auto log = [&](std::string_view, std::string_view item) { logs.emplace_back(item); };
+    vimp::ResourceManager server(world, log), client(nullptr, log);
+    server.start(root);
+    client.start(root);
+    EXPECT_EQ(logs, (std::vector<std::string>{"shared1", "server2", "start3",
+                                              "shared1", "client2", "start3"}));
+}
+
 TEST_F(ResourceTest, LoadsOnlyTheLocalSideAndLimitsNetworkTopics) {
     add("layout", "world.spawn_object(4,0,0)");
     add("harbor", R"lua(

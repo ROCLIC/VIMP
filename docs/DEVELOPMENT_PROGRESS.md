@@ -369,6 +369,15 @@ S09-30 distingue estacionamiento, ralentí, marcha con motor, inercia y avería.
 S09-31 completa la matriz de vehículos y separa las pruebas de red y simulación de las funciones pendientes del juego.
 [Alcance del simulador de vehículos](VERIFICATION_REPORT.md#alcance-del-simulador-de-vehículos).
 
+S10-01 comprueba la ejecución Lua de servidor mediante los perfiles de recursos y almacenamiento del dedicado.
+[Lua en el dedicado](VERIFICATION_REPORT.md#lua-en-el-dedicado).
+
+S10-02 ejercita el script local con comandos y comprueba los límites del contexto de cliente.
+[Lua en el cliente](VERIFICATION_REPORT.md#lua-en-el-cliente).
+
+S10-03 comprueba el orden compartido, código local e inicio por VM.
+[Carga de Lua compartido](VERIFICATION_REPORT.md#carga-de-lua-compartido).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

@@ -1183,6 +1183,18 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) identifica las pruebas de S09-01 a S09-30 y las dependencias de cada grupo. El modelo físico se ejecuta a través de la API simulada. La conducción por red conserva sus pasos y reconciliación. Compilación Windows MinGW, compatibilidad en ambas direcciones con la Alpha 0.1.10 y 21/21 pruebas CTest en 151,75 s.
 
+## Lua en el dedicado
+
+`vimp-resource-profile-smoke` ejecuta el escenario del puerto y verifica cuatro entidades y movimiento en un cliente observador. `vimp-resource-storage-smoke` comprueba el recorrido de persistencia desde Lua. Ambas pruebas pasaron en 6,21 s en Windows. [Contrato del servidor](SCRIPTING.md).
+
+## Lua en el cliente
+
+`ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` registra un comando en el cliente, recibe su argumento y confirma que no tiene tablas world, storage, io ni os. Comprueba que el objeto inicial de la simulación conserva su ID y posición. Junto con `LoadsOnlyTheLocalSideAndLimitsNetworkTopics` pasó cinco veces.
+
+## Carga de Lua compartido
+
+`SharedModulePrecedesEachSideAndStartWithIndependentState` obtiene shared1, server2, start3 en el dedicado y shared1, client2, start3 en el cliente. El contador privado se inicia en cada VM. Tres casos de orden de dependencias, carga y ámbitos pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

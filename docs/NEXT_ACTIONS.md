@@ -115,7 +115,10 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-29` · [Colisión contra vehículo estacionado](VERIFICATION_REPORT.md#colisión-contra-vehículo-estacionado).
 `S09-30` · [Estados físicos simulados](VERIFICATION_REPORT.md#estados-físicos-simulados).
 `S09-31` · [Alcance del simulador de vehículos](VERIFICATION_REPORT.md#alcance-del-simulador-de-vehículos).
-El primer criterio abierto es `S10-01`, scripts Lua del servidor.
+`S10-01` · [Lua en el dedicado](VERIFICATION_REPORT.md#lua-en-el-dedicado).
+`S10-02` · [Lua en el cliente](VERIFICATION_REPORT.md#lua-en-el-cliente).
+`S10-03` · [Carga de Lua compartido](VERIFICATION_REPORT.md#carga-de-lua-compartido).
+El primer criterio abierto es `S10-04`, planificación Lua y orden de trabajo.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

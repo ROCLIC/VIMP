@@ -156,9 +156,9 @@ revisan en el orden del plan, después del apartado de arquitectura.
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S10-01 | Ejecutar scripts Lua de servidor en el contexto dedicado. | PENDING | SCRIPTING.md y pruebas de recursos |
-| S10-02 | Ejecutar scripts Lua de cliente con capacidades acordes a ese contexto. | PENDING | Pruebas de recursos de cliente |
-| S10-03 | Ejecutar módulos Lua compartidos en cliente y servidor y verificar el orden de carga. | PENDING | Pruebas de scripts compartidos |
+| S10-01 | Ejecutar scripts Lua de servidor en el contexto dedicado. | VERIFIED | [Lua en el dedicado](VERIFICATION_REPORT.md#lua-en-el-dedicado) |
+| S10-02 | Ejecutar scripts Lua de cliente con capacidades acordes a ese contexto. | VERIFIED | [Lua en el cliente](VERIFICATION_REPORT.md#lua-en-el-cliente) |
+| S10-03 | Ejecutar módulos Lua compartidos en cliente y servidor y verificar el orden de carga. | VERIFIED | [Carga de Lua compartido](VERIFICATION_REPORT.md#carga-de-lua-compartido) |
 | S10-04 | Planificar trabajo Lua mediante un scheduler con tiempos y orden observables. | PENDING | Pruebas del scheduler |
 | S10-05 | Crear, suspender y reanudar coroutines conservando su estado. | PENDING | Pruebas de coroutines |
 | S10-06 | Ejecutar hilos cooperativos sin bloquear el tick principal. | PENDING | Pruebas de planificación cooperativa |
