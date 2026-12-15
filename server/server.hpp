@@ -70,6 +70,8 @@ class Server {
     };
     struct Vehicle {
         EntityId entity;
+        bool used = false;
+        std::optional<Clock::time_point> emptySince{};
         std::array<Seat, 1 + protocol::max_passenger_seats> occupants{};
     };
     struct Player {
@@ -181,7 +183,7 @@ class Server {
     bool process_movement(HSteamNetConnection connection, Peer &peer, Clock::time_point now);
     Seat *find_seat(const Player &player);
     void release_seat(const Player &player, HSteamNetConnection connection);
-    void update_seated_characters();
+    void update_seated_characters(Clock::time_point now);
     protocol::VehicleActionStatus change_seat(Player &player, HSteamNetConnection connection,
                                                const protocol::VehicleAction &action);
     void retire_session(std::uint64_t session, const char *reason);

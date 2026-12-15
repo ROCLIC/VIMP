@@ -1147,6 +1147,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `RestoresAllFleetFieldsAndRejectsInvalidReplacement` verifica los 14 campos y los cambios sin movimiento. `UpgradesPositionOnlyDatabaseWithoutChangingCoordinates` conserva los datos de la primera versión. Ocho pruebas SQLite pasaron tres veces. `vimp-vehicle-fleet-smoke` comprobó rumbos de 90 grados, reinicio de dos vehículos y conservación de pintura y componentes diferenciados al conducir nuevamente. Junto a la prueba de asientos pasó en 16,19 s. La [migración](ADAPTER.md) es de versión 1 a 2.
 
+## Recuperación tras interrupción
+
+`interrupt_fleet_write` termina el proceso auxiliar con dos modificaciones sin confirmar y comprueba que quedó un diario de reversión en la base temporal. El dedicado vuelve a abrirla, conserva los datos confirmados y supera `PRAGMA integrity_check`. Dos ciclos completos pasaron en 22,88 s. `RejectsCorruptFleetFieldsEvenOutsideActiveSlots` rechaza daño fuera de rango y motor encendido sin combustible. Las nueve pruebas de almacenamiento pasaron tres veces.
+
+## Abandono configurable
+
+`AbandonmentWaitsForLastPassengerAndPreservesUnusedVehicles` mantiene el vehículo 250 ms con pasajero tras desconectar al titular, supera el umbral de 160 ms y solo inicia la cuenta cuando baja el último ocupante. La otra plaza sin uso sigue activa. Cinco casos de abandono, caducidad, reservas y permanencia pasaron tres veces. La política retira la instancia activa y conserva la configuración persistente.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

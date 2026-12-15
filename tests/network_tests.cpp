@@ -3841,6 +3841,35 @@ TEST_F(NetworkTest, VehicleCustomizationKeepsComponentsAndProjectsOlderSpeedView
     ASSERT_TRUE(until([&] { return sees(first, 0, 0, 2) && sees(late, 0, 0, 2); }));
 }
 
+TEST_F(NetworkTest, AbandonmentWaitsForLastPassengerAndPreservesUnusedVehicles) {
+    config.abandonedVehicleMs = 160;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+    const auto unused = world.spawn_entity({2, 0, 0}, vimp::EntityKind::Vehicle).value();
+    const std::array fleet{car, unused};
+    start(3, &world, {}, fleet);
+    vimp::Client driver(network, logger), passenger(network, logger);
+    connect(driver, "Driver", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(passenger, "Rider", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    ASSERT_TRUE(until([&] { return driver.player_entity() && passenger.player_entity(); }));
+    using Action = p::VehicleActionKind;
+    using Status = p::VehicleActionStatus;
+    ASSERT_TRUE(vehicle_action(driver, Action::EnterDriver, Status::Applied, car));
+    ASSERT_TRUE(vehicle_action(passenger, Action::EnterPassenger, Status::Applied, car));
+    driver.disconnect();
+    ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+    const auto deadline = vimp::Clock::now() + 250ms;
+    ASSERT_TRUE(until([&] { return vimp::Clock::now() >= deadline; }));
+    EXPECT_TRUE(world.position(car));
+    ASSERT_TRUE(vehicle_action(passenger, Action::Exit, Status::Applied));
+    EXPECT_TRUE(world.position(car));
+    ASSERT_TRUE(until([&] { return !world.position(car) && !rendered_entity(passenger, car); }));
+    EXPECT_TRUE(world.position(unused));
+    EXPECT_EQ(passenger.state(), vimp::ClientState::Active);
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

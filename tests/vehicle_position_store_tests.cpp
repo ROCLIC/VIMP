@@ -114,6 +114,24 @@ TEST_F(VehiclePositionStoreTest, UpgradesPositionOnlyDatabaseWithoutChangingCoor
     EXPECT_EQ(read_integer(open_database(path).get(), "PRAGMA user_version"), 2);
 }
 
+TEST_F(VehiclePositionStoreTest, RejectsCorruptFleetFieldsEvenOutsideActiveSlots) {
+    {
+        VehiclePositionStore store(path, 2);
+        store.submit({{}, {}}, {{}, {}});
+        store.finish();
+    }
+    auto db = open_database(path);
+    execute(db.get(), "UPDATE vehicle_state SET damage=256 WHERE slot=2");
+    EXPECT_THROW(VehiclePositionStore(path, 1), std::runtime_error);
+    EXPECT_EQ(read_integer(db.get(), "SELECT damage FROM vehicle_state WHERE slot=2"), 256);
+    execute(db.get(), "UPDATE vehicle_state SET damage=0,fuel=0,running=1 WHERE slot=2");
+    EXPECT_THROW(VehiclePositionStore(path, 2), std::runtime_error);
+    execute(db.get(), "UPDATE vehicle_state SET running=0 WHERE slot=2");
+    VehiclePositionStore valid(path, 2);
+    EXPECT_FALSE(valid.initial_states()[1].engineOn);
+    EXPECT_EQ(valid.initial_states()[1].fuelMl, 0U);
+}
+
 TEST_F(VehiclePositionStoreTest, PersistentSlotsRebindAfterRetirementAndRestart) {
     vimp::EntityId former{};
     const Position middle{9, 8, 7}, last{3, 2, 1};

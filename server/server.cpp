@@ -530,6 +530,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                     }
                 }
                 peer.player.emplace(Player{character, *point, 0, 0, now, {}, car.entity, p::driver_seat});
+                car.used = true;
+                car.emptySince.reset();
                 car.occupants[p::driver_seat] = {nextSession_, connection};
                 break;
             }
@@ -794,6 +796,8 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
         return failure;
     if (!world_->update_entity(player.character, world_units(chosenPosition)))
         return Status::Unavailable;
+    chosen->used = true;
+    chosen->emptySince.reset();
     chosen->occupants[chosenSeat] = {peers_.at(connection).session, connection};
     player.vehicle = chosen->entity;
     player.seat = chosenSeat;
@@ -801,9 +805,9 @@ p::VehicleActionStatus Server::change_seat(Player &player, HSteamNetConnection c
     return Status::Applied;
 }
 
-void Server::update_seated_characters() {
+void Server::update_seated_characters(Clock::time_point now) {
     bool retired = false;
-    for (const auto &car : vehicles_) {
+    for (auto &car : vehicles_) {
         const auto position = world_->position(car.entity);
         if (!position) {
             retired = true;
@@ -813,8 +817,18 @@ void Server::update_seated_characters() {
                     drop(seat.connection, p::ErrorCode::InternalError, "Vehicle retired");
             continue;
         }
-        if (std::ranges::all_of(car.occupants, &Seat::available))
+        if (std::ranges::all_of(car.occupants, &Seat::available)) {
+            if (config_.abandonedVehicleMs && car.used) {
+                if (!car.emptySince)
+                    car.emptySince = now;
+                if (now - *car.emptySince >= std::chrono::milliseconds(config_.abandonedVehicleMs) &&
+                    world_->despawn_entity(car.entity))
+                    retired = true;
+            }
             continue;
+        }
+        car.used = true;
+        car.emptySince.reset();
         const auto point = position ? quantize_position(*position) : std::nullopt;
         for (const auto &seat : car.occupants) {
             if (seat.available())
@@ -1303,7 +1317,7 @@ void Server::poll(ServerPollTiming *timing) {
              : code == p::ErrorCode::Timeout        ? "Heartbeat timeout"
                                                     : "Session update failed");
     }
-    update_seated_characters();
+    update_seated_characters(now);
     const auto replicationStarted = Clock::now();
     broadcast_positions(replicationStarted);
     if (timing) {

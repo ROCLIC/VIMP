@@ -137,6 +137,28 @@ def run_scenario(folder, base_config, server_exe, client_exe, database, env):
     return [before[entity] for entity in ids], [after[entity] for entity in ids]
 
 
+def interrupt_fleet_write(database):
+    # ROCLIC
+    # Only the test process opens this temporary file. Exit before either update commits.
+    program = """
+import os
+import sqlite3
+import sys
+
+db = sqlite3.connect(sys.argv[1])
+db.execute("PRAGMA journal_mode=DELETE")
+db.execute("PRAGMA cache_size=1")
+db.execute("BEGIN IMMEDIATE")
+db.execute("UPDATE vehicle_positions SET x=-651 WHERE slot=1")
+db.execute("UPDATE vehicle_state SET paint=10 WHERE slot=2")
+os._exit(73)
+"""
+    result = subprocess.run([sys.executable, "-c", program, str(database)], timeout=5, check=False)
+    if result.returncode != 73 or not Path(str(database) + "-journal").exists():
+        raise RuntimeError("Interrupted fleet writer did not leave a rollback journal")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description="Check demo vehicle persistence through a restart.")
     parser.add_argument("--bin-dir", type=Path, required=True)
@@ -165,8 +187,11 @@ def main():
                     raise RuntimeError(f"Unexpected saved headings {headings}")
                 db.execute("UPDATE vehicle_state SET paint=1193046,parts=5 WHERE slot=2")
                 db.commit()
+            interrupt_fleet_write(database)
             restored, advanced = run_scenario(folder / "restart", config, server, client, database, env)
             with closing(sqlite3.connect(database)) as db:
+                if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                    raise RuntimeError("Fleet database failed integrity check")
                 details = db.execute("SELECT slot,paint,parts FROM vehicle_state ORDER BY slot").fetchall()
                 if details != [(1, 0, 0), (2, 1193046, 5)]:
                     raise RuntimeError(f"Vehicle details changed on restart {details}")

@@ -142,8 +142,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-20 | Comprobar entrada y salida del vehículo con transiciones válidas y sin cambiar de sesión. | VERIFIED | [Entrada y salida en una sesión](VERIFICATION_REPORT.md#entrada-y-salida-en-una-sesión) |
 | S09-21 | Transferir la autoridad de conducción al nuevo titular sin conservar permisos del anterior. | VERIFIED | [Traspaso de conducción](VERIFICATION_REPORT.md#traspaso-de-conducción) |
 | S09-22 | Guardar y restaurar el estado persistente del vehículo tras un reinicio ordenado. | VERIFIED | [Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota) |
-| S09-23 | Recuperar vehículos válidos tras una interrupción y comprobar la integridad de los datos. | PENDING | Pruebas de recuperación de flota |
-| S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | PENDING | Escenario de abandono y desconexión |
+| S09-23 | Recuperar vehículos válidos tras una interrupción y comprobar la integridad de los datos. | VERIFIED | [Recuperación tras interrupción](VERIFICATION_REPORT.md#recuperación-tras-interrupción) |
+| S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | VERIFIED | [Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable) |
 | S09-25 | Prevenir la duplicación de vehículos por reintentos de creación o restauración. | PENDING | Pruebas de idempotencia de flota |
 | S09-26 | Interpolar instantáneas de vehículos conservando continuidad en sus transformaciones. | PENDING | Pruebas de interpolación de vehículos |
 | S09-27 | Reconciliar la predicción del vehículo con el estado del servidor bajo retardo o pérdida. | PENDING | Pruebas de reconciliación de conducción |

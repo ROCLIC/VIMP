@@ -342,6 +342,12 @@ S09-21 verifica que la autoridad del nuevo conductor excluye al anterior en dire
 S09-22 guarda posición y atributos por clave estable en una misma transacción del dedicado.
 [Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota).
 
+S09-23 comprueba que una interrupción entre escrituras y confirmación conserva el último lote de la flota.
+[Recuperación tras interrupción](VERIFICATION_REPORT.md#recuperación-tras-interrupción).
+
+S09-24 añade el ajuste opcional de abandono por tiempo sin ocupantes, desactivado por defecto.
+[Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

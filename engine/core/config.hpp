@@ -28,6 +28,7 @@ struct ServerConfig {
     std::uint32_t maxMessagesPerSecond = 60;
     std::uint32_t maxBytesPerSecond = 16384;
     std::uint32_t worldBytesPerSecond = 0;
+    std::uint32_t abandonedVehicleMs = 0;
     std::uint32_t resourceProfileIntervalMs = 0;
     std::optional<std::vector<std::string>> startResources;
     ResourceProfiles resourceSettings;
