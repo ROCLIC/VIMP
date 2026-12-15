@@ -1995,6 +1995,68 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, ActorActionsRequireAnAssignedPlayerOnTheServer) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(1, &world);
+    auto observer = raw();
+    raw_ready(*observer);
+    constexpr auto caps = p::observation_capabilities | p::actor_action_capability;
+    ASSERT_TRUE(network.send(observer->handle, p::ClientHello{1, "Observer", caps, caps}));
+    ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+    const auto session = server->player_roster().sessions.front().id;
+    ASSERT_TRUE(network.send(observer->handle, p::ActionRequest{session, p::ActionKind::Wave}));
+    ASSERT_TRUE(until([&] { return server->stats().actionsRejected == 1; }));
+    EXPECT_EQ(server->stats().actionsAccepted, 0U);
+    EXPECT_EQ(server->stats().actionsSent, 0U);
+}
+
+TEST_F(NetworkTest, ActorActionsArriveInOrderOnlyInsideThePublishedView) {
+    using enum p::ActionKind;
+    config.snapshotRateHz = 20;
+    config.interestRadius = 6;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto car = world.spawn_entity({50, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    start(3, &world, car);
+    std::vector<p::ActorAction> sent, seen, distant;
+    vimp::Client actor(network, logger), viewer(network, logger), remote(network, logger);
+    actor.set_action_sink([&](const auto &event) { sent.push_back(event); });
+    viewer.set_action_sink([&](const auto &event) { seen.push_back(event); });
+    remote.set_action_sink([&](const auto &event) { distant.push_back(event); });
+    constexpr auto playing = dynamicVehicleCapabilities | p::actor_action_capability;
+    constexpr auto driving = p::world_capabilities | p::actor_action_capability;
+    connect(actor, "Actor", {playing, playing});
+    connect(viewer, "Viewer");
+    connect(remote, "Remote", {driving, driving});
+    ASSERT_TRUE(until([&] {
+        return actor.player_entity() && rendered_entity(viewer, *actor.player_entity()) &&
+               remote.player_entity() == car && remote.latest_snapshot() && actor.latest_snapshot();
+    }));
+    EXPECT_FALSE(viewer.request_action(Nod));
+    EXPECT_FALSE(remote.request_action(Clap));
+    EXPECT_FALSE(actor.request_action(static_cast<p::ActionKind>(99)));
+    const std::array order{Nod, Wave, Clap, Wave, Nod, Nod, Clap, Wave};
+    for (const auto action : order)
+        ASSERT_TRUE(actor.request_action(action));
+    ASSERT_TRUE(actor.request_action(Clap));
+    ASSERT_TRUE(until([&] {
+        return seen.size() == order.size() && sent.size() == order.size() &&
+               server->stats().actionsRejected == 1;
+    }));
+    for (std::size_t i = 0; i < order.size(); ++i) {
+        EXPECT_EQ(seen[i], (p::ActorAction{viewer.session(), i + 1, *actor.player_entity(), order[i]}));
+        EXPECT_EQ(sent[i], (p::ActorAction{actor.session(), i + 1, *actor.player_entity(), order[i]}));
+    }
+    EXPECT_EQ(server->stats().actionsAccepted, 8U);
+    EXPECT_EQ(server->stats().actionsSent, 16U);
+    EXPECT_EQ(server->stats().actionsSkipped, 0U);
+    EXPECT_TRUE(distant.empty());
+}
+
 TEST_F(NetworkTest, EquipmentTracksRelevanceAndPreservesActorHealth) {
     using enum vimp::EntityKind;
     using enum vimp::Equipment;

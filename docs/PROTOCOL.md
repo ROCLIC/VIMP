@@ -37,12 +37,14 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 9 | PLAYER_ASSIGNED | `u64 session`, `u64 entity`, `i32 xMm, i32 yMm, i32 zMm` | 40 | Fiable |
 | 10 | PLAYER_STATE | `u64 session`, `u64 acknowledged`, `i32 xMm, i32 yMm, i32 zMm` | 40 | No fiable |
 | 11 | WORLD_CATALOG | `u64 session`, `u8 count`, `count` registros `(u64 id, u8 kind)` | 21..120 | Fiable |
-| 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 count`, `count` registros `(u64 id, i32 xMm, i32 yMm, i32 zMm, u8 kind)` | 31..241 sin compresión | No fiable |
+| 12 | WORLD_FRAGMENT | `u64 session`, `u64 sequence`, `u8 total`, `u8 start`, `u8 layout`, registros con ID, posición, tipo y campos negociados | 31..256 sin compresión | No fiable |
 | 13 | RESOURCE_EVENT | `u64 session`, `string resource`, `string topic`, `u8 valueType`, valor tipado | 25..216 | Fiable |
 | 14 | VEHICLE_ACTION | `u64 session`, `u64 request`, `u8 action`, `u64 vehicle` | 37 | Fiable |
 | 15 | VEHICLE_ACTION_RESULT | `u64 session`, `u64 request`, `u8 status`, `u64 acknowledged`, `u64 entity`, `u64 vehicle`, `u8 seat`, `i32 xMm, i32 yMm, i32 zMm` | 66 | Fiable |
 | 16 | CLIENT_RESUME | `u64 session`, `u64 nonce`, 32 bytes de credencial | 60 | Fiable |
 | 17 | WORLD_DELTA | `u64 session`, `u64 sequence`, `u64 baseline`, `u8 count`. Cada registro contiene `u64 id` y `u8 kind`, seguidos de `i32 xMm, i32 yMm, i32 zMm` cuando corresponde | 37..256 | No fiable |
+| 18 | ACTION_REQUEST | `u64 session`, `u8 action` | 21 | Fiable |
+| 19 | ACTOR_ACTION | `u64 session`, `u64 sequence`, `u64 actor`, `u8 action` | 37 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -83,6 +85,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 23 | `0x00800000` | Movimiento del avatar. Requiere el bit 7 |
 | 24 | `0x01000000` | Salud de actores. Requiere el bit 7 |
 | 25 | `0x02000000` | Equipamiento simulado. Requiere el bit 7 |
+| 26 | `0x04000000` | Acciones de avatar. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -305,6 +308,19 @@ El bit 25 habilita el campo `0x40`. Se añade un byte tras los campos
 presentes de gesto y salud. Sus dos bits bajos representan mochila y radio.
 El cero indica ausencia de equipo. Se rechazan otros bits. Pueden llevar
 estas piezas jugadores, peatones, NPC y agentes simulados.
+
+### Acciones de avatar
+
+El bit 26 habilita ACTION_REQUEST y ACTOR_ACTION. Los valores de acción
+son saludar (1), asentir (2) y aplaudir (3). El solicitante indica su sesión
+y la acción. El dedicado exige un avatar activo a pie, resuelve el actor y
+admite hasta ocho acciones por segundo de esa conexión.
+
+Los receptores con el actor en la vista publicada reciben hasta 64 eventos
+por segundo. Cada encolado correcto incrementa la secuencia del receptor.
+La primera vale uno en cada conexión. El cliente valida sesión y orden antes
+de llamar a `set_action_sink`. Se contabilizan los envíos omitidos por límite
+o fallo de encolado. Las acciones son transitorias y no se reproducen al entrar.
 
 ### Actualizaciones delta de la vista
 

@@ -20,7 +20,7 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & idle_world_capability) ||
             (capabilities & fragmented_world_capability)) &&
-           (!(capabilities & (compressed_world_capability | entity_capabilities)) ||
+           (!(capabilities & (compressed_world_capability | entity_capabilities | actor_action_capability)) ||
             (capabilities & fragmented_world_capability)) &&
            (!(capabilities & world_delta_capability) ||
             (capabilities & idle_world_capability)) &&
@@ -564,6 +564,21 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = result;
             break;
         }
+        case Type::ActionRequest: {
+            const ActionRequest request{reader.integer(8), static_cast<ActionKind>(reader.integer(1))};
+            if (!request.session || !valid_action(request.action))
+                return std::unexpected("Invalid action request");
+            packet = request;
+            break;
+        }
+        case Type::ActorAction: {
+            const ActorAction action{reader.integer(8), reader.integer(8), reader.integer(8),
+                                     static_cast<ActionKind>(reader.integer(1))};
+            if (!action.session || !action.sequence || !action.actor || !valid_action(action.action))
+                return std::unexpected("Invalid actor action");
+            packet = action;
+            break;
+        }
         case Type::ClientResume: {
             const ClientResume resume{reader.integer(8), reader.integer(8), reader.token()};
             if (!resume.session || !resume.nonce)
@@ -717,6 +732,13 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.bytes.insert(payload.bytes.end(), value.token.begin(), value.token.end());
             } else if constexpr (std::is_same_v<T, WorldDelta>) {
                 write_world_delta(payload, value);
+            } else if constexpr (std::is_same_v<T, ActionRequest> || std::is_same_v<T, ActorAction>) {
+                payload.integer(value.session, 8);
+                if constexpr (std::is_same_v<T, ActorAction>) {
+                    payload.integer(value.sequence, 8);
+                    payload.integer(value.actor, 8);
+                }
+                payload.integer(static_cast<std::uint8_t>(value.action), 1);
             }
         },
         packet);

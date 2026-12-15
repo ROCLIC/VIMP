@@ -303,6 +303,22 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, ActorActionsHaveSeparateReliableRequestsAndAuthoritativeEvents) {
+    const p::Packet request = p::ActionRequest{1, p::ActionKind::Nod};
+    const p::Packet action = p::ActorAction{2, 7, 55, p::ActionKind::Clap};
+    EXPECT_EQ(p::encode(request).size(), 21U);
+    EXPECT_EQ(p::encode(action).size(), 37U);
+    for (const auto &value : {request, action}) {
+        EXPECT_TRUE(p::reliable(p::type(value)));
+        auto bytes = p::encode(value);
+        EXPECT_EQ(p::decode(bytes).value(), value);
+        bytes.back() = 0;
+        EXPECT_FALSE(p::decode(bytes));
+    }
+    EXPECT_THROW(p::encode(p::ActorAction{2, 0, 55, p::ActionKind::Wave}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::ActorAction{2, 7, 0, p::ActionKind::Wave}), std::invalid_argument);
+}
+
 TEST(Protocol, EquipmentRequiresNegotiationAndRejectsUnknownBits) {
     p::WorldDelta delta{1, 3, 2, {{1, vimp::MotionPoint{}, vimp::EntityKind::Player}}};
     delta.changes.front().status.equipment = vimp::Equipment::BackpackAndRadio;

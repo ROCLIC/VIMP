@@ -93,7 +93,7 @@ void Client::open_connection(ConnectOptions options) {
     if (connection_ == k_HSteamNetConnection_Invalid)
         throw std::runtime_error("Cannot create connection");
     options_ = std::move(options);
-    session_ = pongs_ = 0;
+    session_ = pongs_ = actionSequence_ = 0;
     capabilities_ = 0;
     heartbeatMs_ = 1000;
     timeoutMs_ = 10000;
@@ -232,6 +232,12 @@ void Client::receive_vehicle_result(const p::VehicleActionResult &result) {
         logger_->info("[VEHICLE] {} entity {} seat {}", driving ? "Driver" : "Passenger",
                       result.vehicle, result.seat);
 }
+bool Client::request_action(p::ActionKind action) {
+    return state_ == ClientState::Active && (capabilities_ & p::actor_action_capability) &&
+           playerEntity_ && !vehicle_ && !pendingVehicleAction_ && p::valid_action(action) &&
+           network_.send(connection_, p::ActionRequest{session_, action});
+}
+
 bool Client::send_resource_event(std::string_view resource, std::string_view topic,
                                  ResourceSetting value) {
     if (state_ != ClientState::Active || !(capabilities_ & p::resource_events_capability) ||
@@ -427,6 +433,17 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ != ClientState::Active && state_ != ClientState::Disconnecting) {
         finish(ClientState::Failed, "Unexpected server message");
+        return;
+    }
+    if (const auto *event = std::get_if<p::ActorAction>(&*packet)) {
+        if (event->session != session_ || !(capabilities_ & p::actor_action_capability) ||
+            event->sequence != actionSequence_ + 1) {
+            finish(ClientState::Failed, "Invalid actor action order or session");
+            return;
+        }
+        actionSequence_ = event->sequence;
+        if (state_ == ClientState::Active && actionSink_)
+            actionSink_(*event);
         return;
     }
     if (const auto *event = std::get_if<p::ResourceEvent>(&*packet)) {

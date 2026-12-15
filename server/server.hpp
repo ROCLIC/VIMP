@@ -24,6 +24,7 @@ struct ServerStats {
     std::uint64_t worldDeltasSent = 0, worldDeltaBytes = 0, worldDeltaFullBytes = 0;
     std::uint64_t worldBudgetReservedBytes = 0, worldBudgetDeferred = 0;
     std::uint64_t worldTransportDeferred = 0;
+    std::uint64_t actionsAccepted = 0, actionsRejected = 0, actionsSent = 0, actionsSkipped = 0;
 };
 struct ServerPollTiming {
     Clock::duration receive{}, sessions{}, replication{};
@@ -97,6 +98,9 @@ class Server {
         std::optional<Player> player;
         std::optional<protocol::ResumeToken> resumeToken;
         std::optional<protocol::ResumeToken> previousResumeToken;
+        TrafficLimiter actionInput{8, 8 * protocol::max_packet_size, {}};
+        TrafficLimiter actionOutput{64, 64 * protocol::max_packet_size, {}};
+        std::uint64_t actionSequence = 0;
         std::uint64_t lastVehicleRequest = 0;
         std::uint64_t catalogSent = 0;
         std::uint64_t worldRevisionSent = 0;
@@ -131,6 +135,7 @@ class Server {
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
     void resume(HSteamNetConnection connection, Peer &peer, const protocol::ClientResume &request,
                 Clock::time_point now);
+    void publish_action(EntityId actor, protocol::ActionKind action, Clock::time_point now);
     void broadcast_positions(Clock::time_point now);
     void broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence);
     void broadcast_legacy_world(Clock::time_point now, std::uint64_t sequence);

@@ -421,7 +421,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         auto supported = world_ ? p::world_capabilities | p::compressed_world_capability |
-                                      p::world_delta_capability | p::entity_capabilities
+                                      p::world_delta_capability | p::entity_capabilities | p::actor_action_capability
                                 : p::base_capabilities;
         supported |= p::resume_session_capability | p::clock_sync_capability;
         if (resourceEventSink_)
@@ -572,6 +572,17 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         resourceEventSink_(*event);
+    } else if (const auto *request = std::get_if<p::ActionRequest>(&*decoded);
+               request && request->session == peer.session &&
+               (peer.capabilities & p::actor_action_capability)) {
+        if (!peer.player || !peer.player->character || peer.player->vehicle ||
+            !peer.actionInput.allow(static_cast<std::size_t>(message.m_cbSize), now) ||
+            !world_->position(peer.player->character)) {
+            ++stats_.actionsRejected;
+            return;
+        }
+        ++stats_.actionsAccepted;
+        publish_action(peer.player->character, request->action, now);
     } else if (const auto *action = std::get_if<p::VehicleAction>(&*decoded);
                action && action->session == peer.session && peer.player &&
                (peer.capabilities & p::vehicle_seating_capability)) {
@@ -615,6 +626,25 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
     }
 }
+void Server::publish_action(EntityId actor, p::ActionKind action, Clock::time_point now) {
+    for (auto &[connection, peer] : peers_) {
+        if (!peer.session || !(peer.capabilities & p::actor_action_capability))
+            continue;
+        const auto &visible = interest_ ? peer.interestWorld : lastWorld_;
+        if (!peer.worldRevisionSent || (interest_ && !peer.interestSent) ||
+            !std::ranges::binary_search(visible, actor, {}, world_entity_id))
+            continue;
+        if (peer.actionSequence == std::numeric_limits<std::uint64_t>::max() ||
+            !peer.actionOutput.allow(p::max_packet_size, now) ||
+            !network_.send(connection, p::ActorAction{peer.session, peer.actionSequence + 1, actor, action})) {
+            ++stats_.actionsSkipped;
+            continue;
+        }
+        ++peer.actionSequence;
+        ++stats_.actionsSent;
+    }
+}
+
 Server::Seat *Server::find_seat(const Player &player) {
     if (!player.vehicle)
         return nullptr;

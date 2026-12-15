@@ -92,7 +92,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-15 | Replicar los estados de movimiento y sus transiciones. | VERIFIED | [Transiciones de marcha y asientos](VERIFICATION_REPORT.md#movimiento-del-avatar) |
 | S08-16 | Replicar estados de salud tras cambios validados por el servidor. | VERIFIED | [Salud validada y recuperada](VERIFICATION_REPORT.md#salud-de-actores) |
 | S08-17 | Sincronizar cambios de equipamiento entre observadores relevantes. | VERIFIED | [Equipamiento por zona y persistencia](VERIFICATION_REPORT.md#equipamiento-simulado) |
-| S08-18 | Replicar acciones autorizadas y verificar su orden visible. | PENDING | Pruebas de acciones de entidad |
+| S08-18 | Replicar acciones autorizadas y verificar su orden visible. | VERIFIED | [Orden de acciones autorizadas](VERIFICATION_REPORT.md#acciones-de-avatar) |
 | S08-19 | Replicar daños validados y comprobar la coherencia del estado resultante. | PENDING | Pruebas de daños simulados |
 | S08-20 | Replicar condiciones ambientales y sus cambios entre clientes. | PENDING | Escenario ambiental simulado |
 | S08-21 | Sincronizar la hora del mundo para clientes que entran en momentos diferentes. | PENDING | Pruebas del reloj del mundo |

@@ -16,7 +16,7 @@ struct ConnectOptions {
     std::uint32_t requestedCapabilities =
         protocol::observation_capabilities | protocol::compressed_world_capability |
         protocol::clock_sync_capability | protocol::world_delta_capability |
-        protocol::entity_capabilities;
+        protocol::entity_capabilities | protocol::actor_action_capability;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;
@@ -40,6 +40,9 @@ class Client {
     void poll();
     bool ping();
     bool move(MoveDirection direction);
+    using ActionSink = std::function<void(const protocol::ActorAction &)>;
+    void set_action_sink(ActionSink sink) { actionSink_ = std::move(sink); }
+    bool request_action(protocol::ActionKind action);
     bool request_vehicle(protocol::VehicleActionKind action, EntityId target = 0);
     void disconnect();
     using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
@@ -95,6 +98,8 @@ class Client {
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;
+    ActionSink actionSink_;
+    std::uint64_t actionSequence_ = 0;
     ResourceEventSink resourceEventSink_;
     TrafficLimiter resourceInput_{
         protocol::resource_events_per_second, protocol::resource_event_bytes_per_second, {}};

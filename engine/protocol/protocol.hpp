@@ -42,6 +42,7 @@ inline constexpr std::uint32_t animation_capability = 1U << 22;
 inline constexpr std::uint32_t locomotion_capability = 1U << 23;
 inline constexpr std::uint32_t health_capability = 1U << 24;
 inline constexpr std::uint32_t equipment_capability = 1U << 25;
+inline constexpr std::uint32_t actor_action_capability = 1U << 26;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
     officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
@@ -78,7 +79,7 @@ inline constexpr std::uint32_t world_capabilities =
 inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
     vehicle_seating_capability | compressed_world_capability | resume_session_capability |
-    clock_sync_capability | world_delta_capability | entity_capabilities;
+    clock_sync_capability | world_delta_capability | entity_capabilities | actor_action_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -102,7 +103,9 @@ enum class Type : std::uint8_t {
     VehicleAction,
     VehicleActionResult,
     ClientResume,
-    WorldDelta
+    WorldDelta,
+    ActionRequest,
+    ActorAction
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -292,6 +295,20 @@ struct WorldDelta {
     std::vector<WorldDeltaEntry> changes;
     bool operator==(const WorldDelta &) const = default;
 };
+enum class ActionKind : std::uint8_t { Wave = 1, Nod, Clap };
+constexpr bool valid_action(ActionKind action) {
+    return action >= ActionKind::Wave && action <= ActionKind::Clap;
+}
+struct ActionRequest {
+    std::uint64_t session;
+    ActionKind action;
+    bool operator==(const ActionRequest &) const = default;
+};
+struct ActorAction {
+    std::uint64_t session, sequence, actor;
+    ActionKind action;
+    bool operator==(const ActorAction &) const = default;
+};
 struct ResourceEvent {
     std::uint64_t session;
     std::string resource;
@@ -335,7 +352,7 @@ struct VehicleActionResult {
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
                             WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult,
-                            ClientResume, WorldDelta>;
+                            ClientResume, WorldDelta, ActionRequest, ActorAction>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

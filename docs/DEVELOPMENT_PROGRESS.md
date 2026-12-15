@@ -201,6 +201,10 @@ El adaptador permite equipar mochila y radio, juntas o por separado.
 Una entidad conserva su equipo al cambiar de zona y al restaurar su copia.
 [Equipamiento por zona y persistencia](VERIFICATION_REPORT.md#equipamiento-simulado).
 
+El cliente solicita un gesto y el dedicado identifica al actor por su sesión.
+La entrega fiable tiene una secuencia independiente por observador.
+[Orden de acciones autorizadas](VERIFICATION_REPORT.md#acciones-de-avatar).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

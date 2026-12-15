@@ -911,6 +911,19 @@ rechazó 257 como equipamiento antes de reducirlo a un byte.
 [UDP](../tests/network_tests.cpp) · [Persistencia](../tests/vehicle_position_store_tests.cpp) ·
 [Formato](PROTOCOL.md#equipamiento-simulado).
 
+## Acciones de avatar
+
+En `ActorActionsArriveInOrderOnlyInsideThePublishedView` el actor y un
+observador cercano registraron ocho acciones en el mismo orden, incluidas
+dos consecutivas iguales. Un tercero situado a 50 m quedó fuera de la vista
+de 6 m. El servidor aceptó ocho solicitudes, rechazó la novena y registró
+16 envíos sin omisiones. `ActorActionsRequireAnAssignedPlayerOnTheServer`
+verificó que una sesión sin avatar no pudiera generar una acción aunque
+enviara el mensaje. Ambos casos y el de formato pasaron cinco veces en
+Windows MinGW. La entrega visible se comprobó en los receptores de eventos
+de los clientes simulados.
+[UDP](../tests/network_tests.cpp) · [Contrato](PROTOCOL.md#acciones-de-avatar).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles
