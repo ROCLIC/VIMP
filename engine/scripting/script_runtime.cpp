@@ -57,15 +57,40 @@ struct ScriptRuntime::Context {
         lua.open_libraries(sol::lib::math);
         if (world) {
             auto api = lua.create_named_table("world");
+            api.set_function("spawn_vehicle", [this](double x, double y, double z) {
+                return spawn({x, y, z}, EntityKind::Vehicle);
+            });
             api.set_function("spawn_object",
                              [this](double x, double y, double z) { return spawn({x, y, z}); });
+            api.set_function("owner", [this](lua_Integer handle) -> std::optional<std::string> {
+                if (!currentRoster || !currentRoster->owner || !owned_position(handle))
+                    return std::nullopt;
+                for (const auto &entry : owned)
+                    if (entry.id && entry.handle == handle)
+                        return std::to_string(currentRoster->owner(entry.id));
+                return std::nullopt;
+            });
+            api.set_function("exists", [this](lua_Integer handle) {
+                return owned_position(handle).has_value();
+            });
+            api.set_function("get_position", [this](lua_Integer handle)
+                -> std::tuple<std::optional<double>, std::optional<double>, std::optional<double>> {
+                if (auto point = owned_position(handle))
+                    return {point->x, point->y, point->z};
+                return {};
+            });
             api.set_function("set_position",
                              [this](lua_Integer handle, double x, double y, double z) {
                                  if (!allow_operation())
                                      return false;
                                  for (const auto &entity : owned) {
-                                     if (entity.handle == handle && entity.id)
-                                         return world->update_entity(entity.id, {x, y, z});
+                                     if (entity.handle == handle && entity.id) {
+                                         try {
+                                             return world->update_entity(entity.id, {x, y, z});
+                                         } catch (const std::invalid_argument &) {
+                                             return false;
+                                         }
+                                     }
                                  }
                                  return false;
                              });
@@ -620,13 +645,26 @@ struct ScriptRuntime::Context {
         }
     }
 
-    std::optional<lua_Integer> spawn(Position position) {
+    std::optional<Position> owned_position(lua_Integer handle) {
+        if (allow_operation())
+            for (const auto &entity : owned)
+                if (entity.id && entity.handle == handle)
+                    return world->position(entity.id);
+        return std::nullopt;
+    }
+
+    std::optional<lua_Integer> spawn(Position position, EntityKind kind = EntityKind::Object) {
         if (!allow_operation() || nextHandle == std::numeric_limits<lua_Integer>::max())
             return std::nullopt;
         for (auto &entity : owned) {
             if (entity.id)
                 continue;
-            const auto id = world->spawn_entity(position, EntityKind::Object);
+            std::optional<EntityId> id;
+            try {
+                id = world->spawn_entity(position, kind);
+            } catch (const std::invalid_argument &) {
+                return std::nullopt;
+            }
             if (!id)
                 return std::nullopt;
             entity = {nextHandle++, *id};
@@ -792,6 +830,7 @@ struct ScriptRuntime::Context {
     const NetworkSink &sendNetwork;
     const StorageSink &storage;
     const ResourceSettings settings;
+    const PlayerRoster *currentRoster = nullptr;
     std::span<const PlayerSession> sessions{};
     std::uint64_t rosterRevision = 0;
     std::uint64_t deliveredRevision = 0;
@@ -860,6 +899,7 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
     if (!std::isfinite(elapsedSeconds) || elapsedSeconds < 0.0)
         throw std::invalid_argument("Invalid script tick duration");
     try {
+        context_->currentRoster = &roster;
         context_->sessions = roster.sessions;
         context_->reset_budget();
         context_->advance_timers(elapsedSeconds);
@@ -880,6 +920,7 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
         context_->deliver_player_changes(roster);
         context_->deliver_events();
         context_->flush_state();
+        context_->currentRoster = nullptr;
         context_->sessions = {};
     } catch (...) {
         stop();

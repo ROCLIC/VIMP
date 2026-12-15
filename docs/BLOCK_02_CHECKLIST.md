@@ -195,13 +195,13 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S10-37 | Comprobar que GetPlayers o su equivalente enumera las sesiones de jugadores previstas. | VERIFIED | [Enumeración de jugadores](VERIFICATION_REPORT.md#enumeración-de-jugadores) |
 | S10-38 | Comprobar que GetPlayerName o su equivalente consulta el nombre del jugador indicado. | VERIFIED | [Nombre por sesión](VERIFICATION_REPORT.md#nombre-por-sesión) |
 | S10-39 | Comprobar que GetPlayerPing o su equivalente devuelve la latencia disponible de la sesión indicada. | VERIFIED | [Latencia por sesión](VERIFICATION_REPORT.md#latencia-por-sesión) |
-| S10-40 | Comprobar que GetEntityCoords o su equivalente devuelve las coordenadas de la entidad solicitada. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-41 | Comprobar que SetEntityCoords o su equivalente actualiza coordenadas con las validaciones previstas. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-42 | Comprobar que DoesEntityExist o su equivalente distingue entidades vigentes y retiradas. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-43 | Comprobar que CreateVehicle o su equivalente crea un vehículo mediante el adaptador autorizado. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-44 | Comprobar que DeleteEntity o su equivalente elimina solo entidades permitidas y limpia referencias. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-45 | Comprobar que NetworkGetEntityOwner o su equivalente identifica el propietario de red vigente. | PENDING | Pruebas de equivalencia de APIs Lua |
-| S10-46 | Verificar la semántica de lectura, escritura y propagación de State Bags que esperan los recursos migrados. | PENDING | Pruebas de equivalencia de APIs Lua |
+| S10-40 | Comprobar que GetEntityCoords o su equivalente devuelve las coordenadas de la entidad solicitada. | VERIFIED | [Lectura de coordenadas](VERIFICATION_REPORT.md#lectura-de-coordenadas) |
+| S10-41 | Comprobar que SetEntityCoords o su equivalente actualiza coordenadas con las validaciones previstas. | VERIFIED | [Actualización de coordenadas](VERIFICATION_REPORT.md#actualización-de-coordenadas) |
+| S10-42 | Comprobar que DoesEntityExist o su equivalente distingue entidades vigentes y retiradas. | VERIFIED | [Existencia de entidades](VERIFICATION_REPORT.md#existencia-de-entidades) |
+| S10-43 | Comprobar que CreateVehicle o su equivalente crea un vehículo mediante el adaptador autorizado. | VERIFIED | [Vehículos de recursos Lua](VERIFICATION_REPORT.md#vehículos-de-recursos-lua) |
+| S10-44 | Comprobar que DeleteEntity o su equivalente elimina solo entidades permitidas y limpia referencias. | VERIFIED | [Retirada de entidades propias](VERIFICATION_REPORT.md#retirada-de-entidades-propias) |
+| S10-45 | Comprobar que NetworkGetEntityOwner o su equivalente identifica el propietario de red vigente. | VERIFIED | [Propietario de red vigente](VERIFICATION_REPORT.md#propietario-de-red-vigente) |
+| S10-46 | Verificar la semántica de lectura, escritura y propagación de State Bags que esperan los recursos migrados. | VERIFIED | [Semántica de State Bags](VERIFICATION_REPORT.md#semántica-de-state-bags) |
 | S10-47 | Clasificar la aplicabilidad técnica de cada API de referencia y registrar las diferencias de comportamiento de VIMP. | PENDING | Matriz de alcance y SCRIPTING.md |
 | S10-48 | Definir contratos de entrada, salida y error para las APIs que dependerán del videojuego. | PENDING | Interfaces del adaptador y contratos de APIs |
 | S10-49 | Validar los contratos de las APIs dependientes del videojuego con adaptadores simulados. | PENDING | ADAPTER.md y pruebas de contratos |

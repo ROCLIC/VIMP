@@ -57,7 +57,15 @@ class Server {
     std::size_t connection_count() const { return peers_.size(); }
     std::size_t player_count() const { return sessions_.size(); }
     // The view is valid until the next server poll or stop.
-    PlayerRoster player_roster() const { return {sessions_, rosterRevision_, &playerChanges_}; }
+    PlayerRoster player_roster() const {
+        return {sessions_, rosterRevision_, &playerChanges_, [this](EntityId entity) {
+            for (const auto &[connection, peer] : peers_) {
+                if (peer.player && peer.session && peer.player->controlled_entity() == entity)
+                    return peer.session;
+            }
+            return std::uint64_t{0};
+        }};
+    }
     const ServerStats &stats() const { return stats_; }
     double last_rtt_ms() const { return lastRttMs_; }
     // ROCLIC

@@ -1339,6 +1339,34 @@ La [matriz de vehículos](ADAPTER.md#alcance-de-la-simulación-de-vehículos) id
 
 `PingPongMeasuresBothDirections` y `ReportsOnlyAvailableSessionLatency` pasaron cinco veces. La muestra de red coincide con la sesión del cliente. Lua distingue 2,5 ms, sesión sin muestra y sesión ausente.
 
+## Lectura de coordenadas
+
+`ReadsCoordinatesOnlyForOwnedHandles` pasó cinco veces. El handle inexistente devuelve nil y el propio devuelve 1,5, −2 y 3 en ese orden.
+
+## Actualización de coordenadas
+
+`UpdatesItsOwnWorldObjectAndCleansUpOnStop` y `EnforcesOwnershipAndProvidesNoFileOrProcessAPIs` comprueban el desplazamiento a x=1,25 y el rechazo del handle ajeno sin modificar la entidad inicial. Cinco repeticiones correctas en Windows.
+
+## Existencia de entidades
+
+`DistinguishesRemovedHandlesFromReusedSlots` pasó cinco veces. Tras reutilizar una plaza, solo el handle nuevo es válido. El anterior no permite consultar ni retirar la entidad.
+
+## Vehículos de recursos Lua
+
+`SpawnsVehiclesThroughAdapterWithinSharedQuota` y `UpdatesItsOwnWorldObjectAndCleansUpOnStop` pasaron cinco veces. Un vehículo y tres objetos consumen las cuatro plazas. Coordenadas infinitas son rechazadas al crear y mover, sin detener la VM.
+
+## Retirada de entidades propias
+
+`DistinguishesRemovedHandlesFromReusedSlots`, `SpawnsVehiclesThroughAdapterWithinSharedQuota` y `EnforcesOwnershipAndProvidesNoFileOrProcessAPIs` validan baja única, rechazo del handle vencido y limpieza al parar la VM sin alterar la entidad del anfitrión. Cinco repeticiones correctas en Windows.
+
+## Propietario de red vigente
+
+`LuaOwnerTracksLiveDriverHandoff` pasó cinco veces. Un vehículo creado por Lua y registrado en la flota del anfitrión pasa de servidor a conductor, vuelve al servidor y pasa al segundo conductor. Handle desconocido devuelve nil.
+
+## Semántica de State Bags
+
+`ReplicatesBagOnlyToAuthorizedSession` comprueba state.set, state.get, lectura inicial, actualización, baja y rechazo de suplantación. El cliente conserva el último valor al darse de baja. Cinco repeticiones correctas en Windows.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

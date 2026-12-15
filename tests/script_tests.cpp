@@ -378,6 +378,58 @@ TEST(ScriptRuntime, ReportsOnlyAvailableSessionLatency) {
     EXPECT_EQ(logs, (std::vector<std::string>{"measured"}));
 }
 
+TEST(ScriptRuntime, ReadsCoordinatesOnlyForOwnedHandles) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        if world.get_position(1) ~= nil then console.info("bad") end
+        local h = world.spawn_object(1.5, -2, 3)
+        local x, y, z = world.get_position(h)
+        if x == 1.5 and y == -2 and z == 3 then console.info("read") end
+    )lua");
+    EXPECT_EQ(logs, (std::vector<std::string>{"read"}));
+}
+
+TEST(ScriptRuntime, DistinguishesRemovedHandlesFromReusedSlots) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        local first = world.spawn_object(0,0,0)
+        if world.exists(first) and world.remove(first) then
+            local second = world.spawn_object(1,2,3)
+            if world.exists(second) and not world.exists(first) and
+                not world.remove(first) and world.get_position(first) == nil then
+                console.info("valid")
+            end
+        end
+    )lua");
+    EXPECT_EQ(logs, (std::vector<std::string>{"valid"}));
+}
+
+TEST(ScriptRuntime, SpawnsVehiclesThroughAdapterWithinSharedQuota) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    std::vector<std::string> logs;
+    vimp::ScriptRuntime script(world, [&](auto text) { logs.emplace_back(text); });
+    script.start(R"lua(
+        if world.spawn_vehicle(1/0,0,0) then console.info("bad") end
+        local car = world.spawn_vehicle(4,5,6)
+        for i = 1, 3 do world.spawn_object(i,0,0) end
+        if car and not world.spawn_vehicle(0,0,0) and
+            not world.set_position(car,0,1/0,0) then console.info("bounded") end
+    )lua");
+    EXPECT_EQ(logs, (std::vector<std::string>{"bounded"}));
+    ASSERT_EQ(world.entities().size(), 5U);
+    EXPECT_TRUE(world.vehicle_state(2));
+    EXPECT_EQ(world.position(2), (vimp::Position{4, 5, 6}));
+    script.stop();
+    EXPECT_EQ(world.entities().size(), 1U);
+}
+
 TEST(ScriptRuntime, ReadsTypedSettingsAndRunsCancellableOneShotTimers) {
     vimp::MockGameAdapter world;
     world.initialize();

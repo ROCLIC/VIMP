@@ -486,6 +486,27 @@ S10-38 incorpora players.name.
 S10-39 registra el RTT validado de cada sesión.
 [Latencia por sesión](VERIFICATION_REPORT.md#latencia-por-sesión).
 
+S10-40 añade world.get_position.
+[Lectura de coordenadas](VERIFICATION_REPORT.md#lectura-de-coordenadas).
+
+S10-41 verifica actualización de coordenadas.
+[Actualización de coordenadas](VERIFICATION_REPORT.md#actualización-de-coordenadas).
+
+S10-42 añade world.exists.
+[Existencia de entidades](VERIFICATION_REPORT.md#existencia-de-entidades).
+
+S10-43 añade creación de vehículos mediante el adaptador.
+[Vehículos de recursos Lua](VERIFICATION_REPORT.md#vehículos-de-recursos-lua).
+
+S10-44 verifica retirada de entidades propias.
+[Retirada de entidades propias](VERIFICATION_REPORT.md#retirada-de-entidades-propias).
+
+S10-45 añade world.owner para entidades del recurso.
+[Propietario de red vigente](VERIFICATION_REPORT.md#propietario-de-red-vigente).
+
+S10-46 verifica semántica de state bags.
+[Semántica de State Bags](VERIFICATION_REPORT.md#semántica-de-state-bags).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

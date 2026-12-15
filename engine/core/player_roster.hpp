@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -29,6 +30,7 @@ struct PlayerRoster {
     std::span<const PlayerSession> sessions{};
     std::uint64_t revision = 0;
     const PlayerChanges *changes = nullptr;
+    std::function<std::uint64_t(std::uint64_t)> owner{};
 };
 } // namespace vimp
 // ROCLIC

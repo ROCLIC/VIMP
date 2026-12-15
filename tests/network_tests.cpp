@@ -4058,6 +4058,39 @@ TEST_F(NetworkTest, ReplicatesBagOnlyToAuthorizedSession) {
     server.reset();
 }
 
+TEST_F(NetworkTest, LuaOwnerTracksLiveDriverHandoff) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    std::vector<std::string> owners;
+    vimp::ScriptRuntime script(world, [&](auto text) { owners.emplace_back(text); });
+    const ResetServerOnExit cleanup{server};
+    script.start(R"lua(
+        local car = world.spawn_vehicle(0,0,0)
+        function on_tick()
+            if not world.owner(999) then console.info(world.owner(car) or "missing") end
+        end
+    )lua");
+    ASSERT_EQ(world.entities().size(), 1U);
+    const auto car = world.entities().front().id;
+    start(8, &world, car);
+    vimp::Client first(network, logger), second(network, logger);
+    connect(first, "First", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    connect(second, "Second", {dynamicVehicleCapabilities, dynamicVehicleCapabilities});
+    ASSERT_TRUE(until([&] { return first.player_entity() && second.player_entity(); }));
+    const auto sample = [&] { script.tick(0.01, server->player_roster()); };
+    sample();
+    ASSERT_TRUE(vehicle_action(first, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, car));
+    sample();
+    ASSERT_TRUE(vehicle_action(first, p::VehicleActionKind::Exit, p::VehicleActionStatus::Applied));
+    sample();
+    ASSERT_TRUE(vehicle_action(second, p::VehicleActionKind::EnterDriver,
+                               p::VehicleActionStatus::Applied, car));
+    sample();
+    EXPECT_EQ(owners, (std::vector<std::string>{"0", std::to_string(first.session()),
+                                              "0", std::to_string(second.session())}));
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();

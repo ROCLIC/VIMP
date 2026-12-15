@@ -154,7 +154,14 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S10-37` · [Enumeración de jugadores](VERIFICATION_REPORT.md#enumeración-de-jugadores).
 `S10-38` · [Nombre por sesión](VERIFICATION_REPORT.md#nombre-por-sesión).
 `S10-39` · [Latencia por sesión](VERIFICATION_REPORT.md#latencia-por-sesión).
-El primer criterio abierto es `S10-40`, lectura de coordenadas.
+`S10-40` · [Lectura de coordenadas](VERIFICATION_REPORT.md#lectura-de-coordenadas).
+`S10-41` · [Actualización de coordenadas](VERIFICATION_REPORT.md#actualización-de-coordenadas).
+`S10-42` · [Existencia de entidades](VERIFICATION_REPORT.md#existencia-de-entidades).
+`S10-43` · [Vehículos de recursos Lua](VERIFICATION_REPORT.md#vehículos-de-recursos-lua).
+`S10-44` · [Retirada de entidades propias](VERIFICATION_REPORT.md#retirada-de-entidades-propias).
+`S10-45` · [Propietario de red vigente](VERIFICATION_REPORT.md#propietario-de-red-vigente).
+`S10-46` · [Semántica de State Bags](VERIFICATION_REPORT.md#semántica-de-state-bags).
+El primer criterio abierto es `S10-47`, matriz de equivalencias.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría
