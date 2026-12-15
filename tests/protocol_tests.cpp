@@ -303,6 +303,33 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, AnimationRequiresValidClipPhaseAndNegotiation) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    using enum vimp::Clip;
+    constexpr auto cap = p::animation_capability;
+    p::WorldFragment fragment{1, 2, 1, 0, {{{1, 0, 0, 0}, Player, Idle, {Wave, 101}}}, p::animation_field};
+    auto bytes = p::encode(fragment);
+    EXPECT_FALSE(p::decode(bytes));
+    EXPECT_EQ(p::decode(bytes, false, cap).value(), p::Packet{fragment});
+    bytes[bytes.size() - 2] = 0;
+    EXPECT_FALSE(p::decode(bytes, false, cap));
+    bytes[bytes.size() - 2] = 255;
+    EXPECT_FALSE(p::decode(bytes, false, cap));
+    fragment.fields = 0;
+    EXPECT_THROW(p::encode(fragment), std::invalid_argument);
+    fragment.fields = p::animation_field;
+    fragment.entities.front().kind = Object;
+    EXPECT_THROW(p::encode(fragment), std::invalid_argument);
+    const p::WorldDelta delta{1, 3, 2, {{1, vimp::MotionPoint{}, Player, Idle, {Nod, 255}}}};
+    bytes = p::encode(delta);
+    EXPECT_FALSE(p::decode(bytes));
+    EXPECT_EQ(p::decode(bytes, false, cap).value(), p::Packet{delta});
+    bytes.back() = 0;
+    bytes[bytes.size() - 2] = 0;
+    EXPECT_FALSE(p::decode(bytes, false, cap));
+}
+
 TEST(Protocol, ActiveObjectsRequireNegotiationWhileIdleObjectsKeepTheirOriginalTag) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

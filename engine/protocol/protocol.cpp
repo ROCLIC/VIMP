@@ -184,6 +184,28 @@ std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint32_t cap
     return {kind, state};
 }
 
+constexpr std::uint8_t deltaExtended = 0xfe;
+
+Animation read_fields(Reader &reader, std::uint8_t fields, std::uint32_t capabilities, EntityKind kind) {
+    if (!fields)
+        return {};
+    if (fields != animation_field || !(capabilities & animation_capability))
+        throw std::invalid_argument("Unnegotiated entity fields");
+    const Animation value{static_cast<Clip>(reader.integer(1)), static_cast<std::uint8_t>(reader.integer(1))};
+    if (!valid_animation(kind, value))
+        throw std::invalid_argument("Invalid animation");
+    return value;
+}
+
+void write_fields(Writer &writer, std::uint8_t fields, Animation value) {
+    if (fields & animation_field) {
+        writer.integer(static_cast<std::uint8_t>(value.clip), 1);
+        writer.integer(value.phase, 1);
+    } else if (value != Animation{}) {
+        throw std::invalid_argument("Missing animation field");
+    }
+}
+
 WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {
     WorldDelta delta{reader.integer(8), reader.integer(8), reader.integer(8), {}};
     const auto count = reader.integer(1);
@@ -200,8 +222,18 @@ WorldDelta read_world_delta(Reader &reader, std::uint32_t capabilities) {
         if (kind == deltaRemoval)
             delta.changes.push_back({id, std::nullopt});
         else {
-            const auto [type, state] = read_tag(kind, capabilities);
-            delta.changes.push_back({id, reader.point(), type, state});
+            std::uint8_t fields = 0;
+            if (kind == deltaExtended) {
+                fields = static_cast<std::uint8_t>(reader.integer(1));
+                if (!fields)
+                    throw std::invalid_argument("Empty extended delta");
+            }
+            const auto [type, state] = read_tag(fields ? reader.integer(1) : kind, capabilities);
+            const auto point = reader.point();
+            const auto animation = read_fields(reader, fields, capabilities, type);
+            if (fields && animation == Animation{})
+                throw std::invalid_argument("Redundant delta fields");
+            delta.changes.push_back({id, point, type, state, animation});
         }
         previous = id;
     }
@@ -218,10 +250,17 @@ void write_world_delta(Writer &writer, const WorldDelta &delta) {
     for (const auto &change : delta.changes) {
         writer.integer(change.id, 8);
         if (change.position) {
+            const std::uint8_t fields = change.animation != Animation{} ? animation_field : 0;
+            if (fields) {
+                writer.integer(deltaExtended, 1);
+                writer.integer(fields, 1);
+            }
             writer.integer(entity_tag(change.kind, change.state), 1);
             writer.point(*change.position);
+            write_fields(writer, fields, change.animation);
         } else {
-            if (change.kind != EntityKind::Unknown || change.state != EntityState::Idle)
+            if (change.kind != EntityKind::Unknown || change.state != EntityState::Idle ||
+                change.animation != Animation{})
                 throw std::invalid_argument("Invalid kind for a removed entity");
             writer.integer(deltaRemoval, 1);
         }
@@ -261,11 +300,13 @@ bool reliable(Type value) {
            value != Type::PlayerState && value != Type::WorldFragment && value != Type::WorldDelta;
 }
 
-bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count) {
+bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count,
+                                std::uint8_t fields) {
     if (total == 0)
-        return start == 0 && count == 0;
-    return total <= max_world_entities && start < total && start % world_fragment_capacity == 0 &&
-           count == std::min(total - start, world_fragment_capacity);
+        return start == 0 && count == 0 && fields == 0;
+    const auto capacity = fragment_capacity(fields);
+    return !(fields & ~animation_field) && total <= max_world_entities && start < total &&
+           start % capacity == 0 && count == std::min(total - start, capacity);
 }
 bool valid_join_ticket(std::string_view ticket) {
     return ticket.size() == join_ticket_size && std::ranges::all_of(ticket, [](char c) {
@@ -457,11 +498,13 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             const auto sequence = reader.integer(8);
             const auto total = static_cast<std::uint8_t>(reader.integer(1));
             const auto start = static_cast<std::uint8_t>(reader.integer(1));
-            const auto count = static_cast<std::uint8_t>(reader.integer(1));
-            if (!session || !sequence || !valid_world_fragment_shape(total, start, count) ||
-                bytes.size() - reader.offset != count * world_entity_size)
+            const auto layout = reader.integer(1);
+            const auto fields = static_cast<std::uint8_t>(layout & 0xf0);
+            const auto count = static_cast<std::uint8_t>(layout & 0x0f);
+            if (!session || !sequence || !valid_world_fragment_shape(total, start, count, fields) ||
+                bytes.size() - reader.offset != count * (world_entity_size + field_bytes(fields)))
                 return std::unexpected("Invalid world fragment header");
-            WorldFragment fragment{session, sequence, total, start, {}};
+            WorldFragment fragment{session, sequence, total, start, {}, fields};
             fragment.entities.reserve(count);
             std::uint64_t previous = 0;
             for (std::size_t index = 0; index < count; ++index) {
@@ -471,7 +514,8 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
                 if (id <= previous)
                     return std::unexpected("Invalid world fragment entity");
                 fragment.entities.push_back(
-                    {{id, point.xMm, point.yMm, point.zMm}, type, state});
+                    {{id, point.xMm, point.yMm, point.zMm}, type, state,
+                     read_fields(reader, fields, entityCapabilities, type)});
                 previous = id;
             }
             packet = std::move(fragment);
@@ -618,23 +662,24 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.entries.size(), 1);
                 for (const auto &entry : value.entries) {
                     payload.integer(entry.id, 8);
-                    if (entry.state != EntityState::Idle)
+                    if (entry.state != EntityState::Idle || entry.animation != Animation{})
                         throw std::invalid_argument("Legacy catalog cannot carry state");
                     payload.integer(static_cast<std::uint8_t>(entry.kind), 1);
                 }
             } else if constexpr (std::is_same_v<T, WorldFragment>) {
-                if (!valid_world_fragment_shape(value.total, value.start, value.entities.size()))
+                if (!valid_world_fragment_shape(value.total, value.start, value.entities.size(), value.fields))
                     throw std::invalid_argument("Invalid world fragment sizes");
                 payload.integer(value.session, 8);
                 payload.integer(value.sequence, 8);
                 payload.integer(value.total, 1);
                 payload.integer(value.start, 1);
-                payload.integer(value.entities.size(), 1);
+                payload.integer(value.entities.size() | value.fields, 1);
                 for (const auto &entry : value.entities) {
                     const auto &entity = entry.position;
                     payload.integer(entity.id, 8);
                     payload.point({entity.xMm, entity.yMm, entity.zMm});
                     payload.integer(entity_tag(entry.kind, entry.state), 1);
+                    write_fields(payload, value.fields, entry.animation);
                 }
             } else if constexpr (std::is_same_v<T, ResourceEvent>) {
                 if (!valid_resource_event(value))

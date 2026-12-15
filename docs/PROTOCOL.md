@@ -79,6 +79,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 19 | `0x00080000` | Actividad animal. Requiere el bit 7 |
 | 20 | `0x00100000` | Estado activo de objetos. Requiere el bit 7 |
 | 21 | `0x00200000` | Estado de props. Requiere el bit 7 |
+| 22 | `0x00400000` | Animaciones simuladas. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -162,7 +163,7 @@ propio se muestra según la predicción local y se corrige con las confirmacione
 
 Cuando ambos extremos negocian el bit 7, el servidor envía WORLD_FRAGMENT con posiciones
 y tipos. Todos los fragmentos de un estado tienen la misma sesión, secuencia y número total
-de entidades. El total admite 0..64. Cada fragmento empieza en un múltiplo de diez y
+de entidades. El total admite 0..64. En el formato básico cada fragmento empieza en un múltiplo de diez y
 contiene diez entidades salvo el último, que contiene las restantes. El estado vacío usa
 un solo fragmento con total, inicio y cantidad iguales a cero. El tipo 0 indica entidad
 sin categoría.
@@ -263,6 +264,20 @@ El adaptador simulado aplica la interacción en el servidor para un jugador
 y un prop a una distancia máxima de 2 m en tres dimensiones. La operación
 es idempotente y la red replica el resultado.
 
+### Animaciones simuladas
+
+Con el bit 22, la máscara `0x10` en el byte de cantidad de WORLD_FRAGMENT
+añade dos bytes a cada entrada. Los cuatro bits inferiores indican la cantidad.
+Todos los fragmentos de la vista comparten máscara. Con este campo se envían
+hasta nueve entidades por fragmento. Sin él se conserva el formato básico.
+
+El primer byte indica ausencia de gesto (0), saludo (1) o asentimiento (2).
+El segundo representa la fase de 0 a 255. El gesto ausente requiere fase
+cero. Jugadores, peatones, NPC y agentes admiten gestos. En WORLD_DELTA,
+`0xfe` introduce la máscara y el tipo antes de las coordenadas y los campos
+adicionales. Una actualización con gesto ocupa 25 bytes. Para retirar el
+gesto se transmite el estado básico de la entidad.
+
 ### Actualizaciones delta de la vista
 
 El bit 14 permite que el dedicado envíe WORLD_DELTA por el canal no fiable del mundo.
@@ -271,7 +286,7 @@ destinatario. La referencia contiene los mismos límites y reglas de relevancia 
 los fragmentos completos. La secuencia del delta siempre es posterior a su referencia.
 
 Los cambios se ordenan por ID ascendente. El tipo `0xff` elimina una entidad de la
-referencia y ocupa 9 bytes. Los tipos 0 a 3 insertan o sustituyen la entidad y ocupan
+referencia y ocupa 9 bytes. Las entradas básicas insertan o sustituyen la entidad y ocupan
 21 bytes con las tres coordenadas. Un delta vacío reconstruye la vista de referencia.
 El dedicado selecciona un delta únicamente si cabe en 256 bytes y ocupa menos que
 la vista completa equivalente con la compresión negociada.

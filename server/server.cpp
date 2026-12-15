@@ -49,16 +49,19 @@ std::optional<std::int64_t> boarding_distance(MotionPoint from, MotionPoint to) 
 std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::WorldEntity> world,
                                                         std::uint64_t sequence) {
     std::vector<p::PreparedWorldFragment> fragments;
-    fragments.reserve(std::max(std::size_t{1}, (world.size() + p::world_fragment_capacity - 1) /
-                                                   p::world_fragment_capacity));
-    for (std::size_t start = 0;; start += p::world_fragment_capacity) {
-        const auto count = std::min(world.size() - start, p::world_fragment_capacity);
+    std::uint8_t fields = 0;
+    for (const auto &entity : world)
+        fields |= p::fields_for(entity);
+    const auto capacity = p::fragment_capacity(fields);
+    fragments.reserve(std::max(std::size_t{1}, (world.size() + capacity - 1) / capacity));
+    for (std::size_t start = 0;; start += capacity) {
+        const auto count = std::min(world.size() - start, capacity);
         const auto entities = world.subspan(start, count);
         fragments.emplace_back(p::WorldFragment{0,
                                                 sequence,
                                                 static_cast<std::uint8_t>(world.size()),
                                                 static_cast<std::uint8_t>(start),
-                                                {entities.begin(), entities.end()}});
+                                                {entities.begin(), entities.end()}, fields});
         if (start + count == world.size())
             return fragments;
     }
@@ -70,6 +73,11 @@ std::uint32_t project_entities(std::span<p::WorldEntity> world, std::uint32_t ca
         return 0;
     for (auto &entity : world) {
         const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
+        if (entity.animation != Animation{} && (missing || !(capabilities & p::animation_capability))) {
+            entity.animation = {};
+            // Hiding a category does not imply that other actors lose animation support.
+            projected |= p::animation_capability & ~capabilities;
+        }
         if (missing) {
             entity.kind = EntityKind::Object;
             entity.state = EntityState::Idle;
@@ -780,8 +788,11 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
         return;
 
     std::uint32_t present = 0;
-    for (const auto &entity : lastWorld_)
+    for (const auto &entity : lastWorld_) {
         present |= p::required_entity_capability(entity.kind, entity.state);
+        if (entity.animation != Animation{})
+            present |= p::animation_capability;
+    }
     struct Variant {
         std::vector<p::WorldEntity> projected;
         std::vector<p::PreparedWorldFragment> fragments;
@@ -810,10 +821,10 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
                              std::span<const p::WorldEntity> visible,
                              std::span<p::PreparedWorldFragment> fragments,
                              Clock::time_point now, std::uint64_t sequence) {
-    constexpr auto fullFragments =
-        (p::max_world_entities + p::world_fragment_capacity - 1) / p::world_fragment_capacity;
+    constexpr auto capacity = p::fragment_capacity(0xf0);
+    constexpr auto fullFragments = (p::max_world_entities + capacity - 1) / capacity;
     static_assert(fullFragments * (p::header_size + p::world_fragment_header_size) +
-                      p::max_world_entities * p::world_entity_size <= min_world_budget);
+                      p::max_world_entities * (p::world_entity_size + p::field_bytes(0xf0)) <= min_world_budget);
     const bool compress = (peer.capabilities & p::compressed_world_capability) != 0;
     std::optional<std::size_t> fullSize;
     const auto measureFull = [&] {

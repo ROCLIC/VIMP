@@ -256,6 +256,7 @@ std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt
             if (entry != catalog_.end() && entry->id == entity.id) {
                 entity.kind = entry->kind;
                 entity.state = entry->state;
+                entity.animation = entry->animation;
             }
             if (prediction_ && entity.id == playerEntity_)
                 entity.position = world_units(prediction_->predicted());

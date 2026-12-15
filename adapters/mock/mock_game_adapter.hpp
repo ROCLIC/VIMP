@@ -26,6 +26,10 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     std::size_t expire(Clock::time_point now);
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
     bool interact_prop(EntityId actor, EntityId target, bool open);
+    bool set_animation(EntityId id, Animation animation) {
+        require_initialized();
+        return entities_.set_animation(id, animation);
+    }
     bool set_state(EntityId id, EntityState state) override {
         require_initialized();
         return entities_.set_state(id, state);

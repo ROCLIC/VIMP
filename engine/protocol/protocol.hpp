@@ -38,9 +38,11 @@ inline constexpr std::uint32_t officer_state_capability = 1U << 18;
 inline constexpr std::uint32_t animal_state_capability = 1U << 19;
 inline constexpr std::uint32_t object_state_capability = 1U << 20;
 inline constexpr std::uint32_t prop_state_capability = 1U << 21;
+inline constexpr std::uint32_t animation_capability = 1U << 22;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
-    officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability;
+    officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
+    animation_capability;
 constexpr std::uint32_t required_entity_capability(EntityKind kind, EntityState state) {
     switch (kind) {
     case EntityKind::Object:
@@ -207,6 +209,7 @@ struct CatalogEntity {
     std::uint64_t id;
     EntityKind kind;
     EntityState state = EntityState::Idle;
+    Animation animation{};
     bool operator==(const CatalogEntity &) const = default;
 };
 struct WorldCatalog {
@@ -226,17 +229,31 @@ struct WorldEntity {
     EntityPosition position;
     EntityKind kind = EntityKind::Unknown;
     EntityState state = EntityState::Idle;
+    Animation animation{};
     bool operator==(const WorldEntity &) const = default;
 };
+inline constexpr std::uint8_t animation_field = 0x10;
+constexpr std::uint8_t fields_for(const WorldEntity &entity) {
+    return entity.animation.clip == Clip::None ? 0 : animation_field;
+}
+constexpr std::size_t field_bytes(std::uint8_t fields) {
+    return (fields & animation_field) ? 2U : 0U;
+}
+constexpr std::size_t fragment_capacity(std::uint8_t fields) {
+    return (max_packet_size - header_size - world_fragment_header_size) /
+           (world_entity_size + field_bytes(fields));
+}
 struct WorldFragment {
     std::uint64_t session;
     std::uint64_t sequence;
     std::uint8_t total;
     std::uint8_t start;
     std::vector<WorldEntity> entities;
+    std::uint8_t fields = 0;
     bool operator==(const WorldFragment &) const = default;
 };
-bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count);
+bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count,
+                                std::uint8_t fields = 0);
 inline constexpr std::size_t world_delta_header_size = header_size + 25;
 inline constexpr std::size_t world_delta_removal_size = 9;
 inline constexpr std::size_t world_delta_update_size = world_entity_size;
@@ -246,6 +263,7 @@ struct WorldDeltaEntry {
     std::optional<MotionPoint> position;
     EntityKind kind = EntityKind::Unknown;
     EntityState state = EntityState::Idle;
+    Animation animation{};
     bool operator==(const WorldDeltaEntry &) const = default;
 };
 struct WorldDelta {

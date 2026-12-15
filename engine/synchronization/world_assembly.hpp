@@ -31,11 +31,12 @@ class WorldAssembly {
   private:
     // ROCLIC
     static constexpr auto maxFragments =
-        (protocol::max_world_entities + protocol::world_fragment_capacity - 1) /
-        protocol::world_fragment_capacity;
+        (protocol::max_world_entities + protocol::fragment_capacity(0xf0) - 1) /
+        protocol::fragment_capacity(0xf0);
     struct Pending {
         std::uint64_t session;
         std::size_t total;
+        std::uint8_t fields{};
         std::size_t received{};
         std::bitset<maxFragments> seen{};
         std::array<protocol::WorldEntity, protocol::max_world_entities> entities{};

@@ -14,7 +14,7 @@ CompleteWorld complete_world(std::uint64_t session, std::uint64_t sequence,
     for (const auto &entry : entities) {
         world.positions.entities.push_back(entry.position);
         if (entry.kind != EntityKind::Unknown)
-            world.catalog.push_back({entry.position.id, entry.kind, entry.state});
+            world.catalog.push_back({entry.position.id, entry.kind, entry.state, entry.animation});
     }
     return world;
 }
@@ -37,8 +37,11 @@ std::optional<p::WorldDelta> make_world_delta(
             if (old == baseline.entities.end() || *old != *next) {
                 const auto &position = next->position;
                 delta.changes.push_back(
-                    {position.id, MotionPoint{position.xMm, position.yMm, position.zMm}, next->kind, next->state});
+                    {position.id, MotionPoint{position.xMm, position.yMm, position.zMm},
+                     next->kind, next->state, next->animation});
                 bytes += p::world_delta_update_size;
+                if (const auto fields = p::fields_for(*next))
+                    bytes += 2 + p::field_bytes(fields);
             }
             if (old != baseline.entities.end() && old->position.id == next->position.id)
                 ++old;
@@ -54,19 +57,20 @@ std::expected<std::optional<CompleteWorld>, std::string_view>
 WorldAssembly::accept(const protocol::WorldFragment &fragment, bool retainBaseline) {
     if (!fragment.session || !fragment.sequence ||
         !protocol::valid_world_fragment_shape(fragment.total, fragment.start,
-                                              fragment.entities.size()))
+                                              fragment.entities.size(), fragment.fields))
         return std::unexpected("Invalid world fragment");
     if (fragment.sequence < sequence_ || (fragment.sequence == sequence_ && !pending_))
         return std::nullopt;
     if (fragment.sequence > sequence_) {
         sequence_ = fragment.sequence;
-        pending_ = Pending{fragment.session, fragment.total};
+        pending_ = Pending{fragment.session, fragment.total, fragment.fields};
     }
     auto &pending = *pending_;
-    if (pending.session != fragment.session || pending.total != fragment.total)
+    if (pending.session != fragment.session || pending.total != fragment.total ||
+        pending.fields != fragment.fields)
         return std::unexpected("Inconsistent world fragments");
 
-    const auto index = fragment.start / protocol::world_fragment_capacity;
+    const auto index = fragment.start / protocol::fragment_capacity(fragment.fields);
     const auto slot = std::span(pending.entities).subspan(fragment.start, fragment.entities.size());
     // ROCLIC
     if (pending.seen[index]) {
@@ -121,7 +125,8 @@ WorldAssembly::accept_delta(const p::WorldDelta &delta) {
         const bool existing = old != end && old->position.id == change.id;
         if (change.position) {
             const auto point = *change.position;
-            entities.push_back({{change.id, point.xMm, point.yMm, point.zMm}, change.kind, change.state});
+            entities.push_back({{change.id, point.xMm, point.yMm, point.zMm}, change.kind,
+                                change.state, change.animation});
         } else if (!existing) {
             return std::unexpected("World delta removes an unknown entity");
         }

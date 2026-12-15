@@ -19,6 +19,7 @@ struct Entity {
     Position position;
     EntityKind kind = EntityKind::Unknown;
     EntityState state = EntityState::Idle;
+    Animation animation{};
 };
 } // namespace vimp
 // ROCLIC

@@ -16,6 +16,15 @@ p::WorldFragment last(std::uint64_t sequence) {
     return {1, sequence, 11, 10, {{{11, 1200, 0, 0}, vimp::EntityKind::Vehicle}}};
 }
 
+TEST(WorldAssembly, AnimationLayoutsCannotBeMixedInOneView) {
+    vimp::WorldAssembly assembly;
+    auto start = first(1);
+    ASSERT_FALSE(assembly.accept(start).value());
+    p::WorldFragment end{1, 1, 11, 9, {{{10, 0, 0, 0}}, {{11, 0, 0, 0}}}, p::animation_field};
+    EXPECT_FALSE(assembly.accept(end));
+    EXPECT_TRUE(assembly.accept(last(1)).value());
+}
+
 TEST(WorldAssembly, MovingEntitiesKeepStateAndTransformTogetherAcrossSkippedDeltas) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;

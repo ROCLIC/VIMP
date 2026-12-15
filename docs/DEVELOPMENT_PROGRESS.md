@@ -185,6 +185,10 @@ El adaptador caduca entidades por ID y generación según un reloj monotónico.
 El dedicado procesa los vencimientos antes de simular el mundo en cada tick.
 [Alta y vencimiento de entidades temporales](VERIFICATION_REPORT.md#entidades-temporales).
 
+El gesto y su fase se transmiten sin sustituir la actividad del actor.
+La caché separa las vistas cuando difiere la capacidad de ver gestos.
+[Animación y fase por observador](VERIFICATION_REPORT.md#animaciones-simuladas).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

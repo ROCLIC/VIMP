@@ -12,6 +12,20 @@ enum class EntityState : std::uint8_t {
     Idle = 0, Walking, Working, Talking, Driving, Patrolling, Assisting, Grazing, Running, Active, Open
 };
 
+enum class Clip : std::uint8_t { None, Wave, Nod };
+struct Animation {
+    Clip clip = Clip::None;
+    std::uint8_t phase = 0;
+    bool operator==(const Animation &) const = default;
+};
+
+constexpr bool valid_animation(EntityKind kind, Animation value) {
+    if (value.clip == Clip::None)
+        return value.phase == 0;
+    return value.clip <= Clip::Nod && (kind == EntityKind::Player || kind == EntityKind::Pedestrian ||
+                                       kind == EntityKind::Npc || kind == EntityKind::Officer);
+}
+
 constexpr bool valid_state(EntityKind kind, EntityState state) {
     if (state == EntityState::Idle)
         return true;

@@ -13,6 +13,7 @@ class EntityStore {
     std::optional<EntityId> spawn(Position position, EntityKind kind = EntityKind::Object);
     bool despawn(EntityId id);
     static void validate_position(Position position);
+    bool set_animation(EntityId id, Animation animation);
     bool set_state(EntityId id, EntityState state);
     bool update(EntityId id, Position position);
     std::optional<Entity> find(EntityId id) const;

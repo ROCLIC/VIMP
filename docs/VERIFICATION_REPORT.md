@@ -850,6 +850,22 @@ también rechazó guardar una entidad temporal. Los 15 casos dirigidos pasaron
 cinco repeticiones en Windows MinGW.
 [Escenario UDP](../tests/network_tests.cpp) · [Adaptador](../adapters/mock/mock_game_adapter.cpp).
 
+## Animaciones simuladas
+
+En `AnimationConvergesAtCurrentPhaseForLateAndExistingObservers` el NPC
+número 64 mantuvo su conversación. El primer cliente vio el saludo desde
+la fase 0. Otro se incorporó en la 128. Ambos recibieron el final en 255,
+el asentimiento en 32 y el fin del gesto. Un cliente sin el bit 22 mantuvo
+la conversación sin animación. Se enviaron deltas.
+
+`AnimationCacheSeparatesMixedCapabilitiesWithinOneZone` reprodujo un fallo
+al combinar un NPC desconocido con un peatón visible. Al distinguir los bits
+que faltan en cada cliente, el que admite gestos ve el asentimiento del
+peatón y el otro recibe la vista básica. Esta regresión, la incorporación
+tardía, las validaciones de formato y la mezcla de fragmentos pasaron cinco
+repeticiones en Windows MinGW. Se verifican estados simulados.
+[UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#animaciones-simuladas).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

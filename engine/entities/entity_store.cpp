@@ -52,6 +52,7 @@ void EntityStore::recycle(Handle handle) {
         // Retire this slot before its generation could wrap back to the first ID.
         registry_.remove<Position>(handle);
         registry_.remove<EntityKind>(handle);
+        registry_.remove<Animation>(handle);
         registry_.remove<EntityState>(handle);
     } else {
         registry_.destroy(handle);
@@ -64,6 +65,18 @@ bool EntityStore::despawn(EntityId id) {
         return false;
     recycle(handle);
     --size_;
+    return true;
+}
+
+bool EntityStore::set_animation(EntityId id, Animation animation) {
+    const auto handle = handle_from_id(id);
+    if (!registry_.valid(handle) || !registry_.all_of<EntityKind>(handle) ||
+        !valid_animation(registry_.get<EntityKind>(handle), animation))
+        return false;
+    if (animation.clip == Clip::None)
+        registry_.remove<Animation>(handle);
+    else
+        registry_.emplace_or_replace<Animation>(handle, animation);
     return true;
 }
 
@@ -98,8 +111,9 @@ std::optional<Entity> EntityStore::find(EntityId id) const {
     if (!registry_.valid(handle) || !registry_.all_of<Position, EntityKind>(handle))
         return std::nullopt;
     const auto *state = registry_.try_get<EntityState>(handle);
+    const auto *animation = registry_.try_get<Animation>(handle);
     return Entity{id, registry_.get<Position>(handle), registry_.get<EntityKind>(handle),
-                  state ? *state : EntityState::Idle};
+                  state ? *state : EntityState::Idle, animation ? *animation : Animation{}};
 }
 
 std::optional<Position> EntityStore::position(EntityId id) const {
@@ -119,7 +133,9 @@ std::vector<Entity> EntityStore::entities() const {
         const auto kind = view.get<const EntityKind>(handle);
         const auto *activity = registry_.try_get<EntityState>(handle);
         const auto state = activity ? *activity : EntityState::Idle;
-        result.push_back({external_id(handle), view.get<const Position>(handle), kind, state});
+        const auto *animation = registry_.try_get<Animation>(handle);
+        result.push_back({external_id(handle), view.get<const Position>(handle), kind, state,
+                          animation ? *animation : Animation{}});
     }
     return result;
 }

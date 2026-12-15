@@ -57,7 +57,8 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S08-11` · [Alta y coherencia de entidades estáticas](VERIFICATION_REPORT.md#entidades-estáticas).
 `S08-12` · [Restauración transaccional de entidades](VERIFICATION_REPORT.md#recuperación-de-entidades).
 `S08-13` · [Alta y vencimiento de entidades temporales](VERIFICATION_REPORT.md#entidades-temporales).
-El primer criterio abierto es `S08-14`, sincronización de animaciones simuladas.
+`S08-14` · [Animación y fase por observador](VERIFICATION_REPORT.md#animaciones-simuladas).
+El primer criterio abierto es `S08-15`, estados de movimiento y transiciones.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

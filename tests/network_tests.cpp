@@ -1995,6 +1995,75 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, AnimationCacheSeparatesMixedCapabilitiesWithinOneZone) {
+    using enum vimp::EntityKind;
+    using enum vimp::Clip;
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(2, &world);
+    vimp::Client first(network, logger), second(network, logger);
+    constexpr auto basic = p::observation_capabilities | p::pedestrian_state_capability;
+    constexpr auto animated = basic | p::animation_capability;
+    connect(first, "Animated", {animated, animated});
+    connect(second, "Basic", {basic, basic});
+    ASSERT_TRUE(until([&] { return first.latest_snapshot() && second.latest_snapshot(); }));
+    const auto npc = world.spawn_entity({}, Npc);
+    const auto walker = world.spawn_entity({}, Pedestrian);
+    ASSERT_TRUE(npc && walker);
+    ASSERT_TRUE(world.set_animation(*npc, {Wave, 50}));
+    ASSERT_TRUE(world.set_animation(*walker, {Nod, 100}));
+    ASSERT_TRUE(until([&] {
+        const auto a = rendered_entity(first, *walker);
+        const auto b = rendered_entity(second, *walker);
+        return a && b && a->animation == vimp::Animation{Nod, 100} &&
+               b->animation == vimp::Animation{} &&
+               has_state(first, *npc, Object, vimp::EntityState::Idle) &&
+               has_state(second, *npc, Object, vimp::EntityState::Idle);
+    }));
+}
+
+TEST_F(NetworkTest, AnimationConvergesAtCurrentPhaseForLateAndExistingObservers) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    using enum vimp::Clip;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false, p::max_world_entities);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    for (std::size_t i = 1; i < p::max_world_entities; ++i)
+        ASSERT_TRUE(world.spawn_entity({}));
+    const auto actor = world.spawn_entity({}, Npc);
+    ASSERT_TRUE(actor);
+    ASSERT_TRUE(world.set_state(*actor, Talking));
+    EXPECT_FALSE(world.set_animation(*actor, {None, 1}));
+    start(3, &world);
+    vimp::Client first(network, logger), late(network, logger), prior(network, logger);
+    constexpr auto previous = p::observation_capabilities | p::npc_state_capability;
+    connect(first, "First");
+    connect(prior, "Prior", {previous, previous});
+    const auto sees = [&](const vimp::Client &viewer, vimp::Animation animation) {
+        const auto entity = rendered_entity(viewer, *actor);
+        return entity && entity->kind == Npc && entity->state == Talking &&
+               entity->animation == animation && viewer.latest_snapshot() &&
+               viewer.latest_snapshot()->entities.size() == p::max_world_entities;
+    };
+    ASSERT_TRUE(until([&] { return sees(first, {}) && sees(prior, {}); }));
+    ASSERT_TRUE(world.set_animation(*actor, {Wave, 0}));
+    ASSERT_TRUE(until([&] { return sees(first, {Wave, 0}); }));
+    ASSERT_TRUE(world.set_animation(*actor, {Wave, 128}));
+    ASSERT_TRUE(until([&] { return sees(first, {Wave, 128}); }));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(late, {Wave, 128}); }));
+    for (const auto value : {vimp::Animation{Wave, 255}, vimp::Animation{Nod, 32}, vimp::Animation{}}) {
+        ASSERT_TRUE(world.set_animation(*actor, value));
+        ASSERT_TRUE(until([&] { return sees(first, value) && sees(late, value) && sees(prior, {}); }));
+    }
+    EXPECT_GT(server->stats().worldDeltasSent, 0U);
+}
+
 TEST_F(NetworkTest, TemporaryEntitiesExpireAtDeadlineWithoutTouchingReplacement) {
     using enum vimp::EntityKind;
     using enum vimp::EntityState;
