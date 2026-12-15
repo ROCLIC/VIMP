@@ -426,6 +426,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                                       p::actor_action_capability | p::scene_capabilities
                                 : p::base_capabilities;
         supported |= p::resume_session_capability | p::clock_sync_capability;
+        if (world_ && propHandler_)
+            supported |= p::interaction_capability;
         if (resourceEventSink_)
             supported |= p::resource_events_capability;
         if (vehicles_.empty())
@@ -574,6 +576,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         resourceEventSink_(*event);
+    } else if (const auto *prop = std::get_if<p::PropRequest>(&*decoded);
+               prop && prop->session == peer.session && (peer.capabilities & p::interaction_capability)) {
+        handle_prop(peer, *prop, now);
     } else if (const auto *request = std::get_if<p::ActionRequest>(&*decoded);
                request && request->session == peer.session &&
                (peer.capabilities & p::actor_action_capability)) {
@@ -628,13 +633,36 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         drop(connection, p::ErrorCode::UnexpectedMessage, "Unexpected message or wrong session");
     }
 }
+bool Server::view_contains(const Peer &peer, EntityId id) const {
+    const auto &visible = interest_ ? peer.interestWorld : lastWorld_;
+    return peer.worldRevisionSent && (!interest_ || peer.interestSent) &&
+           std::ranges::binary_search(visible, id, {}, world_entity_id);
+}
+
+void Server::handle_prop(Peer &peer, const p::PropRequest &request, Clock::time_point now) {
+    const auto actor = peer.player ? peer.player->character : 0;
+    if (!actor || peer.player->vehicle || actor == request.target || !propHandler_ ||
+        !peer.actionInput.allow(p::max_packet_size, now) || !view_contains(peer, request.target) ||
+        !propHandler_(actor, request.target, request.open)) {
+        ++stats_.interactionsRejected;
+        return;
+    }
+    ++stats_.interactionsAccepted;
+    for (auto &[connection, viewer] : peers_) {
+        if (!(viewer.capabilities & p::interaction_capability) || !view_contains(viewer, actor) ||
+            !view_contains(viewer, request.target))
+            continue;
+        if (!viewer.actionOutput.allow(p::max_packet_size, now) ||
+            !network_.send(connection, p::PropInteraction{viewer.session, actor, request.target, request.open}))
+            ++stats_.interactionsSkipped;
+    }
+}
+
 void Server::publish_action(EntityId actor, p::ActionKind action, Clock::time_point now) {
     for (auto &[connection, peer] : peers_) {
         if (!peer.session || !(peer.capabilities & p::actor_action_capability))
             continue;
-        const auto &visible = interest_ ? peer.interestWorld : lastWorld_;
-        if (!peer.worldRevisionSent || (interest_ && !peer.interestSent) ||
-            !std::ranges::binary_search(visible, actor, {}, world_entity_id))
+        if (!view_contains(peer, actor))
             continue;
         if (peer.actionSequence == std::numeric_limits<std::uint64_t>::max() ||
             !peer.actionOutput.allow(p::max_packet_size, now) ||

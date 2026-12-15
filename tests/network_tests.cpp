@@ -1995,6 +1995,61 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, InteractionIdentifiesBothParticipantsOnlyInTheirSharedView) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    config.interestRadius = 6;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto prop = world.spawn_entity({2, 0, 0}, Prop);
+    const auto distant = world.spawn_entity({4, 0, 0}, Prop);
+    const auto vehicle = world.spawn_entity({8, 0, 0}, Vehicle);
+    ASSERT_TRUE(prop && distant && vehicle);
+    start(3, &world, vehicle);
+    server->set_prop_handler([&](auto actor, auto target, bool open) {
+        return world.interact_prop(actor, target, open);
+    });
+    std::array<std::vector<p::PropInteraction>, 3> events;
+    vimp::Client player(network, logger), nearby(network, logger), partial(network, logger);
+    player.set_interaction_sink([&](const auto &event) { events[0].push_back(event); });
+    nearby.set_interaction_sink([&](const auto &event) { events[1].push_back(event); });
+    partial.set_interaction_sink([&](const auto &event) { events[2].push_back(event); });
+    constexpr auto base = p::observation_capabilities | p::prop_state_capability | p::interaction_capability;
+    constexpr auto playing = base | p::player_movement_capability;
+    constexpr auto driving = playing | p::vehicle_control_capability;
+    connect(player, "Player", {playing, playing});
+    connect(nearby, "Nearby", {base, base});
+    connect(partial, "Partial", {driving, driving});
+    const auto allSee = [&](vimp::EntityState state) {
+        return has_state(player, *prop, Prop, state) && has_state(nearby, *prop, Prop, state) &&
+               has_state(partial, *prop, Prop, state);
+    };
+    ASSERT_TRUE(until([&] {
+        return player.player_entity() && allSee(Idle) && partial.player_entity() == vehicle &&
+               rendered_entity(nearby, *player.player_entity());
+    }));
+    const auto avatar = *player.player_entity();
+    EXPECT_FALSE(rendered_entity(partial, avatar));
+    EXPECT_FALSE(nearby.request_prop(*prop, true));
+    ASSERT_TRUE(player.request_prop(*distant, true));
+    ASSERT_TRUE(until([&] { return server->stats().interactionsRejected == 1; }));
+    ASSERT_TRUE(player.request_prop(*prop, true));
+    ASSERT_TRUE(until([&] { return allSee(Open) && events[0].size() == 1 && events[1].size() == 1; }));
+    ASSERT_TRUE(player.request_prop(*prop, false));
+    ASSERT_TRUE(until([&] { return allSee(Idle) && events[0].size() == 2 && events[1].size() == 2; }));
+    for (std::size_t index = 0; index < 2; ++index) {
+        const auto session = index ? nearby.session() : player.session();
+        EXPECT_EQ(events[index][0], (p::PropInteraction{session, avatar, *prop, true}));
+        EXPECT_EQ(events[index][1], (p::PropInteraction{session, avatar, *prop, false}));
+    }
+    EXPECT_TRUE(events[2].empty());
+    EXPECT_EQ(server->stats().interactionsAccepted, 2U);
+    EXPECT_EQ(server->stats().interactionsSkipped, 0U);
+    EXPECT_TRUE(has_state(nearby, *distant, Prop, Idle));
+}
+
 TEST_F(NetworkTest, WeatherConvergesAfterConcurrentChangesAndLateJoin) {
     using enum p::WeatherKind;
     config.snapshotRateHz = 20;

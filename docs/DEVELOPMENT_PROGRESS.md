@@ -221,6 +221,10 @@ Cada cliente recibe el clima de la última revisión. Una variación de
 intensidad no altera el viento ni la visibilidad configurados por separado.
 [Clima e intensidad por revisión](VERIFICATION_REPORT.md#clima-simulado).
 
+El cliente solicita abrir o cerrar un prop. El servidor comprueba el alcance
+y comunica la identidad del actor solo a quien comparte la vista de ambos.
+[Interacciones entre actor y prop](VERIFICATION_REPORT.md#interacciones-con-participantes).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

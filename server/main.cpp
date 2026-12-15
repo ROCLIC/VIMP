@@ -272,6 +272,9 @@ int main(int argc, char **argv) {
                 throw std::invalid_argument("The join key and the status file must differ");
         }
         vimp::Server server(network, config, logger, &adapter, {}, tickets ? &*tickets : nullptr);
+        server.set_prop_handler([&adapter](vimp::EntityId actor, vimp::EntityId target, bool open) {
+            return adapter.interact_prop(actor, target, open);
+        });
         if (scenario)
             server.set_drivable_vehicles(scenario->vehicles());
         if (args.has("--resources")) {

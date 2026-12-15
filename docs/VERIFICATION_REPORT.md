@@ -970,6 +970,17 @@ intensidades inválidas. Los seis casos de clima, ambiente y reloj pasaron
 cinco veces en Windows MinGW. [UDP](../tests/network_tests.cpp) ·
 [Formato](PROTOCOL.md#clima-simulado).
 
+## Interacciones con participantes
+
+En `InteractionIdentifiesBothParticipantsOnlyInTheirSharedView` el actor
+abrió y cerró el prop situado a 2 m. El actor y un testigo recibieron dos
+eventos con la pareja correcta de IDs y el resultado. Un tercer cliente
+situado a 8 m vio los cambios del prop, pero no al actor ni sus eventos.
+El servidor rechazó el prop a 4 m sin modificarlo. Se aceptaron dos
+interacciones sin omisiones. Los ocho casos de interacción, acciones y
+clima pasaron cinco repeticiones en Windows MinGW.
+[UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#interacciones-con-participantes).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

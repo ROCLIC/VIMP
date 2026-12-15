@@ -46,6 +46,7 @@ inline constexpr std::uint32_t actor_action_capability = 1U << 26;
 inline constexpr std::uint32_t environment_capability = 1U << 27;
 inline constexpr std::uint32_t world_clock_capability = 1U << 28;
 inline constexpr std::uint32_t weather_capability = 1U << 29;
+inline constexpr std::uint32_t interaction_capability = 1U << 30;
 inline constexpr std::uint32_t scene_capabilities =
     environment_capability | world_clock_capability | weather_capability;
 inline constexpr std::uint32_t entity_capabilities =
@@ -85,7 +86,7 @@ inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
     vehicle_seating_capability | compressed_world_capability | resume_session_capability |
     clock_sync_capability | world_delta_capability | entity_capabilities | actor_action_capability |
-    scene_capabilities;
+    scene_capabilities | interaction_capability;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -114,7 +115,9 @@ enum class Type : std::uint8_t {
     ActorAction,
     EnvironmentUpdate,
     WorldClock,
-    WeatherUpdate
+    WeatherUpdate,
+    PropRequest,
+    PropInteraction
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -361,6 +364,16 @@ struct WeatherUpdate {
     Weather value;
     bool operator==(const WeatherUpdate &) const = default;
 };
+struct PropRequest {
+    std::uint64_t session, target;
+    bool open;
+    bool operator==(const PropRequest &) const = default;
+};
+struct PropInteraction {
+    std::uint64_t session, actor, target;
+    bool open;
+    bool operator==(const PropInteraction &) const = default;
+};
 struct ResourceEvent {
     std::uint64_t session;
     std::string resource;
@@ -404,7 +417,8 @@ struct VehicleActionResult {
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
                             WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult,
-                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate, WorldClock, WeatherUpdate>;
+                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate, WorldClock, WeatherUpdate,
+                            PropRequest, PropInteraction>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

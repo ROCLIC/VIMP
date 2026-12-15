@@ -252,6 +252,12 @@ std::optional<std::uint32_t> Client::world_millis(Clock::time_point now) const {
     return p::world_millis_at(*worldClock_, remote);
 }
 
+bool Client::request_prop(EntityId target, bool open) {
+    return state_ == ClientState::Active && (capabilities_ & p::interaction_capability) &&
+           playerEntity_ && target && target != *playerEntity_ && !vehicle_ && !pendingVehicleAction_ &&
+           network_.send(connection_, p::PropRequest{session_, target, open});
+}
+
 bool Client::request_action(p::ActionKind action) {
     return state_ == ClientState::Active && (capabilities_ & p::actor_action_capability) &&
            playerEntity_ && !vehicle_ && !pendingVehicleAction_ && p::valid_action(action) &&
@@ -480,6 +486,15 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             return;
         }
         environment_ = *update;
+        return;
+    }
+    if (const auto *event = std::get_if<p::PropInteraction>(&*packet)) {
+        if (event->session != session_ || !(capabilities_ & p::interaction_capability)) {
+            finish(ClientState::Failed, "Invalid prop interaction session");
+            return;
+        }
+        if (state_ == ClientState::Active && interactionSink_)
+            interactionSink_(*event);
         return;
     }
     if (const auto *event = std::get_if<p::ActorAction>(&*packet)) {

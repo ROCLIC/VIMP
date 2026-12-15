@@ -48,6 +48,8 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 20 | ENVIRONMENT_UPDATE | `u64 session`, `u64 revision`, `u16 visibilityMeters`, `u16 windCmPerSecond`, `u16 windDegrees` | 34 | Fiable |
 | 21 | WORLD_CLOCK | `u64 session`, `u64 revision`, `u64 serverUs`, `u32 dayMs`, `u8 rate` | 41 | Fiable |
 | 22 | WEATHER_UPDATE | `u64 session`, `u64 revision`, `u8 kind`, `u8 intensity` | 30 | Fiable |
+| 23 | PROP_REQUEST | `u64 session`, `u64 target`, `u8 open` | 29 | Fiable |
+| 24 | PROP_INTERACTION | `u64 session`, `u64 actor`, `u64 target`, `u8 open` | 37 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -92,6 +94,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 27 | `0x08000000` | Condiciones ambientales. Requiere el bit 7 |
 | 28 | `0x10000000` | Hora del mundo. Requiere los bits 7 y 13 |
 | 29 | `0x20000000` | Clima simulado. Requiere el bit 7 |
+| 30 | `0x40000000` | Interacciones con participantes. Requiere el bit 21 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -351,6 +354,16 @@ El bit 29 activa WEATHER_UPDATE. El tipo 0 significa despejado e intensidad
 cero. Los tipos 1, 2 y 3 representan nubosidad, lluvia y niebla. Admiten
 intensidades de 1 a 100. El servidor publica la revisión vigente por sesión
 y agrupa los cambios ocurridos antes de la siguiente réplica.
+
+### Interacciones con participantes
+
+El bit 30 requiere el bit 21 y un gestor de interacciones en el servidor.
+PROP_REQUEST indica un objetivo y el estado deseado (0 cerrado, 1 abierto).
+El servidor usa el personaje a pie de la sesión, exige un objetivo de su
+vista y aplica las reglas del adaptador. PROP_INTERACTION es fiable y
+solo llega a sesiones que tienen al actor y al objetivo en su vista publicada.
+El estado del prop viaja también por la réplica ordinaria. Ambos mensajes
+comparten los límites de frecuencia de las acciones del avatar.
 
 ### Actualizaciones delta de la vista
 

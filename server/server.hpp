@@ -24,6 +24,7 @@ struct ServerStats {
     std::uint64_t worldDeltasSent = 0, worldDeltaBytes = 0, worldDeltaFullBytes = 0;
     std::uint64_t worldBudgetReservedBytes = 0, worldBudgetDeferred = 0;
     std::uint64_t worldTransportDeferred = 0;
+    std::uint64_t interactionsAccepted = 0, interactionsRejected = 0, interactionsSkipped = 0;
     std::uint64_t actionsAccepted = 0, actionsRejected = 0, actionsSent = 0, actionsSkipped = 0;
 };
 struct ServerPollTiming {
@@ -41,6 +42,8 @@ class Server {
     void poll(ServerPollTiming *timing = nullptr);
     void stop();
     void set_drivable_vehicles(std::span<const EntityId> vehicles);
+    using PropHandler = std::function<bool(EntityId, EntityId, bool)>;
+    void set_prop_handler(PropHandler handler) { propHandler_ = std::move(handler); }
     using ResourceEventSink = std::function<void(const protocol::ResourceEvent &)>;
     void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
     bool send_resource_event(const protocol::ResourceEvent &event);
@@ -140,6 +143,9 @@ class Server {
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
     void resume(HSteamNetConnection connection, Peer &peer, const protocol::ClientResume &request,
                 Clock::time_point now);
+    PropHandler propHandler_;
+    bool view_contains(const Peer &peer, EntityId id) const;
+    void handle_prop(Peer &peer, const protocol::PropRequest &request, Clock::time_point now);
     void publish_action(EntityId actor, protocol::ActionKind action, Clock::time_point now);
     void broadcast_positions(Clock::time_point now);
     void broadcast_fragmented_world(Clock::time_point now, std::uint64_t sequence);

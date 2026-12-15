@@ -303,6 +303,20 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, InteractionHasDistinctParticipantsAndCanonicalBoolean) {
+    const p::Packet request = p::PropRequest{2, 4, true};
+    const p::Packet event = p::PropInteraction{2, 3, 4, false};
+    for (const auto &value : {request, event}) {
+        auto bytes = p::encode(value);
+        EXPECT_EQ(p::decode(bytes).value(), value);
+        EXPECT_TRUE(p::reliable(p::type(value)));
+        bytes.back() = 2;
+        EXPECT_FALSE(p::decode(bytes));
+    }
+    EXPECT_THROW(p::encode(p::PropInteraction{2, 3, 3, true}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::PropRequest{2, 0, true}), std::invalid_argument);
+}
+
 TEST(Protocol, WeatherRejectsUnknownConditionsAndInvalidIntensities) {
     const p::Packet rain = p::WeatherUpdate{3, 1, {p::WeatherKind::Rain, 100}};
     auto bytes = p::encode(rain);

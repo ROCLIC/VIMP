@@ -23,6 +23,7 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
            (!(capabilities & (compressed_world_capability | entity_capabilities | actor_action_capability |
                               scene_capabilities)) ||
             (capabilities & fragmented_world_capability)) &&
+           (!(capabilities & interaction_capability) || (capabilities & prop_state_capability)) &&
            (!(capabilities & world_clock_capability) || (capabilities & clock_sync_capability)) &&
            (!(capabilities & world_delta_capability) ||
             (capabilities & idle_world_capability)) &&
@@ -566,6 +567,21 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = result;
             break;
         }
+        case Type::PropRequest:
+        case Type::PropInteraction: {
+            const auto session = reader.integer(8);
+            const auto actor = kind == Type::PropInteraction ? reader.integer(8) : 0;
+            const auto target = reader.integer(8);
+            const auto open = reader.integer(1);
+            if (!session || !target || open > 1 || actor == target ||
+                (kind == Type::PropInteraction && !actor))
+                return std::unexpected("Invalid prop interaction");
+            if (actor)
+                packet = PropInteraction{session, actor, target, open != 0};
+            else
+                packet = PropRequest{session, target, open != 0};
+            break;
+        }
         case Type::WeatherUpdate: {
             const WeatherUpdate update{reader.integer(8), reader.integer(8),
                 {static_cast<WeatherKind>(reader.integer(1)), static_cast<std::uint8_t>(reader.integer(1))}};
@@ -779,6 +795,12 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.integer(value.revision, 8);
                 payload.integer(static_cast<std::uint8_t>(value.value.kind), 1);
                 payload.integer(value.value.intensity, 1);
+            } else if constexpr (std::is_same_v<T, PropRequest> || std::is_same_v<T, PropInteraction>) {
+                payload.integer(value.session, 8);
+                if constexpr (std::is_same_v<T, PropInteraction>)
+                    payload.integer(value.actor, 8);
+                payload.integer(value.target, 8);
+                payload.integer(value.open ? 1U : 0U, 1);
             } else if constexpr (std::is_same_v<T, ActionRequest> || std::is_same_v<T, ActorAction>) {
                 payload.integer(value.session, 8);
                 if constexpr (std::is_same_v<T, ActorAction>) {

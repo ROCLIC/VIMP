@@ -16,7 +16,8 @@ struct ConnectOptions {
     std::uint32_t requestedCapabilities =
         protocol::observation_capabilities | protocol::compressed_world_capability |
         protocol::clock_sync_capability | protocol::world_delta_capability |
-        protocol::entity_capabilities | protocol::actor_action_capability | protocol::scene_capabilities;
+        protocol::entity_capabilities | protocol::actor_action_capability | protocol::scene_capabilities |
+        protocol::interaction_capability;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;
@@ -40,6 +41,9 @@ class Client {
     void poll();
     bool ping();
     bool move(MoveDirection direction);
+    using InteractionSink = std::function<void(const protocol::PropInteraction &)>;
+    void set_interaction_sink(InteractionSink sink) { interactionSink_ = std::move(sink); }
+    bool request_prop(EntityId target, bool open);
     using ActionSink = std::function<void(const protocol::ActorAction &)>;
     void set_action_sink(ActionSink sink) { actionSink_ = std::move(sink); }
     bool request_action(protocol::ActionKind action);
@@ -104,6 +108,7 @@ class Client {
     std::optional<protocol::WorldClock> worldClock_;
     std::optional<protocol::WeatherUpdate> weather_;
     std::optional<protocol::EnvironmentUpdate> environment_;
+    InteractionSink interactionSink_;
     ActionSink actionSink_;
     std::uint64_t actionSequence_ = 0;
     ResourceEventSink resourceEventSink_;
