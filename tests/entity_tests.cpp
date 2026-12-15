@@ -149,6 +149,31 @@ TEST(Entities, BrakingStopsAtZeroWithoutReverseOrResidualTravel) {
     EXPECT_EQ(world.position(car), stopped);
 }
 
+TEST(Entities, RepeatedFleetCreationAndRestoreKeepOneLiveVehiclePerSlot) {
+    vimp::MockGameAdapter world(false, 4);
+    world.initialize();
+    vimp::MockScenario fleet(world, 3);
+    const auto original = fleet.ensure_vehicle(2).value();
+    EXPECT_FALSE(fleet.ensure_vehicle(0));
+    EXPECT_FALSE(fleet.ensure_vehicle(4));
+    ASSERT_TRUE(world.customize_vehicle(original, 0x233344, 2));
+    ASSERT_TRUE(world.update_entity(original, {8, 1, 0}));
+    EXPECT_EQ(fleet.ensure_vehicle(2), original);
+    ASSERT_TRUE(fleet.retire_vehicle(original));
+    const auto blocker = world.spawn_entity({}).value();
+    EXPECT_FALSE(fleet.ensure_vehicle(2));
+    ASSERT_TRUE(world.despawn_entity(blocker));
+    const auto active = fleet.ensure_vehicle(2).value();
+    ASSERT_NE(active, original);
+    for (int retry = 0; retry < 100; ++retry)
+        EXPECT_EQ(fleet.ensure_vehicle(2), active);
+    EXPECT_EQ(fleet.vehicles().size(), 3U);
+    EXPECT_EQ(fleet.vehicles()[1], active);
+    EXPECT_EQ(world.entities().size(), 4U);
+    EXPECT_EQ(world.position(active), (vimp::Position{8, 1, 0}));
+    EXPECT_EQ(world.vehicle_state(active)->paintRgb, 0x233344U);
+}
+
 TEST(Entities, BoundsCapacityAndPreservesWorldOnInvalidPosition) {
     vimp::EntityStore world(1);
     EXPECT_THROW(world.spawn({0, std::numeric_limits<double>::quiet_NaN(), 0}),

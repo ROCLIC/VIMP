@@ -108,7 +108,9 @@ y el [estado de vehículos visto por un observador independiente](VERIFICATION_R
 `S09-22` · [Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota).
 `S09-23` · [Recuperación tras interrupción](VERIFICATION_REPORT.md#recuperación-tras-interrupción).
 `S09-24` · [Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable).
-El primer criterio abierto es `S09-25`, idempotencia de creación y restauración.
+`S09-25` · [Creación idempotente por plaza](VERIFICATION_REPORT.md#creación-idempotente-por-plaza).
+`S09-26` · [Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos).
+El primer criterio abierto es `S09-27`, reconciliación de conducción con retardo y pérdida.
 [Lista activa](BLOCK_02_CHECKLIST.md).
 
 ## Secuencia de la auditoría

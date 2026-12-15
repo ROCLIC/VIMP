@@ -70,11 +70,9 @@ MockScenario::MockScenario(IGameAdapter &world, std::size_t vehicleCount,
             const Position grid{-4.0 + 6.0 * static_cast<double>(index % 8),
                                 -4.0 + 6.0 * static_cast<double>(index / 8), 0};
             const auto position = restored.empty() ? grid : restored[index].value_or(grid);
-            const auto vehicle = world_.spawn_entity(position, EntityKind::Vehicle);
-            if (!vehicle)
+            slots_.push_back({0, position});
+            if (!ensure_vehicle(index + 1))
                 throw std::runtime_error("Cannot create the demo vehicle fleet");
-            vehicles_.push_back(*vehicle);
-            slots_.push_back({*vehicle, position});
         }
     } catch (...) {
         for (const auto vehicle : vehicles_)
@@ -85,6 +83,35 @@ MockScenario::MockScenario(IGameAdapter &world, std::size_t vehicleCount,
 }
 
 // ROCLIC
+std::optional<EntityId> MockScenario::ensure_vehicle(std::size_t slot) {
+    if (!slot || slot > slots_.size())
+        return std::nullopt;
+    auto &record = slots_[slot - 1];
+    if (record.entity) {
+        if (world_.position(record.entity))
+            return record.entity;
+        std::erase(vehicles_, record.entity);
+        record.entity = 0;
+    }
+    const auto created = world_.spawn_entity(record.last, EntityKind::Vehicle);
+    if (!created)
+        return std::nullopt;
+    try {
+        if (record.state != VehicleState{} && !world_.set_vehicle(*created, record.state)) {
+            world_.despawn_entity(*created);
+            return std::nullopt;
+        }
+        const auto prior = std::count_if(slots_.begin(), slots_.begin() + (slot - 1),
+                                         [](const Slot &item) { return item.entity != 0; });
+        vehicles_.insert(vehicles_.begin() + prior, *created);
+    } catch (...) {
+        world_.despawn_entity(*created);
+        throw;
+    }
+    record.entity = *created;
+    return created;
+}
+
 std::optional<EntityId> MockScenario::vehicle_for_slot(std::size_t slot) const {
     if (!slot || slot > slots_.size() || !slots_[slot - 1].entity)
         return std::nullopt;

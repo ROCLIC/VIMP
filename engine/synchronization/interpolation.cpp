@@ -11,9 +11,25 @@ using namespace std::chrono_literals;
 Position units(const protocol::EntityPosition &position) {
     return {position.xMm / 1000.0, position.yMm / 1000.0, position.zMm / 1000.0};
 }
+std::uint16_t blend_angle(int from, int to, double mix) {
+    const int delta = (to - from + 54000) % 36000 - 18000;
+    return static_cast<std::uint16_t>((from + std::lround(delta * mix) + 36000) % 36000);
+}
 } // namespace
 
-void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival) {
+const VehicleState *WorldInterpolation::Frame::vehicle(EntityId id) const {
+    const auto it = std::ranges::lower_bound(vehicles, id, {}, &std::pair<EntityId, VehicleState>::first);
+    return it != vehicles.end() && it->first == id ? &it->second : nullptr;
+}
+
+void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival,
+                                 std::span<const protocol::CatalogEntity> catalog) {
+    const auto capture = [&](Frame &frame) {
+        frame.vehicles.clear();
+        for (const auto &entry : catalog)
+            if (entry.kind == EntityKind::Vehicle)
+                frame.vehicles.emplace_back(entry.id, entry.vehicle);
+    };
     auto blendNotBefore = arrival;
     if (!frames_.empty()) {
         const auto &last = frames_.back();
@@ -21,6 +37,7 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
             return;
         if (last.arrival == arrival) {
             frames_.back().snapshot = snapshot;
+            capture(frames_.back());
             return;
         }
         blendNotBefore = last.arrival;
@@ -28,7 +45,8 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
         if (playback_)
             blendNotBefore = std::clamp(playback_->position, blendNotBefore, arrival);
     }
-    frames_.push_back({arrival, blendNotBefore, snapshot});
+    frames_.push_back({arrival, blendNotBefore, snapshot, {}});
+    capture(frames_.back());
     if (frames_.size() > capacity)
         frames_.pop_front();
 }
@@ -80,8 +98,13 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
     InterpolatedWorld world{left->snapshot.sequence, {}};
     world.entities.reserve(left->snapshot.entities.size());
     if (right == left || right == frames_.end()) {
-        for (const auto &entity : left->snapshot.entities)
-            world.entities.push_back({entity.id, units(entity)});
+        for (const auto &entity : left->snapshot.entities) {
+            auto &item = world.entities.emplace_back(Entity{entity.id, units(entity)});
+            if (const auto *vehicle = left->vehicle(entity.id)) {
+                item.kind = EntityKind::Vehicle;
+                item.vehicle = *vehicle;
+            }
+        }
         return world;
     }
 
@@ -101,7 +124,19 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
             position = {std::lerp(position.x, target.x, mix), std::lerp(position.y, target.y, mix),
                         std::lerp(position.z, target.z, mix)};
         }
-        world.entities.push_back({entity.id, position});
+        auto &item = world.entities.emplace_back(Entity{entity.id, position});
+        if (const auto *from = left->vehicle(entity.id)) {
+            item.kind = EntityKind::Vehicle;
+            auto &state = item.vehicle;
+            state = *from;
+            if (const auto *to = right->vehicle(entity.id)) {
+                state.yaw = blend_angle(from->yaw, to->yaw, mix);
+                state.pitch = blend_angle(from->pitch, to->pitch, mix);
+                state.roll = blend_angle(from->roll, to->roll, mix);
+                state.speedCmPerSec = static_cast<std::uint16_t>(
+                    std::lround(std::lerp(from->speedCmPerSec, to->speedCmPerSec, mix)));
+            }
+        }
     }
     return world;
 }

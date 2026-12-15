@@ -38,7 +38,7 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     bool set_engine(EntityId id, bool enabled);
     bool brake_vehicle(EntityId id, int decelerationCmPerSec2, std::chrono::milliseconds elapsed);
     bool accelerate_vehicle(EntityId id, int accelerationCmPerSec2, std::chrono::milliseconds elapsed);
-    bool set_vehicle(EntityId id, VehicleState state) {
+    bool set_vehicle(EntityId id, VehicleState state) override {
         require_initialized();
         if (!entities_.set_vehicle(id, state))
             return false;

@@ -144,8 +144,8 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S09-22 | Guardar y restaurar el estado persistente del vehículo tras un reinicio ordenado. | VERIFIED | [Guardado integral de flota](VERIFICATION_REPORT.md#guardado-integral-de-flota) |
 | S09-23 | Recuperar vehículos válidos tras una interrupción y comprobar la integridad de los datos. | VERIFIED | [Recuperación tras interrupción](VERIFICATION_REPORT.md#recuperación-tras-interrupción) |
 | S09-24 | Detectar vehículos abandonados y aplicarles la política de permanencia o retirada configurada. | VERIFIED | [Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable) |
-| S09-25 | Prevenir la duplicación de vehículos por reintentos de creación o restauración. | PENDING | Pruebas de idempotencia de flota |
-| S09-26 | Interpolar instantáneas de vehículos conservando continuidad en sus transformaciones. | PENDING | Pruebas de interpolación de vehículos |
+| S09-25 | Prevenir la duplicación de vehículos por reintentos de creación o restauración. | VERIFIED | [Creación idempotente por plaza](VERIFICATION_REPORT.md#creación-idempotente-por-plaza) |
+| S09-26 | Interpolar instantáneas de vehículos conservando continuidad en sus transformaciones. | VERIFIED | [Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos) |
 | S09-27 | Reconciliar la predicción del vehículo con el estado del servidor bajo retardo o pérdida. | PENDING | Pruebas de reconciliación de conducción |
 | S09-28 | Resolver solicitudes simultáneas de control exclusivo con un solo ganador. | PENDING | Pruebas de concurrencia de asientos y autoridad |
 | S09-29 | Simular colisiones de vehículos mediante adaptadores de prueba y validar sus efectos. | PENDING | Pruebas de colisión simulada |

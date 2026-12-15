@@ -19,7 +19,8 @@ class WorldInterpolation {
     static constexpr std::size_t capacity = 32;
     // ROCLIC
 
-    void receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival);
+    void receive(const protocol::PositionSnapshot &snapshot, TimePoint arrival,
+                 std::span<const protocol::CatalogEntity> catalog = {});
     void observe_round_trip(Clock::duration elapsed);
     Clock::duration playback_delay() const;
     TimePoint playback_time(TimePoint now);
@@ -32,6 +33,8 @@ class WorldInterpolation {
         TimePoint arrival;
         TimePoint blendNotBefore;
         protocol::PositionSnapshot snapshot;
+        std::vector<std::pair<EntityId, VehicleState>> vehicles;
+        const VehicleState *vehicle(EntityId id) const;
     };
     struct Playback {
         TimePoint updatedAt;

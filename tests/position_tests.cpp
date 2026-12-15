@@ -176,6 +176,30 @@ TEST(WorldInterest, PinsOwnedAndOccupiedEntitiesWithinTheRecipientLimit) {
     EXPECT_EQ(interest.select(world, {}, 3, {}, 1, 4), (std::vector<p::WorldEntity>{world[2]}));
 }
 
+TEST(WorldInterpolation, VehicleBlendsShortestArcAndHoldsDiscretePartsUntilArrival) {
+    using namespace std::chrono_literals;
+    vimp::WorldInterpolation playback;
+    const auto origin = vimp::WorldInterpolation::TimePoint{};
+    p::CatalogEntity car{7, vimp::EntityKind::Vehicle};
+    car.vehicle = {35900, 100, 300, 500};
+    playback.receive({1, 1, {{7, 0, 0, 0}}}, origin, {&car, 1});
+    car.vehicle = {100, 35900, 500, 1000};
+    car.vehicle.openDoors = 3;
+    playback.receive({1, 2, {{7, 10000, 0, 0}}}, origin + 100ms, {&car, 1});
+    for (int t = 0; t < 100; ++t) {
+        const auto current = playback.sample(origin + std::chrono::milliseconds(t));
+        ASSERT_TRUE(current);
+        const auto &item = current->entities.at(0);
+        EXPECT_NEAR(item.position.x, t / 10.0, 1e-9);
+        EXPECT_EQ(item.vehicle.yaw, (35900 + t * 2) % 36000);
+        EXPECT_EQ(item.vehicle.pitch, (36100 - t * 2) % 36000);
+        EXPECT_EQ(item.vehicle.roll, 300 + t * 2);
+        EXPECT_EQ(item.vehicle.speedCmPerSec, 500 + t * 5);
+        EXPECT_EQ(item.vehicle.openDoors, 0);
+    }
+    EXPECT_EQ(playback.sample(origin + 100ms)->entities[0].vehicle, car.vehicle);
+}
+
 TEST(WorldInterpolation, InterpolatesSharedEntitiesAndPreservesLifecycleBoundaries) {
     using namespace std::chrono_literals;
     vimp::WorldInterpolation interpolation;

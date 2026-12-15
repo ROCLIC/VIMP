@@ -348,6 +348,12 @@ S09-23 comprueba que una interrupción entre escrituras y confirmación conserva
 S09-24 añade el ajuste opcional de abandono por tiempo sin ocupantes, desactivado por defecto.
 [Abandono configurable](VERIFICATION_REPORT.md#abandono-configurable).
 
+S09-25 centraliza la creación y restauración en la operación ensure_vehicle, indexada por plaza estable.
+[Creación idempotente por plaza](VERIFICATION_REPORT.md#creación-idempotente-por-plaza).
+
+S09-26 interpola posición, rapidez y los tres ángulos por el arco corto, conservando los atributos discretos hasta el fotograma correspondiente.
+[Interpolación de vehículos](VERIFICATION_REPORT.md#interpolación-de-vehículos).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

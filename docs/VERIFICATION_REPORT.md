@@ -1155,6 +1155,14 @@ Para reproducir `BoundaryChurnAgainstFixedRadiusAtEqualCapacity` y casos relacio
 
 `AbandonmentWaitsForLastPassengerAndPreservesUnusedVehicles` mantiene el vehículo 250 ms con pasajero tras desconectar al titular, supera el umbral de 160 ms y solo inicia la cuenta cuando baja el último ocupante. La otra plaza sin uso sigue activa. Cinco casos de abandono, caducidad, reservas y permanencia pasaron tres veces. La política retira la instancia activa y conserva la configuración persistente.
 
+## Creación idempotente por plaza
+
+`RepeatedFleetCreationAndRestoreKeepOneLiveVehiclePerSlot` retira el vehículo intermedio, agota la capacidad y reintenta tras liberar espacio. Cien solicitudes devuelven el mismo identificador activo, la posición y la pintura originales. La lista sigue ordenada con tres unidades. Cuatro pruebas de creación, retirada y restauración pasaron cinco veces. El registro de la flota del servidor sigue realizándose antes del arranque.
+
+## Interpolación de vehículos
+
+`VehicleBlendsShortestArcAndHoldsDiscretePartsUntilArrival` compara cien muestras intermedias entre 359 y 1 grados, el sentido contrario en cabeceo, balanceo, velocidad y avance de diez metros. Las puertas cambian al llegar al estado final. Once casos de interpolación, red y protocolo pasaron tres veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

@@ -291,7 +291,8 @@ std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt
                 entity.state = entry->state;
                 entity.animation = entry->animation;
                 entity.status = entry->status;
-                entity.vehicle = entry->vehicle;
+                if (entry->kind != EntityKind::Vehicle)
+                    entity.vehicle = entry->vehicle;
             }
             if (prediction_ && entity.id == playerEntity_)
                 entity.position = world_units(prediction_->predicted());
@@ -343,7 +344,7 @@ void Client::receive_world(std::expected<std::optional<CompleteWorld>, std::stri
         auto &world = **result;
         if (apply_latest_snapshot(snapshot_, std::move(world.positions))) {
             catalog_ = std::move(world.catalog);
-            interpolation_.receive(*snapshot_, Clock::now());
+            interpolation_.receive(*snapshot_, Clock::now(), catalog_);
         }
     }
 }
@@ -400,7 +401,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             return;
         }
         if (state_ == ClientState::Active && apply_latest_snapshot(snapshot_, std::move(*snapshot)))
-            interpolation_.receive(*snapshot_, Clock::now());
+            interpolation_.receive(*snapshot_, Clock::now(), catalog_);
         return;
     }
     if (const auto *error = std::get_if<p::Error>(&*packet)) {

@@ -38,6 +38,9 @@ class MockScenario {
     std::optional<std::size_t> persistent_slot(EntityId entity) const;
     std::vector<Position> fleet_positions() const;
     std::vector<VehicleState> fleet_states() const;
+    MockScenario(const MockScenario &) = delete;
+    MockScenario &operator=(const MockScenario &) = delete;
+    std::optional<EntityId> ensure_vehicle(std::size_t slot);
     bool retire_vehicle(EntityId id);
     std::span<const EntityId> vehicles() const { return vehicles_; }
     // ROCLIC
