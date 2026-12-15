@@ -209,6 +209,10 @@ El adaptador valida los daños numéricos antes de aplicar una reducción
 de salud. Solo el estado resultante se envía a los observadores.
 [Daños simulados y coherencia entre clientes](VERIFICATION_REPORT.md#daños-simulados).
 
+La visibilidad y el viento se replican incluso si no cambian las entidades.
+Cada conexión recibe la revisión vigente al incorporarse.
+[Condiciones ambientales entre zonas](VERIFICATION_REPORT.md#condiciones-ambientales).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

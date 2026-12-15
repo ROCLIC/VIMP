@@ -421,7 +421,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             return;
         }
         auto supported = world_ ? p::world_capabilities | p::compressed_world_capability |
-                                      p::world_delta_capability | p::entity_capabilities | p::actor_action_capability
+                                      p::world_delta_capability | p::entity_capabilities |
+                                      p::actor_action_capability | p::scene_capabilities
                                 : p::base_capabilities;
         supported |= p::resume_session_capability | p::clock_sync_capability;
         if (resourceEventSink_)
@@ -778,9 +779,26 @@ bool Server::process_movement(Player &player, Clock::time_point now) {
     player.acknowledged = command.sequence;
     return true;
 }
+bool Server::set_environment(p::Environment value) {
+    if (!world_ || !p::valid_environment(value))
+        return false;
+    if (environment_ == value)
+        return true;
+    if (environmentRevision_ == std::numeric_limits<std::uint64_t>::max())
+        return false;
+    environment_ = value;
+    ++environmentRevision_;
+    return true;
+}
+
 void Server::broadcast_positions(Clock::time_point now) {
     if (!world_ || now < nextSnapshot_)
         return;
+    for (auto &[connection, peer] : peers_) {
+        if ((peer.capabilities & p::environment_capability) && peer.environmentSent != environmentRevision_ &&
+            network_.send(connection, p::EnvironmentUpdate{peer.session, environmentRevision_, environment_}))
+            peer.environmentSent = environmentRevision_;
+    }
     const auto observes = [](const auto &entry) {
         return (entry.second.capabilities & p::position_snapshot_capability) != 0;
     };

@@ -102,6 +102,7 @@ void Client::open_connection(ConnectOptions options) {
     transportEndReason_.reset();
     rttMs_.reset();
     snapshot_.reset();
+    environment_.reset();
     worldAssembly_ = {};
     interpolation_.reset();
     catalog_.clear();
@@ -433,6 +434,15 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (state_ != ClientState::Active && state_ != ClientState::Disconnecting) {
         finish(ClientState::Failed, "Unexpected server message");
+        return;
+    }
+    if (const auto *update = std::get_if<p::EnvironmentUpdate>(&*packet)) {
+        if (update->session != session_ || !(capabilities_ & p::environment_capability) ||
+            (environment_ && update->revision <= environment_->revision)) {
+            finish(ClientState::Failed, "Invalid environment session or revision");
+            return;
+        }
+        environment_ = *update;
         return;
     }
     if (const auto *event = std::get_if<p::ActorAction>(&*packet)) {

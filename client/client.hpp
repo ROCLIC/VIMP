@@ -16,7 +16,7 @@ struct ConnectOptions {
     std::uint32_t requestedCapabilities =
         protocol::observation_capabilities | protocol::compressed_world_capability |
         protocol::clock_sync_capability | protocol::world_delta_capability |
-        protocol::entity_capabilities | protocol::actor_action_capability;
+        protocol::entity_capabilities | protocol::actor_action_capability | protocol::scene_capabilities;
     std::uint32_t requiredCapabilities = protocol::base_capabilities;
     std::string joinTicket{};
     std::uint32_t reconnectAttempts = 0;
@@ -49,6 +49,7 @@ class Client {
     void set_resource_event_sink(ResourceEventSink sink) { resourceEventSink_ = std::move(sink); }
     bool send_resource_event(std::string_view resource, std::string_view topic,
                              ResourceSetting value);
+    const std::optional<protocol::EnvironmentUpdate> &environment() const { return environment_; }
     ClientState state() const { return state_; }
     std::uint64_t session() const { return session_; }
     std::uint64_t pong_count() const { return pongs_; }
@@ -98,6 +99,7 @@ class Client {
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;
+    std::optional<protocol::EnvironmentUpdate> environment_;
     ActionSink actionSink_;
     std::uint64_t actionSequence_ = 0;
     ResourceEventSink resourceEventSink_;

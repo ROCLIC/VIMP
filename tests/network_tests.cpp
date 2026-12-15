@@ -1995,6 +1995,43 @@ bool has_state(const vimp::Client &viewer, vimp::EntityId id, vimp::EntityKind k
     return entity && entity->kind == kind && entity->state == state;
 }
 
+TEST_F(NetworkTest, EnvironmentChangesReachBothZonesAndLateClientsWithoutPositionChanges) {
+    config.interestRadius = 5;
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    const auto car = world.spawn_entity({80, 0, 0}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    start(4, &world, car);
+    vimp::Client a(network, logger), b(network, logger), late(network, logger), old(network, logger);
+    constexpr auto driving = p::world_capabilities | p::environment_capability;
+    connect(a, "Local");
+    connect(b, "Remote", {driving, driving});
+    connect(old, "Old", {p::observation_capabilities, p::observation_capabilities});
+    const auto sees = [](const vimp::Client &viewer, std::uint64_t revision, p::Environment value) {
+        return viewer.environment() &&
+               *viewer.environment() == p::EnvironmentUpdate{viewer.session(), revision, value};
+    };
+    ASSERT_TRUE(until([&] {
+        return sees(a, 1, {}) && sees(b, 1, {}) && b.player_entity() == car && old.latest_snapshot();
+    }));
+    EXPECT_FALSE(server->set_environment({0, 20, 10}));
+    EXPECT_FALSE(server->set_environment({1000, 10001, 0}));
+    EXPECT_FALSE(server->set_environment({1000, 20, 360}));
+    const p::Environment breeze{8000, 500, 270};
+    ASSERT_TRUE(server->set_environment(breeze));
+    ASSERT_TRUE(server->set_environment(breeze));
+    ASSERT_TRUE(until([&] { return sees(a, 2, breeze) && sees(b, 2, breeze); }));
+    connect(late, "Late");
+    ASSERT_TRUE(until([&] { return sees(late, 2, breeze); }));
+    const p::Environment fog{150, 50, 359};
+    ASSERT_TRUE(server->set_environment(fog));
+    ASSERT_TRUE(until([&] { return sees(a, 3, fog) && sees(b, 3, fog) && sees(late, 3, fog); }));
+    EXPECT_FALSE(old.environment());
+    EXPECT_EQ(old.state(), vimp::ClientState::Active);
+}
+
 TEST_F(NetworkTest, ValidatedDamageReplicatesOnlyTheResultAndNeverUnderflows) {
     using enum vimp::EntityKind;
     config.snapshotRateHz = 20;

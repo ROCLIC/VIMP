@@ -43,6 +43,8 @@ inline constexpr std::uint32_t locomotion_capability = 1U << 23;
 inline constexpr std::uint32_t health_capability = 1U << 24;
 inline constexpr std::uint32_t equipment_capability = 1U << 25;
 inline constexpr std::uint32_t actor_action_capability = 1U << 26;
+inline constexpr std::uint32_t environment_capability = 1U << 27;
+inline constexpr std::uint32_t scene_capabilities = environment_capability;
 inline constexpr std::uint32_t entity_capabilities =
     pedestrian_state_capability | npc_state_capability | traffic_state_capability |
     officer_state_capability | animal_state_capability | object_state_capability | prop_state_capability |
@@ -79,7 +81,8 @@ inline constexpr std::uint32_t world_capabilities =
 inline constexpr std::uint32_t supported_capabilities =
     world_capabilities | join_ticket_capability | resource_events_capability |
     vehicle_seating_capability | compressed_world_capability | resume_session_capability |
-    clock_sync_capability | world_delta_capability | entity_capabilities | actor_action_capability;
+    clock_sync_capability | world_delta_capability | entity_capabilities | actor_action_capability |
+    scene_capabilities;
 inline constexpr std::size_t join_ticket_size = 112;
 inline constexpr std::size_t header_size = 12;
 inline constexpr std::size_t max_packet_size = 256;
@@ -105,7 +108,8 @@ enum class Type : std::uint8_t {
     ClientResume,
     WorldDelta,
     ActionRequest,
-    ActorAction
+    ActorAction,
+    EnvironmentUpdate
 };
 enum class ErrorCode : std::uint16_t {
     InvalidPacket = 1,
@@ -309,6 +313,21 @@ struct ActorAction {
     ActionKind action;
     bool operator==(const ActorAction &) const = default;
 };
+struct Environment {
+    std::uint16_t visibilityMeters = 10000;
+    std::uint16_t windCmPerSecond = 0;
+    std::uint16_t windDegrees = 0;
+    bool operator==(const Environment &) const = default;
+};
+constexpr bool valid_environment(Environment value) {
+    return value.visibilityMeters > 0 && value.visibilityMeters <= 50000 &&
+           value.windCmPerSecond <= 10000 && value.windDegrees < 360;
+}
+struct EnvironmentUpdate {
+    std::uint64_t session, revision;
+    Environment value;
+    bool operator==(const EnvironmentUpdate &) const = default;
+};
 struct ResourceEvent {
     std::uint64_t session;
     std::string resource;
@@ -352,7 +371,7 @@ struct VehicleActionResult {
 using Packet = std::variant<ClientHello, ServerWelcome, ClientDisconnect, Ping, Pong, Error,
                             PositionSnapshot, MoveInput, PlayerAssigned, PlayerState, WorldCatalog,
                             WorldFragment, ResourceEvent, VehicleAction, VehicleActionResult,
-                            ClientResume, WorldDelta, ActionRequest, ActorAction>;
+                            ClientResume, WorldDelta, ActionRequest, ActorAction, EnvironmentUpdate>;
 Type type(const Packet &packet);
 bool reliable(Type type);
 bool valid_join_ticket(std::string_view ticket);

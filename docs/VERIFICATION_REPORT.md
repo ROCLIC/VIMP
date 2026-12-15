@@ -935,6 +935,17 @@ instancia empezó en 100 y sin equipo. Cinco repeticiones de este caso y
 nueve regresiones pasaron en Windows MinGW.
 [Prueba UDP](../tests/network_tests.cpp) · [Validación](../adapters/mock/mock_game_adapter.cpp).
 
+## Condiciones ambientales
+
+En `EnvironmentChangesReachBothZonesAndLateClientsWithoutPositionChanges`
+dos observadores separados 80 m recibieron la revisión inicial y el cambio
+a 8000 m de visibilidad con viento de 500 cm/s a 270°. Repetir la asignación
+no incrementó la revisión. Un tercer cliente recibió ese estado al entrar y
+los tres convergieron en 150 m, 50 cm/s y 359°. Una conexión sin la capacidad
+siguió activa sin recibir el mensaje. Se rechazaron valores fuera de rango.
+Los seis casos de ambiente, acciones y daños pasaron cinco veces en Windows
+MinGW. [Prueba UDP](../tests/network_tests.cpp) · [Formato](PROTOCOL.md#condiciones-ambientales).
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

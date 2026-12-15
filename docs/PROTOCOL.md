@@ -45,6 +45,7 @@ con longitud mínima de uno. El valor binario de RESOURCE_EVENT tiene su propia 
 | 17 | WORLD_DELTA | `u64 session`, `u64 sequence`, `u64 baseline`, `u8 count`. Cada registro contiene `u64 id` y `u8 kind`, seguidos de `i32 xMm, i32 yMm, i32 zMm` cuando corresponde | 37..256 | No fiable |
 | 18 | ACTION_REQUEST | `u64 session`, `u8 action` | 21 | Fiable |
 | 19 | ACTOR_ACTION | `u64 session`, `u64 sequence`, `u64 actor`, `u8 action` | 37 | Fiable |
+| 20 | ENVIRONMENT_UPDATE | `u64 session`, `u64 revision`, `u16 visibilityMeters`, `u16 windCmPerSecond`, `u16 windDegrees` | 34 | Fiable |
 
 `nonce`, `session` y `sequence` deben ser distintos de cero. El nonce correlaciona el saludo;
 no es una prueba de identidad. `reason` solo admite 0 (desconexión normal).
@@ -86,6 +87,7 @@ recibirse fiablemente; no se presupone orden entre ambos canales de fiabilidad.
 | 24 | `0x01000000` | Salud de actores. Requiere el bit 7 |
 | 25 | `0x02000000` | Equipamiento simulado. Requiere el bit 7 |
 | 26 | `0x04000000` | Acciones de avatar. Requiere el bit 7 |
+| 27 | `0x08000000` | Condiciones ambientales. Requiere el bit 7 |
 
 `requiredCapabilities` debe incluir heartbeat y ser subconjunto de `requestedCapabilities`.
 Los bits opcionales desconocidos se ignoran. Si un bit requerido no está admitido, el servidor
@@ -321,6 +323,14 @@ por segundo. Cada encolado correcto incrementa la secuencia del receptor.
 La primera vale uno en cada conexión. El cliente valida sesión y orden antes
 de llamar a `set_action_sink`. Se contabilizan los envíos omitidos por límite
 o fallo de encolado. Las acciones son transitorias y no se reproducen al entrar.
+
+### Condiciones ambientales
+
+El bit 27 activa el mensaje fiable ENVIRONMENT_UPDATE. La visibilidad admite
+de 1 a 50000 m, la velocidad del viento de 0 a 10000 cm/s y el rumbo de 0 a
+359 grados. Cada revisión distinta se ofrece en el siguiente ciclo de réplica
+y se vuelve a intentar si falla el encolado. Una asignación idéntica conserva
+la revisión. La sesión receptora exige revisiones positivas y crecientes.
 
 ### Actualizaciones delta de la vista
 

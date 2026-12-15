@@ -20,7 +20,8 @@ bool valid_capability_dependencies(std::uint32_t capabilities) {
             (capabilities & position_snapshot_capability)) &&
            (!(capabilities & idle_world_capability) ||
             (capabilities & fragmented_world_capability)) &&
-           (!(capabilities & (compressed_world_capability | entity_capabilities | actor_action_capability)) ||
+           (!(capabilities & (compressed_world_capability | entity_capabilities | actor_action_capability |
+                              scene_capabilities)) ||
             (capabilities & fragmented_world_capability)) &&
            (!(capabilities & world_delta_capability) ||
             (capabilities & idle_world_capability)) &&
@@ -564,6 +565,16 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
             packet = result;
             break;
         }
+        case Type::EnvironmentUpdate: {
+            const EnvironmentUpdate update{
+                reader.integer(8), reader.integer(8),
+                {static_cast<std::uint16_t>(reader.integer(2)), static_cast<std::uint16_t>(reader.integer(2)),
+                 static_cast<std::uint16_t>(reader.integer(2))}};
+            if (!update.session || !update.revision || !valid_environment(update.value))
+                return std::unexpected("Invalid environment update");
+            packet = update;
+            break;
+        }
         case Type::ActionRequest: {
             const ActionRequest request{reader.integer(8), static_cast<ActionKind>(reader.integer(1))};
             if (!request.session || !valid_action(request.action))
@@ -732,6 +743,12 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                 payload.bytes.insert(payload.bytes.end(), value.token.begin(), value.token.end());
             } else if constexpr (std::is_same_v<T, WorldDelta>) {
                 write_world_delta(payload, value);
+            } else if constexpr (std::is_same_v<T, EnvironmentUpdate>) {
+                payload.integer(value.session, 8);
+                payload.integer(value.revision, 8);
+                payload.integer(value.value.visibilityMeters, 2);
+                payload.integer(value.value.windCmPerSecond, 2);
+                payload.integer(value.value.windDegrees, 2);
             } else if constexpr (std::is_same_v<T, ActionRequest> || std::is_same_v<T, ActorAction>) {
                 payload.integer(value.session, 8);
                 if constexpr (std::is_same_v<T, ActorAction>) {

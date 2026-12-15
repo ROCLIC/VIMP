@@ -303,6 +303,17 @@ TEST(Protocol, EncodesBoundedWorldDeltasAndNegotiatesTheirDependencies) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Delta", incomplete, incomplete}), std::invalid_argument);
 }
 
+TEST(Protocol, EnvironmentChecksRevisionAndPhysicalBounds) {
+    const p::Packet state = p::EnvironmentUpdate{9, 1, {50000, 10000, 359}};
+    EXPECT_TRUE(p::reliable(p::type(state)));
+    const auto bytes = p::encode(state);
+    EXPECT_EQ(bytes.size(), 34U);
+    EXPECT_EQ(p::decode(bytes).value(), state);
+    EXPECT_THROW(p::encode(p::EnvironmentUpdate{9, 0, {}}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::EnvironmentUpdate{9, 1, {50001, 0, 0}}), std::invalid_argument);
+    EXPECT_THROW(p::encode(p::EnvironmentUpdate{9, 1, {1000, 1, 360}}), std::invalid_argument);
+}
+
 TEST(Protocol, ActorActionsHaveSeparateReliableRequestsAndAuthoritativeEvents) {
     const p::Packet request = p::ActionRequest{1, p::ActionKind::Nod};
     const p::Packet action = p::ActorAction{2, 7, 55, p::ActionKind::Clap};

@@ -94,7 +94,7 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-17 | Sincronizar cambios de equipamiento entre observadores relevantes. | VERIFIED | [Equipamiento por zona y persistencia](VERIFICATION_REPORT.md#equipamiento-simulado) |
 | S08-18 | Replicar acciones autorizadas y verificar su orden visible. | VERIFIED | [Orden de acciones autorizadas](VERIFICATION_REPORT.md#acciones-de-avatar) |
 | S08-19 | Replicar daños validados y comprobar la coherencia del estado resultante. | VERIFIED | [Daños simulados y coherencia entre clientes](VERIFICATION_REPORT.md#daños-simulados) |
-| S08-20 | Replicar condiciones ambientales y sus cambios entre clientes. | PENDING | Escenario ambiental simulado |
+| S08-20 | Replicar condiciones ambientales y sus cambios entre clientes. | VERIFIED | [Condiciones ambientales entre zonas](VERIFICATION_REPORT.md#condiciones-ambientales) |
 | S08-21 | Sincronizar la hora del mundo para clientes que entran en momentos diferentes. | PENDING | Pruebas del reloj del mundo |
 | S08-22 | Replicar cambios de clima y convergencia al estado del servidor. | PENDING | Pruebas de clima simulado |
 | S08-23 | Sincronizar interacciones entre actores y entidades participantes. | PENDING | Pruebas de interacciones simuladas |
