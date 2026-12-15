@@ -252,6 +252,15 @@ S08-31 cubre activación, cambios de actividad válidos, vencimiento y retirada.
 S08-32 contrasta una conexión nueva con la reanudación de una sesión reservada.
 [Identidad de red al reconectar](VERIFICATION_REPORT.md#identidad-de-red-al-reconectar).
 
+S08-33 verifica el estado inicial de observadores tardíos y la recepción de cambios posteriores.
+[Estado inicial y cambios confirmados](VERIFICATION_REPORT.md#estado-inicial-y-cambios-confirmados).
+
+S08-34 verifica el orden de aplicación de dos escrituras opuestas sobre la misma puerta.
+[Órdenes incompatibles sobre una puerta](VERIFICATION_REPORT.md#conflictos-sobre-una-puerta).
+
+S08-35 valida la recuperación del último guardado correcto tras reiniciar el servidor.
+[Recuperación del mundo persistente](VERIFICATION_REPORT.md#recuperación-del-mundo-persistente).
+
 | Bloque | Implementación | Verificación |
 |---|---|---|
 | Recepción de red | Lectura de hasta 32 mensajes por llamada con un máximo de 256 por ciclo. Los mensajes de cada lote quedan bajo RAII antes de procesarse | Pruebas de red y métricas del laboratorio |

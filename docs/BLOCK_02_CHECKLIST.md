@@ -107,9 +107,9 @@ revisan en el orden del plan, después del apartado de arquitectura.
 | S08-30 | Reutilizar entidades del pool con estado limpio y sin conservar referencias anteriores. | VERIFIED | [Reutilización limpia](VERIFICATION_REPORT.md#reutilización-limpia) |
 | S08-31 | Verificar las transiciones permitidas del ciclo de vida desde creación hasta retirada. | VERIFIED | [Transiciones del ciclo de vida](VERIFICATION_REPORT.md#transiciones-del-ciclo-de-vida) |
 | S08-32 | Garantizar identificadores de red únicos y referencias coherentes durante su vigencia. | VERIFIED | [Identidad de red al reconectar](VERIFICATION_REPORT.md#identidad-de-red-al-reconectar) |
-| S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | PENDING | Pruebas de replicación y conexión tardía |
-| S08-34 | Resolver actualizaciones incompatibles según una regla autoritativa reproducible. | PENDING | Pruebas de escrituras en conflicto |
-| S08-35 | Recuperar una entidad o su estado válido tras pérdida de contexto o restauración del servidor. | PENDING | Pruebas de recuperación de entidades |
+| S08-33 | Replicar cambios de estado confirmados y proporcionar el estado inicial a nuevos observadores. | VERIFIED | [Estado inicial y cambios confirmados](VERIFICATION_REPORT.md#estado-inicial-y-cambios-confirmados) |
+| S08-34 | Resolver actualizaciones incompatibles según una regla autoritativa reproducible. | VERIFIED | [Órdenes incompatibles sobre una puerta](VERIFICATION_REPORT.md#conflictos-sobre-una-puerta) |
+| S08-35 | Recuperar una entidad o su estado válido tras pérdida de contexto o restauración del servidor. | VERIFIED | [Recuperación del mundo persistente](VERIFICATION_REPORT.md#recuperación-del-mundo-persistente) |
 | S08-36 | Eliminar entidades y referencias asociadas sin dejar observadores o propietarios inconsistentes. | PENDING | Pruebas de eliminación segura |
 | S08-37 | Limitar la información de cada jugador a lo relevante para su ubicación y su estado. | PENDING | Pruebas simultáneas con vistas y estados distintos |
 | S08-38 | Comprobar que el servidor mantiene un mundo consistente tras cambios concurrentes y desconexiones. | PENDING | Pruebas de invariantes del mundo autoritativo |

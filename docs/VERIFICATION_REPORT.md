@@ -1017,6 +1017,18 @@ clima pasaron cinco repeticiones en Windows MinGW.
 
 `FreshReconnectRetiresOldNetworkIdInEveryObserverView` llena dos plazas, desconecta a un jugador y comprueba la retirada ante dos observadores. El regreso da otra sesión e ID, conserva el ID del compañero y rechaza escrituras con el anterior. El primer montaje exigía asientos sin flota y se corrigió para negociar movimiento a pie. Los cinco casos de asignación, reconexión, generación y reanudación pasaron cinco veces.
 
+## Estado inicial y cambios confirmados
+
+`AnimationConvergesAtCurrentPhaseForLateAndExistingObservers` llena la vista y admite a un observador cuando el NPC ya está hablando y saludando en fase 128. Ambos siguen el paso a 255, el segundo gesto y el reposo, mientras un tercero mantiene el formato anterior. También pasaron los escenarios de clima, ambiente y entrada en un mundo vacío. Cuatro casos por cinco ejecuciones.
+
+## Conflictos sobre una puerta
+
+`ConflictingPropWritesFollowTheSameServerOrderForBothActors` envía abrir y cerrar desde dos sesiones antes de sondear el servidor e invierte las órdenes en la segunda ronda. Prevalece la última escritura válida procesada en el hilo del servidor. Los clientes reciben la misma secuencia fiable y convergen al resultado. El orden de llegada entre conexiones puede variar. Tres pruebas de interacción pasaron cinco veces.
+
+## Recuperación del mundo persistente
+
+`PersistentStateSurvivesRestartAndRejectedSaves` conserva las claves 70 y 90 tras rechazar una entidad temporal y una asociación duplicada. Revierte una restauración sin capacidad y recupera en otro mundo la puerta abierta y el NPC trabajando con salud 68 en (−4,5 / 2 / 1). El cliente nuevo confirma los datos. Tres pruebas de reinicio y SQLite pasaron cinco veces.
+
 ## Auditoría independiente del bloque 02
 
 La auditoría final corresponde al SHA que reúna los 178 criterios y los 12 controles

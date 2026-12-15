@@ -3344,6 +3344,49 @@ TEST_F(NetworkTest, FreshReconnectRetiresOldNetworkIdInEveryObserverView) {
     EXPECT_EQ(world.entities().size(), 2U);
 }
 
+TEST_F(NetworkTest, ConflictingPropWritesFollowTheSameServerOrderForBothActors) {
+    using enum vimp::EntityKind;
+    using enum vimp::EntityState;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto door = world.spawn_entity({1, 0, 0}, Prop);
+    ASSERT_TRUE(door);
+    start(2, &world);
+    std::vector<bool> accepted, left, right;
+    server->set_prop_handler([&](auto actor, auto target, bool open) {
+        if (!world.interact_prop(actor, target, open))
+            return false;
+        accepted.push_back(open);
+        return true;
+    });
+    vimp::Client first(network, logger), second(network, logger);
+    first.set_interaction_sink([&](const auto &event) { left.push_back(event.open); });
+    second.set_interaction_sink([&](const auto &event) { right.push_back(event.open); });
+    constexpr auto caps = p::observation_capabilities | p::player_movement_capability |
+                          p::prop_state_capability | p::interaction_capability;
+    connect(first, "First", {caps, caps});
+    connect(second, "Second", {caps, caps});
+    ASSERT_TRUE(until([&] {
+        return first.player_entity() && second.player_entity() &&
+               rendered_entity(first, *second.player_entity()) && rendered_entity(second, *first.player_entity());
+    }));
+    for (const bool open : {true, false}) {
+        const auto count = accepted.size() + 2;
+        ASSERT_TRUE(first.request_prop(*door, open));
+        ASSERT_TRUE(second.request_prop(*door, !open));
+        ASSERT_TRUE(until([&] { return left.size() == count && right.size() == count; }));
+        ASSERT_EQ(accepted.size(), count);
+        EXPECT_NE(accepted[count - 2], accepted.back());
+        EXPECT_EQ(left, accepted);
+        EXPECT_EQ(right, accepted);
+        const auto state = accepted.back() ? Open : Idle;
+        ASSERT_TRUE(until([&] {
+            return has_state(first, *door, Prop, state) && has_state(second, *door, Prop, state);
+        }));
+    }
+}
+
 TEST_F(NetworkTest, ObserversReceiveObjectAndVehicleTypes) {
     vimp::MockGameAdapter world;
     world.initialize();
