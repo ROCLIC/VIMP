@@ -159,6 +159,52 @@ def verify_migration(tool, root):
     assert not (destination / "dynamic").exists()
 
 
+def verify_manifest_diagnostics(tool, root):
+    src = root / "diagnostics"
+    src.mkdir()
+    manifest = src / "fxmanifest.lua"
+    (src / "main.lua").write_text("missing()", encoding="utf-8")
+    destination = root.parent / "invalid-output"
+    for expression, message in (
+        ("unmapped 'test'", "unmapped: directive has no manifest mapping"),
+        ("client_scripts {}", "client_scripts: empty declaration"),
+        ("client_script(dynamic())", "scan stopped"),
+        ("client_script 'missing", "unterminated string"),
+        ("--[==[ unterminated", "unterminated block comment"),
+        ("dependency '../escape'", "expected a unique"),
+    ):
+        manifest.write_bytes(("server_script 'main.lua'\r\n-- ignored\r" + expression).encode())
+        for operation, args in (("audit", []), ("migrate", [destination])):
+            output = run(tool, operation, manifest, *args, expected_code=2)
+            assert "[REVIEW] line 3 " in output and message in output, output
+            assert not destination.exists()
+
+
+def verify_native_manifest(tool, root):
+    group = root.parent / "native"
+    src = group / "sample"
+    src.mkdir(parents=True)
+    path = src / "resource.json"
+    (src / "main.lua").write_text("function on_tick() end", encoding="utf-8")
+    valid = {"name": "sample", "script": "main.lua", "clientScript": "main.lua"}
+    for mode in ("check", "check-client"):
+        path.write_text(json.dumps(valid), encoding="utf-8")
+        assert "Passed sample" in run(tool, mode, group)
+        for bad in (
+            "[]", '{"name":"sample"}', '{"name":"sample","name":"sample","script":"main.lua"}',
+            json.dumps({**valid, "name": "another"}),
+            json.dumps({**valid, "dependencies": ["missing", "missing"]}),
+            json.dumps({**valid, "dependencies": ["a"] * 8}),
+            json.dumps({**valid, "dependencies": "test"}),
+            json.dumps({**valid, "unknown": 1}),
+            json.dumps({**valid, "sharedScript": "../escape.lua"}),
+            json.dumps({**valid, "script": False}),
+            json.dumps(valid) + " " * 4096,
+        ):
+            path.write_text(bad, encoding="utf-8")
+            assert "[FATAL]" in run(tool, mode, group, expected_code=1)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -202,6 +248,8 @@ def main():
         verify_watchdog_profile(args.tool, root)
         verify_manifest_audit(args.tool, root)
         verify_migration(args.tool, root)
+        verify_manifest_diagnostics(args.tool, root)
+        verify_native_manifest(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

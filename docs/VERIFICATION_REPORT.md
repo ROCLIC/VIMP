@@ -50,6 +50,26 @@ Se comparan los archivos antes y después, se rechaza la sobrescritura y se
 rechazan declaraciones dinámicas. Tres ejecuciones de vimp-sdk-smoke pasaron
 con Windows MinGW.
 
+### S11-03
+
+**Diagnóstico de manifiestos literales**
+
+[verify_manifest_audit y verify_manifest_diagnostics](../tests/sdk_smoke.py)
+comprueban listas, paréntesis, comentarios, BOM, entradas dinámicas, claves
+desconocidas, listas vacías y rutas externas. audit y migrate identifican
+la línea 3 con finales de línea mixtos, devuelven 2 y no escriben archivos.
+Tres ejecuciones correctas en Windows MinGW.
+
+### S11-04
+
+**Validación nativa en ambos contextos**
+
+[verify_native_manifest](../tests/sdk_smoke.py) carga un recurso válido con
+check y check-client y exige rechazo de once entradas inválidas por lado.
+Incluye claves duplicadas y desconocidas, tipos, nombre, rutas, cupo y
+tamaño de 4096 bytes. Tres repeticiones correctas con el
+[esquema del SDK](../sdk/resource.schema.json) y ResourceManager.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

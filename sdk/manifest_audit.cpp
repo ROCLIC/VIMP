@@ -125,7 +125,10 @@ class LiteralManifest {
     }
 
     void skip(std::size_t size) {
-        line_ += static_cast<std::size_t>(std::ranges::count(source_.substr(0, size), '\n'));
+        for (std::size_t i = 0; i < size; ++i)
+            if (source_[i] == '\n' || (source_[i] == '\r' &&
+                (i + 1 == size || source_[i + 1] != '\n')))
+                ++line_;
         source_.remove_prefix(size);
     }
 
@@ -176,6 +179,10 @@ class ManifestAudit {
 
     void record(const Declaration &entry) {
         auto name = entry.name;
+        if (entry.values.empty()) {
+            review(entry.line, name, "empty declaration has no literal values");
+            return;
+        }
         if (name == "server_script" || name == "server_scripts")
             append(scripts_[0], entry);
         else if (name == "client_script" || name == "client_scripts")
