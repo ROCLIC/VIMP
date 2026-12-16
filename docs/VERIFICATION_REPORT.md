@@ -682,6 +682,54 @@ En la misma [carga](validation/s14-windows.json) se sumaron los bytes privados d
 
 Se cotejaron los archivos de licencia de los cuatro paquetes fijados en el preparador con las fuentes de los proyectos y los modelos de distribución del runtime. [Condiciones y límites](NUI_BENCH.md#compatibilidad-y-distribución).
 
+### S14-23
+
+**Terminal independiente**
+
+El anfitrión abrió [la terminal](../examples/nui/terminal) en el navegador sin iniciar el juego. La vista inicial comprobó por el puente el estado de la sesión local. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-24
+
+**Inventario con límites**
+
+La interfaz presentó dos unidades, consumió dos a través de Lua, rechazó una tercera y repuso una. Se cotejó cada respuesta con el texto visible. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-25
+
+**Indicadores del recorrido**
+
+Se observaron 0, 12 y 24 km/h y la vuelta a 0 en un recorrido simulado. El escenario automático avanza manualmente los mismos pasos que el intervalo de 1,2 s de la vista interactiva. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-26
+
+**Teléfono simulado**
+
+Se comprobaron la agenda, el inicio y cierre de una llamada local y la confirmación de turno. Es un flujo de interfaz sin llamadas externas ni transporte de voz. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-27
+
+**Menú de moderación**
+
+El rol de moderación de la simulación resolvió un aviso y recibió una denegación al intentar reiniciar la cola. El recuento se mantuvo tras el rechazo. El ejemplo no administra el servidor real. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-28
+
+**Selección de personajes**
+
+Se cotejó la lista de dos personajes, el cambio de selección en ambos sentidos y el rechazo de un personaje inexistente. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-29
+
+**Garaje del personaje activo**
+
+La interfaz retiró y guardó el vehículo simulado del personaje activo. Lua decide el propietario desde la selección y rechazó una operación ajena sin alterar el estado. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
+### S14-30
+
+**Banco de prueba**
+
+El ingreso simulado transfirió 50 de efectivo a saldo, el siguiente fue rechazado por falta de efectivo y la retirada devolvió ambos valores al estado inicial. Las cuatro pruebas NUI pasaron tres rondas tras el ajuste de vida de archivos Lua. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

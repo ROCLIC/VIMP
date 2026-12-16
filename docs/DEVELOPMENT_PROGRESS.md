@@ -188,6 +188,22 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S14-22 · Licencias de anfitriones NUI](VERIFICATION_REPORT.md#s14-22).
 
+[S14-23 · Terminal independiente](VERIFICATION_REPORT.md#s14-23).
+
+[S14-24 · Inventario con límites](VERIFICATION_REPORT.md#s14-24).
+
+[S14-25 · Indicadores del recorrido](VERIFICATION_REPORT.md#s14-25).
+
+[S14-26 · Teléfono simulado](VERIFICATION_REPORT.md#s14-26).
+
+[S14-27 · Menú de moderación](VERIFICATION_REPORT.md#s14-27).
+
+[S14-28 · Selección de personajes](VERIFICATION_REPORT.md#s14-28).
+
+[S14-29 · Garaje del personaje activo](VERIFICATION_REPORT.md#s14-29).
+
+[S14-30 · Banco de prueba](VERIFICATION_REPORT.md#s14-30).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

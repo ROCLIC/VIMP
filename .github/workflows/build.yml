@@ -77,9 +77,10 @@ jobs:
       - name: Test native suite with address and undefined behavior sanitizers
         if: runner.os == 'Linux'
         run: |
-          cmake --preset linux -B build/linux-sanitizers -DVIMP_SANITIZERS=ON
+          cmake --preset linux -B build/linux-sanitizers -DVIMP_SANITIZERS=ON \
+            -DVCPKG_OVERLAY_TRIPLETS="$PWD/cmake/triplets/asan"
           cmake --build build/linux-sanitizers --parallel 3 --target vimp-tests vimp-protocol-tests vimp-storage-tests
-          ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-((protocol|storage)-)?tests$'
+          UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-((protocol|storage)-)?tests$'
       - name: Upload Linux x64 package
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7.0.2

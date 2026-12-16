@@ -1,0 +1,9 @@
+{
+  "name": "terminal",
+  "version": "1.0.0",
+  "clientScript": "client.lua",
+  "clientPermissions": [],
+  "uiPage": "index.html",
+  "uiTopics": ["status", "inventory", "hud", "phone", "admin", "characters", "garage", "bank"],
+  "files": ["index.html", "theme.css", "app.js"]
+}

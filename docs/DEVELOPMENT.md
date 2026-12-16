@@ -235,3 +235,7 @@ consultar sus logs bajo `buildtrees/` antes de modificar versiones o reemplazar 
 
 Ctrl+C solicita cierre; finalizar un proceso a la fuerza desde el sistema no ofrece la misma
 garantía. Los timestamps de logs usan la hora local del sistema que ejecuta el proceso.
+
+### Comprobación de memoria de NUI
+
+La compilación Linux con sanitizadores de CI añade `-DVCPKG_OVERLAY_TRIPLETS="$PWD/cmake/triplets/asan"` al configurar. Activa UBSan también en la variante Debug del transporte para conservar la información de tipos necesaria en las llamadas virtuales. El trabajo detiene las pruebas ante un diagnóstico de comportamiento indefinido. La carga de archivos de interfaz usa almacenamiento propiedad del contexto de Lua. La regresión `DeliversUiOnlyToItsClientOwner` verifica la lectura al iniciar y el cierre de dos recursos.

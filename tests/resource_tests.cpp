@@ -368,6 +368,7 @@ TEST_F(ResourceTest, InvokesVersionedNativesWithEffectiveLuaAccess) {
 TEST_F(ResourceTest, DeliversUiOnlyToItsClientOwner) {
     for (std::string name : {"badge", "phone"}) {
         add(name, R"lua(
+            if files.read("index.html") ~= "<main>VIMP</main>" then missing() end
             nui.listen("show")
             function on_nui_message(owner, topic, value)
                 nui.send("seen", value)

@@ -253,3 +253,7 @@ El manifiesto puede restringir `uiTopics` a ocho nombres únicos. Una lista vac�
 Añade `--inspect` para ver la página, tamaños y SHA-256 sin iniciar el host. Usa `--bridge --test <navegador> --trace` para ejecutar en un perfil temporal y ver por stderr recurso, ID, resultado y número de mensajes. El ejemplo de prueba marca el cuerpo con `data-result="passed"` al terminar. Para depurar, ubica el primer ID con fallo y reproduce el tema en el script local. La traza omite los valores de los argumentos.
 
 Con `PreviewSession` en Python, `reload()` valida una nueva instancia antes de retirar la anterior. Si tiene éxito, abre la nueva URL devuelta. Las variables, solicitudes y ventanas anteriores no se transfieren. Si falla, se conserva la URL original.
+
+### Terminal del puerto
+
+Desde la raíz en Windows, ejecuta `python sdk/nui_preview.py --tool build/windows-mingw/bin/vimp-resource.exe --bridge examples/nui/terminal` y abre la URL local mostrada. El ejemplo usa Lua para gestionar inventario, HUD simulado, teléfono local, moderación de avisos, personaje seleccionado, garaje y saldo ficticio. Los datos existen solo durante la sesión de prueba. Para comprobar todas las operaciones abre una sesión nueva y añade `#test` a su URL o ejecuta `ctest --preset windows-mingw -R vimp-nui-demo-smoke`.

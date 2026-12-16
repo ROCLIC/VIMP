@@ -160,6 +160,10 @@ if(VIMP_BUILD_TESTS)
       "${PROJECT_SOURCE_DIR}/tests/nui_bridge_smoke.py"
       --tool "$<TARGET_FILE:vimp-resource>" --browser "${VIMP_PREVIEW_BROWSER}")
     set_tests_properties(vimp-nui-bridge-smoke PROPERTIES TIMEOUT 60)
+    add_test(NAME vimp-nui-demo-smoke COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/nui_demo_smoke.py"
+      --tool "$<TARGET_FILE:vimp-resource>" --browser "${VIMP_PREVIEW_BROWSER}")
+    set_tests_properties(vimp-nui-demo-smoke PROPERTIES TIMEOUT 45)
     set_tests_properties(vimp-nui-preview-smoke PROPERTIES TIMEOUT 45)
   endif()
   add_test(NAME vimp-migrated-resource-smoke COMMAND "${Python3_EXECUTABLE}"

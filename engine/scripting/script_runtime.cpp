@@ -44,7 +44,7 @@ struct ScriptRuntime::Context {
                      const NetworkSink &network, const StorageSink &storageSink,
                      ResourceSettings config, ResourceFiles assets)
         : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
-          settings(std::move(config)) {
+          settings(std::move(config)), fileData(std::move(assets)) {
 #if LUA_VERSION_NUM >= 505
         vm.reset(lua_newstate(allocate, this, luaL_makeseed(nullptr)));
 #else
@@ -134,9 +134,9 @@ struct ScriptRuntime::Context {
             return std::nullopt;
         });
         auto fileApi = lua.create_named_table("files");
-        fileApi.set_function("read", [data = std::move(assets)](std::string_view name)
+        fileApi.set_function("read", [this](std::string_view name)
                              -> std::optional<std::string_view> {
-            if (const auto found = data.find(name); found != data.end())
+            if (const auto found = fileData.find(name); found != fileData.end())
                 return found->second;
             return std::nullopt;
         });
@@ -972,6 +972,7 @@ struct ScriptRuntime::Context {
     const NetworkSink &sendNetwork;
     const StorageSink &storage;
     const ResourceSettings settings;
+    const ResourceFiles fileData;
     const PlayerRoster *currentRoster = nullptr;
     std::span<const PlayerSession> sessions{};
     std::uint64_t rosterRevision = 0;
