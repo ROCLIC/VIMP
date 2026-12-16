@@ -3,10 +3,14 @@
 import argparse
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+from html.parser import HTMLParser
+import tempfile
 import json
 from pathlib import Path
 import secrets
 import subprocess
+import sys
 import threading
 
 MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
@@ -14,7 +18,7 @@ MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/ja
 
 
 @contextmanager
-def preview(tool, folder, *, bridge=False):
+def preview(tool, folder, *, bridge=False, trace=None):
     packet = json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8))
     prefix = "/" + secrets.token_hex(20) + "/"
     files = {prefix + name: bytes.fromhex(value) for name, value in packet["files"].items()}
@@ -30,7 +34,9 @@ def preview(tool, folder, *, bridge=False):
 
         def do_POST(self):
             if (not bridge or self.path != prefix + "_vimp/exchange"
-                    or self.headers.get("Host") != address or self.headers.get("Origin") != "null"
+                    or self.headers.get_all("Host") != [address]
+                    or self.headers.get_all("Origin") != ["null"]
+                    or len(self.headers.get_all("Content-Length", [])) != 1
                     or self.headers.get_content_type() != "text/plain"
                     or self.headers.get("Transfer-Encoding")):
                 return self.send_error(403)
@@ -47,6 +53,11 @@ def preview(tool, folder, *, bridge=False):
                 result = host.stdout.readline(32768)
             if not result:
                 return self.send_error(503)
+            if trace:
+                reply = json.loads(result)
+                trace({"resource": Path(folder).name, "id": reply.get("id"),
+                       "status": reply.get("error", "ok"),
+                       "messages": len(reply.get("messages", []))})
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "null")
@@ -56,7 +67,9 @@ def preview(tool, folder, *, bridge=False):
             self.wfile.write(result)
 
         def do_GET(self):
-            if self.headers.get("Host") != address or self.path not in files:
+            if (self.headers.get_all("Host") != [address] or self.path not in files or
+                    (self.headers.get("Sec-Fetch-Dest") in ("document", "iframe", "frame")
+                     and self.path != prefix + packet["page"])):
                 self.send_response(404)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
@@ -79,6 +92,10 @@ def preview(tool, folder, *, bridge=False):
     # ROCLIC
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         address = f"127.0.0.1:{server.server_port}"
+        if bridge:
+            key = prefix + "_vimp/bridge.js"
+            page = "http://" + address + prefix + packet["page"]
+            files[key] = files[key].replace(b"__VIMP_PAGE__", page.encode("ascii"))
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         if bridge:
             host = subprocess.Popen([tool, "nui-host", folder], stdin=subprocess.PIPE,
@@ -106,13 +123,84 @@ def preview(tool, folder, *, bridge=False):
                 host.stdout.close()
 
 
+class PreviewSession:
+    """Stage a new host and URL before retiring the old session."""
+
+    def __init__(self, tool, folder, *, bridge=True, trace=None):
+        self.tool = tool
+        self.folder = folder
+        self.bridge = bridge
+        self.trace = trace
+        self.active = None
+        self.url = None
+
+    def reload(self):
+        candidate = preview(self.tool, self.folder, bridge=self.bridge, trace=self.trace)
+        new_url = candidate.__enter__()
+        old, self.active = self.active, candidate
+        self.url = new_url
+        if old:
+            old.__exit__(None, None, None)
+        return new_url
+
+    def __enter__(self):
+        self.reload()
+        return self
+
+    def __exit__(self, *exc):
+        if self.active:
+            self.active.__exit__(*exc)
+            self.active = None
+            self.url = None
+
+def inspect_bundle(tool, folder):
+    packet = json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8))
+    files = {}
+    for name, value in packet["files"].items():
+        data = bytes.fromhex(value)
+        files[name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    return {"name": folder.name, "page": packet["page"], "files": files}
+
+
+class TestReport(HTMLParser):
+    passed = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "body":
+            self.passed = dict(attrs).get("data-result") == "passed"
+
+
+def test_page(browser, url):
+    with tempfile.TemporaryDirectory(prefix="vimp-browser-") as profile:
+        process = subprocess.run([browser, "--headless", "--no-first-run",
+                                  "--disable-background-networking", "--user-data-dir=" + profile,
+                                  "--virtual-time-budget=3000", "--dump-dom", url],
+                                 capture_output=True, timeout=25, check=True)
+        report = TestReport()
+        report.feed(process.stdout.decode("utf8", errors="replace"))
+        if not report.passed:
+            raise RuntimeError("NUI self-test did not report success")
+        print("VIMP NUI self-test passed", flush=True)
+
+def log_trace(event):
+    print(json.dumps(event, sort_keys=True), file=sys.stderr, flush=True)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=Path, required=True)
+    parser.add_argument("--inspect", action="store_true")
+    parser.add_argument("--test", type=Path, metavar="BROWSER")
+    parser.add_argument("--trace", action="store_true")
     parser.add_argument("--bridge", action="store_true")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
-    with preview(args.tool.resolve(), args.folder, bridge=args.bridge) as url:
+    if args.inspect:
+        print(json.dumps(inspect_bundle(args.tool.resolve(), args.folder), sort_keys=True))
+        return
+    with preview(args.tool.resolve(), args.folder, bridge=args.bridge, trace=log_trace if args.trace else None) as url:
+        if args.test:
+            test_page(args.test, url)
+            return
         print(url, flush=True)
         try:
             threading.Event().wait()

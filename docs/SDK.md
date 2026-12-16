@@ -245,3 +245,11 @@ El script Lua registra hasta ocho temas con `nui.listen("estado")` y define `on_
 ### Ventanas y foco
 
 Carga `_vimp/windows.js` en modo puente. Registra hasta ocho paneles separados con `vimpWindows.register(id, elemento)`. Usa `open` o `focus` para activar uno. `update(id, texto)` cambia el contenido de un descendiente `[data-output]` con texto literal. `close(id)` restaura el foco anterior. `suspend()` y `resume()` conservan la pila, mientras que `dispose()` libera los registros. El gestor de cliente puede suspender las peticiones de un recurso con `suspend_interface`. Las ventanas de esta API son paneles dentro de la misma página.
+
+### Control de la vista previa
+
+El manifiesto puede restringir `uiTopics` a ocho nombres únicos. Una lista vacía deniega todo. Si se omite, rige el registro Lua. Son necesarias ambas autorizaciones cuando se especifica. La ruta aleatoria de sesión es privada. El servidor solo escucha en loopback y comprueba Host, ruta y origen opaco del navegador. El origen opaco por sí solo no identifica al visitante. No compartas la URL ni cargues código de terceros sin revisar.
+
+Añade `--inspect` para ver la página, tamaños y SHA-256 sin iniciar el host. Usa `--bridge --test <navegador> --trace` para ejecutar en un perfil temporal y ver por stderr recurso, ID, resultado y número de mensajes. El ejemplo de prueba marca el cuerpo con `data-result="passed"` al terminar. Para depurar, ubica el primer ID con fallo y reproduce el tema en el script local. La traza omite los valores de los argumentos.
+
+Con `PreviewSession` en Python, `reload()` valida una nueva instancia antes de retirar la anterior. Si tiene éxito, abre la nueva URL devuelta. Las variables, solicitudes y ventanas anteriores no se transfieren. Si falla, se conserva la URL original.

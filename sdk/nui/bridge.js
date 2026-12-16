@@ -1,5 +1,9 @@
 // ROCLIC
 (() => {
+    const page = new URL("__VIMP_PAGE__")
+    const source = new URL(document.currentScript.src)
+    if (location.href.split("#")[0] !== page.href || source.origin !== page.origin ||
+        window !== window.top || page.hostname !== "127.0.0.1") return
     const endpoint = new URL("./exchange", document.currentScript.src)
     let next = 1
     let tail = Promise.resolve()

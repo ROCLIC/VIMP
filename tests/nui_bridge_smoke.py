@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk"))
-from nui_preview import preview
+from nui_preview import PreviewSession, preview
 
 
 def post(url, message, origin="null"):
@@ -48,12 +48,13 @@ def main():
         folder = root / "dock"
         folder.mkdir()
         manifest = dict(name="dock", clientScript="main.lua", uiPage="index.html",
-                        files=["index.html", "app.js"])
+                        files=["index.html", "app.js"], uiTopics=["open","echo","fail","empty","unknown"])
         (folder / "resource.json").write_text(json.dumps(manifest))
         (folder / "main.lua").write_text("""
             nui.listen("open")
             nui.listen("echo")
             nui.listen("fail")
+            nui.listen("private")
             nui.listen("empty")
             local count = 0
             function on_nui_message(owner, topic, value)
@@ -112,6 +113,10 @@ def main():
                     const failed = await vimp.request(topic, true)
                     if (failed.error !== reason || failed.messages.length) throw Error(topic)
                 }
+                const denied = await vimp.request("private",true)
+                if (denied.error !== "topic_denied") throw Error("private")
+                const native = await vimp.request("world",true)
+                if (native.error !== "topic_denied") throw Error("privilege")
                 const recovered = await vimp.request("open","again")
                 if (recovered.value !== "dock/again" || recovered.messages.length) throw Error("recovery")
                 document.body.dataset.result = "passed"
@@ -121,6 +126,17 @@ def main():
         with preview(args.tool, folder, bridge=True) as url:
             page = run_page(args.browser, root, url)
             assert 'data-result="passed"' in page, page
+        cli = [sys.executable, "-B", str(Path(__file__).resolve().parents[1] / "sdk/nui_preview.py"),
+               "--tool", args.tool, folder]
+        info = json.loads(subprocess.check_output([*cli, "--inspect"], timeout=10))
+        assert info["page"] == "index.html" and set(info["files"]) == {"index.html", "app.js"}
+        assert info["files"]["app.js"]["bytes"] == (folder / "app.js").stat().st_size
+        probe = subprocess.run([*cli, "--bridge", "--test", args.browser, "--trace"],
+                               timeout=35, check=True, capture_output=True, text=True)
+        traces = [json.loads(line) for line in probe.stderr.splitlines() if line.startswith("{")]
+        assert [t["id"] for t in traces] == list(range(1, 12)), traces
+        assert traces[7] == dict(resource="dock", id=8, status="callback_failed", messages=0)
+        assert traces[-1]["status"] == "ok" and "cargo" not in probe.stderr
         other = root / "badge"
         other.mkdir()
         (other / "resource.json").write_text(json.dumps(dict(manifest, name="badge")))
@@ -129,10 +145,41 @@ def main():
         with preview(args.tool, folder, bridge=True) as a, preview(args.tool, other, bridge=True) as b:
             assert urlsplit(a).netloc != urlsplit(b).netloc
             rejected(urljoin(a, urlsplit(b).path), 404)
+            rejected(Request(urljoin(a, "app.js"), headers={"Sec-Fetch-Dest":"document"}), 404)
+            rejected(Request(a, headers={"Host":"foreign.invalid"}), 404)
+            for origin in ("https://foreign.invalid", urlsplit(b).netloc, ""):
+                try:
+                    post(a, [1, "echo", "blocked"], origin)
+                except HTTPError as error:
+                    assert error.code == 403
+                else:
+                    raise AssertionError("Unexpected message origin")
+            assert post(a, [2, "echo", "early"])["error"] == "invalid_message"
             assert post(a, [1, "echo", "first"])["messages"][0] == ["order", 1]
             assert post(a, [2, "echo", "second"])["messages"][0] == ["order", 2]
             reply = post(b, [1, "echo", "third"])
             assert reply["owner"] == "badge" and reply["messages"] == [["order", 1], ["echo", "third"]]
+        with PreviewSession(args.tool, folder) as session:
+            old = session.url
+            assert post(old, [1, "echo", 1])["messages"][0][1] == 1
+            script = folder / "main.lua"
+            original = script.read_text()
+            script.write_text("function invalid(")
+            try:
+                session.reload()
+            except (ValueError, subprocess.CalledProcessError):
+                pass
+            else:
+                raise AssertionError("Accepted a broken refresh")
+            assert session.url == old and post(old, [2, "echo", 1])["messages"][0][1] == 2
+            script.write_text(original.replace("count = count + 1", "count = count + 10"))
+            (folder / "index.html").write_text("<main>New layout</main>")
+            new = session.reload()
+            assert urlsplit(new).netloc != urlsplit(old).netloc
+            with urlopen(new, timeout=4) as response:
+                assert b"New layout" in response.read()
+            assert post(new, [1, "echo", 1])["messages"][0][1] == 10
+            rejected(urljoin(new, urlsplit(old).path), 404)
     print("VIMP NUI bridge passed")
 
 

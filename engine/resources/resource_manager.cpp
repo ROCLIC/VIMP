@@ -15,6 +15,7 @@ struct ResourceManifest {
     std::filesystem::path directory;
     std::string source;
     std::string sharedSource;
+    std::optional<std::set<std::string, std::less<>>> uiTopics;
     ScriptPermissions permissions;
     ResourceFiles files;
     std::string uiPage;
@@ -65,7 +66,7 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
     for (const auto &key : keys) {
         if (key != "name" && key != "script" && key != "clientScript" && key != "sharedScript" &&
             key != "dependencies" && key != "files" && key != "uiPage" && key != "version" &&
-            key != "serverPermissions" && key != "clientPermissions")
+            key != "serverPermissions" && key != "clientPermissions" && key != "uiTopics")
             throw std::invalid_argument("Unknown resource manifest key: " + key);
     }
     if (document.at("name").get<std::string>() != folderName)
@@ -119,6 +120,16 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         if (!keys.contains("clientScript") || !result.uiPage.ends_with(".html") ||
             !result.files.contains(result.uiPage))
             throw std::invalid_argument("uiPage requires a declared HTML file and clientScript");
+    }
+    if (const auto topics = document.find("uiTopics"); topics != document.end()) {
+        if (result.uiPage.empty() || !topics->is_array() || topics->size() > 8)
+            throw std::invalid_argument("Expected up to eight interface topics with uiPage");
+        result.uiTopics.emplace();
+        for (const auto &item : *topics) {
+            const auto topic = item.get<std::string>();
+            if (!valid_resource_name(topic) || !result.uiTopics->insert(topic).second)
+                throw std::invalid_argument("Invalid or duplicate interface topic");
+        }
     }
     if (const auto dependencies = document.find("dependencies"); dependencies != document.end()) {
         if (!dependencies->is_array() || dependencies->size() >= max_resources)
@@ -417,6 +428,9 @@ UiReply ResourceManager::ui_request(std::string_view owner, std::string_view top
         return {"unavailable", {}, {}};
     if (entry->uiSuspended)
         return {"suspended", {}, {}};
+    const auto &topics = entry->manifest->uiTopics;
+    if (topics && !topics->contains(topic))
+        return {"topic_denied", {}, {}};
     return entry->runtime->ui_request(topic, value);
 }
 

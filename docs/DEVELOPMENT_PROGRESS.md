@@ -170,6 +170,16 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S14-13 · Aislamiento entre interfaces](VERIFICATION_REPORT.md#s14-13).
 
+[S14-14 · Origen y navegación del puente](VERIFICATION_REPORT.md#s14-14).
+
+[S14-15 · Permisos de interfaz](VERIFICATION_REPORT.md#s14-15).
+
+[S14-16 · Inspección y prueba del SDK](VERIFICATION_REPORT.md#s14-16).
+
+[S14-17 · Traza de diagnóstico](VERIFICATION_REPORT.md#s14-17).
+
+[S14-18 · Recarga con reversión y nueva sesión](VERIFICATION_REPORT.md#s14-18).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

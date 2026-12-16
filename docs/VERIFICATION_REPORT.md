@@ -628,6 +628,36 @@ Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) iniciaron do
 
 El trabajo Windows 153260420622 de la revisión 99879cb registró un estado de salida anómalo del dedicado tras el anuncio de parada limpia. En la revisión posterior 7a8990c la CI pasó. Al revisar la vida de las referencias se corrigió la declaración de los manejadores para destruirlos antes de su VM. No hay un volcado que confirme que este defecto explique por completo la salida remota. La prueba registra ahora el código exacto en caso de fallo. En Windows MinGW pasaron diez rondas de los 59 casos de recursos y scripts con 50 ciclos normales y fallidos por ronda. La migración con servidor y cliente y el puente NUI pasaron cinco veces cada uno.
 
+### S14-14
+
+**Origen y navegación del puente**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) rechazaron un Host ajeno, la navegación a un script, una ruta de otra sesión, tres orígenes no permitidos y un mensaje fuera de secuencia. El acceso local combina una ruta aleatoria por sesión y origen opaco de la página aislada. El puente comprueba la URL del documento superior.
+
+### S14-15
+
+**Permisos de interfaz**
+
+Tres pasadas de [vimp-nui-bridge-smoke](../tests/nui_bridge_smoke.py) rechazaron un tema registrado en Lua pero excluido de `uiTopics`, uno declarado sin registro y un intento de operación de mundo. Los temas con ambos permisos siguieron disponibles.
+
+### S14-16
+
+**Inspección y prueba del SDK**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) invocaron `--inspect`, cotejaron la página de entrada, archivos y tamaño y ejecutaron `--bridge --test` en un perfil temporal del navegador.
+
+### S14-17
+
+**Traza de diagnóstico**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) revisaron once intercambios. La llamada 8 provocó un fallo de Lua, identificado por `callback_failed` sin emisiones. La 11 se completó correctamente. No se registró el dato de carga `cargo`.
+
+### S14-18
+
+**Recarga con reversión y nueva sesión**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) rechazaron Lua inválido sin perder la página ni el contador activo. Una recarga válida renovó origen, ruta, HTML y Lua, reinició la secuencia y rechazó la ruta anterior.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

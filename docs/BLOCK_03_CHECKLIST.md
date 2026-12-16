@@ -104,11 +104,11 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S14-11 | Verificar alta, suspensión y cierre de la interfaz durante el ciclo de vida del recurso. | VERIFIED | [Ciclo de vida de la interfaz](VERIFICATION_REPORT.md#s14-11) |
 | S14-12 | Cargar los archivos declarados por el recurso mediante rutas permitidas. | VERIFIED | [Rutas de archivos declarados](VERIFICATION_REPORT.md#s14-12) |
 | S14-13 | Aislar interfaces de recursos diferentes y comprobar la separación de sus datos. | VERIFIED | [Aislamiento entre interfaces](VERIFICATION_REPORT.md#s14-13) |
-| S14-14 | Validar el origen de la navegación y de los mensajes en el puente. | PENDING | Pruebas defensivas de orígenes en VIMP |
-| S14-15 | Aplicar los permisos de cada interfaz al invocar operaciones del cliente o de Lua. | PENDING | Pruebas de permisos NUI |
-| S14-16 | Demostrar herramientas de desarrollo para inspeccionar, ejecutar y probar una interfaz de recursos. | PENDING | SDK y entorno de pruebas NUI |
-| S14-17 | Depurar un fallo de interfaz mediante registros, inspección y trazas del puente. | PENDING | Pruebas de diagnóstico NUI |
-| S14-18 | Recargar una interfaz activa y comprobar la actualización y limpieza de su estado según el contrato. | PENDING | Pruebas de hot reload NUI |
+| S14-14 | Validar el origen de la navegación y de los mensajes en el puente. | VERIFIED | [Origen y navegación del puente](VERIFICATION_REPORT.md#s14-14) |
+| S14-15 | Aplicar los permisos de cada interfaz al invocar operaciones del cliente o de Lua. | VERIFIED | [Permisos de interfaz](VERIFICATION_REPORT.md#s14-15) |
+| S14-16 | Demostrar herramientas de desarrollo para inspeccionar, ejecutar y probar una interfaz de recursos. | VERIFIED | [Inspección y prueba del SDK](VERIFICATION_REPORT.md#s14-16) |
+| S14-17 | Depurar un fallo de interfaz mediante registros, inspección y trazas del puente. | VERIFIED | [Traza de diagnóstico](VERIFICATION_REPORT.md#s14-17) |
+| S14-18 | Recargar una interfaz activa y comprobar la actualización y limpieza de su estado según el contrato. | VERIFIED | [Recarga con reversión y nueva sesión](VERIFICATION_REPORT.md#s14-18) |
 | S14-19 | Comparar el rendimiento de Chromium Embedded Framework y WebView2 bajo la misma carga de interfaces. | PENDING | Banco reproducible de inicio, interacción y renderizado |
 | S14-20 | Comparar la compatibilidad de Chromium Embedded Framework y WebView2 con plataformas y APIs requeridas. | PENDING | Matriz de plataformas y funciones NUI |
 | S14-21 | Comparar el consumo de memoria de Chromium Embedded Framework y WebView2 con el mismo conjunto de interfaces. | PENDING | Perfiles de memoria y escenarios equivalentes |
