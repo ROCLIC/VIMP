@@ -687,3 +687,30 @@ Los resultados corresponden a carga breve de observadores locales. Para
 evaluar movimiento sostenido, clientes gráficos o redes externas se requieren
 escenarios distintos. El ensayo de memoria S06-19 conserva sus propias
 revisiones de referencia y optimizada.
+
+## S11-31 · Esfuerzo de migración
+
+Windows MinGW, SDK de `a6732be`. Se prepararon versiones nativas a mano
+para cuatro recursos propios de llegada, aviso, turno de servicio y distintivo.
+[Prueba](../tests/migration_bench.py) y [datos](validation/s11-31-migration.csv).
+Para repetir la medición desde la raíz, ejecutar
+`python tests/migration_bench.py --tool build/windows-mingw/bin/vimp-resource.exe --runs 5`.
+
+| Operación en los cuatro recursos | Adaptación manual | migrate |
+|---|---:|---:|
+| Líneas Lua que debe cambiar el autor | 10 | 0 |
+| Manifiestos JSON que debe escribir el autor | 4 | 0 |
+| Pasos de preparación del operador | 12 | 4 |
+| Mediana de tiempo de máquina por recurso | 1,134 ms | 9,834 ms |
+
+Los pasos manuales son crear la carpeta, escribir el manifiesto y adaptar el
+script. La ruta automática requiere una invocación por recurso y genera
+una capa compartida adicional. Las entradas Lua de estos cuatro casos se
+conservan. Los pasos de preparación se reducen un 66,7 %. La comprobación
+de comportamiento posterior es común y queda fuera del cronómetro.
+Pasaron 40 comprobaciones, con cinco repeticiones por método y recurso en
+orden alternado. El tiempo manual reproduce la escritura de los archivos
+ya adaptados. La ruta automática incluye crear el proceso y validar los
+archivos. La ejecución automática tarda más tiempo de máquina en este
+ensayo. No se midieron minutos de trabajo humano ni se extrapola a
+recursos que necesiten reescritura de dependencias o funciones del juego.

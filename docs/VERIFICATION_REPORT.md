@@ -268,6 +268,16 @@ ejecución del paquete íntegro. Ninguna se declara compatible por completo.
 Cada cambio futuro de esa clasificación exige identificar la revisión
 y comprobar el paquete real, sus dependencias, fallos y reinicio.
 
+### S11-31
+
+**Medición de esfuerzo de migración**
+
+En el [banco de migración](BENCHMARK_RESULTS.md#s11-31--esfuerzo-de-migración)
+se redujeron de 12 a 4 los pasos de preparación de cuatro recursos y de 10 a 0
+las líneas de Lua modificadas por el autor. Las dos rutas pasaron los mismos
+controles de comportamiento en las 40 ejecuciones. Se distingue tiempo de
+máquina y trabajo de adaptación.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

@@ -36,7 +36,7 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S11-28 | Evaluar la viabilidad de migrar la biblioteca de inventario de referencia y sus contratos con recursos consumidores. | VERIFIED | [Caso 4 de migración · consumo de inventario](VERIFICATION_REPORT.md#s11-28) |
 | S11-29 | Evaluar la viabilidad de migrar la biblioteca de acceso SQL de referencia y sus dependencias. | VERIFIED | [Caso 5 de migración · acceso a datos](VERIFICATION_REPORT.md#s11-29) |
 | S11-30 | Exigir pruebas reales por caso antes de declarar que un framework o una biblioteca migrados funciona completamente. | VERIFIED | [Criterio de compatibilidad por caso](VERIFICATION_REPORT.md#s11-30) |
-| S11-31 | Medir el esfuerzo de migración de recursos representativos de comunidades de roleplay y verificar una reducción significativa frente al proceso manual. | PENDING | Cambios, tiempo y pasos de migración comparables |
+| S11-31 | Medir el esfuerzo de migración de recursos representativos de comunidades de roleplay y verificar una reducción significativa frente al proceso manual. | VERIFIED | [Medición de esfuerzo de migración](VERIFICATION_REPORT.md#s11-31) |
 
 ## 12. Gestor profesional de recursos
 
