@@ -84,7 +84,7 @@ manifiesto analizado admite hasta 32 KiB. Cada script candidato admite hasta 64 
 
 `[MAP]` indica una correspondencia estructural. `[REVIEW]` identifica ajustes como
 más de 16 scripts por lado, comodines, dependencias ausentes, archivos de interfaz o
-exports declarados. Una expresión dinámica detiene la lectura y conserva las
+exports sin entrada local válida. Una expresión dinámica detiene la lectura y conserva las
 declaraciones literales leídas hasta ese punto. El resultado devuelve `0` si la
 estructura es candidata, `2` si requiere revisión manual y `1` ante un error de acceso
 o tamaño. Usa `check` y `check-client` con el recurso adaptado para probar su
@@ -121,3 +121,9 @@ debe caber en 64 KiB. Los módulos compartidos se ejecutan antes de cada lado.
 Migra primero las dependencias a la misma raíz de destino. migrate comprueba
 ahí sus manifiestos y dependencias transitivas sin ejecutar Lua. audit usa las
 carpetas hermanas del origen cuando se invoca por separado.
+
+Las directivas export y exports publican funciones globales en cliente.
+server_export y server_exports lo hacen en servidor. Se permiten ocho nombres
+únicos por lado según las reglas de nombres de VIMP. Cada función recibe un
+valor escalar y devuelve un resultado mediante la ruta asíncrona de exports.
+Una función ausente, no invocable o duplicada provoca un error al iniciar.

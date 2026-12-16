@@ -98,6 +98,20 @@ Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Window
 `verify_dependency_order` confirma el arranque único rootlib, zlib y alpha pese al orden alfabético. migrate verifica el grafo transitivo en ambos contextos sin iniciar scripts, y rechaza ausencias y ciclos antes de escribir.
 Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
 
+### S11-09
+
+**Exports declarados de cliente**
+
+`verify_export_side` migra exports, llama double desde una dependencia y comprueba en cliente el resultado 42 para 21. En servidor la llamada se rechaza. Un número en lugar de función impide el inicio.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-10
+
+**Exports declarados de servidor**
+
+`verify_export_side` ejercita server_exports desde otro recurso solo en servidor. Confirma proveedor, método y resultado sin exponerlo al cliente. Rechaza valores no invocables.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

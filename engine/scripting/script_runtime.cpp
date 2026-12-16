@@ -199,6 +199,11 @@ struct ScriptRuntime::Context {
         exports.set_function("provide", [this](std::string_view name) {
             return register_topic(exportTopics, name);
         });
+        exports.set_function("declare", [this](std::string_view name, const sol::object &fn) {
+            if (fn.get_type() != sol::type::function || exportTopics.contains(name) ||
+                !register_topic(exportTopics, name))
+                throw std::invalid_argument("Invalid or duplicate declared export: " + std::string(name.substr(0, 32)));
+        });
         exports.set_function("call", [this](std::string_view target, std::string_view name,
                                             const sol::object &value) {
             return emit_event(ScriptEventKind::ExportCall, target, name, value);

@@ -201,9 +201,10 @@ class ManifestAudit {
             review(entry.line, "files", "asset packaging requires manual review");
         else if (name == "ui_page" || name == "ui_page_preload" || name == "loadscreen")
             review(entry.line, name, "review interface loading and origin policy");
-        else if (name == "export" || name == "exports" || name == "server_export" ||
-                 name == "server_exports")
-            review(entry.line, name, "adapt exports to the VIMP resource API");
+        else if (name == "export" || name == "exports")
+            append(exports_[1], entry);
+        else if (name == "server_export" || name == "server_exports")
+            append(exports_[0], entry);
         else
             review(entry.line, name, "directive has no manifest mapping");
     }
@@ -227,6 +228,16 @@ class ManifestAudit {
         constexpr std::array keys{"script", "clientScript", "sharedScript"};
         for (std::size_t i = 0; i < scripts_.size(); ++i)
             inspect_scripts(keys[i], scripts_[i]);
+        for (std::size_t side = 0; side < exports_.size(); ++side) {
+            std::set<std::string_view> seen;
+            for (const auto &[method, line] : exports_[side]) {
+                if (scripts_[side].empty() || !valid_resource_name(method) ||
+                    !seen.insert(method).second || seen.size() > 8)
+                    review(line, method, "adapt exports: require an entry and up to eight unique names per side");
+                else
+                    report_ << "[MAP] " << keys[side] << " export = " << method << '\n';
+            }
+        }
         inspect_dependencies(name);
         report_ << "[AUDIT] " << (issues_ ? "manual review required" : "literal manifest candidate")
                 << " (" << issues_ << " findings)\n";
@@ -272,13 +283,30 @@ class ManifestAudit {
                     code.erase(0, 3);
                 if (code.empty() || code.front() == '\x1b' || code.find('\0') != std::string::npos)
                     throw std::invalid_argument("Expected Lua source text");
-                if (scripts_[i].size() == 1)
+                if (scripts_[i].size() == 1 && (i == 2 || exports_[i].empty()))
                     sources[i] += code;
                 else
                     sources[i] += "-- " + std::string(script.value) + "\n(function(...)\n" +
                                   code + "\nend)();\n";
                 if (sources[i].size() > max_script_bytes)
                     throw std::invalid_argument("Migrated entry point exceeds 65536 bytes");
+            }
+            if (i < exports_.size() && !exports_[i].empty()) {
+                auto &entry = sources[i];
+                entry += "\nlocal previous, methods = on_export, {}\n";
+                for (const auto &decl : exports_[i]) {
+                    const auto key = "'" + std::string(decl.value) + "'";
+                    entry += "methods[" + key + "] = _ENV[" + key + "]\n";
+                    entry += "exports.declare(" + key + ", methods[" + key + "])\n";
+                }
+                entry += R"lua(function on_export(source, method, value)
+    local fn = methods[method]
+    if fn then return fn(value) end
+    if previous then return previous(source, method, value) end
+end
+)lua";
+                if (entry.size() > max_script_bytes)
+                    throw std::invalid_argument("Export bindings exceed entry limit");
             }
             manifest[keys[i]] = files[i];
         }
@@ -354,6 +382,7 @@ class ManifestAudit {
     std::ostream &report_;
     std::array<std::vector<DeclaredValue>, 3> scripts_;
     std::vector<DeclaredValue> dependencies_;
+    std::array<std::vector<DeclaredValue>, 2> exports_;
     unsigned issues_ = 0;
 };
 } // namespace

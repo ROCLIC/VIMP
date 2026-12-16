@@ -107,7 +107,7 @@ def verify_manifest_audit(tool, root):
     manifest.write_text(
         literal
         + "server_scripts { '../outside.lua', 'wildcard*.lua', 'absent.lua' }\n"
-        + "file 'ui.html'\nui_page 'ui.html'\nserver_export 'build'\n"
+        + "file 'ui.html'\nui_page 'ui.html'\nserver_export 'invalid method'\n"
         + "dependencies { 'missing', 'provided', '/server:123' }\n"
         + "local dynamic_entry = 'server.lua'\n",
         encoding="utf-8",
@@ -273,6 +273,45 @@ def verify_dependency_order(tool, root):
     assert not (destination / "blocked").exists()
 
 
+def verify_exports(tool, root):
+    verify_export_side(tool, root, "exports", "check-client", "check")
+    verify_export_side(tool, root, "server_exports", "check", "check-client")
+
+
+def verify_export_side(tool, root, directive, mode, opposite):
+    destination = root.parent / (directive + "_output")
+    src = root / ("lib_" + directive)
+    src.mkdir()
+    manifest = src / "fxmanifest.lua"
+    manifest.write_text("server_script 'entry.lua'\nclient_script 'entry.lua'\n"
+                        + directive + " {'double'}", encoding="utf-8")
+    (src / "entry.lua").write_text("function double(x) return x * 2 end", encoding="utf-8")
+    run(tool, "migrate", manifest, destination)
+    user = destination / "consumer"
+    user.mkdir()
+    (user / "resource.json").write_text(json.dumps({
+        "name": "consumer", "dependencies": [src.name], "script": "main.lua", "clientScript": "main.lua",
+    }))
+    script = user / "main.lua"
+    script.write_text(f"""
+        local result
+        if not exports.call('{src.name}', 'double', 21) then failed() end
+        function on_export_result(source, name, value)
+            if source == '{src.name}' and name == 'double' then result = value end
+        end
+        function on_tick()
+            if timers.now() > 0.2 and result ~= 42 then failed() end
+        end
+    """)
+    assert "Passed consumer" in run(tool, mode, destination)
+    script.write_text(f"if exports.call('{src.name}', 'double', 21) then failed() end")
+    assert "Passed consumer" in run(tool, opposite, destination)
+    (src / "entry.lua").write_text("double = 2")
+    bad = root.parent / (directive + "_invalid")
+    run(tool, "migrate", manifest, bad)
+    assert "declared export" in run(tool, mode, bad, expected_code=1)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -322,6 +361,7 @@ def main():
         verify_client_entries(args.tool, root)
         verify_shared_entries(args.tool, root)
         verify_dependency_order(args.tool, root)
+        verify_exports(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 
