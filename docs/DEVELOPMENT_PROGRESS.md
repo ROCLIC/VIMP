@@ -232,6 +232,12 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S15-14 · Cuotas y moderación](VERIFICATION_REPORT.md#s15-14).
 
+[S15-15 · Comparación con PCM y licencia](VERIFICATION_REPORT.md#s15-15).
+
+[S15-16 · Prototipo aislado de túnel](VERIFICATION_REPORT.md#s15-16).
+
+[S15-17 · Decisiones de audio](VERIFICATION_REPORT.md#s15-17).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

@@ -156,7 +156,7 @@ int main(int argc, char **argv) {
         if (microphone)
             client.enable_opus();
         if (speaker)
-            client.set_voice_sink([&](const auto &frame) { speaker->play(frame.samples); });
+            client.set_playback_sink([&](const auto &pcm) { speaker->play(pcm); });
         vimp::ResourceManager resources(nullptr,
                                         [&logger](std::string_view name, std::string_view message) {
                                             logger->info("[RESOURCE:{}] {}", name, message);

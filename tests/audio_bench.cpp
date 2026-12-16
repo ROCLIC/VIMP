@@ -3,10 +3,22 @@
 #include <chrono>
 #include <cmath>
 #include <fstream>
+#include <string_view>
 #include <iostream>
 
 int main(int argc, char **argv) {
     using namespace vimp::voice;
+    if (argc == 2 && std::string_view(argv[1]) == "--probe-frame") {
+        Pcm tone{};
+        for (std::size_t i = 0; i < tone.size(); ++i)
+            tone[i] = static_cast<std::int16_t>(12000 * std::sin(0.35 * static_cast<double>(i)));
+        const auto bytes = Encoder().compress(tone);
+        if (!Decoder().expand(bytes))
+            return 2;
+        for (auto byte : bytes)
+            std::cout << static_cast<unsigned>(byte) << ' ';
+        return 0;
+    }
     if (argc != 2)
         return 1;
     std::ifstream input(argv[1], std::ios::binary);

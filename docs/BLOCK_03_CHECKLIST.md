@@ -140,9 +140,9 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S15-12 | Mantener la reproducción y recuperar la continuidad tras pérdida de paquetes de audio. | VERIFIED | [Continuidad tras pérdida](VERIFICATION_REPORT.md#s15-12) |
 | S15-13 | Aplicar permisos de transmisión, escucha y administración de canales de voz. | VERIFIED | [Permisos de voz](VERIFICATION_REPORT.md#s15-13) |
 | S15-14 | Verificar medidas de protección contra abuso de los canales y del tráfico de voz. | VERIFIED | [Cuotas y moderación](VERIFICATION_REPORT.md#s15-14) |
-| S15-15 | Evaluar Opus como opción abierta para codificación de voz y medir sus compromisos. | PENDING | Comparación de códecs y revisión de licencia |
-| S15-16 | Evaluar Mumble como opción abierta para transporte o servicio de voz. | PENDING | Prototipo aislado y revisión de integración |
-| S15-17 | Estudiar implementaciones de voz de referencia y registrar alternativas aplicables a VIMP. | PENDING | Auditoría interna de voz |
+| S15-15 | Evaluar Opus como opción abierta para codificación de voz y medir sus compromisos. | VERIFIED | [Comparación con PCM y licencia](VERIFICATION_REPORT.md#s15-15) |
+| S15-16 | Evaluar Mumble como opción abierta para transporte o servicio de voz. | VERIFIED | [Prototipo aislado de túnel](VERIFICATION_REPORT.md#s15-16) |
+| S15-17 | Estudiar implementaciones de voz de referencia y registrar alternativas aplicables a VIMP. | VERIFIED | [Decisiones de audio](VERIFICATION_REPORT.md#s15-17) |
 | S15-18 | Separar la voz del tráfico crítico y comprobar que audio intenso no degrada la sincronización del mundo fuera de su presupuesto. | PENDING | Pruebas concurrentes de audio y sincronización |
 
 ## Controles de cierre

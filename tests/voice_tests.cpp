@@ -1,4 +1,5 @@
 // ROCLIC
+#include "engine/voice/mixer.hpp"
 #include "engine/voice/codec.hpp"
 #include "engine/voice/playout.hpp"
 #include "engine/voice/device.hpp"
@@ -114,6 +115,16 @@ TEST(VoicePlayout, ConcealsMissingOpusAndResumesWithoutInventingFutureAudio) {
     EXPECT_FALSE(stream.pop(base + 520ms));
     ASSERT_TRUE(stream.pop(base + 530ms));
     EXPECT_EQ(stream.concealed(), 2U);
+}
+
+TEST(VoiceMixer, CombinesTalkersBeforeClipping) {
+    std::array<Frame, 3> frames{Frame{1, 1, {30000, -30000, 30000}},
+                                Frame{2, 1, {30000, -30000, 30000}},
+                                Frame{3, 1, {0, 0, -30000}}};
+    const auto result = Mixer::combine(frames);
+    EXPECT_EQ(result[0], 32767);
+    EXPECT_EQ(result[1], -32768);
+    EXPECT_EQ(result[2], 30000);
 }
 
 } // namespace

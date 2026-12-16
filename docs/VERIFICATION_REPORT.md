@@ -814,6 +814,24 @@ La enumeración combinada devolvió cuatro dispositivos en Windows. [PlaysOnlyTh
 
 `NetworkTest.VoiceQuotaContainsBurstsAndRecovers` comprobó un canal ajeno seguido de 160 envíos con voz revocada. Hubo 110 rechazos antes del límite, descartes por cuota, cero reenvíos y respuestas de control. La misma sesión volvió a transmitir tras renovar la ventana y recuperar permiso. Pasaron cinco rondas de 12 pruebas de voz en Windows. [Contrato](PROTOCOL.md).
 
+### S15-15
+
+**Comparación con PCM y licencia**
+
+[Elección del códec](PROTOCOL.md#elección-del-códec) coteja PCM lineal y cinco objetivos de Opus con los resultados del banco y el aviso instalado. Se conserva el objetivo de 24 kbit/s. La comparación excluye cabeceras del transporte de red.
+
+### S15-16
+
+**Prototipo aislado de túnel**
+
+Cinco rondas de [evaluación del servicio](PROTOCOL.md#evaluación-de-servicio-de-voz-separado) con el esquema oficial, protoc y un tono de 10 ms generado por `vimp-audio-bench --probe-frame`. Ambas direcciones conservaron la trama y se rechazó una longitud de 257 bytes. Alcance limitado al formato sobre loopback.
+
+### S15-17
+
+**Decisiones de audio**
+
+La auditoría privada contrastó cinco módulos de captura, salida, gestión de canal, túnel y cliente. [Decisiones y límites](PROTOCOL.md#decisiones-de-audio). Se corrigió la serialización de voces simultáneas en el dispositivo. `VoiceMixer.CombinesTalkersBeforeClipping` verifica tres emisores y saturación en ambos extremos. Cinco rondas de 13 pruebas de voz pasaron con el cliente recompilado.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

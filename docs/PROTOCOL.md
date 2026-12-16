@@ -701,3 +701,27 @@ El presupuesto de prueba local de 120 ms cubre captura virtual, datos de audio g
 El anfitrión concede o revoca por sesión `set_voice_permissions(session, {transmit, listen, admin})`. Con voz negociada se permite hablar y escuchar por defecto. Administrar requiere concesión explícita. `manage_voice_channel(actor, target, channel)` exige que el anfitrión identifique al actor autenticado y comprueba ese permiso antes de asignar un canal válido. Ninguna trama de audio otorga permisos. La revocación afecta al reenvío desde ese instante, sin recuperar audio ya entregado.
 
 La ventana fija de un segundo admite 110 mensajes por emisor y 440 por receptor, con sus topes de bytes respectivos de 110 y 440 veces el tamaño máximo de paquete. Los intentos rechazados también consumen entrada. Cada `Server::poll` admite hasta 512 intentos de reenvío de audio. `voiceSent` cuenta encolados, `voiceRejected` tramas inválidas o denegadas, `voiceLimited` cortes por cuota de entrada o del ciclo y `voiceSkipped` omisiones por destino o transporte. La entrega puede ser desigual en saturación. Las ventanas fijas permiten ráfagas en sus bordes.
+
+### Elección del códec
+
+En [1.031 tramas de voz sintética](validation/s15-codec.csv), PCM lineal de 16 bits mono a 8 kHz requiere 128 kbit/s de muestras y 141,6 con cabeceras VIMP. Se conserva como referencia exacta sin retardo de codificación. Opus 1.6.1 a objetivo 24 kbit/s consumió 28,82 kbit/s con cabeceras (79,6 % menos), 31,90 µs por ida y vuelta del códec y 52 muestras de retardo (6,5 ms). Frente al objetivo de 16, mejora de 9,48 a 9,69 dB con 4,27 kbit/s adicionales. A 32 se ganan solo 0,02 dB más. Conservamos 24 como equilibrio en este corpus. La SNR no mide inteligibilidad ni generaliza a otros hablantes.
+
+Cotejamos el archivo `share/opus/copyright` instalado con las [condiciones de Opus](https://opus-codec.org/license/). Para redistribuir la biblioteca conservamos el aviso completo, las condiciones y la exención de garantía en los materiales del paquete. Las marcas ROCLIC identifican el código propio. No implican respaldo de los autores de la biblioteca.
+
+### Evaluación de servicio de voz separado
+
+El piloto [voice_tunnel.py](../tests/voice_tunnel.py) usa el [esquema MumbleUDP.proto de 1.5.939](https://raw.githubusercontent.com/mumble-voip/mumble/v1.5.939/src/MumbleUDP.proto) y los [identificadores de mensajes](https://github.com/mumble-voip/mumble/blob/v1.5.939/src/MumbleProtocol.h). Mantén el esquema fuera del árbol con sus avisos originales. Ejecuta `python tests/voice_tunnel.py RUTA_VIMP_AUDIO_BENCH RUTA_PROTOC RUTA_MumbleUDP.proto`. Solo abre TCP en 127.0.0.1. Verifica que el mensaje de audio conserve la carga Opus y el número de trama en ambos sentidos tras decodificación y recodificación con protoc. Con 18 bytes de audio midió 32 y 34 bytes por mensaje de túnel según el sentido. También rechaza longitudes superiores a 256 antes de leer el cuerpo.
+
+Un servicio aparte podría descargar reenvíos, pero exige asociar sesiones, replicar permisos y posiciones, resolver caídas parciales y configurar identidad, cifrado y puertos adicionales. TCP conserva el orden a costa de retener audio posterior durante retransmisiones. Mantenemos el transporte integrado. Es una evaluación del formato moderno sobre un túnel local, sin servidor externo, negociación de versiones, TLS ni validación del transporte UDP cifrado. No se distribuye una implementación de terceros.
+
+### Decisiones de audio
+
+| Alternativa evaluada | Decisión en VIMP | Límite |
+|---|---|---|
+| Distancia declarada por el cliente | Calcular proximidad con posiciones del servidor | Coste de recorrer los destinos |
+| Destinos múltiples configurables | Una pertenencia privada o de radio por sesión y proximidad independiente | Sin escucha simultánea de varias radios |
+| Cola común de reproducción | Búfer por emisor y mezcla de las voces disponibles cada 10 ms mediante `set_playback_sink` | Hasta 32 emisores residentes, sin espacialización |
+| Mezcla propia del motor | Ganancia individual y suma con saturación final en el cliente | Salida mono, posible recorte con señales fuertes |
+| Servicio externo | Transporte integrado con cuotas por sesión | Comparte enlace y bucle con el mundo |
+
+`set_voice_sink` sigue entregando las tramas individuales. El dispositivo seleccionado recibe solo la mezcla. La auditoría de implementaciones externas se conserva por separado.

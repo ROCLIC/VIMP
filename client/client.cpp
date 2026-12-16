@@ -372,7 +372,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         return;
     }
     if (message.m_idxLane == voice::lane) {
-        if (state_ == ClientState::Active && voiceSink_ && (extensions() & p::voice_extension)) {
+        if (state_ == ClientState::Active && (voiceSink_ || playbackSink_) && (extensions() & p::voice_extension)) {
             auto frame = voice::decode({static_cast<const std::uint8_t *>(message.m_pData),
                                               static_cast<std::size_t>(message.m_cbSize)});
             if (frame && frame->sender != session_ && !mutedPeers_.contains(frame->sender)) {
@@ -706,7 +706,8 @@ void Client::poll() {
     }
     if (connection_ == k_HSteamNetConnection_Invalid)
         return;
-    if (voiceSink_ && state_ == ClientState::Active) {
+    if ((voiceSink_ || playbackSink_) && state_ == ClientState::Active &&
+        (!playbackSink_ || Clock::now() >= nextPlayback_)) {
         const auto now = Clock::now();
         std::vector<voice::Frame> ready;
         for (auto &[sender, stream] : streams_) {
@@ -714,6 +715,11 @@ void Client::poll() {
                 mixer_.apply(*frame);
                 ready.push_back(std::move(*frame));
             }
+        }
+        if (playbackSink_ && !ready.empty()) {
+            const auto period = std::chrono::milliseconds(10);
+            nextPlayback_ = (nextPlayback_ + period <= now ? now : nextPlayback_) + period;
+            playbackSink_(voice::Mixer::combine(ready));
         }
         for (const auto &frame : ready)
             if (voiceSink_ && !mutedPeers_.contains(frame.sender))

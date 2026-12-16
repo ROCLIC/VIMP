@@ -72,6 +72,10 @@ class Client {
             mutedPeers_.erase(session);
         return true;
     }
+    void set_playback_sink(std::function<void(const voice::Pcm &)> sink) {
+        playbackSink_ = std::move(sink);
+        nextPlayback_ = {};
+    }
     void set_voice_sink(std::function<void(const voice::Frame &)> sink) { voiceSink_ = std::move(sink); }
     bool send_voice(const voice::Pcm &samples, voice::Channel channel = {});
     bool ping();
@@ -119,6 +123,8 @@ class Client {
     // ROCLIC
 
   private:
+    std::function<void(const voice::Pcm &)> playbackSink_;
+    Clock::time_point nextPlayback_{};
     std::function<void(const voice::Frame &)> voiceSink_;
     std::optional<voice::Encoder> encoder_;
     std::map<std::uint64_t, voice::Playout> streams_;

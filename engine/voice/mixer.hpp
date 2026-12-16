@@ -20,6 +20,17 @@ class Mixer {
         return true;
     }
 
+    static Pcm combine(std::span<const Frame> frames) {
+        Pcm output{};
+        for (std::size_t i = 0; i < output.size(); ++i) {
+            std::int64_t sum = 0;
+            for (const auto &frame : frames)
+                sum += frame.samples[i];
+            output[i] = static_cast<std::int16_t>(std::clamp<std::int64_t>(sum, -32768, 32767));
+        }
+        return output;
+    }
+
     // ROCLIC
     void apply(Frame &frame) const {
         const auto entry = gains_.find(frame.sender);
