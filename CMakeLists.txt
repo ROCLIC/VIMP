@@ -86,7 +86,7 @@ install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINAT
 install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
-install(FILES sdk/resource.schema.json DESTINATION sdk)
+install(FILES sdk/resource.schema.json sdk/nui_preview.py DESTINATION sdk)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINATION examples)
 install(DIRECTORY services DESTINATION . FILES_MATCHING
@@ -144,6 +144,14 @@ if(VIMP_BUILD_TESTS)
     --tool "$<TARGET_FILE:vimp-resource>" --schema "${PROJECT_SOURCE_DIR}/sdk/resource.schema.json"
     --version "${VIMP_VERSION}")
   set_tests_properties(vimp-sdk-smoke PROPERTIES TIMEOUT 20)
+  find_program(VIMP_PREVIEW_BROWSER NAMES msedge chrome google-chrome chromium
+    PATHS "C:/Program Files (x86)/Microsoft/Edge/Application" "C:/Program Files/Google/Chrome/Application")
+  if(VIMP_PREVIEW_BROWSER)
+    add_test(NAME vimp-nui-preview-smoke COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/nui_preview_smoke.py"
+      --tool "$<TARGET_FILE:vimp-resource>" --browser "${VIMP_PREVIEW_BROWSER}")
+    set_tests_properties(vimp-nui-preview-smoke PROPERTIES TIMEOUT 45)
+  endif()
   add_test(NAME vimp-resource-profile-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/resource_profile_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>"

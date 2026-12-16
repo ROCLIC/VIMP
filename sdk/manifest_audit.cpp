@@ -199,7 +199,9 @@ class ManifestAudit {
             report_ << "[INFO] line " << entry.line << " metadata: " << name << '\n';
         else if (name == "file" || name == "files")
             append(assets_, entry);
-        else if (name == "ui_page" || name == "ui_page_preload" || name == "loadscreen")
+        else if (name == "ui_page")
+            append(pages_, entry);
+        else if (name == "ui_page_preload" || name == "loadscreen")
             review(entry.line, name, "review interface loading and origin policy");
         else if (name == "export" || name == "exports")
             append(exports_[1], entry);
@@ -244,6 +246,12 @@ class ManifestAudit {
             } catch (const std::exception &) {
                 review(line, file, "asset packaging requires a local, unique, bounded file");
             }
+        }
+        if (!pages_.empty()) {
+            const auto &[page, line] = pages_.front();
+            if (pages_.size() != 1 || !page.ends_with(".html") || !files_.contains(page) ||
+                scripts_[1].empty())
+                review(line, "ui_page", "interface loading requires one declared HTML page and a client entry");
         }
         inspect_dependencies(name);
         report_ << "[AUDIT] " << (issues_ ? "manual review required" : "literal manifest candidate")
@@ -319,6 +327,8 @@ end
         }
         for (const auto &[file, bytes] : files_)
             manifest["files"].push_back(file);
+        if (!pages_.empty())
+            manifest["uiPage"] = std::string(pages_.front().value);
         if (manifest.dump(2).size() + 1 > 4096)
             throw std::invalid_argument("Migrated manifest exceeds 4096 bytes");
         fs::create_directories(target.parent_path());
@@ -396,7 +406,7 @@ end
     fs::path dependencyRoot_;
     std::ostream &report_;
     std::array<std::vector<DeclaredValue>, 3> scripts_;
-    std::vector<DeclaredValue> dependencies_, assets_;
+    std::vector<DeclaredValue> dependencies_, assets_, pages_;
     ResourceFiles files_;
     std::array<std::vector<DeclaredValue>, 2> exports_;
     unsigned issues_ = 0;

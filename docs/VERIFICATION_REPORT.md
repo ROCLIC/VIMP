@@ -119,6 +119,16 @@ Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Window
 `verify_assets` comprueba lectura binaria con NUL en ambos lados, ausencia de archivos privados y rechazo de rutas externas, enlaces duros, duplicados y excesos de tamaño al migrar o iniciar.
 Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
 
+### S11-12
+
+**Carga aislada de ui_page**
+
+[Prueba de navegador](../tests/nui_preview_smoke.py) y
+[pruebas del SDK](../tests/sdk_smoke.py) pasaron tres veces en 7,69 s
+con Edge y Windows MinGW. El documento cargó el script declarado, confirmó
+el aislamiento de localStorage y rechazó dos rutas sin permiso. Se validaron
+páginas ausentes, externas e inválidas. [Uso](SDK.md#vista-previa-de-interfaz).
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

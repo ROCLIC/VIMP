@@ -338,6 +338,25 @@ def verify_assets(tool, root):
     assert "size limit" in run(tool, "check-client", dest, expected_code=1)
 
 
+def verify_ui_page(tool, root):
+    src = root / "web"
+    src.mkdir()
+    (src / "main.lua").write_text("missing()")
+    (src / "index.html").write_text("<h1>VIMP</h1>")
+    path = src / "fxmanifest.lua"
+    base = "client_script 'main.lua'\nfiles {'index.html'}\n"
+    for page in ("https://example.invalid", "../index.html", "other.html", "main.lua"):
+        path.write_text(base + f"ui_page '{page}'")
+        assert "interface loading" in run(tool, "audit", path, expected_code=2)
+    path.write_text(base + "ui_page 'index.html'")
+    dest = root.parent / "ui_bundle"
+    run(tool, "migrate", path, dest)
+    packet = json.loads(run(tool, "inspect-ui", dest / "web"))
+    assert packet["page"] == "index.html"
+    assert bytes.fromhex(packet["files"]["index.html"]) == b"<h1>VIMP</h1>"
+    assert list(packet["files"]) == ["index.html"]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -389,6 +408,7 @@ def main():
         verify_dependency_order(args.tool, root)
         verify_exports(args.tool, root)
         verify_assets(args.tool, root)
+        verify_ui_page(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

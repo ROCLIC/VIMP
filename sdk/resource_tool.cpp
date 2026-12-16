@@ -79,6 +79,24 @@ int check(vimp::ResourceManager &resources, const std::filesystem::path &root) {
     return 0;
 }
 
+int inspect_interface(const std::filesystem::path &directory) {
+    const auto bundle = vimp::read_resource_interface(directory);
+    nlohmann::json result{{"page", bundle.page}, {"files", nlohmann::json::object()}};
+    constexpr std::string_view hex = "0123456789abcdef";
+    for (const auto &[name, bytes] : bundle.files) {
+        std::string encoded;
+        encoded.reserve(bytes.size() * 2);
+        for (const auto byte : bytes) {
+            const auto value = static_cast<unsigned char>(byte);
+            encoded.push_back(hex[value >> 4]);
+            encoded.push_back(hex[value & 15]);
+        }
+        result["files"][name] = std::move(encoded);
+    }
+    std::cout << result.dump() << '\n';
+    return 0;
+}
+
 int check_server(const std::filesystem::path &root, std::size_t capacity) {
     vimp::MockGameAdapter world(true, capacity);
     world.initialize();
@@ -133,6 +151,7 @@ int main(int argc, char **argv) {
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name>\n"
                          "vimp-resource audit <manifest.lua>\n"
+                         "vimp-resource inspect-ui <resource-directory>\n"
                          "vimp-resource migrate <manifest.lua> <destination-root>\n"
                          "vimp-resource check <root> [--world-capacity 1.."
                       << vimp::max_simulated_entities
@@ -151,6 +170,8 @@ int main(int argc, char **argv) {
             scaffold(argv[2], argv[3]);
             return 0;
         }
+        if (operation == "inspect-ui" && argc == 3)
+            return inspect_interface(argv[2]);
         if (operation == "migrate" && argc == 4)
             return vimp::sdk::migrate_manifest(argv[2], argv[3], std::cout);
         if (operation == "audit" && argc == 3)

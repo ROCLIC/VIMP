@@ -8,6 +8,7 @@
     { "required": ["script"] },
     { "required": ["clientScript"] }
   ],
+  "dependentRequired": {"uiPage": ["files", "clientScript"]},
   "additionalProperties": false,
   "properties": {
     "name": {
@@ -25,6 +26,11 @@
     "sharedScript": {
       "type": "string",
       "pattern": "^[a-zA-Z0-9_-]{1,60}\\.lua$"
+    },
+    "uiPage": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "\\.html$"
     },
     "files": {
       "type": "array",

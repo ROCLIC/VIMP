@@ -14,6 +14,12 @@ std::vector<std::string> resource_load_order(const std::filesystem::path &root,
                                              std::span<const std::string> selected,
                                              bool serverSide);
 
+struct ResourceInterface {
+    std::string page;
+    ResourceFiles files;
+};
+ResourceInterface read_resource_interface(const std::filesystem::path &directory);
+
 struct ResourceFailure {
     std::string name;
     std::string reason;

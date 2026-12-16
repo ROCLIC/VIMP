@@ -134,3 +134,21 @@ hasta 100 caracteres ASCII en minúsculas y cuatro subdirectorios con
 extensiones html, css, js, json, txt, png y woff2. Se rechazan enlaces.
 En ambos lados, `files.read(ruta)` devuelve los bytes declarados en el
 arranque o nil. Solo se deben declarar archivos aptos para el cliente.
+
+### Vista previa de interfaz
+
+Una única ui_page debe seleccionar un HTML declarado en files de un recurso
+con entrada de cliente. La conversión guarda la ruta en uiPage. El comando
+`vimp-resource inspect-ui convertidos/badge` devuelve la ruta y los bytes
+en hexadecimal sin iniciar los scripts. Para probar una página propia ejecuta
+
+```powershell
+python sdk/nui_preview.py --tool build/windows-mingw/bin/vimp-resource.exe convertidos/badge
+```
+
+Abre la dirección local que imprime y detén el servicio con Ctrl+C. La vista
+previa sirve una copia en memoria, usa puerto y ruta efímeros, acepta solo el
+Host local de esa instancia y restringe el documento con CSP sandbox.
+Usa archivos externos para el JavaScript y CSS de la página. Esta prueba
+aislada cubre la carga de la interfaz en navegador. El puente del cliente
+se verifica en el apartado 14.

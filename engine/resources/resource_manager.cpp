@@ -17,6 +17,7 @@ struct Manifest {
     std::string source;
     std::string sharedSource;
     ResourceFiles files;
+    std::string uiPage;
     std::vector<std::string> dependencies;
 };
 
@@ -56,7 +57,7 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         throw std::invalid_argument("Resource manifest must be an object");
     for (const auto &key : keys) {
         if (key != "name" && key != "script" && key != "clientScript" && key != "sharedScript" &&
-            key != "dependencies" && key != "files")
+            key != "dependencies" && key != "files" && key != "uiPage")
             throw std::invalid_argument("Unknown resource manifest key: " + key);
     }
     if (document.at("name").get<std::string>() != folderName)
@@ -81,6 +82,12 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
             throw std::invalid_argument("Invalid resource file list");
         for (const auto &item : *files)
             load_asset(result.files, directory, item.get<std::string>());
+    }
+    if (const auto page = document.find("uiPage"); page != document.end()) {
+        result.uiPage = page->get<std::string>();
+        if (!keys.contains("clientScript") || !result.uiPage.ends_with(".html") ||
+            !result.files.contains(result.uiPage))
+            throw std::invalid_argument("uiPage requires a declared HTML file and clientScript");
     }
     if (const auto dependencies = document.find("dependencies"); dependencies != document.end()) {
         if (!dependencies->is_array() || dependencies->size() >= max_resources)
@@ -121,6 +128,17 @@ void visit(const std::string &name, const std::filesystem::path &root,
 } // namespace
 
 // ROCLIC
+ResourceInterface read_resource_interface(const std::filesystem::path &directory) {
+    const auto path = std::filesystem::canonical(directory);
+    const auto name = path.filename().string();
+    if (!valid_resource_name(name) || std::filesystem::is_symlink(directory))
+        throw std::invalid_argument("Invalid interface resource");
+    auto manifest = load_manifest(path, name, false);
+    if (manifest.uiPage.empty())
+        throw std::invalid_argument("No uiPage declared");
+    return {std::move(manifest.uiPage), std::move(manifest.files)};
+}
+
 std::vector<std::string> resource_load_order(const std::filesystem::path &root,
                                              std::span<const std::string> selected,
                                              bool serverSide) {
