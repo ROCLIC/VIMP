@@ -20,9 +20,9 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S11-12 | Resolver ui_page y comprobar la carga de su interfaz en el entorno aislado. | VERIFIED | [Carga aislada de ui_page](VERIFICATION_REPORT.md#s11-12) |
 | S11-13 | Migrar la configuración de recursos y conservar sus valores y tipos compatibles. | VERIFIED | [Configuración Lua y valores predeterminados](VERIFICATION_REPORT.md#s11-13) |
 | S11-14 | Migrar eventos y comprobar los ámbitos y la entrega esperada. | VERIFIED | [Eventos migrados en cliente y servidor](VERIFICATION_REPORT.md#s11-14) |
-| S11-15 | Migrar callbacks y comprobar la semántica de respuesta y error. | PENDING | Pruebas de equivalencia de callbacks |
-| S11-16 | Migrar comandos y verificar su ejecución en el contexto correcto. | PENDING | Pruebas de equivalencia de comandos |
-| S11-17 | Migrar State Bags y verificar operaciones y replicación esperadas. | PENDING | Pruebas de equivalencia de estado |
+| S11-15 | Migrar callbacks y comprobar la semántica de respuesta y error. | VERIFIED | [Callbacks migrados por dependencia](VERIFICATION_REPORT.md#s11-15) |
+| S11-16 | Migrar comandos y verificar su ejecución en el contexto correcto. | VERIFIED | [Comandos migrados por contexto](VERIFICATION_REPORT.md#s11-16) |
+| S11-17 | Migrar State Bags y verificar operaciones y replicación esperadas. | VERIFIED | [Estado de recursos migrados](VERIFICATION_REPORT.md#s11-17) |
 | S11-18 | Hacer que el analizador identifique funciones compatibles en recursos existentes. | PENDING | Pruebas del analizador con funciones soportadas |
 | S11-19 | Hacer que el analizador identifique funciones parcialmente compatibles y precise el alcance disponible. | PENDING | Pruebas del analizador con equivalencias parciales |
 | S11-20 | Hacer que el analizador señale natives dependientes del videojuego de origen. | PENDING | Pruebas del analizador con natives dependientes del adaptador |

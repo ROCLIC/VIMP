@@ -161,3 +161,19 @@ TriggerEvent despacha en la misma VM en un turno posterior. TriggerServerEvent
 y TriggerClientEvent envían un valor escalar con destino de servidor o sesión
 decimal, respectivamente. Durante el manejador, source identifica al origen.
 Los eventos de red requieren negociación y validación por el receptor.
+
+RegisterCallback(nombre, función) publica un proveedor para dependientes.
+La función recibe el recurso de origen y el valor. TriggerCallback(proveedor,
+nombre, respuesta, valor) llama a respuesta con el resultado y el estado
+ok o no_result. Una petición no aceptada devuelve false y notifica rejected
+inmediatamente. Los resultados aceptados se entregan en turnos posteriores.
+
+RegisterCommand(nombre, función, restringido) acepta comandos locales
+sin restricción. Los restringidos se rechazan. El manejador recibe 0,
+una lista de palabras separadas por espacios o tabuladores y el texto original
+con el nombre del comando. No interpreta comillas de shell.
+
+GlobalState expone una vista por recurso sobre [state](SCRIPTING.md#estado-replicado-por-recurso).
+El servidor autoriza cada destino con state.subscribe. Las asignaciones del
+cliente se ignoran. Para comprobar el resultado de una escritura del servidor
+usa state.set. El estado no se comparte entre recursos ajenos.

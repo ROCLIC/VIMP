@@ -146,6 +146,28 @@ al recibir false. El servidor identifica a la sesión 1, recibe 21 y responde
 42 exclusivamente al solicitante. También comprueba overrides 0, false y texto.
 Tres repeticiones con el SDK pasaron en 12,67 s.
 
+### S11-15
+
+**Callbacks migrados por dependencia**
+
+`verify_callbacks` migra dos recursos y comprueba exactamente tres respuestas por contexto. Devuelve 21 para siete unidades, no_result sin resultado y rejected al pedir un método ausente.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-16
+
+**Comandos migrados por contexto**
+
+`vimp-migrated-resource-smoke` usa el mismo comando en cliente y servidor con distintos argumentos. Comprueba origen local 0, lista y texto original con espacios dobles, además del rechazo de comandos restringidos sin autorización. Tres repeticiones en cada contexto junto con el SDK.
+
+### S11-17
+
+**Estado de recursos migrados**
+
+[vimp-migrated-resource-smoke](../tests/migrated_resource_smoke.py)
+comprueba GlobalState sobre la bolsa de cada recurso. El servidor publica
+7 y luego 19 para la sesión suscrita. El cliente recibe una vez cada valor y
+su escritura de 100 no altera la copia. Tres repeticiones con el SDK en 13,14 s.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

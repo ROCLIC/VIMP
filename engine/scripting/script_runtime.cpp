@@ -192,6 +192,24 @@ struct ScriptRuntime::Context {
         commands.set_function("listen", [this](std::string_view name) {
             return register_topic(commandTopics, name);
         });
+        commands.set_function("arguments", [](std::string_view text, sol::this_state current) {
+            auto args = sol::state_view(current).create_table();
+            if (text.size() > max_resource_event_text_bytes)
+                return args;
+            int index = 1;
+            while (!text.empty()) {
+                const auto first = text.find_first_not_of(" \t");
+                if (first == text.npos)
+                    break;
+                text.remove_prefix(first);
+                const auto last = text.find_first_of(" \t");
+                args[index++] = text.substr(0, last);
+                if (last == text.npos)
+                    break;
+                text.remove_prefix(last);
+            }
+            return args;
+        });
         commands.set_function("run", [this](std::string_view name, std::string_view text) {
             if (text.size() > max_resource_event_text_bytes || !commandTopics.contains(name))
                 return false;
@@ -278,6 +296,16 @@ struct ScriptRuntime::Context {
                 }) != 0;
             });
         }
+        state.set_function("view", [](sol::main_function read, sol::main_function write,
+                                      sol::this_state current) {
+            sol::state_view lua(current);
+            auto view = lua.create_table();
+            auto meta = lua.create_table();
+            meta[sol::meta_function::index] = std::move(read);
+            meta[sol::meta_function::new_index] = std::move(write);
+            view[sol::metatable_key] = meta;
+            return view;
+        });
         if (sendNetwork) {
             auto net = lua.create_named_table("net");
             net.set_function("listen", [this](std::string_view topic) {

@@ -14,8 +14,17 @@ if GetConvarInt("limit", 10) ~= 0 or GetConvarBool("show", true) ~= false
     or GetConvar("label", "none") ~= "pier" or GetConvarInt("fraction", 7) ~= 7 then
     invalid_config()
 end
+RegisterCommand("check", function(id, args, raw)
+    if id == 0 and args[1] == "a" and args[2] == "b" and raw == "check a  b" then
+        print("server command")
+    end
+end, false)
+GlobalState.price = 7
+if GlobalState.price ~= 7 then failed() end
 RegisterNetEvent("request", function(value)
     if value == 21 and source ~= "0" and not TriggerServerEvent then
+        if not state.subscribe(source, "price") then failed() end
+        SetTimeout(200, function() GlobalState.price = 19 end)
         print("received " .. source)
         TriggerClientEvent("response", source, value * 2)
     end
@@ -23,6 +32,12 @@ end)
 """
 
 CLIENT = """
+if RegisterCommand("private", function() end, true) then failed() end
+RegisterCommand("check", function(id, args, raw)
+    if id == 0 and args[1] == "view" and args[2] == nil and raw == "check view" then
+        print("client command")
+    end
+end, false)
 local ticket
 ticket = AddEventHandler("localtest", function(value)
     if value == false and RemoveEventHandler(ticket) and not TriggerClientEvent then
@@ -34,8 +49,15 @@ TriggerEvent("localtest", false)
 RegisterNetEvent("response", function(value)
     if value == 42 and source == "0" then print("round trip") end
 end)
+local previousPrice
 local sent = false
 function on_tick()
+    if GlobalState.price ~= previousPrice then
+        previousPrice = GlobalState.price
+        GlobalState.price = 100
+        if GlobalState.price ~= previousPrice then failed() end
+        print("price " .. math.floor(previousPrice))
+    end
     if not sent then sent = TriggerServerEvent("request", 21) end
 end
 """
@@ -73,6 +95,7 @@ def main():
         log = root / "server.log"
         with log.open("w", encoding="utf-8") as output:
             server = subprocess.Popen([binary("server"), "--config", path, "--resources", group,
+                                       "--command", "pier:check", "--command-arg", "a  b",
                                        "--run-for-ms", "3000"], stdout=output, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 5
@@ -80,11 +103,16 @@ def main():
                     assert server.poll() is None and time.monotonic() < deadline, log.read_text()
                     time.sleep(0.025)
                 client = subprocess.run([binary("client"), "--resources", group, "--port", str(port),
+                                         "--command", "pier:check", "--command-arg", "view",
                                          "--run-for-ms", "1500"], capture_output=True, text=True, timeout=6)
                 assert client.returncode == 0 and "Disconnected cleanly" in client.stdout, client
+                assert client.stdout.count("[RESOURCE:pier] client command") == 1, client.stdout
+                assert client.stdout.count("[RESOURCE:pier] price 7") == 1, client.stdout
+                assert client.stdout.count("[RESOURCE:pier] price 19") == 1, client.stdout
                 assert client.stdout.count("[RESOURCE:pier] local event") == 1, client.stdout
                 assert client.stdout.count("[RESOURCE:pier] round trip") == 1, client.stdout
                 assert server.wait(timeout=5) == 0, log.read_text()
+                assert log.read_text().count("[RESOURCE:pier] server command") == 1, log.read_text()
                 assert log.read_text().count("[RESOURCE:pier] received 1") == 1, log.read_text()
             finally:
                 if server.poll() is None:

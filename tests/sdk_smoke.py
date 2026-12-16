@@ -380,6 +380,40 @@ def verify_migrated_settings(tool, root):
         assert "Passed options" in run(tool, side, dest)
 
 
+def verify_callbacks(tool, root):
+    dest = root.parent / "callback_output"
+    for name, dependencies, code in (
+        ("provider", "", """
+            RegisterCallback("price", function(caller, qty)
+                if caller == "requester" and qty > 0 then return 3 * qty end
+            end)
+        """),
+        ("requester", "dependency 'provider'\n", """
+            local count = 0
+            TriggerCallback("provider", "price", function(value, status)
+                if value == 21 and status == "ok" then count = count + 1 end
+            end, 7)
+            TriggerCallback("provider", "price", function(value, status)
+                if value == nil and status == "no_result" then count = count + 1 end
+            end, 0)
+            TriggerCallback("provider", "missing", function(value, status)
+                if value == nil and status == "rejected" then count = count + 1 end
+            end, 1)
+            function on_tick()
+                if timers.now() > 0.2 and count ~= 3 then failed() end
+            end
+        """),
+    ):
+        src = root / name
+        src.mkdir()
+        manifest = src / "fxmanifest.lua"
+        manifest.write_text(dependencies + "server_script 'main.lua'\nclient_script 'main.lua'")
+        (src / "main.lua").write_text(code)
+        run(tool, "migrate", manifest, dest)
+    for mode in ("check", "check-client"):
+        assert "Passed requester" in run(tool, mode, dest)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -433,6 +467,7 @@ def main():
         verify_assets(args.tool, root)
         verify_ui_page(args.tool, root)
         verify_migrated_settings(args.tool, root)
+        verify_callbacks(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

@@ -198,6 +198,45 @@ if world then
 else
     function TriggerServerEvent(topic, value) return net.send("0", topic, value) end
 end
+do
+    local providers = {}
+    function RegisterCallback(name, handler)
+        exports.declare(name, handler)
+        providers[name] = handler
+        return true
+    end
+    function on_export(caller, name, value)
+        if providers[name] then return providers[name](caller, value) end
+    end
+    function TriggerCallback(provider, name, reply, value)
+        local accepted = callbacks.call(provider, name, value, function(_, status, result)
+            reply(result, status)
+        end)
+        if not accepted then reply(nil, "rejected") end
+        return accepted
+    end
+end
+do
+    local handlers = {}
+    function RegisterCommand(name, handler, restricted)
+        if restricted or handlers[name] or not commands.listen(name) then return false end
+        handlers[name] = handler
+        return true
+    end
+    function on_command(name, text)
+        if handlers[name] then
+            local raw = name
+            if text ~= "" then raw = name .. " " .. text end
+            handlers[name](0, commands.arguments(text), raw)
+        end
+    end
+end
+GlobalState = state.view(
+    function(_, key) return state.get(key) end,
+    function(_, key, value)
+        if state.set then state.set(key, value) end
+    end)
+
 print = console.info;
 -- ROCLIC
 )lua";
