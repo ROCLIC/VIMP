@@ -437,6 +437,25 @@ bool Server::set_voice_channel(std::uint64_t session, voice::Channel channel) {
     return false;
 }
 
+bool Server::set_voice_permissions(std::uint64_t session, voice::Permissions permissions) {
+    for (auto &[connection, peer] : peers_) {
+        if (session && peer.session == session && (peer.extensions.value_or(0) & p::voice_extension)) {
+            peer.voicePermissions = permissions;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Server::manage_voice_channel(std::uint64_t actor, std::uint64_t target, voice::Channel channel) {
+    for (const auto &[connection, peer] : peers_) {
+        if (actor && actor == peer.session && peer.voicePermissions.admin &&
+            (peer.extensions.value_or(0) & p::voice_extension))
+            return set_voice_channel(target, channel);
+    }
+    return false;
+}
+
 void Server::enable_voice(double radius) {
     if (!std::isfinite(radius) || radius <= 0 || radius > 1000)
         throw std::invalid_argument("Voice radius out of range");
@@ -444,28 +463,44 @@ void Server::enable_voice(double radius) {
 }
 
 void Server::relay_voice(Peer &source, std::span<const std::uint8_t> bytes, Clock::time_point now) {
-    if (!world_ || !source.player || !(source.extensions.value_or(0) & p::voice_extension) ||
-        !source.voiceInput.allow(bytes.size(), now))
+    if (!source.voiceInput.allow(bytes.size(), now) || !voiceBudget_) {
+        ++stats_.voiceLimited;
         return;
+    }
     const auto frame = voice::decode(bytes);
-    if (!frame || frame->sender != source.session || frame->sequence <= source.voiceSequence)
+    if (!world_ || !source.player || !source.voicePermissions.transmit || !frame ||
+        frame->sender != source.session || frame->sequence <= source.voiceSequence ||
+        (frame->channel.route != voice::Route::Nearby && source.voiceChannel != frame->channel)) {
+        ++stats_.voiceRejected;
         return;
+    }
     const auto nearby = frame->channel.route == voice::Route::Nearby;
-    if (!nearby && source.voiceChannel != frame->channel)
-        return;
     source.voiceSequence = frame->sequence;
     const auto origin = world_->position(source.player->controlled_entity());
     if (!origin)
         return;
     for (auto &[connection, target] : peers_) {
-        if (&target == &source || !target.player || !(target.extensions.value_or(0) & p::voice_extension))
+        if (&target == &source || !target.voicePermissions.listen || !target.player || !(target.extensions.value_or(0) & p::voice_extension))
             continue;
         const auto pos = world_->position(target.player->controlled_entity());
         const bool audible = nearby
             ? pos && std::hypot(pos->x - origin->x, pos->y - origin->y, pos->z - origin->z) <= voiceRadius_
             : target.voiceChannel == frame->channel;
-        if (audible && target.voiceOutput.allow(bytes.size(), now))
-            network_.send_lane(connection, bytes, voice::lane);
+        if (!audible)
+            continue;
+        if (!voiceBudget_) {
+            ++stats_.voiceLimited;
+            break;
+        }
+        if (!target.voiceOutput.allow(bytes.size(), now)) {
+            ++stats_.voiceSkipped;
+            continue;
+        }
+        --voiceBudget_;
+        if (network_.send_lane(connection, bytes, voice::lane))
+            ++stats_.voiceSent;
+        else
+            ++stats_.voiceSkipped;
     }
 }
 
@@ -1317,6 +1352,7 @@ void Server::poll(ServerPollTiming *timing) {
         return;
     const auto started = timing ? Clock::now() : Clock::time_point{};
     network_.pump();
+    voiceBudget_ = 512;
     constexpr int batchSize = 32;
     // The per-tick budget is independent of the number of transport calls.
     for (int remaining = 256; remaining > 0;) {

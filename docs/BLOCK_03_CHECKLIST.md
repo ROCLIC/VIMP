@@ -138,8 +138,8 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S15-10 | Medir latencia de voz y verificar el cumplimiento del presupuesto definido. | VERIFIED | [Latencia local de extremo a extremo](VERIFICATION_REPORT.md#s15-10) |
 | S15-11 | Ajustar el jitter buffer y verificar la continuidad del audio con variaciones de retardo. | VERIFIED | [Reproducción con retardo variable](VERIFICATION_REPORT.md#s15-11) |
 | S15-12 | Mantener la reproducción y recuperar la continuidad tras pérdida de paquetes de audio. | VERIFIED | [Continuidad tras pérdida](VERIFICATION_REPORT.md#s15-12) |
-| S15-13 | Aplicar permisos de transmisión, escucha y administración de canales de voz. | PENDING | Pruebas de autorización de voz |
-| S15-14 | Verificar medidas de protección contra abuso de los canales y del tráfico de voz. | PENDING | Pruebas defensivas de tasas, cuotas y moderación |
+| S15-13 | Aplicar permisos de transmisión, escucha y administración de canales de voz. | VERIFIED | [Permisos de voz](VERIFICATION_REPORT.md#s15-13) |
+| S15-14 | Verificar medidas de protección contra abuso de los canales y del tráfico de voz. | VERIFIED | [Cuotas y moderación](VERIFICATION_REPORT.md#s15-14) |
 | S15-15 | Evaluar Opus como opción abierta para codificación de voz y medir sus compromisos. | PENDING | Comparación de códecs y revisión de licencia |
 | S15-16 | Evaluar Mumble como opción abierta para transporte o servicio de voz. | PENDING | Prototipo aislado y revisión de integración |
 | S15-17 | Estudiar implementaciones de voz de referencia y registrar alternativas aplicables a VIMP. | PENDING | Auditoría interna de voz |

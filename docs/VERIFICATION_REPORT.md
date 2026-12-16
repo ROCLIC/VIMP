@@ -802,6 +802,18 @@ La enumeración combinada devolvió cuatro dispositivos en Windows. [PlaysOnlyTh
 
 [VoicePlayout.ConcealsMissingOpusAndResumesWithoutInventingFutureAudio](../tests/voice_tests.cpp) pasó cinco veces. Al perder 3 y 4 se cubrieron dos huecos, se recuperó señal en 5 y 6, se detuvo la salida sin datos y se reanudó una ráfaga posterior sin fabricar decenas de tramas.
 
+### S15-13
+
+**Permisos de voz**
+
+`NetworkTest.VoiceRightsAreIndependentAndRevocable` pasó cinco veces en Windows con dos clientes. Comprueba administración denegada por defecto, concesión y revocación, canal inválido, bloqueo de emisión y escucha por separado en proximidad y radio, y recuperación sin reconexión. La API de administración pertenece al anfitrión.
+
+### S15-14
+
+**Cuotas y moderación**
+
+`NetworkTest.VoiceQuotaContainsBurstsAndRecovers` comprobó un canal ajeno seguido de 160 envíos con voz revocada. Hubo 110 rechazos antes del límite, descartes por cuota, cero reenvíos y respuestas de control. La misma sesión volvió a transmitir tras renovar la ventana y recuperar permiso. Pasaron cinco rondas de 12 pruebas de voz en Windows. [Contrato](PROTOCOL.md).
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

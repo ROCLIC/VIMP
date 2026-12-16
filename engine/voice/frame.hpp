@@ -11,6 +11,7 @@ namespace vimp::voice {
 inline constexpr std::uint16_t lane = 2;
 using Pcm = std::array<std::int16_t, 80>;
 enum class Route : std::uint8_t { Nearby, Private, Radio };
+struct Permissions { bool transmit = true, listen = true, admin = false; };
 struct Channel {
     Route route = Route::Nearby;
     std::uint16_t id = 0;

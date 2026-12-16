@@ -17,6 +17,7 @@ namespace vimp {
 class IGameAdapter;
 class JoinTickets;
 struct ServerStats {
+    std::uint64_t voiceSent = 0, voiceRejected = 0, voiceLimited = 0, voiceSkipped = 0;
     std::uint64_t sessions = 0, disconnections = 0, invalidPackets = 0;
     std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
     std::uint64_t handshakeRejected = 0;
@@ -40,6 +41,8 @@ class Server {
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
     bool set_voice_channel(std::uint64_t session, voice::Channel channel);
+    bool set_voice_permissions(std::uint64_t session, voice::Permissions permissions);
+    bool manage_voice_channel(std::uint64_t actor, std::uint64_t target, voice::Channel channel);
     void enable_voice(double radius);
     void start();
     void poll(ServerPollTiming *timing = nullptr);
@@ -74,6 +77,7 @@ class Server {
     // ROCLIC
 
   private:
+    unsigned voiceBudget_ = 0;
     double voiceRadius_ = 0;
     struct Seat {
         std::uint64_t session = 0;
@@ -137,6 +141,7 @@ class Server {
         std::optional<Player> player;
         std::optional<protocol::ResumeToken> resumeToken;
         std::optional<protocol::ResumeToken> previousResumeToken;
+        voice::Permissions voicePermissions{};
         voice::Channel voiceChannel{};
         TrafficLimiter voiceInput{110, 110 * protocol::max_packet_size, {}};
         TrafficLimiter voiceOutput{440, 440 * protocol::max_packet_size, {}};
