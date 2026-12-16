@@ -137,12 +137,13 @@ int main(int argc, char **argv) {
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
-                              "--command-arg", "--resource-db", "--tick-profile", "--restore-world"});
+                              "--command-arg", "--resource-db", "--tick-profile", "--restore-world", "--voice-radius"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
+                         "            [--voice-radius 1..1000]\n"
                          "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite] [--restore-world path.sqlite]\n"
                          "            [--command resource:name [--command-arg text]]\n"
                          "            [--resource-db path.sqlite] [--tick-profile 0|1]\n"
@@ -287,6 +288,8 @@ int main(int argc, char **argv) {
         std::optional<vimp::StatusFile> status;
         if (args.has("--status-file"))
             status.emplace(args.get("--status-file", ""), tickets ? tickets->epoch() : "");
+        if (args.has("--voice-radius"))
+            server.enable_voice(args.number("--voice-radius", 0, 1000));
         server.start();
         if (status)
             status->publish(0, config.maxPlayers, true);

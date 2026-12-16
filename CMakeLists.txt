@@ -25,6 +25,8 @@ find_package(EnTT CONFIG REQUIRED)
 find_package(unofficial-lua CONFIG REQUIRED)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 find_package(sol2 CONFIG REQUIRED)
+find_path(MINIAUDIO_INCLUDE_DIR miniaudio.h REQUIRED)
+find_package(Threads REQUIRED)
 find_package(OpenSSL REQUIRED)
 # ROCLIC
 
@@ -71,8 +73,11 @@ add_library(vimp_world_checkpoint server/world_checkpoint.cpp)
 target_link_libraries(vimp_world_checkpoint PUBLIC vimp_options PRIVATE unofficial::sqlite3::sqlite3)
 add_library(vimp_vehicle_store server/vehicle_position_store.cpp)
 target_link_libraries(vimp_vehicle_store PUBLIC vimp_options PRIVATE unofficial::sqlite3::sqlite3)
+add_library(vimp_audio engine/voice/device.cpp)
+target_include_directories(vimp_audio SYSTEM PRIVATE "${MINIAUDIO_INCLUDE_DIR}")
+target_link_libraries(vimp_audio PUBLIC vimp_options PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 add_library(vimp_client client/client.cpp)
-target_link_libraries(vimp_client PUBLIC vimp_networking vimp_synchronization)
+target_link_libraries(vimp_client PUBLIC vimp_audio vimp_networking vimp_synchronization)
 add_executable(vimp-server server/main.cpp server/status_file.cpp)
 target_link_libraries(vimp-server PRIVATE vimp_server vimp_mock_adapter vimp_resources
   vimp_resource_database vimp_vehicle_store vimp_world_checkpoint)
@@ -87,6 +92,8 @@ install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py DESTINATION sdk)
+install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
+install(DIRECTORY examples/nui DESTINATION examples)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINATION examples)
 install(DIRECTORY services DESTINATION . FILES_MATCHING
@@ -124,7 +131,7 @@ if(VIMP_BUILD_TESTS)
   set_tests_properties(vimp-storage-tests PROPERTIES TIMEOUT 20)
 
   add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/network_tests.cpp
-    tests/entity_tests.cpp tests/native_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
+    tests/entity_tests.cpp tests/voice_tests.cpp tests/native_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
     tests/vehicle_position_store_tests.cpp $<TARGET_OBJECTS:vimp_protocol_cases>)
   target_link_libraries(vimp-tests PRIVATE vimp_server vimp_client vimp_mock_adapter vimp_synchronization
     vimp_resources vimp_vehicle_store vimp_world_checkpoint GTest::gtest nlohmann_json::nlohmann_json unofficial::sqlite3::sqlite3)

@@ -19,7 +19,7 @@ fi
 cmake --install build/linux --strip --prefix "$stage"
 mkdir -p -- "$stage/licenses" "$stage/docs"
 cp -- README.md CHANGELOG.md "$stage/"
-for dependency in gamenetworkingsockets spdlog nlohmann-json entt lua sol2 sqlite3 openssl protobuf abseil fmt utf8-range; do
+for dependency in gamenetworkingsockets spdlog nlohmann-json entt lua sol2 miniaudio sqlite3 openssl protobuf abseil fmt utf8-range; do
   cp -- "vcpkg_installed/x64-linux/share/$dependency/copyright" "$stage/licenses/$dependency.txt"
 done
 find docs -maxdepth 1 -type f -name '*.md' ! -name 'VALIDATION.md' -exec cp -- '{}' "$stage/docs/" \;

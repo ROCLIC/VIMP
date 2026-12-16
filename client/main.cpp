@@ -3,6 +3,7 @@
 #include "client/console_input.hpp"
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
+#include "engine/voice/device.hpp"
 #include <array>
 #include <atomic>
 #include <cctype>
@@ -61,12 +62,14 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
                               "--drive", "--interactive", "--resources", "--command",
-                              "--command-arg", "--reconnect-attempts", "--network-stats-ms"});
+                              "--command-arg", "--reconnect-attempts", "--network-stats-ms",
+                              "--voice-input", "--voice-output", "--voice-list"});
         if (args.has("--help")) {
             std::cout
                 << "vimp-client [--host 127.0.0.1] [--port 30120] [--name Player]\n"
                    "            [--run-for-ms 0..86400000] [--log-level info]\n"
                    "            [--reconnect-attempts 0..5]\n"
+                   "            [--voice-list 1] [--voice-output index] [--voice-input index (interactive T talk, R release)]\n"
                    "            [--network-stats-ms 0|100..60000]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
                    "            [--resources local-resource-directory]\n"
@@ -80,6 +83,20 @@ int main(int argc, char **argv) {
         }
         if (args.has("--version")) {
             std::cout << "VIMP " << vimp::version << '\n';
+            return 0;
+        }
+        using Device = vimp::voice::AudioDevice;
+        if (args.has("--voice-list")) {
+            if (args.number("--voice-list", 0, 1) != 1)
+                throw std::invalid_argument("Use --voice-list 1");
+            Device inputs(Device::Direction::Input);
+            unsigned id = 0;
+            for (const auto &name : inputs.names())
+                std::cout << "input " << id++ << " " << name << '\n';
+            Device outputs(Device::Direction::Output);
+            id = 0;
+            for (const auto &name : outputs.names())
+                std::cout << "output " << id++ << " " << name << '\n';
             return 0;
         }
         if ((args.has("--command") && !args.has("--resources")) ||
@@ -100,6 +117,15 @@ int main(int argc, char **argv) {
         const auto moves = args.has("--move");
         const auto drives = args.has("--drive");
         const auto interactive = args.has("--interactive");
+        std::optional<Device> microphone;
+        const auto micId = args.number("--voice-input", 0, 65535);
+        if (args.has("--voice-input")) {
+            if (!interactive)
+                throw std::invalid_argument("--voice-input requires interactive mode");
+            microphone.emplace(Device::Direction::Input);
+            if (micId >= microphone->names().size())
+                throw std::invalid_argument("Unknown microphone index");
+        }
         if (static_cast<int>(moves) + static_cast<int>(drives) + static_cast<int>(interactive) > 1)
             throw std::invalid_argument("Choose one of --move, --drive or --interactive");
         const auto mode = args.get("--interactive", "walk");
@@ -120,7 +146,15 @@ int main(int argc, char **argv) {
         vimp::Engine engine(logger);
         engine.initialize();
         vimp::NetworkRuntime network(logger);
+        std::optional<Device> speaker;
+        if (args.has("--voice-output")) {
+            connection.requestedCapabilities |= vimp::protocol::player_movement_capability;
+            speaker.emplace(Device::Direction::Output);
+            speaker->select(args.number("--voice-output", 0, 65535));
+        }
         vimp::Client client(network, logger);
+        if (speaker)
+            client.set_voice_sink([&](const auto &frame) { speaker->play(frame.samples); });
         vimp::ResourceManager resources(nullptr,
                                         [&logger](std::string_view name, std::string_view message) {
                                             logger->info("[RESOURCE:{}] {}", name, message);
@@ -155,6 +189,7 @@ int main(int argc, char **argv) {
         std::optional<vimp::Clock::time_point> activeSince;
         vimp::Clock::time_point nextPositionLog{};
         vimp::Clock::time_point nextNetworkStats{};
+        vimp::Clock::time_point releaseAt{};
         vimp::Clock::time_point nextMove{};
         vimp::Clock::time_point lastResourceTick{};
         std::uint64_t loggedSnapshot = 0;
@@ -173,6 +208,18 @@ int main(int argc, char **argv) {
                     nextNetworkStats = now + networkStatsPeriod;
                     loggedSnapshot = 0;
                     client.ping();
+                }
+                if (microphone) {
+                    if (active && !wasActive)
+                        client.enable_push_to_talk(true);
+                    if (microphone->selected() && (!active || now >= releaseAt)) {
+                        client.press_to_talk(false);
+                        microphone->stop();
+                        logger->info("[VOICE] Microphone off");
+                    }
+                    vimp::voice::Pcm samples;
+                    for (int n = 0; n < 3 && microphone->capture(samples); ++n)
+                        client.send_voice(samples);
                 }
                 wasActive = active;
                 if (active && networkStatsMs && now >= nextNetworkStats) {
@@ -204,6 +251,18 @@ int main(int argc, char **argv) {
                     for (const auto pressed : std::span(keys).first(count)) {
                         const auto key =
                             static_cast<char>(std::tolower(static_cast<unsigned char>(pressed)));
+                        if (microphone && active && (client.extensions() & vimp::protocol::voice_extension)) {
+                            if (key == 't' && !microphone->selected()) {
+                                microphone->select(micId);
+                                client.press_to_talk(true);
+                                releaseAt = now + std::chrono::seconds(10);
+                                logger->info("[VOICE] Microphone on, R to release, 10 second limit");
+                            } else if (key == 'r' && microphone->selected()) {
+                                client.press_to_talk(false);
+                                microphone->stop();
+                                logger->info("[VOICE] Microphone off");
+                            }
+                        }
                         if (key == 'q')
                             stopRequested.test_and_set(std::memory_order_relaxed);
                         else if (key == 'x')

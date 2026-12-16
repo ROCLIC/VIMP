@@ -687,3 +687,7 @@ El bit 4 de extensiones negocia la voz con el servidor habilitado, jugador con m
 | 80 muestras mono con signo de 16 bits a 8 kHz | 160 |
 
 La voz permanece desactivada por defecto. El anfitrión llama a `Server::enable_voice(radio)` antes de negociar y asigna un canal privado o de radio con `set_voice_channel`. El cliente habilita y pulsa con `enable_push_to_talk` y `press_to_talk` antes de enviar mediante `send_voice`. La recepción usa `set_voice_sink`. El control `mute_microphone` inhibe el envío y `mute_voice` bloquea a un participante en el receptor. `set_voice_gain` admite de 0 a 2 y satura al intervalo de 16 bits.
+
+### Dispositivos
+
+Activa proximidad en el dedicado con `--voice-radius 15`. En el cliente, `--voice-list 1` enumera por separado entradas y salidas disponibles. Con la selección de índices de tu equipo usa `--interactive walk --voice-input 0 --voice-output 0`. Cada dispositivo es opcional. Tras negociar voz, T abre el micrófono seleccionado y R lo cierra. Cada pulsación dura como máximo diez segundos. No se abre la entrada al enumerar. Los controladores de audio transfieren muestras mediante colas acotadas sin ejecutar lógica del mundo. Las pruebas automáticas utilizan el controlador virtual y excluyen verificación acústica de hardware.

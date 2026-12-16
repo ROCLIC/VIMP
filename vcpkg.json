@@ -12,6 +12,7 @@
     "lua",
     "sol2",
     "sqlite3",
+    "miniaudio",
     "openssl"
   ],
   "features": {

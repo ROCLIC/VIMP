@@ -766,6 +766,18 @@ Cinco pasadas de [VoiceFollowsAuthoritativeProximityAcrossRadius](../tests/netwo
 
 Cinco pasadas de [VoiceMixer.GainIsScopedAndSaturates y la prueba de proximidad](../tests/network_tests.cpp). Ganancia 0,5 produjo −1050 y 950 en recepción. A 2,0 se saturaron los extremos de 16 bits sin alterar al otro participante. Se rechazaron valores negativos e infinitos.
 
+### S15-07
+
+**Entrada de audio seleccionada**
+
+`--voice-list 1` enumeró una entrada en Windows. [CapturesFromSelectedVirtualInput](../tests/voice_tests.cpp) pasó cinco veces comprobando ID abierto, transferencia, índice inválido y cierre en el backend virtual de miniaudio. No se capturó audio físico. La captura real requiere `--interactive walk --voice-input índice` y la orden T tras negociar voz.
+
+### S15-08
+
+**Salida de audio seleccionada**
+
+La enumeración combinada devolvió cuatro dispositivos en Windows. [PlaysOnlyThroughSelectedVirtualOutput](../tests/voice_tests.cpp) pasó cinco veces. La salida elegida consumió 80 muestras, la otra cero y el cierre bloqueó nuevos envíos. Se verificó el ID abierto con el controlador virtual, sin reproducción en altavoces físicos.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.
