@@ -196,3 +196,28 @@ accesos calculados y llamadas dinámicas. Los hallazgos SECURITY e INCOMPATIBLE
 impiden la conversión. ADAPTER y PARTIAL son advertencias que requieren
 revisión incluso con código de salida 0. El análisis no demuestra seguridad
 ni equivale a ejecutar el recurso.
+
+### Matriz de viabilidad de migración
+
+| Caso | Revisión estudiada | Contrato comprobado en VIMP | Adaptación que sigue siendo necesaria | Aplicación completa |
+|---|---|---|---|---|
+| 1 | 9b3cddc | Comando, consulta de rol y respuesta por proveedor | Perfiles de jugador, patrones, SQL, interfaz y funciones de juego | Sin validar |
+| 2 | 03c3fc7 | Consulta de saldo, origen y método ausente | Proveedor de callbacks, espera y módulos externos | Sin validar |
+| 3 | 7c49627 y paquete 3.43.2 | Utilidad compartida devuelve true o false a su consumidor | Carga dinámica, depuración y tipos complejos | Sin validar |
+| 4 | 770e5b1 | Consumidor autorizado y rechazo por existencias insuficientes | División de módulos, metadatos, interfaz y transacciones | Sin validar |
+| 5 | 29dd142 y paquete 2.15.0 | Escritura y lectura asíncrona y recuperación SQLite | Runtime externo, parámetros, dialecto y transacciones | Sin validar |
+
+Para repetir los casos propios 1–4 y el caso de almacenamiento 5 desde la raíz
+
+```powershell
+ctest --preset windows-mingw -R '^vimp-(sdk|migrated-resource|resource-storage)-smoke$' --output-on-failure
+```
+
+Los [cuatro primeros contratos](../tests/migration_cases.py) y el
+[quinto](../tests/migrated_resource_smoke.py) usan ejemplos propios.
+Los manifiestos y muestras de origen se estudiaron de forma estática.
+Para cambiar una fila a compatibilidad completa se exige una revisión
+identificada del paquete íntegro, sus dependencias reales y una prueba
+reproducible de inicio, operaciones funcionales, errores y reinicio en cada
+contexto afectado. Los ejemplos aislados y el análisis estático no cumplen
+por sí solos esos requisitos.

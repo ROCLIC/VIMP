@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 
 
+from migration_cases import verify_cases
+
 def invoke(tool, *args, success=True, expected_code=None):
     result = subprocess.run(
         [tool, *args], capture_output=True, encoding="utf-8", errors="replace",
@@ -538,6 +540,7 @@ def main():
         verify_migrated_settings(args.tool, root)
         verify_callbacks(args.tool, root)
         verify_analysis(args.tool, root)
+        verify_cases(run, args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

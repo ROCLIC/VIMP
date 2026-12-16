@@ -217,6 +217,57 @@ Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Window
 `verify_analysis` separa tres llamadas incompatibles de un comando parcialmente compatible, recomienda un reemplazo y bloquea la conversión incompleta.
 Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
 
+### S11-25
+
+**Caso 1 de migración · consulta de roles**
+
+Se revisó el manifiesto y una muestra estática de la revisión `9b3cddc`. El manifiesto necesita ajustar rutas, patrones, interfaz y carga del proveedor SQL. Las funciones de jugador y promesas requieren adaptador. El recurso propio roster recibe dock desde roles mediante comando y callback. El [caso propio](../tests/migration_cases.py) comprueba únicamente el contrato descrito. No se ejecutó la biblioteca externa completa.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-26
+
+**Caso 2 de migración · registro de respuestas**
+
+Se revisó el manifiesto y una muestra estática de la revisión `03c3fc7`. Se exceden las 16 entradas por ámbito. El proveedor externo de callbacks admite espera y argumentos múltiples, además de registro por propietario. El caso bankui verifica propietario, respuesta 125 y rechazo por método ausente. Se deben adaptar llamadas con espera, base de datos y dependencias del juego. El [caso propio](../tests/migration_cases.py) comprueba únicamente el contrato descrito. No se ejecutó la biblioteca externa completa.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-27
+
+**Caso 3 de migración · utilidades para consumidores**
+
+Se revisó el manifiesto y una muestra estática de la revisión `7c49627`. El manifiesto pertenece al paquete 3.43.2 con SHA-256 verificado. La carga dinámica y debug exigen sustitución. El consumidor consulta pertenencia y recibe true y false por la vía de dependencias, conservando el estado ok. El [caso propio](../tests/migration_cases.py) comprueba únicamente el contrato descrito. No se ejecutó la biblioteca externa completa.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-28
+
+**Caso 4 de migración · consumo de inventario**
+
+Se revisó el manifiesto y una muestra estática de la revisión `770e5b1`. El módulo de servidor ocupa 84.141 bytes y excede el máximo de 65.536. Se debe dividir y adaptar UI, patrones, SQL y dependencias. La tienda propia retira dos unidades, rechaza una retirada excesiva y aún puede consumir la unidad restante. Faltan metadatos complejos y transacciones externas para una migración integral. El [caso propio](../tests/migration_cases.py) comprueba únicamente el contrato descrito. No se ejecutó la biblioteca externa completa.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-29
+
+**Caso 5 de migración · acceso a datos**
+
+Revisión `29dd142` y manifiesto del paquete 2.15.0 con SHA-256 verificado.
+La API usa consultas parametrizadas, promesas y un proceso JavaScript.
+Un alias local de Await ilustra el límite del análisis léxico. La capa
+de almacenamiento de VIMP sirve para valores escalares aislados. El dialecto
+SQL externo y las transacciones multioperación requieren un proveedor propio.
+[vimp-migrated-resource-smoke](../tests/migrated_resource_smoke.py) almacenó y
+recuperó 125 en un recurso convertido. [Prueba del almacén](../tests/resource_storage_smoke.py)
+verificó persistencia, aislamiento y contención. Tres repeticiones en 15,57 s.
+
+### S11-30
+
+**Criterio de compatibilidad por caso**
+
+Las tres entradas de [la matriz](SDK.md#matriz-de-viabilidad-de-migración)
+pasaron en 6,50 s. Las cinco filas distinguen adaptaciones de VIMP de la
+ejecución del paquete íntegro. Ninguna se declara compatible por completo.
+Cada cambio futuro de esa clasificación exige identificar la revisión
+y comprobar el paquete real, sus dependencias, fallos y reinicio.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

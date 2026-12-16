@@ -30,12 +30,12 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S11-22 | Hacer que el analizador enumere cambios necesarios para migrar cada recurso. | VERIFIED | [Cambios necesarios por recurso](VERIFICATION_REPORT.md#s11-22) |
 | S11-23 | Hacer que el analizador identifique problemas de seguridad en permisos, archivos y funciones de recursos. | VERIFIED | [Revisión de permisos y archivos](VERIFICATION_REPORT.md#s11-23) |
 | S11-24 | Hacer que el analizador identifique incompatibilidades funcionales, distintas de los casos parciales. | VERIFIED | [Incompatibilidades funcionales](VERIFICATION_REPORT.md#s11-24) |
-| S11-25 | Evaluar la viabilidad de migrar el primer framework de roleplay de referencia de la directiva con recursos Lua representativos. | PENDING | Caso 1 del apartado 11 y matriz privada de migración |
-| S11-26 | Evaluar por separado la viabilidad de migrar el segundo framework de roleplay de referencia de la directiva. | PENDING | Caso 2 del apartado 11 y matriz privada de migración |
-| S11-27 | Evaluar la viabilidad de migrar la biblioteca de utilidades Lua de referencia y su API utilizada por otros recursos. | PENDING | Caso 3 del apartado 11 y pruebas de utilidades |
-| S11-28 | Evaluar la viabilidad de migrar la biblioteca de inventario de referencia y sus contratos con recursos consumidores. | PENDING | Caso 4 del apartado 11 y pruebas de inventario |
-| S11-29 | Evaluar la viabilidad de migrar la biblioteca de acceso SQL de referencia y sus dependencias. | PENDING | Caso 5 del apartado 11 y pruebas de acceso a datos |
-| S11-30 | Exigir pruebas reales por caso antes de declarar que un framework o una biblioteca migrados funciona completamente. | PENDING | Matriz de compatibilidad y resultados con alcance definido |
+| S11-25 | Evaluar la viabilidad de migrar el primer framework de roleplay de referencia de la directiva con recursos Lua representativos. | VERIFIED | [Caso 1 de migración · consulta de roles](VERIFICATION_REPORT.md#s11-25) |
+| S11-26 | Evaluar por separado la viabilidad de migrar el segundo framework de roleplay de referencia de la directiva. | VERIFIED | [Caso 2 de migración · registro de respuestas](VERIFICATION_REPORT.md#s11-26) |
+| S11-27 | Evaluar la viabilidad de migrar la biblioteca de utilidades Lua de referencia y su API utilizada por otros recursos. | VERIFIED | [Caso 3 de migración · utilidades para consumidores](VERIFICATION_REPORT.md#s11-27) |
+| S11-28 | Evaluar la viabilidad de migrar la biblioteca de inventario de referencia y sus contratos con recursos consumidores. | VERIFIED | [Caso 4 de migración · consumo de inventario](VERIFICATION_REPORT.md#s11-28) |
+| S11-29 | Evaluar la viabilidad de migrar la biblioteca de acceso SQL de referencia y sus dependencias. | VERIFIED | [Caso 5 de migración · acceso a datos](VERIFICATION_REPORT.md#s11-29) |
+| S11-30 | Exigir pruebas reales por caso antes de declarar que un framework o una biblioteca migrados funciona completamente. | VERIFIED | [Criterio de compatibilidad por caso](VERIFICATION_REPORT.md#s11-30) |
 | S11-31 | Medir el esfuerzo de migración de recursos representativos de comunidades de roleplay y verificar una reducción significativa frente al proceso manual. | PENDING | Cambios, tiempo y pasos de migración comparables |
 
 ## 12. Gestor profesional de recursos

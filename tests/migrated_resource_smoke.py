@@ -19,6 +19,15 @@ RegisterCommand("check", function(id, args, raw)
         print("server command")
     end
 end, false)
+local put = storage.put("cost", 125)
+local get
+function on_storage_result(id, status, value)
+    if id == put and status == "stored" then
+        get = storage.get("cost")
+    elseif id == get and status == "ok" and value == 125 then
+        print("stored and read")
+    end
+end
 GlobalState.price = 7
 if GlobalState.price ~= 7 then failed() end
 RegisterNetEvent("request", function(value)
@@ -95,6 +104,7 @@ def main():
         log = root / "server.log"
         with log.open("w", encoding="utf-8") as output:
             server = subprocess.Popen([binary("server"), "--config", path, "--resources", group,
+                                       "--resource-db", root / "data.sqlite",
                                        "--command", "pier:check", "--command-arg", "a  b",
                                        "--run-for-ms", "3000"], stdout=output, stderr=subprocess.STDOUT)
             try:
@@ -112,6 +122,7 @@ def main():
                 assert client.stdout.count("[RESOURCE:pier] local event") == 1, client.stdout
                 assert client.stdout.count("[RESOURCE:pier] round trip") == 1, client.stdout
                 assert server.wait(timeout=5) == 0, log.read_text()
+                assert log.read_text().count("[RESOURCE:pier] stored and read") == 1, log.read_text()
                 assert log.read_text().count("[RESOURCE:pier] server command") == 1, log.read_text()
                 assert log.read_text().count("[RESOURCE:pier] received 1") == 1, log.read_text()
             finally:
