@@ -55,14 +55,14 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S12-11 | Actualizar un recurso y comprobar la versión activa y las dependencias resultantes. | VERIFIED | [Actualización y versión activa](VERIFICATION_REPORT.md#s12-11) |
 | S12-12 | Desinstalar un recurso y comprobar el estado de sus dependientes y los archivos gestionados. | VERIFIED | [Desinstalación sin pérdida de archivos](VERIFICATION_REPORT.md#s12-12) |
 | S12-13 | Validar el contenido de un recurso antes de habilitar su ejecución. | VERIFIED | [Validación de contenido antes de iniciar](VERIFICATION_REPORT.md#s12-13) |
-| S12-14 | Aislar el estado y la ejecución de recursos distintos. | PENDING | Pruebas de aislamiento por recurso |
-| S12-15 | Aplicar la configuración y sus valores predeterminados en el recurso correcto. | PENDING | Pruebas de configuración de recursos |
-| S12-16 | Controlar permisos por recurso y contexto. | PENDING | Pruebas de autorización de recursos |
-| S12-17 | Imponer límites de CPU por recurso y verificar el comportamiento cuando se agotan. | PENDING | Pruebas de presupuesto de CPU |
-| S12-18 | Imponer límites de memoria por recurso y verificar el comportamiento cuando se agotan. | PENDING | Pruebas de presupuesto de memoria |
-| S12-19 | Registrar y gestionar fallos de recursos con un estado observable. | PENDING | Pruebas de errores contenibles |
-| S12-20 | Recuperar o desactivar controladamente un recurso después de un fallo. | PENDING | Pruebas de políticas de recuperación |
-| S12-21 | Proporcionar diagnósticos de dependencias, estado y causa de fallo para la operación de recursos. | PENDING | Pruebas de diagnóstico y RESOURCES.md |
+| S12-14 | Aislar el estado y la ejecución de recursos distintos. | VERIFIED | [Estado y tareas aislados](VERIFICATION_REPORT.md#s12-14) |
+| S12-15 | Aplicar la configuración y sus valores predeterminados en el recurso correcto. | VERIFIED | [Ajustes y valores predeterminados](VERIFICATION_REPORT.md#s12-15) |
+| S12-16 | Controlar permisos por recurso y contexto. | VERIFIED | [Permisos efectivos por contexto](VERIFICATION_REPORT.md#s12-16) |
+| S12-17 | Imponer límites de CPU por recurso y verificar el comportamiento cuando se agotan. | VERIFIED | [Presupuesto de CPU](VERIFICATION_REPORT.md#s12-17) |
+| S12-18 | Imponer límites de memoria por recurso y verificar el comportamiento cuando se agotan. | VERIFIED | [Memoria por máquina Lua](VERIFICATION_REPORT.md#s12-18) |
+| S12-19 | Registrar y gestionar fallos de recursos con un estado observable. | VERIFIED | [Persistencia del error](VERIFICATION_REPORT.md#s12-19) |
+| S12-20 | Recuperar o desactivar controladamente un recurso después de un fallo. | VERIFIED | [Recuperación explícita](VERIFICATION_REPORT.md#s12-20) |
+| S12-21 | Proporcionar diagnósticos de dependencias, estado y causa de fallo para la operación de recursos. | VERIFIED | [Diagnóstico operativo](VERIFICATION_REPORT.md#s12-21) |
 | S12-22 | Verificar firmas e integridad de recursos antes de aceptar su instalación o actualización. | PENDING | Pruebas de artefactos válidos y alterados |
 | S12-23 | Mantener el dedicado y los recursos sanos operativos cuando otro recurso falle. | PENDING | Pruebas con fallo inyectado en un recurso propio |
 | S12-24 | Cubrir en la suite recursos defectuosos, límites agotados y recuperación posterior. | PENDING | Matriz de pruebas de recursos problemáticos |

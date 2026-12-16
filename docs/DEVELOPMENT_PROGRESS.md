@@ -92,6 +92,22 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S12-13 · Validación de contenido antes de iniciar](VERIFICATION_REPORT.md#s12-13).
 
+[S12-14 · Estado y tareas aislados](VERIFICATION_REPORT.md#s12-14).
+
+[S12-15 · Ajustes y valores predeterminados](VERIFICATION_REPORT.md#s12-15).
+
+[S12-16 · Permisos efectivos por contexto](VERIFICATION_REPORT.md#s12-16).
+
+[S12-17 · Presupuesto de CPU](VERIFICATION_REPORT.md#s12-17).
+
+[S12-18 · Memoria por máquina Lua](VERIFICATION_REPORT.md#s12-18).
+
+[S12-19 · Persistencia del error](VERIFICATION_REPORT.md#s12-19).
+
+[S12-20 · Recuperación explícita](VERIFICATION_REPORT.md#s12-20).
+
+[S12-21 · Diagnóstico operativo](VERIFICATION_REPORT.md#s12-21).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

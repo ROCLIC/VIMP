@@ -242,6 +242,99 @@ TEST_F(ResourceTest, PreflightsEverySelectedScriptBeforeAnySideEffect) {
     EXPECT_EQ(starts, 0U);
 }
 
+TEST_F(ResourceTest, IsolatesGlobalsAndTimersBetweenSiblingResources) {
+    add("one", "marker='one' timers.after(0.01,function() console.info(marker) end)");
+    add("two", R"lua(
+        if marker then missing() end
+        marker='two'
+        timers.after(0.01,function() console.info(marker) end)
+    )lua");
+    std::vector<std::string> output;
+    vimp::ResourceManager manager(world, [&](auto name, auto value) {
+        output.emplace_back(std::string(name) + "/" + std::string(value));
+    });
+    manager.start(root);
+    for (int i = 0; i < 3; ++i)
+        EXPECT_TRUE(manager.tick(0.02).empty());
+    EXPECT_EQ(output, (std::vector<std::string>{"one/one","two/two"}));
+}
+
+TEST_F(ResourceTest, IntersectsResourcePermissionsWithHostAndSide) {
+    add("restricted", R"lua(
+        if world or storage or net or files or state.subscribe("7","key") then missing() end
+        console.info("restricted")
+    )lua");
+    add("regular", "world.spawn_object(1,2,3) net.listen('hello')");
+    const auto manifest = root / "restricted/resource.json";
+    std::ofstream(manifest) << R"({
+        "name":"restricted","script":"main.lua","clientScript":"client.lua",
+        "serverPermissions":["world","storage"],"clientPermissions":["network"]
+    })";
+    std::ofstream(root / "restricted/client.lua")
+        << "if world or storage or files or not net.listen('hello') then missing() end";
+    vimp::ResourceManager server(world), client(nullptr);
+    server.set_permissions("restricted", {false, false, true, true});
+    server.start(root);
+    EXPECT_EQ(world.entities().size(), 2U);
+    EXPECT_TRUE(server.receive_network_event(7, "regular", "hello", true));
+    EXPECT_FALSE(server.receive_network_event(7, "restricted", "hello", true));
+    EXPECT_THROW(server.set_permissions("regular", {}), std::invalid_argument);
+    client.start(root);
+    EXPECT_TRUE(client.receive_network_event(7, "restricted", "hello", true));
+    client.stop();
+    for (auto invalid : {R"(["storage"])", R"(["world"])", R"(["network","network"])", R"(["all"])"}) {
+        std::ofstream(manifest) << R"({"name":"restricted","clientScript":"client.lua","clientPermissions":)"
+                                << invalid << "}";
+        EXPECT_THROW(client.start(root), std::invalid_argument);
+    }
+}
+
+TEST_F(ResourceTest, KeepsFailureVisibleAfterTheFailingTick) {
+    add("bad", "function on_tick() missing_function() end");
+    add("dependent", "ready=true", {"bad"});
+    add("solo", "ready=true");
+    vimp::ResourceManager manager(world);
+    manager.start(root);
+    ASSERT_EQ(manager.tick(0.01).size(), 2U);
+    EXPECT_TRUE(manager.tick(0.01).empty());
+    const auto report = manager.resource_metrics();
+    ASSERT_EQ(report.size(), 3U);
+    EXPECT_FALSE(report[0].active);
+    EXPECT_NE(report[0].failure.find("missing_function"), std::string::npos);
+    EXPECT_FALSE(report[1].active);
+    EXPECT_EQ(report[1].failure, "Dependency stopped");
+    EXPECT_EQ(report[1].dependencies, (std::vector<std::string>{"bad"}));
+    EXPECT_TRUE(report[2].active);
+    EXPECT_TRUE(report[2].failure.empty());
+}
+
+TEST_F(ResourceTest, RecoversAfterQuotaFailureOnlyWhenExplicitlyReloaded) {
+    add("solo", "console.info('started')");
+    add("broken", R"lua(
+        function on_tick()
+            local data="x"
+            for i=1,23 do data=data..data end
+        end
+    )lua");
+    unsigned starts = 0;
+    vimp::ResourceManager manager(world, [&](auto, auto) { ++starts; });
+    manager.start(root);
+    ASSERT_EQ(manager.tick(0.01).size(), 1U);
+    const auto failed = manager.resource_metrics().front();
+    EXPECT_NE(failed.failure.find("memory"), std::string::npos);
+    EXPECT_EQ(failed.heap.bytes, 0U);
+    add("broken", "bad_start()");
+    EXPECT_THROW(manager.reload_resource("broken"), std::runtime_error);
+    EXPECT_EQ(manager.resource_metrics().front().failure, failed.failure);
+    add("broken", "net.listen('ok')");
+    EXPECT_TRUE(manager.tick(0.02).empty());
+    EXPECT_FALSE(manager.receive_network_event(7, "broken", "ok", true));
+    manager.reload_resource("broken");
+    EXPECT_TRUE(manager.resource_metrics().front().failure.empty());
+    EXPECT_TRUE(manager.receive_network_event(7, "broken", "ok", true));
+    EXPECT_EQ(starts, 1U);
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

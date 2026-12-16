@@ -73,6 +73,8 @@ def verify_watchdog_profile(tool, root):
     assert "execution budget" in failures[0]["reason"], failures
     stopped = resources["watchdog"]
     healthy = resources["orbit"]
+    assert stopped["failure"] == failures[0]["reason"]
+    assert not healthy["failure"] and not stopped["dependencies"]
     assert not stopped["active"] and stopped["ticks"] == 1, stopped
     assert stopped["lua_heap_bytes"] == 0 and stopped["lua_peak_heap_bytes"] > 0, stopped
     assert healthy["active"] and healthy["lua_heap_bytes"] > 0, healthy

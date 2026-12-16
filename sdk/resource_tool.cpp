@@ -124,6 +124,9 @@ int profile(const std::filesystem::path &root, std::size_t ticks, bool server) {
     for (const auto &sample : resources.resource_metrics()) {
         samples.push_back({{"name", sample.name},
                            {"active", sample.active},
+                           {"version", sample.version},
+                           {"dependencies", sample.dependencies},
+                           {"failure", sample.failure},
                            {"ticks", sample.ticks.count},
                            {"tick_wall_ns", sample.ticks.wallNanoseconds},
                            {"max_tick_wall_ns", sample.ticks.maxWallNanoseconds},

@@ -41,6 +41,10 @@ def verify_packages(run, tool, parent):
     assert not third.exists()
     write(lib, "1.2.0", [], "console.info('updated')")
     run(tool, "update", second, lib, third)
+    report = json.loads(run(tool, "profile", third))
+    app_info = next(entry for entry in report["resources"] if entry["name"] == "app")
+    assert app_info["dependencies"] == ["lib"] and app_info["active"]
+    assert app_info["version"] == "1.0.0" and not app_info["failure"]
     assert "lib@1.2.0" in run(tool, "check", third)
     assert "lib@1.0.0" in run(tool, "check", second)
     assert json.loads((third / "lib/resource.json").read_text())["version"] == "1.2.0"

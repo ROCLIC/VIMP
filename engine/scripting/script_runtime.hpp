@@ -16,6 +16,13 @@
 namespace vimp {
 inline constexpr std::size_t max_script_bytes = 64 * 1024;
 
+struct ScriptPermissions {
+    bool world = true;
+    bool storage = true;
+    bool network = true;
+    bool files = true;
+};
+
 struct ScriptHeapUsage {
     std::size_t bytes = 0;
     std::size_t peakBytes = 0;
@@ -51,7 +58,8 @@ class ScriptRuntime {
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
     void start(std::string_view source, ResourceSettings settings = {},
-               std::string_view sharedSource = {}, ResourceFiles assets = {});
+               std::string_view sharedSource = {}, ResourceFiles assets = {},
+               ScriptPermissions permissions = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
     bool enqueue_event(ScriptEvent event);
     void discard_sender(std::string_view name);

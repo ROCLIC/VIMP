@@ -4,7 +4,7 @@
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
 **Bloque activo** 3. [Lista y dependencias](BLOCK_03_CHECKLIST.md).
-Primer requisito abierto del bloque 3 · `S12-14`.
+Primer requisito abierto del bloque 3 · `S12-22`.
 
 ## Historial del bloque 2
 

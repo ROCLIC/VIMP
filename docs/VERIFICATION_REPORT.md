@@ -369,6 +369,62 @@ Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tes
 `PreflightsEverySelectedScriptBeforeAnySideEffect` pasó cinco veces con Lua malformado, binario y compartido inválido. Se conservó `std::runtime_error` para errores de compilación. Tres pasadas de `vimp-sdk-smoke` rechazaron también el paquete con cliente inválido.
 [Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
 
+### S12-14
+
+**Estado y tareas aislados**
+
+Cinco pasadas de `IsolatesGlobalsAndTimersBetweenSiblingResources`, `SharedModulePrecedesEachSideAndStartWithIndependentState` y `SuspendedTaskCancellationIsLocalAndCannotCancelRunningSelf` comprobaron globales, temporizadores, lados y cancelación independientes.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-15
+
+**Ajustes y valores predeterminados**
+
+Cinco pasadas de `ExposesOnlyTheSettingsOfTheRunningResource`, `ReadsTypedSettingsAndRunsCancellableOneShotTimers` y `KeepsTypedSettingsScopedToEachResource` verificaron tipos y aislamiento. La altura configurada fue 7 para alpha y el valor predeterminado del script fue −2 para beta.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-16
+
+**Permisos efectivos por contexto**
+
+`IntersectsResourcePermissionsWithHostAndSide` y `EnforcesOwnershipAndProvidesNoFileOrProcessAPIs` pasaron cinco veces. Se rechazaron permisos de servidor en cliente, duplicados y nombres desconocidos. La política del anfitrión bloqueó el acceso al mundo y el manifiesto deshabilitó red y archivos.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-17
+
+**Presupuesto de CPU**
+
+Cinco repeticiones de `StopsAnInfiniteTickAndRemovesItsObjects`, `CooperativeWatchdogInterruptsRunawayTaskAfterYield`, `ResetsBudgetBetweenTicksAndRejectsOversizedFiniteWork` y `StopsDependentsOnTickFailureAndKeepsIndependentResources` comprobaron bucles, reanudación y aislamiento. El presupuesto se basa en instrucciones y tiempo de pared.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-18
+
+**Memoria por máquina Lua**
+
+`HeapExhaustionReleasesMemoryAndAllowsRestart` y `RejectsBytecodeMalformedScriptsAndMemoryExhaustion` pasaron cinco veces. Se observó un pico superior a 512 KiB y limitado a 2 MiB, liberación a cero y posterior reinicio. La cuota cubre el asignador de Lua.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-19
+
+**Persistencia del error**
+
+`KeepsFailureVisibleAfterTheFailingTick` y `DiagnosticsIdentifyResourceSourceAndLineWithoutStoppingNeighbor` pasaron cinco veces. Las métricas conservaron el fallo tras el tick, diferenciaron al dependiente detenido y mostraron al vecino activo.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-20
+
+**Recuperación explícita**
+
+`RecoversAfterQuotaFailureOnlyWhenExplicitlyReloaded` pasó cinco veces. Tras agotar memoria el recurso quedó desactivado. Una corrección fallida conservó el diagnóstico y la válida recuperó las suscripciones sin reiniciar al vecino.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-21
+
+**Diagnóstico operativo**
+
+Se comprobó en el JSON de `profile` el nombre de la dependencia, la versión y el estado activo. Para el bucle infinito, `failure` coincidió con el error del watchdog y el vecino conservó su estado sano. [Guía](RESOURCES.md#permisos-y-diagnóstico).
+Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tests/package_cases.py).
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

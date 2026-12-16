@@ -45,6 +45,8 @@ struct ResourceMetrics {
     ResourceTickMetrics ticks;
     ScriptHeapUsage heap;
     std::string version{};
+    std::string failure{};
+    std::vector<std::string> dependencies{};
 };
 
 // ROCLIC
@@ -69,6 +71,7 @@ class ResourceManager {
     std::vector<std::string> active_resources() const;
     void enable_tick_profiling() { profileTicks_ = true; }
     std::vector<ResourceMetrics> resource_metrics() const;
+    void set_permissions(std::string name, ScriptPermissions limit);
     void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
     void set_storage(ResourceStorage &storage) { storage_ = &storage; }
     bool receive_network_event(std::uint64_t sender, std::string_view resource,
@@ -82,6 +85,8 @@ class ResourceManager {
         std::unique_ptr<ScriptRuntime> runtime;
         std::shared_ptr<const ResourceManifest> manifest{};
         std::uint64_t generation = 0;
+        ScriptPermissions permissions{};
+        std::string failure{};
         double pendingTime = 0.0;
         ResourceTickMetrics ticks{};
         ScriptHeapUsage stoppedHeap{};
@@ -96,6 +101,7 @@ class ResourceManager {
     std::uint64_t stageFirstGeneration_ = 0;
     IGameAdapter *world_;
     LogSink log_;
+    std::map<std::string, ScriptPermissions, std::less<>> limits_;
     ResourceProfiles profiles_;
     NetworkSender networkSender_;
     ResourceStorage *storage_ = nullptr;

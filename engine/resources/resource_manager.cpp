@@ -15,6 +15,7 @@ struct ResourceManifest {
     std::filesystem::path directory;
     std::string source;
     std::string sharedSource;
+    ScriptPermissions permissions;
     ResourceFiles files;
     std::string uiPage;
     std::string version;
@@ -63,7 +64,8 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         throw std::invalid_argument("Resource manifest must be an object");
     for (const auto &key : keys) {
         if (key != "name" && key != "script" && key != "clientScript" && key != "sharedScript" &&
-            key != "dependencies" && key != "files" && key != "uiPage" && key != "version")
+            key != "dependencies" && key != "files" && key != "uiPage" && key != "version" &&
+            key != "serverPermissions" && key != "clientPermissions")
             throw std::invalid_argument("Unknown resource manifest key: " + key);
     }
     if (document.at("name").get<std::string>() != folderName)
@@ -78,6 +80,24 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
     }
     Manifest result;
     result.directory = directory;
+    for (const bool server : {false, true}) {
+        const auto values = document.find(server ? "serverPermissions" : "clientPermissions");
+        if (values == document.end())
+            continue;
+        if (!values->is_array() || values->size() > 4)
+            throw std::invalid_argument("Invalid permissions list");
+        std::set<std::string> allowed;
+        for (const auto &item : *values) {
+            const auto permission = item.get<std::string>();
+            if (!allowed.insert(permission).second ||
+                (permission != "network" && permission != "files" &&
+                 (!server || (permission != "world" && permission != "storage"))))
+                throw std::invalid_argument("Invalid or duplicate permission: " + permission);
+        }
+        if (server == serverSide)
+            result.permissions = {allowed.contains("world"), allowed.contains("storage"),
+                                  allowed.contains("network"), allowed.contains("files")};
+    }
     if (document.contains("version")) {
         result.version = document.at("version").get<std::string>();
         ResourceVersion::parse(result.version);
@@ -272,10 +292,24 @@ void ResourceManager::start(const std::filesystem::path &root,
     }
 }
 
+void ResourceManager::set_permissions(std::string name, ScriptPermissions limit) {
+    if (!resources_.empty() || !valid_resource_name(name))
+        throw std::invalid_argument("Set permission limits before loading a resource");
+    limits_.insert_or_assign(std::move(name), limit);
+}
+
 void ResourceManager::activate(std::size_t index) {
     auto &resource = resources_[index];
     const auto &name = resource.name;
     const auto &manifest = *resource.manifest;
+    auto &allowed = resource.permissions;
+    allowed = manifest.permissions;
+    const auto limit = limits_.find(name);
+    const auto cap = limit == limits_.end() ? ScriptPermissions{} : limit->second;
+    allowed.world = allowed.world && cap.world && world_;
+    allowed.storage = allowed.storage && cap.storage && world_ && storage_;
+    allowed.network = allowed.network && cap.network;
+    allowed.files = allowed.files && cap.files;
     resource.generation = ++generation_;
     ScriptRuntime::LogSink output;
     if (log_)
@@ -299,12 +333,14 @@ void ResourceManager::activate(std::size_t index) {
                destination->runtime->enqueue_event(
                    {source.name, std::string(topic), std::move(value), kind, 0, request});
     };
-    auto sendNet = [this, name](std::uint64_t peer, std::string_view topic,
+    ScriptRuntime::NetworkSink sendNet;
+    if (allowed.network)
+        sendNet = [this, name](std::uint64_t peer, std::string_view topic,
                                 ResourceSetting value) {
         return !stagingReload_ && networkSender_ && networkSender_(peer, name, topic, std::move(value));
     };
     ScriptRuntime::StorageSink store;
-    if (storage_) {
+    if (allowed.storage) {
         store = [this, name, index](StorageOperation operation, std::string_view key,
                              std::optional<ResourceSetting> value) {
             if (stagingReload_)
@@ -320,7 +356,7 @@ void ResourceManager::activate(std::size_t index) {
         resource.runtime->start(manifest.source,
                                 profile == profiles_.end() ? ResourceSettings{}
                                                            : profile->second,
-                                manifest.sharedSource, manifest.files);
+                                manifest.sharedSource, manifest.files, allowed);
     } catch (const std::exception &error) {
         throw std::runtime_error("Resource " + name + " failed: " + error.what());
     }
@@ -356,7 +392,8 @@ void ResourceManager::reload(const std::filesystem::path &root,
 bool ResourceManager::receive_network_event(std::uint64_t sender, std::string_view resource,
                                             std::string_view topic, const ResourceSetting &value) {
     const auto found = std::ranges::find(resources_, resource, &Resource::name);
-    return found != resources_.end() && found->runtime && valid_resource_name(topic) &&
+    return found != resources_.end() && found->runtime && found->permissions.network &&
+           valid_resource_name(topic) &&
            valid_resource_event_value(value) &&
            found->runtime->enqueue_event(
                {{}, std::string(topic), value, ScriptEventKind::Network, sender});
@@ -426,8 +463,12 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
             resource.pendingTime = 0.0;
         } catch (const std::exception &error) {
             recordTick();
-            failures.push_back({resource.name, error.what()});
+            resource.failure = error.what();
+            failures.push_back({resource.name, resource.failure});
             resource.stop();
+            for (auto &other : resources_)
+                if (other.runtime)
+                    other.runtime->discard_sender(resource.name);
             for (auto dependent = index + 1; dependent < resources_.size(); ++dependent) {
                 auto &candidate = resources_[dependent];
                 const auto isStopped = [&](std::size_t dependency) {
@@ -435,7 +476,11 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
                 };
                 if (candidate.runtime && std::ranges::any_of(candidate.dependencies, isStopped)) {
                     candidate.stop();
-                    failures.push_back({candidate.name, "Dependency stopped"});
+                    for (auto &other : resources_)
+                        if (other.runtime)
+                            other.runtime->discard_sender(candidate.name);
+                    candidate.failure = "Dependency stopped";
+                    failures.push_back({candidate.name, candidate.failure});
                 }
             }
             continue;
@@ -447,7 +492,7 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
 
 void ResourceManager::reload_resource(std::string_view name) {
     const auto found = std::ranges::find(resources_, name, &Resource::name);
-    if (found == resources_.end() || !found->runtime || stagingReload_)
+    if (found == resources_.end() || stagingReload_)
         throw std::invalid_argument("Unavailable resource for reload");
     const auto previous = found->manifest;
     const auto &path = previous->directory;
@@ -556,7 +601,8 @@ std::vector<ResourceMetrics> ResourceManager::resource_metrics() const {
     for (const auto &resource : resources_)
         samples.push_back({resource.name, static_cast<bool>(resource.runtime), resource.ticks,
                            resource.runtime ? resource.runtime->heap_usage() : resource.stoppedHeap,
-                           resource.manifest->version});
+                           resource.manifest->version, resource.failure,
+                           resource.manifest->dependencies});
     return samples;
 }
 } // namespace vimp

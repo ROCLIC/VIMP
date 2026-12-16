@@ -924,7 +924,8 @@ ScriptRuntime::ScriptRuntime(IGameAdapter *world, LogSink log, EventSink send,
 ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
-                          std::string_view sharedSource, ResourceFiles assets) {
+                          std::string_view sharedSource, ResourceFiles assets,
+                          ScriptPermissions permissions) {
     if (active())
         throw std::logic_error("Script already running");
     if (source.empty() || source.size() > max_script_bytes ||
@@ -933,6 +934,18 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
     auto staging =
         std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings),
                                   std::move(assets));
+    const auto hide = [&](const char *name) {
+        lua_pushnil(staging->vm.get());
+        lua_setglobal(staging->vm.get(), name);
+    };
+    if (!permissions.world)
+        hide("world");
+    if (!permissions.files)
+        hide("files");
+    if (!permissions.network)
+        hide("net");
+    if (!permissions.storage)
+        hide("storage");
     const auto execute = [&](std::string_view code, const char *name) {
         if (luaL_loadbufferx(staging->vm.get(), code.data(), code.size(), name, "t") != LUA_OK)
             throw std::runtime_error(staging->take_error());
