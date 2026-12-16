@@ -469,6 +469,96 @@ TEST_F(NetworkTest, VoiceQuotaContainsBurstsAndRecovers) {
     EXPECT_EQ(server->stats().voiceSent, 1u);
 }
 
+TEST_F(NetworkTest, VoiceLoadPreservesWorldCadence) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(7, &world);
+    server->enable_voice(100);
+    std::array<std::unique_ptr<vimp::Client>, 7> users;
+    constexpr auto caps = p::observation_capabilities | p::player_movement_capability | p::extension_capability;
+    for (auto &user : users) {
+        user = std::make_unique<vimp::Client>(network, logger);
+        user->enable_opus();
+        connect(*user, "Audio", {caps, caps});
+    }
+    auto &listener = *users.back();
+    int mixes = 0;
+    listener.set_playback_sink([&](const auto &pcm) {
+        if (std::any_of(pcm.begin(), pcm.end(), [](auto value) { return value != 0; }))
+            ++mixes;
+    });
+    ASSERT_TRUE(until([&] {
+        return std::all_of(users.begin(), users.end(), [](const auto &user) {
+            return user->player_entity() && user->latest_snapshot() && (user->extensions() & p::voice_extension);
+        });
+    }));
+    for (auto &user : users) {
+        user->enable_push_to_talk(true);
+        user->press_to_talk(true);
+    }
+    vimp::voice::Pcm tone{};
+    for (std::size_t i = 0; i < tone.size(); ++i)
+        tone[i] = (i % 16 < 8) ? 1000 : -1000;
+    for (bool active : {false, true}) {
+        auto sequence = listener.latest_snapshot()->sequence;
+        const auto before = server->stats();
+        std::vector<double> intervals, ticks;
+        auto previous = vimp::Clock::now();
+        const auto end = previous + 2s;
+        auto next = previous;
+        int frames = 0;
+        while (vimp::Clock::now() < end) {
+            if (vimp::Clock::now() >= next && frames < 200) {
+                next += 10ms;
+                ++frames;
+                ASSERT_TRUE(world.update_entity(*users.front()->player_entity(), {static_cast<double>(frames % 20), 0, 0}));
+                if (active)
+                    for (std::size_t i = 0; i + 1 < users.size(); ++i)
+                        ASSERT_TRUE(users[i]->send_voice(tone));
+            }
+            const auto start = vimp::Clock::now();
+            server->poll();
+            ticks.push_back(std::chrono::duration<double, std::milli>(vimp::Clock::now() - start).count());
+            for (auto &user : users)
+                user->poll();
+            ASSERT_TRUE(listener.latest_snapshot());
+            if (sequence != listener.latest_snapshot()->sequence) {
+                sequence = listener.latest_snapshot()->sequence;
+                const auto now = vimp::Clock::now();
+                intervals.push_back(std::chrono::duration<double, std::milli>(now - previous).count());
+                previous = now;
+            }
+            std::this_thread::sleep_for(1ms);
+        }
+        ASSERT_GE(intervals.size(), 32u);
+        const auto p95 = [](auto &data) {
+            std::sort(data.begin(), data.end());
+            return data[(data.size() * 95 - 1) / 100];
+        };
+        const auto &stats = server->stats();
+        std::cout << "VIMP voice active=" << active << " frames=" << frames
+                  << " worlds=" << intervals.size() << " gap95=" << p95(intervals)
+                  << " poll95=" << p95(ticks) << " mixes=" << mixes
+                  << " sent=" << stats.voiceSent << " skipped=" << stats.voiceSkipped << '\n';
+        EXPECT_LE(p95(intervals), 100);
+        EXPECT_LE(p95(ticks), 1000.0 / config.tickRate);
+        EXPECT_GT(stats.pongs, before.pongs);
+        for (auto &user : users)
+            EXPECT_EQ(user->state(), vimp::ClientState::Active);
+        if (active) {
+            EXPECT_GE(frames, 180);
+            EXPECT_GE(mixes, 100);
+            EXPECT_GT(stats.voiceSkipped, 0u);
+            EXPECT_GT(stats.voiceSent, 4000u);
+        } else {
+            EXPECT_EQ(stats.voiceSent, 0u);
+            EXPECT_EQ(mixes, 0);
+        }
+    }
+}
+
 TEST_F(NetworkTest, ClientConnectsAndCompletesHandshake) {
     start();
     vimp::Client client(network, logger);

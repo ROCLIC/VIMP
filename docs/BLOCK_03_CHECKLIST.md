@@ -143,7 +143,7 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S15-15 | Evaluar Opus como opción abierta para codificación de voz y medir sus compromisos. | VERIFIED | [Comparación con PCM y licencia](VERIFICATION_REPORT.md#s15-15) |
 | S15-16 | Evaluar Mumble como opción abierta para transporte o servicio de voz. | VERIFIED | [Prototipo aislado de túnel](VERIFICATION_REPORT.md#s15-16) |
 | S15-17 | Estudiar implementaciones de voz de referencia y registrar alternativas aplicables a VIMP. | VERIFIED | [Decisiones de audio](VERIFICATION_REPORT.md#s15-17) |
-| S15-18 | Separar la voz del tráfico crítico y comprobar que audio intenso no degrada la sincronización del mundo fuera de su presupuesto. | PENDING | Pruebas concurrentes de audio y sincronización |
+| S15-18 | Separar la voz del tráfico crítico y comprobar que audio intenso no degrada la sincronización del mundo fuera de su presupuesto. | VERIFIED | [Sincronización concurrente](VERIFICATION_REPORT.md#s15-18) |
 
 ## Controles de cierre
 

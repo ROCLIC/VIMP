@@ -238,6 +238,8 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S15-17 · Decisiones de audio](VERIFICATION_REPORT.md#s15-17).
 
+[S15-18 · Sincronización concurrente](VERIFICATION_REPORT.md#s15-18).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

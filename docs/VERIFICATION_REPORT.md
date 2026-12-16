@@ -832,6 +832,12 @@ Cinco rondas de [evaluación del servicio](PROTOCOL.md#evaluación-de-servicio-d
 
 La auditoría privada contrastó cinco módulos de captura, salida, gestión de canal, túnel y cliente. [Decisiones y límites](PROTOCOL.md#decisiones-de-audio). Se corrigió la serialización de voces simultáneas en el dispositivo. `VoiceMixer.CombinesTalkersBeforeClipping` verifica tres emisores y saturación en ambos extremos. Cinco rondas de 13 pruebas de voz pasaron con el cliente recompilado.
 
+### S15-18
+
+**Sincronización concurrente**
+
+`vimp-tests --gtest_filter=*VoiceLoadPreserves* --gtest_repeat=5` pasó en Windows. En las diez fases llegaron 40 mundos en dos segundos. P95 entre mundos en ms, silencio 50,086 / 50,069 / 50,073 / 50,076 / 50,071 y audio 50,080 / 50,068 / 50,072 / 50,128 / 50,074. P95 de `Server::poll` entre 0,0156 y 0,0182 ms en silencio y entre 0,0569 y 0,0748 con voz. Por ronda activa hubo 6.160 reenvíos encolados, 1.040 omitidos y 148 mezclas audibles por encima de cero. [Presupuesto y alcance](PROTOCOL.md#presupuesto-concurrente-local).
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

@@ -725,3 +725,7 @@ Un servicio aparte podría descargar reenvíos, pero exige asociar sesiones, rep
 | Servicio externo | Transporte integrado con cuotas por sesión | Comparte enlace y bucle con el mundo |
 
 `set_voice_sink` sigue entregando las tramas individuales. El dispositivo seleccionado recibe solo la mezcla. La auditoría de implementaciones externas se conserva por separado.
+
+### Presupuesto concurrente local
+
+Con mundo en movimiento y envío a 20 Hz, el ensayo `VoiceLoadPreservesWorldCadence` exige al menos 32 actualizaciones en dos segundos y p95 entre actualizaciones de hasta 100 ms (dos periodos). El p95 de `Server::poll` debe quedar dentro de 33,33 ms para el objetivo de 30 ticks/s. Compara primero silencio y después seis emisores de tramas de 10 ms con un oyente adicional en loopback. El ensayo requiere respuestas de control, audio mezclado y descartes de salida por cuota. No mide Internet ni 500 micrófonos simultáneos.
