@@ -1,5 +1,6 @@
 // ROCLIC
 #include "sdk/manifest_audit.hpp"
+#include "sdk/lua_analysis.hpp"
 #include "engine/core/resource_names.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
@@ -272,7 +273,10 @@ class ManifestAudit {
         else if (name == "name" || name == "author" || name == "description" || name == "version" ||
                  name == "fx_version" || name == "game" || name == "games" || name == "lua54")
             report_ << "[INFO] line " << entry.line << " metadata: " << name << '\n';
-        else if (name == "file" || name == "files")
+        else if (name == "permission" || name == "permissions" || name == "escrow_ignore") {
+            security(entry.line, "permission declaration requires explicit host review");
+            review(entry.line, name, "do not import external privileges");
+        } else if (name == "file" || name == "files")
             append(assets_, entry);
         else if (name == "ui_page")
             append(pages_, entry);
@@ -286,7 +290,13 @@ class ManifestAudit {
             review(entry.line, name, "directive has no manifest mapping");
     }
 
+    void security(std::size_t line, std::string_view reason) {
+        report_ << "[SECURITY] " << root_.filename().string() << ':' << line << ' ' << reason << '\n';
+    }
+
     void review(std::size_t line, std::string_view subject, std::string_view reason) {
+        report_ << "[CHANGE] " << root_.filename().string() << ':' << line << ' '
+                << subject << " - " << reason << '\n';
         ++issues_;
         report_ << "[REVIEW] ";
         if (line)
@@ -319,6 +329,7 @@ class ManifestAudit {
             try {
                 load_asset(files_, root_, std::string(file));
             } catch (const std::exception &) {
+                security(line, "asset outside allowed file policy");
                 review(line, file, "asset packaging requires a local, unique, bounded file");
             }
         }
@@ -435,12 +446,15 @@ end
             report_ << "[MAP] " << key << ": combine multiple files in declaration order\n";
         for (const auto &[value, line] : entries) {
             if (!valid_script_file(value)) {
+                security(line, "unsafe or unsupported script path");
                 review(line, key, "expected a local .lua filename without directories or globs");
                 continue;
             }
             const auto file = root_ / std::string(value);
             std::error_code error;
-            if (!fs::is_regular_file(fs::symlink_status(file, error))) {
+            if (!fs::is_regular_file(fs::symlink_status(file, error)) ||
+                fs::hard_link_count(file, error) != 1 || error) {
+                security(line, "script location must be regular and unlinked");
                 review(line, value, "script is missing, unreadable or linked");
                 continue;
             }
@@ -449,6 +463,9 @@ end
                 review(line, value, "script must contain 1..65536 bytes");
                 continue;
             }
+            if (analyzed_.insert(value).second &&
+                !analyze_lua(read_script_source(file), root_.filename().string(), value, report_))
+                review(line, value, "review unsupported or privileged script calls before migration");
             if (entries.size() == 1)
                 report_ << "[MAP] " << key << " = " << value << '\n';
         }
@@ -466,10 +483,12 @@ end
             const auto sibling = dependencyRoot_ / std::string(value);
             std::error_code error;
             if (!fs::is_directory(fs::symlink_status(sibling, error))) {
+                report_ << "[MISSING] " << name << ':' << line << " requires " << value << '\n';
                 review(line, value, "sibling dependency was not found as a local directory");
                 continue;
             }
             if (!fs::is_regular_file(fs::symlink_status(sibling / "resource.json", error))) {
+                report_ << "[MISSING] " << name << ':' << line << " requires " << value << '\n';
                 review(line, value, "sibling dependency needs a regular VIMP resource.json");
                 continue;
             }
@@ -484,6 +503,7 @@ end
     std::vector<DeclaredValue> dependencies_, assets_, pages_;
     ResourceFiles files_;
     std::array<std::vector<DeclaredValue>, 2> exports_;
+    std::set<std::string_view> analyzed_;
     unsigned issues_ = 0;
 };
 } // namespace

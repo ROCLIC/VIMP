@@ -414,6 +414,75 @@ def verify_callbacks(tool, root):
         assert "Passed requester" in run(tool, mode, dest)
 
 
+def verify_analysis(tool, root):
+    src = root / "analysis"
+    src.mkdir()
+    manifest = src / "fxmanifest.lua"
+    manifest.write_text("server_script 'entry.lua'")
+    script = src / "entry.lua"
+    script.write_text("""-- Wait(0)
+local note = "CreateThread(function() end)"
+--[=[ math.abs(0) ]=]
+local ignored = [[math.ceil(2)]]
+Citizen.CreateThread(function()
+    Citizen.Wait(10)
+    SetTimeout(1, function() print(math.floor(4.3)) end)
+end)
+local function Wait(x) return x end
+Wait(5)
+""")
+    report = run(tool, "audit", manifest)
+    for item in ("5 Citizen.CreateThread", "6 Citizen.Wait", "7 SetTimeout", "7 math.floor"):
+        assert f"[SUPPORTED] entry.lua:{item} " in report, report
+    assert report.count("[SUPPORTED]") == 4, report
+
+
+    script.write_text("RegisterCommand('demo', fn, true)\nTriggerEvent('test',1,2)\nGetConvar('a','b')")
+    output = run(tool, "audit", manifest)
+    for label, detail in (("RegisterCommand", "restricted registration rejected"),
+                          ("TriggerEvent", "one scalar payload"),
+                          ("GetConvar", "current resource only")):
+        assert any("[PARTIAL]" in line and label in line and detail in line
+                   for line in output.splitlines()), output
+
+
+    script.write_text("GetEntityCoords(PlayerPedId())\nCitizen.InvokeNative(0)\n-- CreateVehicle()")
+    output = run(tool, "audit", manifest)
+    assert output.count("[ADAPTER]") == 3 and "CreateVehicle" not in output, output
+    assert "entry.lua:2 Citizen.InvokeNative" in output
+
+
+    manifest.write_text("server_script 'entry.lua'\ndependencies {'absent','options'}")
+    output = run(tool, "audit", manifest, expected_code=2)
+    for dep in ("absent", "options"):
+        assert f"[MISSING] analysis:2 requires {dep}" in output, output
+
+
+    assert "[CHANGE] analysis/entry.lua:1 isolate GetEntityCoords" in output
+    assert "[CHANGE] analysis:2 absent - sibling dependency" in output
+
+
+    manifest.write_text("server_script 'entry.lua'\npermission 'all'\nfile '../invalid.txt'")
+    script.write_text("io.open('private')\n-- os.execute('not called')\nload('text')")
+    report = run(tool, "audit", manifest, expected_code=2)
+    for item in ("[SECURITY] entry.lua:1 io.open", "[SECURITY] entry.lua:3 load",
+                 "[SECURITY] analysis:2 permission", "[SECURITY] analysis:3 asset"):
+        assert item in report, report
+    assert "os.execute" not in report
+    manifest.write_text("server_script 'entry.lua'")
+    target = root.parent / "unsafe"
+    run(tool, "migrate", manifest, target, expected_code=2)
+    assert not target.exists()
+
+
+    script.write_text("Citizen.Await(promise.new())\nrequire('foo')\nRegisterCommand('a', fn, false)")
+    report = run(tool, "audit", manifest, expected_code=2)
+    assert report.count("[INCOMPATIBLE]") == 3 and report.count("[PARTIAL]") == 1, report
+    assert "[CHANGE] analysis/entry.lua:2 replace require" in report
+    run(tool, "migrate", manifest, target, expected_code=2)
+    assert not target.exists()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -468,6 +537,7 @@ def main():
         verify_ui_page(args.tool, root)
         verify_migrated_settings(args.tool, root)
         verify_callbacks(args.tool, root)
+        verify_analysis(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

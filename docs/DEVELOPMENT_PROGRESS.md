@@ -38,6 +38,20 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S11-17 · Estado de recursos migrados](VERIFICATION_REPORT.md#s11-17).
 
+[S11-18 · Inventario de llamadas compatibles](VERIFICATION_REPORT.md#s11-18).
+
+[S11-19 · Diferencias de compatibilidad por llamada](VERIFICATION_REPORT.md#s11-19).
+
+[S11-20 · Funciones dependientes del adaptador](VERIFICATION_REPORT.md#s11-20).
+
+[S11-21 · Origen de dependencias ausentes](VERIFICATION_REPORT.md#s11-21).
+
+[S11-22 · Cambios necesarios por recurso](VERIFICATION_REPORT.md#s11-22).
+
+[S11-23 · Revisión de permisos y archivos](VERIFICATION_REPORT.md#s11-23).
+
+[S11-24 · Incompatibilidades funcionales](VERIFICATION_REPORT.md#s11-24).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

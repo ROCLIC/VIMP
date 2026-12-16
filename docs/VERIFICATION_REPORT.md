@@ -168,6 +168,55 @@ comprueba GlobalState sobre la bolsa de cada recurso. El servidor publica
 7 y luego 19 para la sesión suscrita. El cliente recibe una vez cada valor y
 su escritura de 100 no altera la copia. Tres repeticiones con el SDK en 13,14 s.
 
+### S11-18
+
+**Inventario de llamadas compatibles**
+
+`verify_analysis` confirma archivo y línea de cuatro llamadas soportadas. Ignora literales, comentarios de bloque y redefinición local de Wait. Es reconocimiento estático del nombre, sujeto a los contratos de argumentos.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-19
+
+**Diferencias de compatibilidad por llamada**
+
+`verify_analysis` comprueba diagnósticos PARTIAL de registro restringido, argumentos de evento y configuración. Cada hallazgo especifica la limitación del runtime.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-20
+
+**Funciones dependientes del adaptador**
+
+`verify_analysis` detecta dos llamadas anidadas de entidad y una invocación nativa en su línea, omitiendo el ejemplo comentado. La categoría ADAPTER exige una integración futura comprobada.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-21
+
+**Origen de dependencias ausentes**
+
+`verify_analysis` identifica analysis, línea 2, y las dependencias absent y options. Se distinguen la ausencia de carpeta y la de manifiesto nativo.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-22
+
+**Cambios necesarios por recurso**
+
+`verify_analysis` exige instrucciones CHANGE con recurso, archivo y línea para separar una función del adaptador y corregir una dependencia ausente.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-23
+
+**Revisión de permisos y archivos**
+
+`verify_analysis` identifica solicitudes de permisos, rutas de archivos rechazadas y llamadas privilegiadas. La migración se detiene antes de escribir ante io.open o carga dinámica. Los comentarios no disparan el aviso.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-24
+
+**Incompatibilidades funcionales**
+
+`verify_analysis` separa tres llamadas incompatibles de un comando parcialmente compatible, recomienda un reemplazo y bloquea la conversión incompleta.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

@@ -177,3 +177,22 @@ GlobalState expone una vista por recurso sobre [state](SCRIPTING.md#estado-repli
 El servidor autoriza cada destino con state.subscribe. Las asignaciones del
 cliente se ignoran. Para comprobar el resultado de una escritura del servidor
 usa state.set. El estado no se comparte entre recursos ajenos.
+
+### Interpretación del informe de migración
+
+| Categoría | Alcance |
+|---|---|
+| SUPPORTED | Llamada reconocida en el contrato de la capa de compatibilidad |
+| PARTIAL | Revisa las restricciones impresas junto al nombre |
+| ADAPTER | Depende de una función de juego que requiere integración futura |
+| MISSING | Recurso de origen, línea y dependencia que falta |
+| CHANGE | Acción recomendada para el archivo o la declaración |
+| SECURITY | Operación privilegiada o archivo fuera de política |
+| INCOMPATIBLE | Contrato no trasladable directamente al entorno actual |
+
+El análisis léxico enumera la primera llamada directa de cada nombre por archivo.
+Omite comentarios y literales. Puede pasar por alto alias, ámbitos locales,
+accesos calculados y llamadas dinámicas. Los hallazgos SECURITY e INCOMPATIBLE
+impiden la conversión. ADAPTER y PARTIAL son advertencias que requieren
+revisión incluso con código de salida 0. El análisis no demuestra seguridad
+ni equivale a ejecutar el recurso.

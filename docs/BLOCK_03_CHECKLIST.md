@@ -23,13 +23,13 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S11-15 | Migrar callbacks y comprobar la semántica de respuesta y error. | VERIFIED | [Callbacks migrados por dependencia](VERIFICATION_REPORT.md#s11-15) |
 | S11-16 | Migrar comandos y verificar su ejecución en el contexto correcto. | VERIFIED | [Comandos migrados por contexto](VERIFICATION_REPORT.md#s11-16) |
 | S11-17 | Migrar State Bags y verificar operaciones y replicación esperadas. | VERIFIED | [Estado de recursos migrados](VERIFICATION_REPORT.md#s11-17) |
-| S11-18 | Hacer que el analizador identifique funciones compatibles en recursos existentes. | PENDING | Pruebas del analizador con funciones soportadas |
-| S11-19 | Hacer que el analizador identifique funciones parcialmente compatibles y precise el alcance disponible. | PENDING | Pruebas del analizador con equivalencias parciales |
-| S11-20 | Hacer que el analizador señale natives dependientes del videojuego de origen. | PENDING | Pruebas del analizador con natives dependientes del adaptador |
-| S11-21 | Hacer que el analizador informe dependencias ausentes con su recurso de origen. | PENDING | Pruebas del analizador con dependencias ausentes |
-| S11-22 | Hacer que el analizador enumere cambios necesarios para migrar cada recurso. | PENDING | Pruebas del analizador y diagnóstico de migración |
-| S11-23 | Hacer que el analizador identifique problemas de seguridad en permisos, archivos y funciones de recursos. | PENDING | Pruebas defensivas del analizador con recursos propios |
-| S11-24 | Hacer que el analizador identifique incompatibilidades funcionales, distintas de los casos parciales. | PENDING | Pruebas del analizador con funciones o contratos incompatibles |
+| S11-18 | Hacer que el analizador identifique funciones compatibles en recursos existentes. | VERIFIED | [Inventario de llamadas compatibles](VERIFICATION_REPORT.md#s11-18) |
+| S11-19 | Hacer que el analizador identifique funciones parcialmente compatibles y precise el alcance disponible. | VERIFIED | [Diferencias de compatibilidad por llamada](VERIFICATION_REPORT.md#s11-19) |
+| S11-20 | Hacer que el analizador señale natives dependientes del videojuego de origen. | VERIFIED | [Funciones dependientes del adaptador](VERIFICATION_REPORT.md#s11-20) |
+| S11-21 | Hacer que el analizador informe dependencias ausentes con su recurso de origen. | VERIFIED | [Origen de dependencias ausentes](VERIFICATION_REPORT.md#s11-21) |
+| S11-22 | Hacer que el analizador enumere cambios necesarios para migrar cada recurso. | VERIFIED | [Cambios necesarios por recurso](VERIFICATION_REPORT.md#s11-22) |
+| S11-23 | Hacer que el analizador identifique problemas de seguridad en permisos, archivos y funciones de recursos. | VERIFIED | [Revisión de permisos y archivos](VERIFICATION_REPORT.md#s11-23) |
+| S11-24 | Hacer que el analizador identifique incompatibilidades funcionales, distintas de los casos parciales. | VERIFIED | [Incompatibilidades funcionales](VERIFICATION_REPORT.md#s11-24) |
 | S11-25 | Evaluar la viabilidad de migrar el primer framework de roleplay de referencia de la directiva con recursos Lua representativos. | PENDING | Caso 1 del apartado 11 y matriz privada de migración |
 | S11-26 | Evaluar por separado la viabilidad de migrar el segundo framework de roleplay de referencia de la directiva. | PENDING | Caso 2 del apartado 11 y matriz privada de migración |
 | S11-27 | Evaluar la viabilidad de migrar la biblioteca de utilidades Lua de referencia y su API utilizada por otros recursos. | PENDING | Caso 3 del apartado 11 y pruebas de utilidades |
