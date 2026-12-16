@@ -1481,6 +1481,71 @@ TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {
     EXPECT_EQ(server->connection_count(), 0);
 }
 
+TEST_F(NetworkTest, VoiceResumeRetainsModerationMembershipAndSequence) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(2, &world);
+    server->enable_voice(100);
+    vimp::Client a(network, logger), b(network, logger);
+    int heard = 0;
+    b.set_voice_sink([&](auto &) { ++heard; });
+    constexpr auto caps = p::observation_capabilities | p::player_movement_capability | p::extension_capability;
+    connect(a, "Alpha", {caps, caps, {}, 2});
+    connect(b, "Beta", {caps, caps, {}, 2});
+    ASSERT_TRUE(until([&] { return a.extensions() & b.extensions() & p::voice_extension; }));
+    a.enable_push_to_talk(true);
+    a.press_to_talk(true);
+    const auto first = a.session(), second = b.session();
+    const vimp::voice::Channel radio{vimp::voice::Route::Radio, 12};
+    ASSERT_TRUE(server->set_voice_channel(first, radio));
+    ASSERT_TRUE(server->set_voice_channel(second, radio));
+    vimp::voice::Pcm samples{};
+    samples[0] = 1000;
+    ASSERT_TRUE(a.send_voice(samples, radio));
+    ASSERT_TRUE(until([&] { return heard == 1; }));
+    ASSERT_TRUE(b.mute_voice(first, true));
+    ASSERT_TRUE(b.set_voice_gain(first, 0.5));
+    ASSERT_TRUE(server->set_voice_permissions(first, {false, true, false}));
+    ASSERT_TRUE(server->set_voice_permissions(second, {true, false, true}));
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(until([&] {
+            return a.state() == vimp::ClientState::WaitingToReconnect &&
+                   b.state() == vimp::ClientState::WaitingToReconnect &&
+                   server->connection_count() == 0;
+        }));
+    }
+    ASSERT_TRUE(until([&] { return a.extensions() & b.extensions() & p::voice_extension &&
+                                    a.state() == vimp::ClientState::Active &&
+                                    b.state() == vimp::ClientState::Active; }));
+    ASSERT_EQ(a.session(), first);
+    ASSERT_EQ(b.session(), second);
+    EXPECT_FALSE(a.send_voice(samples, radio));
+    a.enable_push_to_talk(true);
+    a.press_to_talk(true);
+    EXPECT_FALSE(server->manage_voice_channel(first, second, {}));
+    EXPECT_TRUE(server->manage_voice_channel(second, second, radio));
+    ASSERT_TRUE(a.send_voice(samples, radio));
+    ASSERT_TRUE(until([&] { return server->stats().voiceRejected == 1; }));
+    ASSERT_TRUE(server->set_voice_permissions(first, {}));
+    ASSERT_TRUE(a.send_voice(samples, radio));
+    until([] { return false; }, 100ms);
+    EXPECT_EQ(server->stats().voiceSent, 1u);
+    ASSERT_TRUE(server->set_voice_permissions(second, {}));
+    ASSERT_TRUE(a.send_voice(samples, radio));
+    ASSERT_TRUE(until([&] { return server->stats().voiceSent == 2; }));
+    EXPECT_FALSE(until([&] { return heard > 1; }, 100ms));
+    ASSERT_TRUE(b.mute_voice(first, false));
+    b.set_voice_sink([&](const auto &frame) {
+        EXPECT_EQ(frame.sequence, 5u);
+        EXPECT_EQ(frame.samples[0], 500);
+        ++heard;
+    });
+    ASSERT_TRUE(a.send_voice(samples, radio));
+    EXPECT_TRUE(until([&] { return heard == 2; }));
+}
+
 TEST_F(NetworkTest, ResumePreservesTheAuthoritativeDriverAndRestartsInputSequencing) {
     vimp::MockGameAdapter world(false);
     const ResetServerOnExit cleanup{server};

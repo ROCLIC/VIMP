@@ -5,6 +5,7 @@
 
 namespace vimp::voice {
 struct Encoder::State {
+    Channel channel{};
     OpusEncoder *handle = nullptr;
     ~State() {
         if (handle)
@@ -29,7 +30,16 @@ int Encoder::delay() const {
         throw std::runtime_error("Cannot read codec delay");
     return samples;
 }
-std::vector<std::uint8_t> Encoder::compress(const Pcm &pcm) {
+void Encoder::reset() {
+    if (opus_encoder_ctl(state_->handle, OPUS_RESET_STATE) != OPUS_OK)
+        throw std::runtime_error("Cannot reset voice encoder");
+    state_->channel = {};
+}
+std::vector<std::uint8_t> Encoder::compress(const Pcm &pcm, Channel channel) {
+    if (state_->channel != channel) {
+        reset();
+        state_->channel = channel;
+    }
     std::vector<std::uint8_t> bytes(160);
     const auto size = opus_encode(state_->handle, pcm.data(), 80, bytes.data(), 160);
     if (size <= 0)

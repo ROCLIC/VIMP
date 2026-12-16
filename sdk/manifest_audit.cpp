@@ -193,7 +193,7 @@ function RegisterNetEvent(topic, handler)
     if handler then return AddEventHandler(topic, handler) end
     return true
 end
-if world then
+if state.set then
     RegisterServerEvent = RegisterNetEvent
     function TriggerClientEvent(topic, peer, value) return net.send(peer, topic, value) end
 else

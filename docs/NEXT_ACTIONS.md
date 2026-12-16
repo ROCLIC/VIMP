@@ -4,7 +4,7 @@
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
 **Bloque activo** 3. [Lista y dependencias](BLOCK_03_CHECKLIST.md).
-Pendiente de controles de cierre del bloque 3. Mantener el bloque 4 sin iniciar.
+Revalidar desde G04 tras las correcciones de auditoría del bloque 3. Mantener el bloque 4 sin iniciar.
 
 ## Historial del bloque 2
 

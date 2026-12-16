@@ -104,10 +104,14 @@ void Client::open_connection(ConnectOptions options) {
     snapshot_.reset();
     environment_.reset();
     talk_ = Talk::Off;
-    mutedPeers_.clear();
-    mixer_ = {};
+    if (!reconnecting_ || !resumeToken_) {
+        mutedPeers_.clear();
+        mixer_ = {};
+        voiceSequence_ = 0;
+    }
     streams_.clear();
-    voiceSequence_ = 0;
+    if (encoder_)
+        encoder_->reset();
     extensions_.reset();
     weather_.reset();
     worldClock_.reset();
@@ -361,7 +365,7 @@ bool Client::send_voice(const voice::Pcm &samples, voice::Channel channel) {
         return false;
     voice::Frame frame{session_, ++voiceSequence_, samples, channel};
     if (encoder_)
-        frame.compressed = encoder_->compress(samples);
+        frame.compressed = encoder_->compress(samples, channel);
     const auto bytes = voice::encode(frame);
     return network_.send_lane(connection_, bytes, voice::lane);
 }

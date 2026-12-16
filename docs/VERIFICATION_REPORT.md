@@ -930,6 +930,14 @@ Se repitió `python tests/migration_bench.py --tool build/windows-mingw/bin/vimp
 
 Se cotejaron con `git blame -l f6a1cc5 -- docs/BLOCK_03_CHECKLIST.md` los 118 identificadores y sus encabezados únicos. El [índice de revisiones](#revisiones-por-tarea-del-bloque-03) vincula las verificaciones con 33 commits después de la revisión de entrada. Los ensayos del cierre se aplican en conjunto al árbol de f6a1cc5.
 
+### Correcciones de auditoría del bloque 03
+
+La primera revisión de f6a1cc5 requirió cambios. La migración distinguía al servidor por el acceso al mundo. El caso nuevo de `tests/migrated_resource_smoke.py` falló con `invalid_side` al conceder únicamente red y almacenamiento. El adaptador Lua usa ahora la presencia del setter de estado del servidor. Ambos perfiles pasaron en 6,45 s con red, estado, comandos y SQLite.
+
+`NetworkTest.VoiceResumeRetainsModerationMembershipAndSequence` y `VoiceCodec.ResetsHistoryAtEveryAudienceBoundary` pasaron cinco veces. La suspensión conserva permisos, canal, cuotas y secuencia. Se comprobó el bloqueo de emisión y escucha tras reconectar, el silencio local, la ganancia del 50 % y la quinta secuencia. El codificador se reinicia al cambiar de audiencia o de conexión. La primera trama de silencio coincidió con un codificador nuevo a 16 kbit/s.
+
+Se reabrieron G04–G10 para repetir la validación en el código corregido. La revisión adicional afecta a nueve archivos de código y pruebas, sin nuevas dependencias.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

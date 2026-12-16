@@ -127,5 +127,19 @@ TEST(VoiceMixer, CombinesTalkersBeforeClipping) {
     EXPECT_EQ(result[2], 30000);
 }
 
+TEST(VoiceCodec, ResetsHistoryAtEveryAudienceBoundary) {
+    Encoder encoder(16000);
+    const auto silence = Encoder(16000).compress({});
+    Pcm tone{};
+    tone.fill(8000);
+    for (Channel channel : {Channel{Route::Private, 1}, Channel{Route::Private, 2},
+                            Channel{Route::Radio, 2}, Channel{}}) {
+        EXPECT_EQ(encoder.compress({}, channel), silence);
+        encoder.compress(tone, channel);
+    }
+    encoder.reset();
+    EXPECT_EQ(encoder.compress({}), silence);
+}
+
 } // namespace
 // ROCLIC

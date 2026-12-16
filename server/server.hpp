@@ -178,6 +178,10 @@ class Server {
         std::optional<protocol::ResumeToken> previousToken;
         TrafficLimiter resourceInput;
         TrafficLimiter resourceOutput;
+        voice::Permissions voicePermissions;
+        voice::Channel voiceChannel;
+        TrafficLimiter voiceInput, voiceOutput;
+        std::uint32_t voiceSequence;
         Clock::time_point expiry;
     };
     static void connection_callback(SteamNetConnectionStatusChangedCallback_t *info);

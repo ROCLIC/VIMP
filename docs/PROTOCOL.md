@@ -729,3 +729,5 @@ Un servicio aparte podría descargar reenvíos, pero exige asociar sesiones, rep
 ### Presupuesto concurrente local
 
 Con mundo en movimiento y envío a 20 Hz, el ensayo `VoiceLoadPreservesWorldCadence` exige al menos 32 actualizaciones en dos segundos y p95 entre actualizaciones de hasta 100 ms (dos periodos). El p95 de `Server::poll` debe quedar dentro de 33,33 ms para el objetivo de 30 ticks/s. Compara primero silencio y después seis emisores de tramas de 10 ms con un oyente adicional en loopback. El ensayo requiere respuestas de control, audio mezclado y descartes de salida por cuota. No mide Internet ni 500 micrófonos simultáneos.
+
+La reanudación autenticada conserva permisos de voz, canal, cuotas y secuencia de la sesión. El cliente mantiene también silenciamientos y ganancias al retomar la sesión. Cada apertura descarta el audio pendiente y deja cerrado el pulsador. Una conexión nueva sin reanudación reinicia las preferencias por sesión. El estado del codificador se reinicia al abrir la conexión y al cambiar de ruta o de número de canal.

@@ -72,7 +72,7 @@ end
 """
 
 
-def main():
+def main(restricted):
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)
@@ -89,10 +89,16 @@ def main():
         src.mkdir()
         manifest = src / "fxmanifest.lua"
         manifest.write_text("server_script 'host.lua'\nclient_script 'guest.lua'\n")
-        (src / "host.lua").write_text(SERVER, encoding="utf-8")
+        guard = "if world or not RegisterServerEvent or not TriggerClientEvent or TriggerServerEvent then invalid_side() end\n"
+        (src / "host.lua").write_text((guard if restricted else "") + SERVER, encoding="utf-8")
         (src / "guest.lua").write_text(CLIENT, encoding="utf-8")
         group = root / "converted"
         subprocess.run([binary("resource"), "migrate", manifest, group], check=True, timeout=5)
+        if restricted:
+            native = group / "pier" / "resource.json"
+            package = json.loads(native.read_text(encoding="utf-8"))
+            package["serverPermissions"] = ["network", "storage"]
+            native.write_text(json.dumps(package), encoding="utf-8")
         config = json.loads(args.config.read_text(encoding="utf-8"))
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))
@@ -133,5 +139,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(False)
+    main(True)
 # ROCLIC

@@ -8,7 +8,8 @@ class Encoder {
   public:
     explicit Encoder(int bitrate = 24000);
     ~Encoder();
-    std::vector<std::uint8_t> compress(const Pcm &pcm);
+    std::vector<std::uint8_t> compress(const Pcm &pcm, Channel channel = {});
+    void reset();
     int delay() const;
 
   private:

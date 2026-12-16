@@ -294,7 +294,9 @@ void Server::suspend_or_close(HSteamNetConnection connection, const char *reason
     }
     suspended_.emplace(peer.session, SuspendedSession{peer.capabilities, std::move(peer.player),
                         *peer.resumeToken, peer.previousResumeToken, peer.resourceInput,
-                        peer.resourceOutput, Clock::now() + sessionResumeWindow});
+                        peer.resourceOutput, peer.voicePermissions, peer.voiceChannel,
+                        peer.voiceInput, peer.voiceOutput, peer.voiceSequence,
+                        Clock::now() + sessionResumeWindow});
     logger_->info("[PLAYER] Session {} waiting for reconnect", peer.session);
     peers_.erase(found);
     close_transport(connection, reason, linger, reasonCode);
@@ -386,6 +388,11 @@ void Server::resume(HSteamNetConnection connection, Peer &peer, const p::ClientR
     peer.capabilities = saved.capabilities;
     peer.player = std::move(saved.player);
     peer.resourceInput = saved.resourceInput;
+    peer.voicePermissions = saved.voicePermissions;
+    peer.voiceChannel = saved.voiceChannel;
+    peer.voiceInput = saved.voiceInput;
+    peer.voiceOutput = saved.voiceOutput;
+    peer.voiceSequence = saved.voiceSequence;
     peer.resourceOutput = saved.resourceOutput;
     peer.resumeToken = token;
     // Keep the presented credential until the replacement client confirms receipt of welcome.
