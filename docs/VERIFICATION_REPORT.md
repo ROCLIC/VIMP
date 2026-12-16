@@ -129,6 +129,23 @@ con Edge y Windows MinGW. El documento cargó el script declarado, confirmó
 el aislamiento de localStorage y rechazó dos rutas sin permiso. Se validaron
 páginas ausentes, externas e inválidas. [Uso](SDK.md#vista-previa-de-interfaz).
 
+### S11-13
+
+**Configuración Lua y valores predeterminados**
+
+`verify_migrated_settings` conserva Config compartida con decimal, cadena y false, y comprueba GetConvarInt, GetConvarBool y GetConvar sin perfiles en ambos lados.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-14
+
+**Eventos migrados en cliente y servidor**
+
+[vimp-migrated-resource-smoke](../tests/migrated_resource_smoke.py) convierte
+el recurso pier y arranca dos procesos en loopback. Un manejador local se retira
+al recibir false. El servidor identifica a la sesión 1, recibe 21 y responde
+42 exclusivamente al solicitante. También comprueba overrides 0, false y texto.
+Tres repeticiones con el SDK pasaron en 12,67 s.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

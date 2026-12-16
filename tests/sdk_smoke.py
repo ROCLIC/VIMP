@@ -357,6 +357,29 @@ def verify_ui_page(tool, root):
     assert list(packet["files"]) == ["index.html"]
 
 
+def verify_migrated_settings(tool, root):
+    src = root / "options"
+    src.mkdir()
+    manifest = src / "fxmanifest.lua"
+    manifest.write_text("shared_script 'config.lua'\nclient_script 'ui.lua'\nserver_script 'run.lua'")
+    (src / "config.lua").write_text("""
+        Config = { cost = 12.5, title = "Pier", active = false }
+        Config.limit = GetConvarInt("limit", 4)
+        Config.show = GetConvarBool("show", false)
+        Config.label = GetConvar("label", "local")
+    """)
+    for entry in ("ui", "run"):
+        (src / (entry + ".lua")).write_text("""
+            if Config.cost ~= 12.5 or Config.title ~= "Pier" or Config.active ~= false
+                or Config.limit ~= 4 or Config.show ~= false or Config.label ~= "local"
+                then failed() end
+        """)
+    dest = root.parent / "configured"
+    run(tool, "migrate", manifest, dest)
+    for side in ("check", "check-client"):
+        assert "Passed options" in run(tool, side, dest)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -409,6 +432,7 @@ def main():
         verify_exports(args.tool, root)
         verify_assets(args.tool, root)
         verify_ui_page(args.tool, root)
+        verify_migrated_settings(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

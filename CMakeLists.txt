@@ -152,6 +152,10 @@ if(VIMP_BUILD_TESTS)
       --tool "$<TARGET_FILE:vimp-resource>" --browser "${VIMP_PREVIEW_BROWSER}")
     set_tests_properties(vimp-nui-preview-smoke PROPERTIES TIMEOUT 45)
   endif()
+  add_test(NAME vimp-migrated-resource-smoke COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/migrated_resource_smoke.py"
+    --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
+  set_tests_properties(vimp-migrated-resource-smoke PROPERTIES TIMEOUT 25)
   add_test(NAME vimp-resource-profile-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/resource_profile_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>"

@@ -177,6 +177,13 @@ struct ScriptRuntime::Context {
         eventApi.set_function("remove", [this](lua_Integer id) {
             return std::erase_if(handlers, [id](const auto &item) { return item.id == id; }) != 0;
         });
+        eventApi.set_function("trigger", [this](std::string_view name, const sol::object &value) {
+            if (eventsSent >= max_events_sent || !valid_resource_name(name))
+                return false;
+            ++eventsSent;
+            auto payload = event_value(value);
+            return payload && enqueue({{}, std::string(name), std::move(payload)});
+        });
         eventApi.set_function("emit", [this](std::string_view target, std::string_view name,
                                              const sol::object &value) {
             return emit_event(ScriptEventKind::Local, target, name, value);

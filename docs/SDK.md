@@ -152,3 +152,12 @@ Host local de esa instancia y restringe el documento con CSP sandbox.
 Usa archivos externos para el JavaScript y CSS de la página. Esta prueba
 aislada cubre la carga de la interfaz en navegador. El puente del cliente
 se verifica en el apartado 14.
+
+La configuración compartida conserva las tablas Lua del recurso. GetConvar,
+GetConvarInt y GetConvarBool leen un ajuste local del tipo solicitado o el
+valor predeterminado. GetConvarInt exige que el número sea integral.
+RegisterNetEvent, AddEventHandler y RemoveEventHandler usan temas de VIMP.
+TriggerEvent despacha en la misma VM en un turno posterior. TriggerServerEvent
+y TriggerClientEvent envían un valor escalar con destino de servidor o sesión
+decimal, respectivamente. Durante el manejador, source identifica al origen.
+Los eventos de red requieren negociación y validación por el receptor.

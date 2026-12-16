@@ -162,6 +162,42 @@ function Wait(ms) return threads.wait(ms / 1000) end
 -- ROCLIC
 function SetTimeout(ms, fn) return timers.after(ms / 1000, fn) end
 Citizen = {CreateThread=CreateThread, Wait=Wait, SetTimeout=SetTimeout}
+function GetConvar(name, fallback)
+    local value = settings.text(name)
+    if value == nil then return fallback end
+    return value
+end
+function GetConvarInt(name, fallback)
+    local value = settings.number(name)
+    if value == nil then return fallback end
+    return math.tointeger(value) or fallback
+end
+function GetConvarBool(name, fallback)
+    local value = settings.flag(name)
+    if value == nil then return fallback end
+    return value
+end
+function AddEventHandler(topic, handler)
+    return events.add(topic, function(peer, name, value)
+        local previous = source
+        source = peer
+        handler(value)
+        source = previous
+    end)
+end
+RemoveEventHandler = events.remove
+TriggerEvent = events.trigger
+function RegisterNetEvent(topic, handler)
+    if not net or not net.listen(topic) then return false end
+    if handler then return AddEventHandler(topic, handler) end
+    return true
+end
+if world then
+    RegisterServerEvent = RegisterNetEvent
+    function TriggerClientEvent(topic, peer, value) return net.send(peer, topic, value) end
+else
+    function TriggerServerEvent(topic, value) return net.send("0", topic, value) end
+end
 print = console.info;
 -- ROCLIC
 )lua";

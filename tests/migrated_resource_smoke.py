@@ -1,0 +1,97 @@
+# ROCLIC
+"""Run a converted Lua resource through a VIMP dedicated server and client."""
+import argparse
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+
+SERVER = """
+if GetConvarInt("limit", 10) ~= 0 or GetConvarBool("show", true) ~= false
+    or GetConvar("label", "none") ~= "pier" or GetConvarInt("fraction", 7) ~= 7 then
+    invalid_config()
+end
+RegisterNetEvent("request", function(value)
+    if value == 21 and source ~= "0" and not TriggerServerEvent then
+        print("received " .. source)
+        TriggerClientEvent("response", source, value * 2)
+    end
+end)
+"""
+
+CLIENT = """
+local ticket
+ticket = AddEventHandler("localtest", function(value)
+    if value == false and RemoveEventHandler(ticket) and not TriggerClientEvent then
+        print("local event")
+    end
+end)
+TriggerEvent("localtest", false)
+TriggerEvent("localtest", false)
+RegisterNetEvent("response", function(value)
+    if value == 42 and source == "0" then print("round trip") end
+end)
+local sent = false
+function on_tick()
+    if not sent then sent = TriggerServerEvent("request", 21) end
+end
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bin-dir", type=Path, required=True)
+    parser.add_argument("--config", type=Path, required=True)
+    args = parser.parse_args()
+    ext = ".exe" if os.name == "nt" else ""
+
+    def binary(name):
+        return args.bin_dir / ("vimp-" + name + ext)
+
+    # ROCLIC
+    with tempfile.TemporaryDirectory(prefix="vimp-migration-") as temp:
+        root = Path(temp)
+        src = root / "pier"
+        src.mkdir()
+        manifest = src / "fxmanifest.lua"
+        manifest.write_text("server_script 'host.lua'\nclient_script 'guest.lua'\n")
+        (src / "host.lua").write_text(SERVER, encoding="utf-8")
+        (src / "guest.lua").write_text(CLIENT, encoding="utf-8")
+        group = root / "converted"
+        subprocess.run([binary("resource"), "migrate", manifest, group], check=True, timeout=5)
+        config = json.loads(args.config.read_text(encoding="utf-8"))
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        config.update(port=port, host="127.0.0.1", logLevel="info", resourceSettings={
+            "pier": {"limit": 0, "show": False, "label": "pier", "fraction": 0.75}})
+        path = root / "config.json"
+        path.write_text(json.dumps(config))
+        log = root / "server.log"
+        with log.open("w", encoding="utf-8") as output:
+            server = subprocess.Popen([binary("server"), "--config", path, "--resources", group,
+                                       "--run-for-ms", "3000"], stdout=output, stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 5
+                while "Waiting for connections" not in log.read_text(encoding="utf-8"):
+                    assert server.poll() is None and time.monotonic() < deadline, log.read_text()
+                    time.sleep(0.025)
+                client = subprocess.run([binary("client"), "--resources", group, "--port", str(port),
+                                         "--run-for-ms", "1500"], capture_output=True, text=True, timeout=6)
+                assert client.returncode == 0 and "Disconnected cleanly" in client.stdout, client
+                assert client.stdout.count("[RESOURCE:pier] local event") == 1, client.stdout
+                assert client.stdout.count("[RESOURCE:pier] round trip") == 1, client.stdout
+                assert server.wait(timeout=5) == 0, log.read_text()
+                assert log.read_text().count("[RESOURCE:pier] received 1") == 1, log.read_text()
+            finally:
+                if server.poll() is None:
+                    server.kill()
+                    server.wait(timeout=3)
+
+
+if __name__ == "__main__":
+    main()
+# ROCLIC

@@ -18,8 +18,8 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S11-10 | Importar server_exports y comprobar su exposición en el servidor. | VERIFIED | [Exports declarados de servidor](VERIFICATION_REPORT.md#s11-10) |
 | S11-11 | Validar files y comprobar que los archivos declarados quedan disponibles para el recurso. | VERIFIED | [Archivos declarados de recursos](VERIFICATION_REPORT.md#s11-11) |
 | S11-12 | Resolver ui_page y comprobar la carga de su interfaz en el entorno aislado. | VERIFIED | [Carga aislada de ui_page](VERIFICATION_REPORT.md#s11-12) |
-| S11-13 | Migrar la configuración de recursos y conservar sus valores y tipos compatibles. | PENDING | Pruebas de configuración y valores predeterminados |
-| S11-14 | Migrar eventos y comprobar los ámbitos y la entrega esperada. | PENDING | Pruebas de equivalencia de eventos |
+| S11-13 | Migrar la configuración de recursos y conservar sus valores y tipos compatibles. | VERIFIED | [Configuración Lua y valores predeterminados](VERIFICATION_REPORT.md#s11-13) |
+| S11-14 | Migrar eventos y comprobar los ámbitos y la entrega esperada. | VERIFIED | [Eventos migrados en cliente y servidor](VERIFICATION_REPORT.md#s11-14) |
 | S11-15 | Migrar callbacks y comprobar la semántica de respuesta y error. | PENDING | Pruebas de equivalencia de callbacks |
 | S11-16 | Migrar comandos y verificar su ejecución en el contexto correcto. | PENDING | Pruebas de equivalencia de comandos |
 | S11-17 | Migrar State Bags y verificar operaciones y replicación esperadas. | PENDING | Pruebas de equivalencia de estado |
