@@ -54,6 +54,7 @@ class ScriptRuntime {
                std::string_view sharedSource = {}, ResourceFiles assets = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
     bool enqueue_event(ScriptEvent event);
+    void discard_sender(std::string_view name);
     void begin_event_batch();
     void stop() noexcept;
     bool active() const noexcept;

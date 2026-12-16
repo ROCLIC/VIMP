@@ -988,6 +988,19 @@ bool ScriptRuntime::enqueue_event(ScriptEvent event) {
     return context_ && context_->enqueue(std::move(event));
 }
 
+void ScriptRuntime::discard_sender(std::string_view name) {
+    if (!context_)
+        return;
+    std::size_t position = 0;
+    const auto ready = context_->readyEvents;
+    std::erase_if(context_->pendingEvents, [&](const ScriptEvent &event) {
+        const bool drop = event.sender == name;
+        if (position++ < ready && drop)
+            --context_->readyEvents;
+        return drop;
+    });
+}
+
 void ScriptRuntime::begin_event_batch() {
     if (context_)
         context_->readyEvents = context_->pendingEvents.size();

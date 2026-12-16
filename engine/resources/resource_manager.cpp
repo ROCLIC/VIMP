@@ -11,10 +11,8 @@
 #include <stdexcept>
 
 namespace vimp {
-namespace {
-constexpr std::size_t max_manifest_size = 4096;
-constexpr std::size_t max_directory_entries = 256;
-struct Manifest {
+struct ResourceManifest {
+    std::filesystem::path directory;
     std::string source;
     std::string sharedSource;
     ResourceFiles files;
@@ -23,6 +21,11 @@ struct Manifest {
     std::map<std::string, std::string> constraints;
     std::vector<std::string> dependencies;
 };
+
+namespace {
+constexpr std::size_t max_manifest_size = 4096;
+constexpr std::size_t max_directory_entries = 256;
+using Manifest = ResourceManifest;
 
 std::string read_manifest(const std::filesystem::path &file) {
     if (!std::filesystem::is_regular_file(file) || std::filesystem::is_symlink(file))
@@ -74,6 +77,7 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
             throw std::invalid_argument("Script must be a .lua filename within the resource");
     }
     Manifest result;
+    result.directory = directory;
     if (document.contains("version")) {
         result.version = document.at("version").get<std::string>();
         ResourceVersion::parse(result.version);
@@ -212,63 +216,19 @@ void ResourceManager::start(const std::filesystem::path &root,
         visit(name, directory, manifests, visiting, order, world_ != nullptr);
 
     std::map<std::string, std::size_t> indices;
-    ++generation_;
     try {
         for (const auto &name : order) {
             auto &manifest = manifests.at(name);
             if (manifest.source.empty())
                 continue;
-            ScriptRuntime::LogSink output;
-            if (log_)
-                output = [this, name](std::string_view message) { log_(name, message); };
             const auto index = resources_.size();
             auto &resource = resources_.emplace_back(name, std::vector<std::size_t>{}, nullptr);
             for (const auto &dependency : manifest.dependencies) {
                 if (const auto found = indices.find(dependency); found != indices.end())
                     resource.dependencies.push_back(found->second);
             }
-            auto send = [this, index](ScriptEventKind kind, std::string_view target,
-                                      std::string_view topic,
-                                      std::optional<ResourceSetting> value, std::uint64_t request) {
-                const auto &source = resources_[index];
-                const auto destination = std::ranges::find(resources_, target, &Resource::name);
-                if (destination == resources_.end() || !destination->runtime)
-                    return false;
-                const auto destinationIndex =
-                    static_cast<std::size_t>(destination - resources_.begin());
-                const auto isReply = kind == ScriptEventKind::ExportResult;
-                const auto &dependencies =
-                    isReply ? destination->dependencies : source.dependencies;
-                const auto dependency = isReply ? index : destinationIndex;
-                return std::ranges::find(dependencies, dependency) != dependencies.end() &&
-                       destination->runtime->enqueue_event(
-                           {source.name, std::string(topic), std::move(value), kind, 0, request});
-            };
-            auto sendNet = [this, name](std::uint64_t peer, std::string_view topic,
-                                        ResourceSetting value) {
-                return !stagingReload_ && networkSender_ && networkSender_(peer, name, topic, std::move(value));
-            };
-            ScriptRuntime::StorageSink store;
-            if (storage_) {
-                store = [this, name](StorageOperation operation, std::string_view key,
-                                     std::optional<ResourceSetting> value) {
-                    if (stagingReload_)
-                        return std::optional<std::uint64_t>{};
-                    return storage_->submit(generation_, name, operation, key, std::move(value));
-                };
-            }
-            resource.runtime = std::make_unique<ScriptRuntime>(
-                world_, std::move(output), ScriptRuntime::EventSink{}, std::move(sendNet),
-                std::move(store), std::move(send));
-            try {
-                const auto profile = profiles_.find(name);
-                resource.runtime->start(manifest.source,
-                                        profile == profiles_.end() ? ResourceSettings{}
-                                                                   : profile->second,
-                                        manifest.sharedSource, std::move(manifest.files));
-            } catch (const std::exception &error) {
-                throw std::runtime_error("Resource " + name + " failed: " + error.what());
-            }
+            resource.manifest = std::make_shared<Manifest>(std::move(manifest));
+            activate(index);
             indices.emplace(name, index);
         }
     } catch (...) {
@@ -277,16 +237,70 @@ void ResourceManager::start(const std::filesystem::path &root,
     }
 }
 
+void ResourceManager::activate(std::size_t index) {
+    auto &resource = resources_[index];
+    const auto &name = resource.name;
+    const auto &manifest = *resource.manifest;
+    resource.generation = ++generation_;
+    ScriptRuntime::LogSink output;
+    if (log_)
+        output = [this, name](std::string_view message) { log_(name, message); };
+    auto send = [this, index](ScriptEventKind kind, std::string_view target,
+                              std::string_view topic,
+                              std::optional<ResourceSetting> value, std::uint64_t request) {
+        const auto &source = resources_[index];
+        const auto destination = std::ranges::find(resources_, target, &Resource::name);
+        if (destination == resources_.end() || !destination->runtime)
+            return false;
+        const auto destinationIndex =
+            static_cast<std::size_t>(destination - resources_.begin());
+        if (stagingReload_ && destination->generation < stageFirstGeneration_)
+            return false;
+        const auto isReply = kind == ScriptEventKind::ExportResult;
+        const auto &dependencies =
+            isReply ? destination->dependencies : source.dependencies;
+        const auto dependency = isReply ? index : destinationIndex;
+        return std::ranges::find(dependencies, dependency) != dependencies.end() &&
+               destination->runtime->enqueue_event(
+                   {source.name, std::string(topic), std::move(value), kind, 0, request});
+    };
+    auto sendNet = [this, name](std::uint64_t peer, std::string_view topic,
+                                ResourceSetting value) {
+        return !stagingReload_ && networkSender_ && networkSender_(peer, name, topic, std::move(value));
+    };
+    ScriptRuntime::StorageSink store;
+    if (storage_) {
+        store = [this, name, index](StorageOperation operation, std::string_view key,
+                             std::optional<ResourceSetting> value) {
+            if (stagingReload_)
+                return std::optional<std::uint64_t>{};
+            return storage_->submit(resources_[index].generation, name, operation, key, std::move(value));
+        };
+    }
+    resource.runtime = std::make_unique<ScriptRuntime>(
+        world_, std::move(output), ScriptRuntime::EventSink{}, std::move(sendNet),
+        std::move(store), std::move(send));
+    try {
+        const auto profile = profiles_.find(name);
+        resource.runtime->start(manifest.source,
+                                profile == profiles_.end() ? ResourceSettings{}
+                                                           : profile->second,
+                                manifest.sharedSource, manifest.files);
+    } catch (const std::exception &error) {
+        throw std::runtime_error("Resource " + name + " failed: " + error.what());
+    }
+}
+
 // ROCLIC
 void ResourceManager::reload(const std::filesystem::path &root,
                              std::span<const std::string> selected) {
     if (stagingReload_ || selected.empty() || resources_.empty())
         throw std::logic_error("Reload requires a running group and a nonempty selection");
-    const auto generation = generation_;
     const auto cursor = nextResource_;
     std::vector<Resource> previous;
     previous.swap(resources_);
     nextResource_ = 0;
+    stageFirstGeneration_ = generation_ + 1;
     stagingReload_ = true;
     try {
         start(root, selected);
@@ -295,7 +309,6 @@ void ResourceManager::reload(const std::filesystem::path &root,
     } catch (...) {
         stop();
         previous.swap(resources_);
-        generation_ = generation;
         nextResource_ = cursor;
         stagingReload_ = false;
         throw;
@@ -336,10 +349,9 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
     std::vector<ResourceFailure> failures;
     if (storage_) {
         storage_->deliver([this](const StorageResult &result) {
-            if (result.generation != generation_)
-                return true;
             const auto resource = std::ranges::find(resources_, result.resource, &Resource::name);
-            if (resource == resources_.end() || !resource->runtime)
+            if (resource == resources_.end() || !resource->runtime ||
+                result.generation != resource->generation)
                 return true;
             return resource->runtime->enqueue_event({std::to_string(result.id), result.status,
                                                      result.value, ScriptEventKind::StorageResult});
@@ -396,6 +408,96 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
         recordTick();
     }
     return failures;
+}
+
+void ResourceManager::reload_resource(std::string_view name) {
+    const auto found = std::ranges::find(resources_, name, &Resource::name);
+    if (found == resources_.end() || !found->runtime || stagingReload_)
+        throw std::invalid_argument("Unavailable resource for reload");
+    const auto previous = found->manifest;
+    const auto &path = previous->directory;
+    if (std::filesystem::is_symlink(path) || std::filesystem::canonical(path) != path)
+        throw std::invalid_argument("Resource directory changed");
+    auto next = std::make_shared<Manifest>(load_manifest(path, found->name, world_ != nullptr));
+    if (next->source.empty() || next->dependencies != previous->dependencies ||
+        next->constraints != previous->constraints || next->version != previous->version)
+        throw std::invalid_argument("Version or graph change requires group reload");
+    found->manifest = std::move(next);
+    try {
+        restart_resource(name);
+    } catch (...) {
+        found->manifest = previous;
+        throw;
+    }
+}
+
+void ResourceManager::restart_resource(std::string_view name) {
+    const auto found = std::ranges::find(resources_, name, &Resource::name);
+    if (found == resources_.end() || stagingReload_)
+        throw std::invalid_argument("Unavailable resource for restart");
+    const auto target = static_cast<std::size_t>(found - resources_.begin());
+    for (auto dep : found->dependencies)
+        if (!resources_[dep].runtime)
+            throw std::logic_error("Start dependencies first");
+
+    // Prepare only the selected runtime and its live dependents.
+    std::vector<bool> affected(resources_.size());
+    std::vector<Resource> backup(resources_.size());
+    for (std::size_t i = target; i < resources_.size(); ++i) {
+        const auto &entry = resources_[i];
+        affected[i] = i == target || (entry.runtime &&
+            std::ranges::any_of(entry.dependencies, [&](auto dep) { return bool(affected[dep]); }));
+        if (affected[i])
+            backup[i] = Resource{entry.name, entry.dependencies, nullptr, entry.manifest};
+    }
+    for (std::size_t i = target; i < resources_.size(); ++i)
+        if (affected[i])
+            std::swap(backup[i], resources_[i]);
+    stageFirstGeneration_ = generation_ + 1;
+    stagingReload_ = true;
+    try {
+        for (std::size_t i = target; i < resources_.size(); ++i)
+            if (affected[i])
+                activate(i);
+    } catch (...) {
+        for (auto i = resources_.size(); i-- > target;)
+            if (affected[i])
+                std::swap(backup[i], resources_[i]);
+        stagingReload_ = false;
+        throw;
+    }
+    stagingReload_ = false;
+    for (auto i = resources_.size(); i-- > target;) {
+        if (!affected[i])
+            continue;
+        backup[i].runtime.reset();
+        for (std::size_t j = 0; j < resources_.size(); ++j)
+            if (!affected[j] && resources_[j].runtime)
+                resources_[j].runtime->discard_sender(resources_[i].name);
+    }
+}
+
+bool ResourceManager::stop_resource(std::string_view name) {
+    if (stagingReload_)
+        throw std::logic_error("Resource transition in progress");
+    std::vector<bool> affected(resources_.size());
+    for (std::size_t i = 0; i < resources_.size(); ++i) {
+        const auto &entry = resources_[i];
+        affected[i] = entry.runtime && (entry.name == name ||
+            std::ranges::any_of(entry.dependencies, [&](auto dep) { return bool(affected[dep]); }));
+    }
+    bool changed = false;
+    for (std::size_t i = resources_.size(); i-- > 0;) {
+        if (!affected[i])
+            continue;
+        auto &entry = resources_[i];
+        entry.stop();
+        for (auto &other : resources_)
+            if (other.runtime)
+                other.runtime->discard_sender(entry.name);
+        changed = true;
+    }
+    return changed;
 }
 
 void ResourceManager::stop() noexcept {

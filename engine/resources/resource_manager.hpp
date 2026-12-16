@@ -20,6 +20,8 @@ struct ResourceInterface {
 };
 ResourceInterface read_resource_interface(const std::filesystem::path &directory);
 
+struct ResourceManifest;
+
 struct ResourceFailure {
     std::string name;
     std::string reason;
@@ -53,6 +55,9 @@ class ResourceManager {
     void start(const std::filesystem::path &root, std::span<const std::string> selected);
     void reload(const std::filesystem::path &root, std::span<const std::string> selected);
     std::vector<ResourceFailure> tick(double elapsedSeconds, PlayerRoster roster = {});
+    void reload_resource(std::string_view name);
+    void restart_resource(std::string_view name);
+    bool stop_resource(std::string_view name);
     void stop() noexcept;
     std::vector<std::string> active_resources() const;
     void enable_tick_profiling() { profileTicks_ = true; }
@@ -68,6 +73,8 @@ class ResourceManager {
         std::string name;
         std::vector<std::size_t> dependencies;
         std::unique_ptr<ScriptRuntime> runtime;
+        std::shared_ptr<const ResourceManifest> manifest{};
+        std::uint64_t generation = 0;
         double pendingTime = 0.0;
         ResourceTickMetrics ticks{};
         ScriptHeapUsage stoppedHeap{};
@@ -75,8 +82,11 @@ class ResourceManager {
             runtime->stop();
             stoppedHeap = runtime->heap_usage();
             runtime.reset();
+            pendingTime = 0.0;
         }
     };
+    void activate(std::size_t index);
+    std::uint64_t stageFirstGeneration_ = 0;
     IGameAdapter *world_;
     LogSink log_;
     ResourceProfiles profiles_;

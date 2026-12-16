@@ -320,6 +320,27 @@ máquina y trabajo de adaptación.
 Cinco pasadas de `SharedModulePrecedesEachSideAndStartWithIndependentState`, `LiveReloadSwapsSubscriptionsAndRollsBackFailedStart` y `CommandsInvokeDependencyExportsInLaterTicks` comprobaron el inicio, las suscripciones y la invocación mediante comandos.
 [Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
 
+### S12-07
+
+**Parada individual**
+
+`StopsOneBranchAndDiscardsItsPendingWork` pasó cinco veces. El gestor retiró tres objetos, dejó a cero los bytes Lua de cada recurso detenido, rechazó eventos y descartó trabajo pendiente. La rama independiente siguió operativa.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-08
+
+**Reinicio individual**
+
+`RestartsOnlyLiveBranchAndFiltersLateResultsByInstance` y `IgnoresPendingStorageResultAfterResourceRestart` pasaron cinco veces. Se comprobó el reinicio desde la copia activa, la conservación de la rama independiente, el filtrado de resultados antiguos y la reactivación en orden después de una parada.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-09
+
+**Recarga de una rama**
+
+`ReloadsOneBranchWithoutLeakingFailedStartOrOldSubscriptions` pasó junto con las otras 22 pruebas del gestor en cinco repeticiones. Se comprobó reversión tras un fallo de inicio, bloqueo de un cambio de grafo y sustitución de la suscripción de red sin reiniciar el vecino.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

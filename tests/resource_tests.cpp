@@ -121,6 +121,109 @@ TEST_F(ResourceTest, ResolvesVersionConstraintsBeforeActivation) {
     EXPECT_THROW(manager.start(root, std::vector<std::string>{"consumer"}), std::invalid_argument);
 }
 
+TEST_F(ResourceTest, StopsOneBranchAndDiscardsItsPendingWork) {
+    add("base", "function on_resource_event() console.info('stale') end");
+    add("dock", R"lua(
+        world.spawn_object(1,2,3)
+        net.listen("ping")
+        events.emit("base","ping",true)
+        timers.after(0.02,function() console.info("stale") end)
+    )lua", {"base"});
+    add("child", "world.spawn_object(2,3,4)", {"dock"});
+    add("leaf", "world.spawn_object(3,4,5)", {"child"});
+    add("solo", "timers.after(0.02,function() console.info('ok') end)");
+    std::vector<std::string> logs;
+    vimp::ResourceManager manager(world, [&](auto, auto text) { logs.emplace_back(text); });
+    manager.start(root);
+    EXPECT_EQ(world.entities().size(), 4U);
+    ASSERT_TRUE(manager.receive_network_event(7, "dock", "ping", true));
+    ASSERT_TRUE(manager.stop_resource("dock"));
+    EXPECT_FALSE(manager.stop_resource("dock"));
+    EXPECT_FALSE(manager.stop_resource("unknown"));
+    EXPECT_FALSE(manager.receive_network_event(7, "dock", "ping", true));
+    EXPECT_EQ(manager.active_resources(), (std::vector<std::string>{"base", "solo"}));
+    EXPECT_EQ(world.entities().size(), 1U);
+    for (const auto &metric : manager.resource_metrics()) {
+        if (!metric.active) {
+            EXPECT_EQ(metric.heap.bytes, 0U);
+            EXPECT_GT(metric.heap.peakBytes, 0U);
+        }
+    }
+    for (int i = 0; i < 5; ++i)
+        EXPECT_TRUE(manager.tick(0.02).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"ok"}));
+}
+
+TEST_F(ResourceTest, RestartsOnlyLiveBranchAndFiltersLateResultsByInstance) {
+    struct Store : vimp::ResourceStorage {
+        std::vector<vimp::StorageResult> results;
+        std::optional<std::uint64_t> submit(std::uint64_t gen, std::string_view owner,
+                vimp::StorageOperation, std::string_view, std::optional<vimp::ResourceSetting>) override {
+            results.push_back({1, gen, std::string(owner), "ok", std::nullopt});
+            return 1;
+        }
+        void deliver(const std::function<bool(const vimp::StorageResult &)> &consume) override {
+            for (const auto &result : results)
+                EXPECT_TRUE(consume(result));
+            results.clear();
+        }
+    } storage;
+    const auto source = R"lua(
+        storage.get("value")
+        world.spawn_object(1,0,0)
+        net.listen("ping")
+        function on_storage_result() console.info("result") end
+    )lua";
+    add("lib", source);
+    add("client", "console.info('start')", {"lib"});
+    add("solo", source);
+    std::vector<std::string> logs;
+    vimp::ResourceManager manager(world, [&](auto name, auto text) {
+        logs.push_back(std::string(name) + "/" + std::string(text));
+    });
+    manager.set_storage(storage);
+    manager.start(root);
+    ASSERT_EQ(storage.results.size(), 2U);
+    add("lib", "missing()");
+    manager.restart_resource("lib");
+    EXPECT_TRUE(manager.tick(0.02).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"client/start","client/start","solo/result"}));
+    EXPECT_EQ(world.entities().size(), 3U);
+    EXPECT_TRUE(manager.receive_network_event(7,"lib","ping",true));
+    EXPECT_TRUE(manager.stop_resource("lib"));
+    EXPECT_THROW(manager.restart_resource("client"), std::logic_error);
+    manager.restart_resource("lib");
+    EXPECT_EQ(manager.active_resources(), (std::vector<std::string>{"lib","solo"}));
+    manager.restart_resource("client");
+    EXPECT_EQ(manager.active_resources().size(), 3U);
+    EXPECT_THROW(manager.restart_resource("absent"), std::invalid_argument);
+}
+
+TEST_F(ResourceTest, ReloadsOneBranchWithoutLeakingFailedStartOrOldSubscriptions) {
+    add("base", "function on_resource_event() console.info('leak') end");
+    add("dock", "net.listen('old') world.spawn_object(1,0,0)", {"base"});
+    add("solo", "console.info('solo')");
+    std::vector<std::string> logs;
+    vimp::ResourceManager manager(world, [&](auto, auto text) { logs.emplace_back(text); });
+    manager.start(root);
+    add("dock", "events.emit('base','ping',true) world.spawn_object(2,0,0) missing()", {"base"});
+    EXPECT_THROW(manager.reload_resource("dock"), std::runtime_error);
+    EXPECT_EQ(world.entities().size(), 2U);
+    EXPECT_TRUE(manager.tick(0.02).empty());
+    EXPECT_TRUE(manager.receive_network_event(7, "dock", "old", true));
+    manager.restart_resource("dock");
+    add("dock", "net.listen('next')");
+    EXPECT_THROW(manager.reload_resource("dock"), std::invalid_argument);
+    add("dock", "net.listen('next') function on_network_event() console.info('new') end", {"base"});
+    manager.reload_resource("dock");
+    EXPECT_EQ(world.entities().size(), 1U);
+    EXPECT_FALSE(manager.receive_network_event(7, "dock", "old", true));
+    EXPECT_TRUE(manager.receive_network_event(7, "dock", "next", true));
+    const std::vector<vimp::PlayerSession> sessions{{7, "Guest"}};
+    EXPECT_TRUE(manager.tick(0.01, {sessions, 1}).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"solo", "new"}));
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

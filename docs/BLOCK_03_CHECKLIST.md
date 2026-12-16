@@ -48,9 +48,9 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S12-04 | Resolver versiones de recursos y diagnosticar restricciones incompatibles. | VERIFIED | [Restricciones de versión](VERIFICATION_REPORT.md#s12-04) |
 | S12-05 | Ejecutar la carga en un orden que satisfaga las dependencias. | VERIFIED | [Inicio ordenado](VERIFICATION_REPORT.md#s12-05) |
 | S12-06 | Iniciar un recurso y comprobar su activación y sus registros asociados. | VERIFIED | [Activación y registros](VERIFICATION_REPORT.md#s12-06) |
-| S12-07 | Detener un recurso y liberar sus manejadores, tareas y presupuesto. | PENDING | Pruebas de detención del gestor |
-| S12-08 | Reiniciar un recurso y comprobar el ciclo de detención e inicio y la disponibilidad posterior. | PENDING | Pruebas de reinicio individual |
-| S12-09 | Recargar el recurso actualizado y comprobar la transición de código y referencias activas. | PENDING | Pruebas de recarga individual |
+| S12-07 | Detener un recurso y liberar sus manejadores, tareas y presupuesto. | VERIFIED | [Parada individual](VERIFICATION_REPORT.md#s12-07) |
+| S12-08 | Reiniciar un recurso y comprobar el ciclo de detención e inicio y la disponibilidad posterior. | VERIFIED | [Reinicio individual](VERIFICATION_REPORT.md#s12-08) |
+| S12-09 | Recargar el recurso actualizado y comprobar la transición de código y referencias activas. | VERIFIED | [Recarga de una rama](VERIFICATION_REPORT.md#s12-09) |
 | S12-10 | Instalar un recurso validado y verificar su disponibilidad en el gestor. | PENDING | Pruebas de instalación de paquetes |
 | S12-11 | Actualizar un recurso y comprobar la versión activa y las dependencias resultantes. | PENDING | Pruebas de actualización de paquetes |
 | S12-12 | Desinstalar un recurso y comprobar el estado de sus dependientes y los archivos gestionados. | PENDING | Pruebas de desinstalación de paquetes |

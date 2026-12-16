@@ -146,3 +146,11 @@ resource_load_order sin iniciar las VM.
 ## Versiones de recursos
 
 El campo opcional `"version": "1.10.0"` admite tres enteros de hasta seis cifras sin ceros iniciales. Cada carpeta ofrece una sola versión. Una dependencia simple como `lib` sigue funcionando sin versión. Con `lib@1.10.0` se exige igualdad, con `lib@>=1.9.9` se exige un mínimo y con `lib@^1.2.0` se admite desde 1.2.0 hasta antes de 2.0.0. Para `^0.2.3` el límite es 0.3.0 y para `^0.0.3` solo se acepta 0.0.3. Todas las restricciones deben cumplirse antes de iniciar Lua.
+
+## Ciclo individual en ResourceManager
+
+- `stop_resource(name)` detiene primero a los dependientes activos, retira objetos y descarta eventos pendientes del emisor. Devuelve falso si ya estaba detenido o el nombre no existe.
+- `restart_resource(name)` usa la última copia aceptada del código y archivos en memoria. Reinicia los dependientes activos y conserva las ramas independientes. Tras una parada explícita, reactiva cada recurso en orden de dependencia.
+- `reload_resource(name)` valida la carpeta y toma el nuevo código del disco. Los cambios de versión, dependencias o restricciones requieren `reload(root, selected)`. Un fallo conserva la rama previa y su código.
+
+Durante la preparación se bloquean los envíos de red, las solicitudes de almacenamiento y los eventos hacia otras ramas. Los mensajes de diagnóstico siguen visibles. Cada instancia filtra por generación los resultados de almacenamiento. La copia de reinicio ocupa memoria del gestor además del presupuesto Lua. Estas operaciones son para el hilo de aplicación, entre ticks.
