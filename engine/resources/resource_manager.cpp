@@ -114,6 +114,19 @@ void visit(const std::string &name, const std::filesystem::path &root,
 } // namespace
 
 // ROCLIC
+std::vector<std::string> resource_load_order(const std::filesystem::path &root,
+                                             std::span<const std::string> selected,
+                                             bool serverSide) {
+    validate_resource_names(selected);
+    const auto directory = std::filesystem::canonical(root);
+    std::map<std::string, Manifest> manifests;
+    std::vector<std::string> order;
+    std::set<std::string> visiting;
+    for (const auto &name : selected)
+        visit(name, directory, manifests, visiting, order, serverSide);
+    return order;
+}
+
 ResourceManager::ResourceManager(IGameAdapter &world, LogSink log, ResourceProfiles profiles)
     : ResourceManager(&world, std::move(log), std::move(profiles)) {}
 ResourceManager::ResourceManager(IGameAdapter *world, LogSink log, ResourceProfiles profiles)

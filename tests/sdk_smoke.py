@@ -247,6 +247,32 @@ def verify_shared_entries(tool, root):
         assert "Passed both" in run(tool, check, destination)
 
 
+def verify_dependency_order(tool, root):
+    destination = root.parent / "ordered"
+    for name, deps in (("rootlib", ""), ("zlib", "dependency 'rootlib'"),
+                       ("alpha", "dependencies {'zlib','rootlib'}")):
+        src = root / name
+        src.mkdir()
+        (src / "entry.lua").write_text("started = true", encoding="utf-8")
+        manifest = src / "fxmanifest.lua"
+        manifest.write_text("server_script 'entry.lua'\n" + deps, encoding="utf-8")
+        if deps:
+            assert "sibling dependency" in run(tool, "migrate", manifest,
+                                                root.parent / "empty", expected_code=2)
+        run(tool, "migrate", manifest, destination)
+    output = run(tool, "check", destination)
+    assert output.splitlines() == [f"[RESOURCE] Passed {n}" for n in ("rootlib", "zlib", "alpha")]
+    lib = destination / "rootlib" / "resource.json"
+    lib.write_text(json.dumps({**json.loads(lib.read_text()), "dependencies": ["zlib"]}))
+    src = root / "blocked"
+    src.mkdir()
+    (src / "main.lua").write_text("missing()")
+    manifest = src / "fxmanifest.lua"
+    manifest.write_text("server_script 'main.lua'\ndependency 'zlib'")
+    assert "Circular" in run(tool, "migrate", manifest, destination, expected_code=1)
+    assert not (destination / "blocked").exists()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -295,6 +321,7 @@ def main():
         verify_server_entries(args.tool, root)
         verify_client_entries(args.tool, root)
         verify_shared_entries(args.tool, root)
+        verify_dependency_order(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

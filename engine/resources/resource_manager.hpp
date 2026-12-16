@@ -9,6 +9,11 @@
 #include <vector>
 
 namespace vimp {
+// Inspect the selected graph without starting a VM or running resource code.
+std::vector<std::string> resource_load_order(const std::filesystem::path &root,
+                                             std::span<const std::string> selected,
+                                             bool serverSide);
+
 struct ResourceFailure {
     std::string name;
     std::string reason;

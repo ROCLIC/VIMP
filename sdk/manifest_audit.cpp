@@ -1,6 +1,7 @@
 // ROCLIC
 #include "sdk/manifest_audit.hpp"
 #include "engine/core/resource_names.hpp"
+#include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include <array>
 #include <fstream>
@@ -175,7 +176,9 @@ void write_new(const fs::path &file, std::string_view contents) {
 
 class ManifestAudit {
   public:
-    ManifestAudit(const fs::path &root, std::ostream &report) : root_(root), report_(report) {}
+    ManifestAudit(const fs::path &root, std::ostream &report, const fs::path *destination)
+        : root_(root), dependencyRoot_(destination ? *destination : root.parent_path()),
+          report_(report) {}
 
     void record(const Declaration &entry) {
         auto name = entry.name;
@@ -245,6 +248,14 @@ class ManifestAudit {
                                 {"dependencies", nlohmann::json::array()}};
         for (const auto &dep : dependencies_)
             manifest["dependencies"].push_back(std::string(dep.value));
+        if (!dependencies_.empty()) {
+            const auto names = manifest.at("dependencies").get<std::vector<std::string>>();
+            for (bool serverSide : {true, false}) {
+                const auto order = resource_load_order(dependencyRoot_, names, serverSide);
+                if (order.size() >= max_resources)
+                    throw std::invalid_argument("Too many resources including dependencies");
+            }
+        }
         constexpr std::array keys{"script", "clientScript", "sharedScript"};
         constexpr std::array files{"server.lua", "client.lua", "shared.lua"};
         std::array<std::string, 3> sources;
@@ -324,7 +335,7 @@ class ManifestAudit {
                 review(line, "dependencies", "expected a unique, valid sibling resource name");
                 continue;
             }
-            const auto sibling = root_.parent_path() / std::string(value);
+            const auto sibling = dependencyRoot_ / std::string(value);
             std::error_code error;
             if (!fs::is_directory(fs::symlink_status(sibling, error))) {
                 review(line, value, "sibling dependency was not found as a local directory");
@@ -339,6 +350,7 @@ class ManifestAudit {
     }
 
     const fs::path &root_;
+    fs::path dependencyRoot_;
     std::ostream &report_;
     std::array<std::vector<DeclaredValue>, 3> scripts_;
     std::vector<DeclaredValue> dependencies_;
@@ -351,7 +363,7 @@ static int process_manifest(const fs::path &manifest, std::ostream &report,
     const auto source = read_manifest(manifest);
     const auto root = fs::canonical(manifest).parent_path();
     LiteralManifest reader(source);
-    ManifestAudit audit(root, report);
+    ManifestAudit audit(root, report, destination);
     try {
         while (const auto entry = reader.next())
             audit.record(*entry);

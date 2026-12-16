@@ -117,3 +117,7 @@ Cada ámbito admite hasta 16 archivos locales en el orden de sus declaraciones
 singulares o plurales. Con varios archivos se usa una función por archivo para
 aislar las variables locales y los retornos. El conjunto generado de cada ámbito
 debe caber en 64 KiB. Los módulos compartidos se ejecutan antes de cada lado.
+
+Migra primero las dependencias a la misma raíz de destino. migrate comprueba
+ahí sus manifiestos y dependencias transitivas sin ejecutar Lua. audit usa las
+carpetas hermanas del origen cuando se invoca por separado.

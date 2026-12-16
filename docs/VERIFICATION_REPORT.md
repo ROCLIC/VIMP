@@ -91,6 +91,13 @@ Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Window
 `verify_shared_entries` ejecuta dos módulos compartidos antes de cada entrada con estado inicial independiente. Se corrigió la separación de sentencias al combinar la capa de compatibilidad y la primera función.
 Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
 
+### S11-08
+
+**Dependencias en el destino**
+
+`verify_dependency_order` confirma el arranque único rootlib, zlib y alpha pese al orden alfabético. migrate verifica el grafo transitivo en ambos contextos sin iniciar scripts, y rechaza ausencias y ciclos antes de escribir.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

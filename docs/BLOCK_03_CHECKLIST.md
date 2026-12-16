@@ -13,7 +13,7 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S11-05 | Resolver server_script y ejecutar los scripts en el contexto del servidor. | VERIFIED | [Entradas de servidor en orden](VERIFICATION_REPORT.md#s11-05) |
 | S11-06 | Resolver client_script y ejecutar los scripts en el contexto del cliente. | VERIFIED | [Entradas de cliente aisladas](VERIFICATION_REPORT.md#s11-06) |
 | S11-07 | Resolver shared_script y garantizar que se carga en ambos contextos. | VERIFIED | [Módulos compartidos antes de cada lado](VERIFICATION_REPORT.md#s11-07) |
-| S11-08 | Interpretar dependencies y verificar el orden de las dependencias declaradas. | PENDING | Pruebas de manifiestos con dependencias |
+| S11-08 | Interpretar dependencies y verificar el orden de las dependencias declaradas. | VERIFIED | [Dependencias en el destino](VERIFICATION_REPORT.md#s11-08) |
 | S11-09 | Importar exports y comprobar que se publican en el contexto previsto. | PENDING | Pruebas de migración de exports |
 | S11-10 | Importar server_exports y comprobar su exposición en el servidor. | PENDING | Pruebas de migración de exports de servidor |
 | S11-11 | Validar files y comprobar que los archivos declarados quedan disponibles para el recurso. | PENDING | Pruebas de manifiestos y archivos de recursos |
