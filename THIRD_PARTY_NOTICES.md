@@ -15,6 +15,7 @@ los textos de licencia correspondientes en `licenses/`.
 | sol2 | 3.5.0#1 | MIT |
 | SQLite | 3.54.1 | blessing |
 | miniaudio | 0.11.26 | Unlicense OR MIT-0 |
+| Opus | 1.6.1 | BSD-3-Clause |
 | GoogleTest (pruebas) | 1.18.0 | BSD-3-Clause |
 | OpenSSL | 3.5.10 | Apache-2.0 |
 | Protobuf | 7.36.2#1 | BSD-3-Clause |

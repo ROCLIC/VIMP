@@ -3,6 +3,8 @@
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/voice/mixer.hpp"
+#include "engine/voice/playout.hpp"
+#include "engine/voice/codec.hpp"
 #include "engine/voice/frame.hpp"
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interpolation.hpp"
@@ -51,12 +53,21 @@ class Client {
     }
     Talk talk_state() const { return talk_; }
     bool set_voice_gain(std::uint64_t sender, double gain) { return mixer_.set_gain(sender, gain); }
+    void set_voice_delay(unsigned ms) {
+        if (ms > 100)
+            throw std::invalid_argument("Voice delay outside 0..100 ms");
+        voiceDelay_ = ms;
+        streams_.clear();
+    }
+    void enable_opus(int bitrate = 24000) { encoder_.emplace(bitrate); }
     void mute_microphone(bool mute) { mutedMicrophone_ = mute; }
     bool mute_voice(std::uint64_t session, bool mute) {
         if (!session || (mute && mutedPeers_.size() >= 512 && !mutedPeers_.contains(session)))
             return false;
-        if (mute)
+        if (mute) {
             mutedPeers_.insert(session);
+            streams_.erase(session);
+        }
         else
             mutedPeers_.erase(session);
         return true;
@@ -109,6 +120,9 @@ class Client {
 
   private:
     std::function<void(const voice::Frame &)> voiceSink_;
+    std::optional<voice::Encoder> encoder_;
+    std::map<std::uint64_t, voice::Playout> streams_;
+    unsigned voiceDelay_ = 30;
     voice::Mixer mixer_;
     bool mutedMicrophone_ = false;
     std::set<std::uint64_t> mutedPeers_;

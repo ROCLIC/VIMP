@@ -220,6 +220,14 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S15-08 · Salida de audio seleccionada](VERIFICATION_REPORT.md#s15-08).
 
+[S15-09 · Compresión y calidad de audio](VERIFICATION_REPORT.md#s15-09).
+
+[S15-10 · Latencia local de extremo a extremo](VERIFICATION_REPORT.md#s15-10).
+
+[S15-11 · Reproducción con retardo variable](VERIFICATION_REPORT.md#s15-11).
+
+[S15-12 · Continuidad tras pérdida](VERIFICATION_REPORT.md#s15-12).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

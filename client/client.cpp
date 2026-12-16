@@ -106,6 +106,7 @@ void Client::open_connection(ConnectOptions options) {
     talk_ = Talk::Off;
     mutedPeers_.clear();
     mixer_ = {};
+    streams_.clear();
     voiceSequence_ = 0;
     extensions_.reset();
     weather_.reset();
@@ -358,7 +359,10 @@ bool Client::send_voice(const voice::Pcm &samples, voice::Channel channel) {
     if (mutedMicrophone_ || talk_ != Talk::Pressed || state_ != ClientState::Active || !(extensions() & p::voice_extension) ||
         !channel.valid() || voiceSequence_ == UINT32_MAX)
         return false;
-    const auto bytes = voice::encode({session_, ++voiceSequence_, samples, channel});
+    voice::Frame frame{session_, ++voiceSequence_, samples, channel};
+    if (encoder_)
+        frame.compressed = encoder_->compress(samples);
+    const auto bytes = voice::encode(frame);
     return network_.send_lane(connection_, bytes, voice::lane);
 }
 
@@ -372,8 +376,11 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             auto frame = voice::decode({static_cast<const std::uint8_t *>(message.m_pData),
                                               static_cast<std::size_t>(message.m_cbSize)});
             if (frame && frame->sender != session_ && !mutedPeers_.contains(frame->sender)) {
-                mixer_.apply(*frame);
-                voiceSink_(*frame);
+                const auto sender = frame->sender;
+                if (streams_.size() >= 32 && !streams_.contains(sender))
+                    streams_.erase(streams_.begin());
+                auto &stream = streams_.try_emplace(sender, voiceDelay_).first->second;
+                stream.push(std::move(*frame), Clock::now());
             }
         }
         return;
@@ -699,6 +706,19 @@ void Client::poll() {
     }
     if (connection_ == k_HSteamNetConnection_Invalid)
         return;
+    if (voiceSink_ && state_ == ClientState::Active) {
+        const auto now = Clock::now();
+        std::vector<voice::Frame> ready;
+        for (auto &[sender, stream] : streams_) {
+            if (auto frame = stream.pop(now)) {
+                mixer_.apply(*frame);
+                ready.push_back(std::move(*frame));
+            }
+        }
+        for (const auto &frame : ready)
+            if (voiceSink_ && !mutedPeers_.contains(frame.sender))
+                voiceSink_(frame);
+    }
     if (info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer ||
         info.m_eState == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
         const bool acknowledged = state_ == ClientState::Disconnecting &&

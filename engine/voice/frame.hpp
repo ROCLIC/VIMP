@@ -24,6 +24,7 @@ struct Frame {
     std::uint32_t sequence = 0;
     Pcm samples{};
     Channel channel{};
+    std::vector<std::uint8_t> compressed{};
 };
 
 inline void put(std::vector<std::uint8_t> &out, std::uint64_t value, unsigned size) {
@@ -33,11 +34,18 @@ inline void put(std::vector<std::uint8_t> &out, std::uint64_t value, unsigned si
 
 inline std::vector<std::uint8_t> encode(const Frame &frame) {
     std::vector<std::uint8_t> bytes{0x56, 1};
+    if (frame.compressed.size() > 160)
+        return {};
     bytes.reserve(177);
     put(bytes, frame.sender, 8);
     put(bytes, frame.sequence, 4);
     put(bytes, static_cast<std::uint8_t>(frame.channel.route), 1);
     put(bytes, frame.channel.id, 2);
+    if (!frame.compressed.empty()) {
+        bytes[1] = 2;
+        bytes.insert(bytes.end(), frame.compressed.begin(), frame.compressed.end());
+        return bytes;
+    }
     for (auto sample : frame.samples)
         put(bytes, std::bit_cast<std::uint16_t>(sample), 2);
     return bytes;
@@ -45,7 +53,8 @@ inline std::vector<std::uint8_t> encode(const Frame &frame) {
 
 // ROCLIC
 inline std::optional<Frame> decode(std::span<const std::uint8_t> bytes) {
-    if (bytes.size() != 177 || bytes[0] != 0x56 || bytes[1] != 1)
+    if (bytes.size() < 18 || bytes.size() > 177 || bytes[0] != 0x56 ||
+        (bytes[1] != 2 && (bytes[1] != 1 || bytes.size() != 177)))
         return {};
     std::size_t offset = 2;
     const auto read = [&](unsigned size) {
@@ -60,6 +69,10 @@ inline std::optional<Frame> decode(std::span<const std::uint8_t> bytes) {
     frame.channel = {static_cast<Route>(read(1)), static_cast<std::uint16_t>(read(2))};
     if (!frame.channel.valid() || !frame.sender || !frame.sequence)
         return {};
+    if (bytes[1] == 2) {
+        frame.compressed.assign(bytes.begin() + 17, bytes.end());
+        return frame;
+    }
     for (auto &sample : frame.samples)
         sample = std::bit_cast<std::int16_t>(static_cast<std::uint16_t>(read(2)));
     return frame;

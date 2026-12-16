@@ -1,6 +1,8 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "adapters/mock/mock_scenario.hpp"
+#include "engine/voice/device.hpp"
+#include <iostream>
 #include "client/client.hpp"
 #include "engine/synchronization/positions.hpp"
 #include "engine/scripting/script_runtime.hpp"
@@ -342,6 +344,57 @@ TEST(VoiceMixer, GainIsScopedAndSaturates) {
     EXPECT_EQ(a.samples[1], 32767);
     EXPECT_EQ(b.samples[0], -30000);
     EXPECT_EQ(b.samples[1], 25000);
+}
+
+TEST_F(NetworkTest, VoiceCaptureThroughPlaybackMeetsLocalBudget) {
+    using Device = vimp::voice::AudioDevice;
+    Device microphone(Device::Direction::Input, true), speaker(Device::Direction::Output, true);
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(2, &world);
+    server->enable_voice(100);
+    vimp::Client a(network, logger), b(network, logger);
+    constexpr auto caps = p::observation_capabilities | p::player_movement_capability | p::extension_capability;
+    connect(a, "Source", {caps, caps});
+    connect(b, "Output", {caps, caps});
+    ASSERT_TRUE(until([&] { return a.extensions() && b.extensions(); }));
+    a.enable_opus();
+    a.enable_push_to_talk(true);
+    a.press_to_talk(true);
+    speaker.select(0);
+    std::vector<vimp::Clock::time_point> startTimes;
+    std::vector<double> latency;
+    std::vector<std::uint32_t> sequences;
+    bool audible = false;
+    b.set_voice_sink([&](const auto &frame) {
+        audible |= std::ranges::any_of(frame.samples, [](auto sample) { return sample != 0; });
+        if (speaker.play(frame.samples))
+            sequences.push_back(frame.sequence);
+    });
+    const auto started = vimp::Clock::now();
+    microphone.select(0);
+    ASSERT_TRUE(until([&] {
+        vimp::voice::Pcm pcm;
+        if (startTimes.size() < 50 && microphone.capture(pcm)) {
+            // Timestamp the first sample of each 10 ms virtual capture period.
+            startTimes.push_back(started + 10ms * static_cast<int>(startTimes.size()));
+            for (std::size_t i = 0; i < pcm.size(); ++i)
+                pcm[i] = i % 32 < 16 ? 4000 : -4000;
+            EXPECT_TRUE(a.send_voice(pcm));
+        }
+        while (latency.size() < speaker.transferred() / 80) {
+            const auto seq = sequences.at(latency.size());
+            latency.push_back(std::chrono::duration<double,std::milli>(
+                vimp::Clock::now() - startTimes.at(seq-1)).count());
+        }
+        return latency.size() == 50;
+    }, 2s));
+    EXPECT_TRUE(audible);
+    std::ranges::sort(latency);
+    std::cout << "VIMP voice local p50=" << latency[24] << " p95=" << latency[47]
+              << " max=" << latency.back() << " ms\n";
+    EXPECT_LT(latency[47], 120.0);
 }
 
 TEST_F(NetworkTest, ClientConnectsAndCompletesHandshake) {

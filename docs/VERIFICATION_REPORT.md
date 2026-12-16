@@ -778,6 +778,30 @@ Cinco pasadas de [VoiceMixer.GainIsScopedAndSaturates y la prueba de proximidad]
 
 La enumeración combinada devolvió cuatro dispositivos en Windows. [PlaysOnlyThroughSelectedVirtualOutput](../tests/voice_tests.cpp) pasó cinco veces. La salida elegida consumió 80 muestras, la otra cero y el cierre bloqueó nuevos envíos. Se verificó el ID abierto con el controlador virtual, sin reproducción en altavoces físicos.
 
+### S15-09
+
+**Compresión y calidad de audio**
+
+[Banco de voz](../tests/audio_bench.cpp) con 1031 tramas de voz sintetizada y [resultados](validation/s15-codec.csv) para cinco tasas. Se midieron bits de audio y de trama, SNR compensada por 52 muestras y tiempo medio de codificación más decodificación. Cinco pasadas de `VoiceCodec.CompressesAndDecodesBoundedAudio` validaron el paquete.
+
+### S15-10
+
+**Latencia local de extremo a extremo**
+
+[VoiceCaptureThroughPlaybackMeetsLocalBudget](../tests/network_tests.cpp) pasó cinco veces con 50 tramas por ronda. Antes de añadir el búfer de variación, p95 en ms de 26,87, 30,90, 29,79, 25,96 y 27,43 frente al presupuesto local de 120. Se mide desde el inicio estimado del periodo de captura virtual, con audio generado, codificación, dos trayectos de red local, servidor, decodificación y consumo por la salida virtual. No mide Internet ni latencia acústica.
+
+### S15-11
+
+**Reproducción con retardo variable**
+
+[VoicePlayout.SmoothsVariableArrivalAndRejectsLateFrames](../tests/voice_tests.cpp) verificó entregas desordenadas, duplicados y mensajes tardíos con 20, 40 y 100 ms de búfer. Con 30 ms por defecto, cinco rondas de extremo a extremo dieron p95 de 62,22, 61,15, 70,52, 59,58 y 59,85 ms bajo el presupuesto local de 120 ms.
+
+### S15-12
+
+**Continuidad tras pérdida**
+
+[VoicePlayout.ConcealsMissingOpusAndResumesWithoutInventingFutureAudio](../tests/voice_tests.cpp) pasó cinco veces. Al perder 3 y 4 se cubrieron dos huecos, se recuperó señal en 5 y 6, se detuvo la salida sin datos y se reanudó una ráfaga posterior sin fabricar decenas de tramas.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

@@ -153,6 +153,8 @@ int main(int argc, char **argv) {
             speaker->select(args.number("--voice-output", 0, 65535));
         }
         vimp::Client client(network, logger);
+        if (microphone)
+            client.enable_opus();
         if (speaker)
             client.set_voice_sink([&](const auto &frame) { speaker->play(frame.samples); });
         vimp::ResourceManager resources(nullptr,

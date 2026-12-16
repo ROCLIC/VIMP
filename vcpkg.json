@@ -13,6 +13,7 @@
     "sol2",
     "sqlite3",
     "miniaudio",
+    "opus",
     "openssl"
   ],
   "features": {

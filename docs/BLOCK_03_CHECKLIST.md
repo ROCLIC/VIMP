@@ -134,10 +134,10 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S15-06 | Ajustar el volumen individual y verificar el efecto sobre el participante correspondiente. | VERIFIED | [Volumen por participante](VERIFICATION_REPORT.md#s15-06) |
 | S15-07 | Seleccionar un micrófono y verificar que la captura usa el dispositivo elegido. | VERIFIED | [Entrada de audio seleccionada](VERIFICATION_REPORT.md#s15-07) |
 | S15-08 | Seleccionar un dispositivo de salida y verificar el destino de la reproducción. | VERIFIED | [Salida de audio seleccionada](VERIFICATION_REPORT.md#s15-08) |
-| S15-09 | Comprimir audio y medir la relación entre calidad, consumo y tasa de bits. | PENDING | Banco de audio grabado para pruebas |
-| S15-10 | Medir latencia de voz y verificar el cumplimiento del presupuesto definido. | PENDING | Mediciones de extremo a extremo en entorno propio |
-| S15-11 | Ajustar el jitter buffer y verificar la continuidad del audio con variaciones de retardo. | PENDING | Pruebas con jitter controlado |
-| S15-12 | Mantener la reproducción y recuperar la continuidad tras pérdida de paquetes de audio. | PENDING | Pruebas de pérdida controlada |
+| S15-09 | Comprimir audio y medir la relación entre calidad, consumo y tasa de bits. | VERIFIED | [Compresión y calidad de audio](VERIFICATION_REPORT.md#s15-09) |
+| S15-10 | Medir latencia de voz y verificar el cumplimiento del presupuesto definido. | VERIFIED | [Latencia local de extremo a extremo](VERIFICATION_REPORT.md#s15-10) |
+| S15-11 | Ajustar el jitter buffer y verificar la continuidad del audio con variaciones de retardo. | VERIFIED | [Reproducción con retardo variable](VERIFICATION_REPORT.md#s15-11) |
+| S15-12 | Mantener la reproducción y recuperar la continuidad tras pérdida de paquetes de audio. | VERIFIED | [Continuidad tras pérdida](VERIFICATION_REPORT.md#s15-12) |
 | S15-13 | Aplicar permisos de transmisión, escucha y administración de canales de voz. | PENDING | Pruebas de autorización de voz |
 | S15-14 | Verificar medidas de protección contra abuso de los canales y del tráfico de voz. | PENDING | Pruebas defensivas de tasas, cuotas y moderación |
 | S15-15 | Evaluar Opus como opción abierta para codificación de voz y medir sus compromisos. | PENDING | Comparación de códecs y revisión de licencia |
