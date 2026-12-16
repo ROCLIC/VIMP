@@ -71,12 +71,12 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S13-01 | Registrar funciones nativas en un registro modular y añadir una mediante su punto de extensión. | PENDING | Pruebas del Native Registry |
-| S13-02 | Conservar identificadores de natives estables al añadir o actualizar otras funciones. | PENDING | Pruebas de estabilidad de identificadores |
-| S13-03 | Validar argumentos antes de ejecutar una native. | PENDING | Pruebas de entradas válidas e inválidas |
-| S13-04 | Validar los retornos de las natives según el contrato publicado. | PENDING | Pruebas de tipos y valores de retorno |
-| S13-05 | Exponer tipos definidos para los parámetros y retornos del registro. | PENDING | Esquema de tipos y pruebas de contratos |
-| S13-06 | Generar documentación automática a partir del mismo registro usado en ejecución. | PENDING | SDK y prueba de generación reproducible |
+| S13-01 | Registrar funciones nativas en un registro modular y añadir una mediante su punto de extensión. | VERIFIED | [Registro modular](VERIFICATION_REPORT.md#s13-01) |
+| S13-02 | Conservar identificadores de natives estables al añadir o actualizar otras funciones. | VERIFIED | [Identificadores explícitos](VERIFICATION_REPORT.md#s13-02) |
+| S13-03 | Validar argumentos antes de ejecutar una native. | VERIFIED | [Validación previa de argumentos](VERIFICATION_REPORT.md#s13-03) |
+| S13-04 | Validar los retornos de las natives según el contrato publicado. | VERIFIED | [Validación del retorno](VERIFICATION_REPORT.md#s13-04) |
+| S13-05 | Exponer tipos definidos para los parámetros y retornos del registro. | VERIFIED | [Tipos del contrato](VERIFICATION_REPORT.md#s13-05) |
+| S13-06 | Generar documentación automática a partir del mismo registro usado en ejecución. | VERIFIED | [Catálogo reproducible](VERIFICATION_REPORT.md#s13-06) |
 | S13-07 | Versionar los contratos de natives y comunicar cambios en sus metadatos. | PENDING | Pruebas de metadatos de versiones |
 | S13-08 | Aplicar permisos efectivos antes de invocar funciones nativas. | PENDING | Pruebas de autorización |
 | S13-09 | Devolver errores diagnosticables sin comprometer la ejecución del recurso. | PENDING | Pruebas de errores de natives |

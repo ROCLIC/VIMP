@@ -221,3 +221,7 @@ identificada del paquete íntegro, sus dependencias reales y una prueba
 reproducible de inicio, operaciones funcionales, errores y reinicio en cada
 contexto afectado. Los ejemplos aislados y el análisis estático no cumplen
 por sí solos esos requisitos.
+
+## Registro de funciones nativas
+
+Ejecuta `vimp-resource natives` para obtener el catálogo JSON del binario, ordenado por identificador. Cada módulo C++ registra una entrada con identificador entero positivo estable y nombre único. Cada contrato admite hasta ocho argumentos y un resultado. El tipo `number` exige un número finito, `flag` un booleano y `text` una cadena de hasta 128 bytes. Los tipos se comprueban antes de la invocación y al devolver el resultado.

@@ -114,6 +114,18 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S12-24 · Matriz de fallos y recuperación](VERIFICATION_REPORT.md#s12-24).
 
+[S13-01 · Registro modular](VERIFICATION_REPORT.md#s13-01).
+
+[S13-02 · Identificadores explícitos](VERIFICATION_REPORT.md#s13-02).
+
+[S13-03 · Validación previa de argumentos](VERIFICATION_REPORT.md#s13-03).
+
+[S13-04 · Validación del retorno](VERIFICATION_REPORT.md#s13-04).
+
+[S13-05 · Tipos del contrato](VERIFICATION_REPORT.md#s13-05).
+
+[S13-06 · Catálogo reproducible](VERIFICATION_REPORT.md#s13-06).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

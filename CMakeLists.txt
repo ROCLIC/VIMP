@@ -124,7 +124,7 @@ if(VIMP_BUILD_TESTS)
   set_tests_properties(vimp-storage-tests PROPERTIES TIMEOUT 20)
 
   add_executable(vimp-tests tests/main.cpp tests/core_tests.cpp tests/network_tests.cpp
-    tests/entity_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
+    tests/entity_tests.cpp tests/native_tests.cpp tests/script_tests.cpp tests/resource_tests.cpp
     tests/vehicle_position_store_tests.cpp $<TARGET_OBJECTS:vimp_protocol_cases>)
   target_link_libraries(vimp-tests PRIVATE vimp_server vimp_client vimp_mock_adapter vimp_synchronization
     vimp_resources vimp_vehicle_store vimp_world_checkpoint GTest::gtest nlohmann_json::nlohmann_json unofficial::sqlite3::sqlite3)

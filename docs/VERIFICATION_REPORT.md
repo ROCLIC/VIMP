@@ -444,6 +444,47 @@ Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tes
 
 [Matriz reproducible](RESOURCES.md#matriz-de-fallos-y-recuperación). En Windows MinGW pasaron los 24 casos de CTest en 160,97 s. La ejecución con salida parcial no cuenta como evidencia. Los 56 casos de ResourceTest y ScriptRuntime pasaron 50 rondas completas con código cero. La prueba de retirada de manejadores pasó también 1000 veces aislada.
 
+### S13-01
+
+**Registro modular**
+
+`ExtendsCoreWithoutChangingExistingModules` pasó cinco veces. Añadió un módulo externo al núcleo, lo invocó y comprobó que el registro rechaza duplicados.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-02
+
+**Identificadores explícitos**
+
+`StableIdsSurviveModuleOrderAndImplementationChanges` pasó cinco veces. Se invirtió el registro, se añadió una función y se cambió otra implementación conservando las correspondencias. Se rechazó la reutilización del identificador 1.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-03
+
+**Validación previa de argumentos**
+
+`ValidatesEveryArgumentBeforeDispatch` pasó cinco veces. Hubo cero llamadas con cantidad incorrecta, tipos cruzados, infinito o texto de 129 bytes. La entrada válida de 128 bytes se admitió una vez.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-04
+
+**Validación del retorno**
+
+`RejectsInvalidReturns` pasó cinco veces. El registro rechazó una respuesta numérica declarada como lógica, un NaN y una cadena de 129 bytes.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-05
+
+**Tipos del contrato**
+
+`ExposesCheckedContractTypes` pasó cinco veces con los tipos `flag`, `number` y `text`. Se rechazó un tipo desconocido. La función de longitud 2D recibió 3 y 4 y devolvió 5.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-06
+
+**Catálogo reproducible**
+
+`vimp-resource natives` obtiene directamente de `catalog()` los contratos JSON ordenados por identificador. Tres pasadas de [vimp-sdk-smoke](../tests/sdk_smoke.py) compararon dos emisiones byte por byte y comprobaron los nombres, argumentos y retornos.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

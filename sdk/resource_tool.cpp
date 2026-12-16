@@ -2,6 +2,7 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
+#include "engine/natives/registry.hpp"
 #include "sdk/packages.hpp"
 #include "sdk/manifest_audit.hpp"
 #include <charconv>
@@ -99,6 +100,20 @@ int inspect_interface(const std::filesystem::path &directory) {
     return 0;
 }
 
+int native_docs() {
+    const auto registry = vimp::natives::catalog();
+    auto docs = nlohmann::json::array();
+    for (const auto &[id, entry] : registry.entries()) {
+        auto args = nlohmann::json::array();
+        for (auto type : entry.arguments)
+            args.push_back(type_name(type));
+        docs.push_back({{"id", id}, {"name", entry.name}, {"arguments", args},
+                        {"returns", type_name(entry.result)}});
+    }
+    std::cout << docs.dump(2) << '\n';
+    return 0;
+}
+
 int check_server(const std::filesystem::path &root, std::size_t capacity) {
     vimp::MockGameAdapter world(true, capacity);
     world.initialize();
@@ -159,6 +174,7 @@ int main(int argc, char **argv) {
                          "vimp-resource update <previous-root> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource uninstall <previous-root> <name> <new-root> <trusted-key>\n"
                          "vimp-resource sign <package> <private-seed> <new-public-key> <new-signature>\n"
+                         "vimp-resource natives\n"
                          "vimp-resource audit <manifest.lua>\n"
                          "vimp-resource inspect-ui <resource-directory>\n"
                          "vimp-resource migrate <manifest.lua> <destination-root>\n"
@@ -171,6 +187,8 @@ int main(int argc, char **argv) {
                          "vimp-resource --version\n";
             return 0;
         }
+        if (argc == 2 && operation == "natives")
+            return native_docs();
         if (argc == 2 && operation == "--version") {
             std::cout << "VIMP " << vimp::version << '\n';
             return 0;

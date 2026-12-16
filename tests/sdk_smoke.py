@@ -543,6 +543,13 @@ def main():
         verify_migrated_settings(args.tool, root)
         verify_callbacks(args.tool, root)
         verify_analysis(args.tool, root)
+        docs = run(args.tool, "natives")
+        assert docs == run(args.tool, "natives")
+        entries = json.loads(docs)
+        assert [item["id"] for item in entries] == sorted({item["id"] for item in entries})
+        assert entries[0]["name"] == "runtime_name" and entries[0]["returns"] == "text"
+        assert entries[1]["name"] == "length_2d"
+        assert entries[1]["arguments"] == ["number", "number"]
         verify_packages(run, args.tool, root)
         verify_cases(run, args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
