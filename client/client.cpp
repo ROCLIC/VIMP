@@ -103,6 +103,10 @@ void Client::open_connection(ConnectOptions options) {
     rttMs_.reset();
     snapshot_.reset();
     environment_.reset();
+    talk_ = Talk::Off;
+    mutedPeers_.clear();
+    mixer_ = {};
+    voiceSequence_ = 0;
     extensions_.reset();
     weather_.reset();
     worldClock_.reset();
@@ -126,6 +130,7 @@ void Client::open_connection(ConnectOptions options) {
     logger_->info("[CLIENT] Connecting to {}:{}", host_, port_);
 }
 void Client::finish(ClientState state, std::string reason, bool retryable) {
+    talk_ = Talk::Off;
     if (connection_ != k_HSteamNetConnection_Invalid) {
         network_.sockets().CloseConnection(connection_, 1000, "Client closing", false);
         connection_ = k_HSteamNetConnection_Invalid;
@@ -349,9 +354,28 @@ void Client::receive_world(std::expected<std::optional<CompleteWorld>, std::stri
     }
 }
 
+bool Client::send_voice(const voice::Pcm &samples, voice::Channel channel) {
+    if (mutedMicrophone_ || talk_ != Talk::Pressed || state_ != ClientState::Active || !(extensions() & p::voice_extension) ||
+        !channel.valid() || voiceSequence_ == UINT32_MAX)
+        return false;
+    const auto bytes = voice::encode({session_, ++voiceSequence_, samples, channel});
+    return network_.send_lane(connection_, bytes, voice::lane);
+}
+
 void Client::handle(const SteamNetworkingMessage_t &message) {
     if (message.m_cbSize < 0) {
         finish(ClientState::Failed, "Negative packet size");
+        return;
+    }
+    if (message.m_idxLane == voice::lane) {
+        if (state_ == ClientState::Active && voiceSink_ && (extensions() & p::voice_extension)) {
+            auto frame = voice::decode({static_cast<const std::uint8_t *>(message.m_pData),
+                                              static_cast<std::size_t>(message.m_cbSize)});
+            if (frame && frame->sender != session_ && !mutedPeers_.contains(frame->sender)) {
+                mixer_.apply(*frame);
+                voiceSink_(*frame);
+            }
+        }
         return;
     }
     const bool awaitingWelcome = state_ == ClientState::Connecting || state_ == ClientState::Handshaking;
@@ -501,6 +525,10 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         if (extensions_ || !(capabilities_ & p::extension_capability) || reply->session != session_ ||
             (reply->mask & ~(options_.requestedExtensions & p::supported_extensions))) {
             finish(ClientState::Failed, "Invalid extension response");
+            return;
+        }
+        if ((reply->mask & p::voice_extension) && !network_.prioritize_control(connection_)) {
+            finish(ClientState::Failed, "Voice lane unavailable");
             return;
         }
         extensions_ = reply->mask;

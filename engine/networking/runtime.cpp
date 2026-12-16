@@ -69,20 +69,27 @@ bool NetworkRuntime::send_world_fragment(HSteamNetConnection connection,
 }
 
 bool NetworkRuntime::send_world(HSteamNetConnection connection, std::span<const std::uint8_t> bytes) const {
+    return send_lane(connection, bytes, 1);
+}
+
+bool NetworkRuntime::send_lane(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
+                               std::uint16_t lane) const {
+    if (bytes.empty() || bytes.size() > protocol::max_packet_size || lane < 1 || lane > 2)
+        return false;
     auto *message = SteamNetworkingUtils()->AllocateMessage(static_cast<int>(bytes.size()));
     if (!message)
         return false;
     std::memcpy(message->m_pData, bytes.data(), bytes.size());
     message->m_conn = connection;
     message->m_nFlags = k_nSteamNetworkingSend_UnreliableNoDelay;
-    message->m_idxLane = 1;
+    message->m_idxLane = lane;
     int64 result = 0;
     // The transport owns the message after this call, including on failure.
     sockets_->SendMessages(1, &message, &result, true);
     return result > 0;
 }
 bool NetworkRuntime::prioritize_control(HSteamNetConnection connection) const {
-    constexpr std::array priorities{0, 1};
+    constexpr std::array priorities{0, 1, 2};
     return sockets_->ConfigureConnectionLanes(connection, static_cast<int>(priorities.size()),
                                               priorities.data(), nullptr) == k_EResultOK;
 }

@@ -3,6 +3,7 @@
 #include "engine/core/config.hpp"
 #include "engine/core/player_roster.hpp"
 #include "engine/networking/ping_tracker.hpp"
+#include "engine/voice/frame.hpp"
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interest.hpp"
 #include "engine/synchronization/motion.hpp"
@@ -38,6 +39,8 @@ class Server {
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
+    bool set_voice_channel(std::uint64_t session, voice::Channel channel);
+    void enable_voice(double radius);
     void start();
     void poll(ServerPollTiming *timing = nullptr);
     void stop();
@@ -71,6 +74,7 @@ class Server {
     // ROCLIC
 
   private:
+    double voiceRadius_ = 0;
     struct Seat {
         std::uint64_t session = 0;
         HSteamNetConnection connection = k_HSteamNetConnection_Invalid;
@@ -133,6 +137,10 @@ class Server {
         std::optional<Player> player;
         std::optional<protocol::ResumeToken> resumeToken;
         std::optional<protocol::ResumeToken> previousResumeToken;
+        voice::Channel voiceChannel{};
+        TrafficLimiter voiceInput{110, 110 * protocol::max_packet_size, {}};
+        TrafficLimiter voiceOutput{440, 440 * protocol::max_packet_size, {}};
+        std::uint32_t voiceSequence = 0;
         TrafficLimiter actionInput{8, 8 * protocol::max_packet_size, {}};
         TrafficLimiter actionOutput{64, 64 * protocol::max_packet_size, {}};
         std::optional<std::uint32_t> extensions;
@@ -169,6 +177,7 @@ class Server {
     };
     static void connection_callback(SteamNetConnectionStatusChangedCallback_t *info);
     void connection_changed(const SteamNetConnectionStatusChangedCallback_t &info);
+    void relay_voice(Peer &source, std::span<const std::uint8_t> bytes, Clock::time_point now);
     void handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message);
     void resume(HSteamNetConnection connection, Peer &peer, const protocol::ClientResume &request,
                 Clock::time_point now);

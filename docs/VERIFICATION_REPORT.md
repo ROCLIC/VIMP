@@ -730,6 +730,42 @@ La interfaz retiró y guardó el vehículo simulado del personaje activo. Lua de
 
 El ingreso simulado transfirió 50 de efectivo a saldo, el siguiente fue rechazado por falta de efectivo y la retirada devolvió ambos valores al estado inicial. Las cuatro pruebas NUI pasaron tres rondas tras el ajuste de vida de archivos Lua. Tres pasadas del [escenario de la terminal](../tests/nui_demo_smoke.py) en Windows con navegador y Lua.
 
+### S15-01
+
+**Audio de proximidad**
+
+Cinco pasadas de [VoiceFollowsAuthoritativeProximityAcrossRadius](../tests/network_tests.cpp) en Windows con dos clientes locales verificaron el contenido PCM de prueba a cinco unidades, silencio al superar el radio en tres dimensiones y reentrada con la secuencia 3.
+
+### S15-02
+
+**Miembros del canal privado**
+
+Cinco pasadas de [VoicePrivateMembershipControlsBothDirections](../tests/network_tests.cpp) con tres clientes verificaron entrega al miembro, ausencia de escucha del tercero, bloqueo de su transmisión y retirada de acceso por servidor.
+
+### S15-03
+
+**Sintonía de radio**
+
+Cinco pasadas de [VoiceRadioSelectionIsIndependentOfPrivateNumbers](../tests/network_tests.cpp) verificaron dos frecuencias fuera del radio de proximidad y el aislamiento respecto a un canal privado con el mismo número.
+
+### S15-04
+
+**Pulsar para hablar**
+
+Cinco pasadas de las [tres pruebas de voz](../tests/network_tests.cpp). Se comprobó apagado inicial, pulsación ignorada en apagado, espera tras habilitar, transmisión al pulsar y bloqueo tras soltar o apagar.
+
+### S15-05
+
+**Silencio local y por participante**
+
+Cinco pasadas de [VoiceFollowsAuthoritativeProximityAcrossRadius](../tests/network_tests.cpp). El silencio local impidió enviar. El receptor silenció la secuencia 4 y volvió a escuchar la 5 tras reactivar al participante.
+
+### S15-06
+
+**Volumen por participante**
+
+Cinco pasadas de [VoiceMixer.GainIsScopedAndSaturates y la prueba de proximidad](../tests/network_tests.cpp). Ganancia 0,5 produjo −1050 y 950 en recepción. A 2,0 se saturaron los extremos de 16 bits sin alterar al otro participante. Se rechazaron valores negativos e infinitos.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

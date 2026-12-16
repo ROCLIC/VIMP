@@ -204,6 +204,18 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S14-30 · Banco de prueba](VERIFICATION_REPORT.md#s14-30).
 
+[S15-01 · Audio de proximidad](VERIFICATION_REPORT.md#s15-01).
+
+[S15-02 · Miembros del canal privado](VERIFICATION_REPORT.md#s15-02).
+
+[S15-03 · Sintonía de radio](VERIFICATION_REPORT.md#s15-03).
+
+[S15-04 · Pulsar para hablar](VERIFICATION_REPORT.md#s15-04).
+
+[S15-05 · Silencio local y por participante](VERIFICATION_REPORT.md#s15-05).
+
+[S15-06 · Volumen por participante](VERIFICATION_REPORT.md#s15-06).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

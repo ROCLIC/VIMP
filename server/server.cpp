@@ -6,6 +6,7 @@
 #include "server/join_tickets.hpp"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <openssl/crypto.h>
@@ -424,12 +425,62 @@ bool Server::send_resource_event(const p::ResourceEvent &event) {
     return false;
 }
 
+bool Server::set_voice_channel(std::uint64_t session, voice::Channel channel) {
+    if (!session || !channel.valid())
+        return false;
+    for (auto &[connection, peer] : peers_) {
+        if (peer.session == session && (peer.extensions.value_or(0) & p::voice_extension)) {
+            peer.voiceChannel = channel;
+            return true;
+        }
+    }
+    return false;
+}
+
+void Server::enable_voice(double radius) {
+    if (!std::isfinite(radius) || radius <= 0 || radius > 1000)
+        throw std::invalid_argument("Voice radius out of range");
+    voiceRadius_ = radius;
+}
+
+void Server::relay_voice(Peer &source, std::span<const std::uint8_t> bytes, Clock::time_point now) {
+    if (!world_ || !source.player || !(source.extensions.value_or(0) & p::voice_extension) ||
+        !source.voiceInput.allow(bytes.size(), now))
+        return;
+    const auto frame = voice::decode(bytes);
+    if (!frame || frame->sender != source.session || frame->sequence <= source.voiceSequence)
+        return;
+    const auto nearby = frame->channel.route == voice::Route::Nearby;
+    if (!nearby && source.voiceChannel != frame->channel)
+        return;
+    source.voiceSequence = frame->sequence;
+    const auto origin = world_->position(source.player->controlled_entity());
+    if (!origin)
+        return;
+    for (auto &[connection, target] : peers_) {
+        if (&target == &source || !target.player || !(target.extensions.value_or(0) & p::voice_extension))
+            continue;
+        const auto pos = world_->position(target.player->controlled_entity());
+        const bool audible = nearby
+            ? pos && std::hypot(pos->x - origin->x, pos->y - origin->y, pos->z - origin->z) <= voiceRadius_
+            : target.voiceChannel == frame->channel;
+        if (audible && target.voiceOutput.allow(bytes.size(), now))
+            network_.send_lane(connection, bytes, voice::lane);
+    }
+}
+
 void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage_t &message) {
     auto it = peers_.find(connection);
     if (it == peers_.end())
         return;
     auto &peer = it->second;
     const auto now = Clock::now();
+    if (message.m_idxLane == voice::lane && message.m_cbSize >= 0 && peer.session &&
+        (peer.extensions.value_or(0) & p::voice_extension)) {
+        relay_voice(peer, {static_cast<const std::uint8_t *>(message.m_pData),
+                           static_cast<std::size_t>(message.m_cbSize)}, now);
+        return;
+    }
     if (message.m_cbSize < 0 ||
         !peer.traffic.allow(static_cast<std::size_t>(message.m_cbSize), now)) {
         ++stats_.rateLimited;
@@ -621,6 +672,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
                extensions && extensions->session == peer.session && !peer.extensions &&
                (peer.capabilities & p::extension_capability)) {
         peer.extensions = extensions->mask & p::supported_extensions;
+        if (voiceRadius_ <= 0 || !peer.player || !(peer.capabilities & p::fragmented_world_capability))
+            *peer.extensions &= ~p::voice_extension;
         if (!(*peer.extensions & p::vehicle_state_extension))
             *peer.extensions &= ~p::vehicle_dynamics_extension;
         if (!(*peer.extensions & p::vehicle_dynamics_extension))

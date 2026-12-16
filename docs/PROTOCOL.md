@@ -672,3 +672,18 @@ PING con sesión `0x0102030405060708` y secuencia 9:
 ```
 
 La prueba `Protocol.GoldenPingUsesNetworkByteOrder` comprueba estos bytes exactos.
+
+## Extensión de voz de VIMP
+
+El bit 4 de extensiones negocia la voz con el servidor habilitado, jugador con movimiento y mundo fragmentado. El canal de transporte 2 usa entrega no fiable sin espera y prioridad inferior a control (0) y mundo (1). La conexión física y el presupuesto de recepción del bucle se comparten. El servidor comprueba la sesión del emisor y exige secuencia creciente. Cada trama PCM tiene 177 bytes, con enteros en orden de menor a mayor peso.
+
+| Campo | Bytes |
+| --- | ---: |
+| Marca 0x56 y formato 1 | 2 |
+| Sesión de origen distinta de cero | 8 |
+| Secuencia distinta de cero | 4 |
+| Ruta 0 proximidad, 1 privada o 2 radio | 1 |
+| Canal, cero solo para proximidad | 2 |
+| 80 muestras mono con signo de 16 bits a 8 kHz | 160 |
+
+La voz permanece desactivada por defecto. El anfitrión llama a `Server::enable_voice(radio)` antes de negociar y asigna un canal privado o de radio con `set_voice_channel`. El cliente habilita y pulsa con `enable_push_to_talk` y `press_to_talk` antes de enviar mediante `send_voice`. La recepción usa `set_voice_sink`. El control `mute_microphone` inhibe el envío y `mute_voice` bloquea a un participante en el receptor. `set_voice_gain` admite de 0 a 2 y satura al intervalo de 16 bits.

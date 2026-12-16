@@ -126,12 +126,12 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S15-01 | Transmitir voz por proximidad y verificar el cambio de audibilidad al cruzar el radio configurado. | PENDING | Pruebas de audio entre clientes propios |
-| S15-02 | Restringir la escucha de un canal privado a sus miembros autorizados. | PENDING | Pruebas de canales privados |
-| S15-03 | Transmitir voz por canales de radio con selección de canal verificable. | PENDING | Pruebas de comunicación por radio |
-| S15-04 | Ofrecer push-to-talk y comprobar los estados de pulsación, liberación y apagado. | PENDING | Pruebas de entrada de voz |
-| S15-05 | Silenciar audio local o remoto según el control seleccionado. | PENDING | Pruebas de silenciamiento |
-| S15-06 | Ajustar el volumen individual y verificar el efecto sobre el participante correspondiente. | PENDING | Pruebas de mezcla y volumen |
+| S15-01 | Transmitir voz por proximidad y verificar el cambio de audibilidad al cruzar el radio configurado. | VERIFIED | [Audio de proximidad](VERIFICATION_REPORT.md#s15-01) |
+| S15-02 | Restringir la escucha de un canal privado a sus miembros autorizados. | VERIFIED | [Miembros del canal privado](VERIFICATION_REPORT.md#s15-02) |
+| S15-03 | Transmitir voz por canales de radio con selección de canal verificable. | VERIFIED | [Sintonía de radio](VERIFICATION_REPORT.md#s15-03) |
+| S15-04 | Ofrecer push-to-talk y comprobar los estados de pulsación, liberación y apagado. | VERIFIED | [Pulsar para hablar](VERIFICATION_REPORT.md#s15-04) |
+| S15-05 | Silenciar audio local o remoto según el control seleccionado. | VERIFIED | [Silencio local y por participante](VERIFICATION_REPORT.md#s15-05) |
+| S15-06 | Ajustar el volumen individual y verificar el efecto sobre el participante correspondiente. | VERIFIED | [Volumen por participante](VERIFICATION_REPORT.md#s15-06) |
 | S15-07 | Seleccionar un micrófono y verificar que la captura usa el dispositivo elegido. | PENDING | Pruebas de dispositivos de entrada |
 | S15-08 | Seleccionar un dispositivo de salida y verificar el destino de la reproducción. | PENDING | Pruebas de dispositivos de salida |
 | S15-09 | Comprimir audio y medir la relación entre calidad, consumo y tasa de bits. | PENDING | Banco de audio grabado para pruebas |

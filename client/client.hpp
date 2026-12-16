@@ -2,10 +2,13 @@
 #pragma once
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/ping_tracker.hpp"
+#include "engine/voice/mixer.hpp"
+#include "engine/voice/frame.hpp"
 #include "engine/networking/runtime.hpp"
 #include "engine/synchronization/interpolation.hpp"
 #include "engine/synchronization/motion.hpp"
 #include "engine/synchronization/world_assembly.hpp"
+#include <set>
 #include <optional>
 
 namespace vimp {
@@ -40,6 +43,26 @@ class Client {
     void connect(const std::string &host, std::uint16_t port, std::string name,
                  ConnectOptions options = {});
     void poll();
+    enum class Talk { Off, Released, Pressed };
+    void enable_push_to_talk(bool enabled) { talk_ = enabled ? Talk::Released : Talk::Off; }
+    void press_to_talk(bool pressed) {
+        if (talk_ != Talk::Off)
+            talk_ = pressed ? Talk::Pressed : Talk::Released;
+    }
+    Talk talk_state() const { return talk_; }
+    bool set_voice_gain(std::uint64_t sender, double gain) { return mixer_.set_gain(sender, gain); }
+    void mute_microphone(bool mute) { mutedMicrophone_ = mute; }
+    bool mute_voice(std::uint64_t session, bool mute) {
+        if (!session || (mute && mutedPeers_.size() >= 512 && !mutedPeers_.contains(session)))
+            return false;
+        if (mute)
+            mutedPeers_.insert(session);
+        else
+            mutedPeers_.erase(session);
+        return true;
+    }
+    void set_voice_sink(std::function<void(const voice::Frame &)> sink) { voiceSink_ = std::move(sink); }
+    bool send_voice(const voice::Pcm &samples, voice::Channel channel = {});
     bool ping();
     bool move(MoveDirection direction);
     using WorldEventSink = std::function<void(const protocol::WorldEvent &)>;
@@ -85,6 +108,12 @@ class Client {
     // ROCLIC
 
   private:
+    std::function<void(const voice::Frame &)> voiceSink_;
+    voice::Mixer mixer_;
+    bool mutedMicrophone_ = false;
+    std::set<std::uint64_t> mutedPeers_;
+    Talk talk_ = Talk::Off;
+    std::uint32_t voiceSequence_ = 0;
     struct PendingVehicleAction {
         protocol::VehicleAction action;
         Clock::time_point sent;

@@ -20,6 +20,8 @@ class NetworkRuntime {
     void pump() const { sockets_->RunCallbacks(); }
     bool send(HSteamNetConnection connection, const protocol::Packet &packet) const;
     HeartbeatSend send_heartbeat(HSteamNetConnection connection, const protocol::Packet &packet) const;
+    bool send_lane(HSteamNetConnection connection, std::span<const std::uint8_t> bytes,
+                   std::uint16_t lane) const;
     bool prioritize_control(HSteamNetConnection connection) const;
     bool send_world_fragment(HSteamNetConnection connection,
                              protocol::PreparedWorldFragment &fragment,
