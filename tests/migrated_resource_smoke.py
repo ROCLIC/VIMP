@@ -121,7 +121,8 @@ def main():
                 assert client.stdout.count("[RESOURCE:pier] price 19") == 1, client.stdout
                 assert client.stdout.count("[RESOURCE:pier] local event") == 1, client.stdout
                 assert client.stdout.count("[RESOURCE:pier] round trip") == 1, client.stdout
-                assert server.wait(timeout=5) == 0, log.read_text()
+                exit_code = server.wait(timeout=5)
+                assert exit_code == 0, (exit_code, log.read_text())
                 assert log.read_text().count("[RESOURCE:pier] stored and read") == 1, log.read_text()
                 assert log.read_text().count("[RESOURCE:pier] server command") == 1, log.read_text()
                 assert log.read_text().count("[RESOURCE:pier] received 1") == 1, log.read_text()

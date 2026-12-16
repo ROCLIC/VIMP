@@ -693,7 +693,6 @@ struct ScriptRuntime::Context {
         std::string topic;
         sol::main_function fn;
     };
-    std::vector<Handler> handlers;
     lua_Integer nextHandler = 1;
 
     void notify_handlers(std::string_view sender, const ScriptEvent &event) {
@@ -981,6 +980,8 @@ struct ScriptRuntime::Context {
     unsigned logMessages = 0;
     std::size_t allocated = 0, peakAllocated = 0;
     std::unique_ptr<lua_State, LuaCloser> vm;
+    // All sol references must be destroyed before the owning VM closes.
+    std::vector<Handler> handlers;
     double simulationTime = 0;
     struct Request {
         std::uint64_t id;

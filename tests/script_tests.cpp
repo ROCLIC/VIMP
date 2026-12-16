@@ -296,6 +296,23 @@ TEST(ScriptRuntime, RegisteredHandlersRunOncePerMatchingEvent) {
     EXPECT_EQ(logs, (std::vector<std::string>{"asignalone", "second", "asignaltwo", "second", "late"}));
 }
 
+TEST(ScriptRuntime, ReleasesRegisteredReferencesBeforeClosingLua) {
+    vimp::ScriptRuntime script(nullptr);
+    for (int i = 0; i < 50; ++i) {
+        script.start(R"lua(
+            for i=1,8 do
+                events.add("signal", function() return i end)
+                timers.after(1, function() return i end)
+            end
+        )lua");
+        script.stop();
+        EXPECT_FALSE(script.active());
+        EXPECT_EQ(script.heap_usage().bytes, 0U);
+        EXPECT_THROW(script.start("events.add('signal',function() end) missing()"),
+                     std::runtime_error);
+    }
+}
+
 TEST(ScriptRuntime, RemovesOnlySelectedHandlerEvenDuringDelivery) {
     std::vector<std::string> logs;
     vimp::ScriptRuntime script(nullptr, [&](auto message) { logs.emplace_back(message); });

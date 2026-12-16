@@ -400,12 +400,23 @@ bool ResourceManager::receive_network_event(std::uint64_t sender, std::string_vi
                {{}, std::string(topic), value, ScriptEventKind::Network, sender});
 }
 
+bool ResourceManager::suspend_interface(std::string_view owner, bool suspended) {
+    const auto entry = std::ranges::find(resources_, owner, &Resource::name);
+    if (world_ || stagingReload_ || entry == resources_.end() || !entry->runtime ||
+        entry->manifest->uiPage.empty())
+        return false;
+    entry->uiSuspended = suspended;
+    return true;
+}
+
 UiReply ResourceManager::ui_request(std::string_view owner, std::string_view topic,
                                     const ResourceSetting &value) {
     const auto entry = std::ranges::find(resources_, owner, &Resource::name);
     if (world_ || stagingReload_ || entry == resources_.end() || !entry->runtime ||
         entry->manifest->uiPage.empty())
         return {"unavailable", {}, {}};
+    if (entry->uiSuspended)
+        return {"suspended", {}, {}};
     return entry->runtime->ui_request(topic, value);
 }
 

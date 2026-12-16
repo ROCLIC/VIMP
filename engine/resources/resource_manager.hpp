@@ -76,6 +76,7 @@ class ResourceManager {
     void set_storage(ResourceStorage &storage) { storage_ = &storage; }
     bool receive_network_event(std::uint64_t sender, std::string_view resource,
                                std::string_view topic, const ResourceSetting &value);
+    bool suspend_interface(std::string_view owner, bool suspended);
     UiReply ui_request(std::string_view owner, std::string_view topic, const ResourceSetting &value);
     bool queue_command(std::string_view qualifiedName, std::string_view argument);
 
@@ -88,6 +89,7 @@ class ResourceManager {
         std::uint64_t generation = 0;
         ScriptPermissions permissions{};
         std::string failure{};
+        bool uiSuspended = false;
         double pendingTime = 0.0;
         ResourceTickMetrics ticks{};
         ScriptHeapUsage stoppedHeap{};

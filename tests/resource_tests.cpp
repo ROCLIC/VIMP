@@ -389,6 +389,11 @@ TEST_F(ResourceTest, DeliversUiOnlyToItsClientOwner) {
         EXPECT_TRUE(std::get<bool>(reply.messages.front().second));
         EXPECT_EQ(server.ui_request(name, "show", true).error, "unavailable");
     }
+    EXPECT_TRUE(client.suspend_interface("badge", true));
+    EXPECT_EQ(client.ui_request("badge", "show", true).error, "suspended");
+    EXPECT_TRUE(client.ui_request("phone", "show", true).result);
+    EXPECT_TRUE(client.suspend_interface("badge", false));
+    EXPECT_TRUE(client.ui_request("badge", "show", true).result);
     EXPECT_TRUE(client.stop_resource("badge"));
     EXPECT_EQ(client.ui_request("badge", "show", true).error, "unavailable");
 }

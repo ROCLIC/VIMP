@@ -21,6 +21,7 @@ def preview(tool, folder, *, bridge=False):
 
     lock = threading.Lock()
     if bridge:
+        files[prefix + "_vimp/windows.js"] = (Path(__file__).parent / "nui/windows.js").read_bytes()
         files[prefix + "_vimp/bridge.js"] = (Path(__file__).parent / "nui/bridge.js").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):

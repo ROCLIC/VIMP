@@ -4,11 +4,29 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from urllib.request import Request, urlopen
+from urllib.parse import urljoin, urlsplit
+from urllib.error import HTTPError
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk"))
 from nui_preview import preview
 
+
+def post(url, message, origin="null"):
+    request = Request(urljoin(url, "_vimp/exchange"), data=json.dumps(message).encode(),
+                      headers={"Origin": origin, "Content-Type": "text/plain"})
+    with urlopen(request, timeout=4) as response:
+        return json.load(response)
+
+
+def rejected(url, code):
+    try:
+        urlopen(url, timeout=3)
+    except HTTPError as error:
+        assert error.code == code
+    else:
+        raise AssertionError("Unexpected access")
 
 def run_page(browser, root, url):
     result = subprocess.run(
@@ -55,9 +73,31 @@ def main():
         """)
         (folder / "index.html").write_text(
             '<!doctype html><body><main>Waiting</main><script src="_vimp/bridge.js"></script>'
+            '<button id="origin">Menu</button><section id="one"><button>A</button><output data-output></output></section>'
+            '<section id="two"><input></section><script src="_vimp/windows.js"></script>'
             '<script src="app.js"></script></body>')
         (folder / "app.js").write_text("""
             async function run() {
+                const w = window.vimpWindows
+                const a = document.querySelector("#one"), b = document.querySelector("#two")
+                const menu = document.querySelector("#origin")
+                menu.focus()
+                if (!w.register("a",a) || !w.register("b",b) || w.focus("missing")) throw Error("register")
+                if (!w.focus("a") || !a.contains(document.activeElement)) throw Error("acquire")
+                if (!w.focus("b") || !b.contains(document.activeElement) || !a.inert) throw Error("transfer")
+                if (!w.close("b") || !a.contains(document.activeElement)) throw Error("previous")
+                if (!w.close("a") || document.activeElement !== menu) throw Error("restore")
+                if (!a.hidden || !w.open("a") || a.hidden || w.current() !== "a") throw Error("open")
+                if (!w.update("a","<b>ok</b>") || a.querySelector("b") ||
+                    a.querySelector("output").textContent !== "<b>ok</b>") throw Error("update")
+                if (!w.close("a") || !a.hidden || w.update("a","bad")) throw Error("close")
+                w.open("a")
+                w.suspend()
+                if (!a.hidden || w.current() || w.focus("b") || w.update("a","bad")) throw Error("suspend")
+                w.resume()
+                if (a.hidden || w.current() !== "a") throw Error("resume")
+                w.dispose()
+                if (!a.hidden || w.open("a")) throw Error("dispose")
                 const reply = await vimp.request("open","badge")
                 if (reply.owner !== "dock" || reply.value !== "dock/badge") throw Error("owner")
                 const values = [false, 32.5, "cargo", true]
@@ -81,6 +121,18 @@ def main():
         with preview(args.tool, folder, bridge=True) as url:
             page = run_page(args.browser, root, url)
             assert 'data-result="passed"' in page, page
+        other = root / "badge"
+        other.mkdir()
+        (other / "resource.json").write_text(json.dumps(dict(manifest, name="badge")))
+        for name in ("index.html", "app.js", "main.lua"):
+            (other / name).write_bytes((folder / name).read_bytes())
+        with preview(args.tool, folder, bridge=True) as a, preview(args.tool, other, bridge=True) as b:
+            assert urlsplit(a).netloc != urlsplit(b).netloc
+            rejected(urljoin(a, urlsplit(b).path), 404)
+            assert post(a, [1, "echo", "first"])["messages"][0] == ["order", 1]
+            assert post(a, [2, "echo", "second"])["messages"][0] == ["order", 2]
+            reply = post(b, [1, "echo", "third"])
+            assert reply["owner"] == "badge" and reply["messages"] == [["order", 1], ["echo", "third"]]
     print("VIMP NUI bridge passed")
 
 

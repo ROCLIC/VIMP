@@ -594,6 +594,40 @@ Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) lanzaron cua
 
 Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) verificaron `topic_denied`, `no_result` y `callback_failed`. El mensaje pendiente del callback fallido se descartó y el siguiente callback devolvió el valor esperado.
 
+### S14-09
+
+**Transferencia y devolución del foco**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) comprobaron `document.activeElement` al pasar del menú a dos ventanas y volver en orden inverso. La ventana secundaria inactiva quedó marcada como inerte.
+
+### S14-10
+
+**Apertura y actualización de ventanas**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) comprobaron visibilidad, actualización literal de texto sin interpretar etiquetas, cierre y rechazo de actualizaciones en una ventana cerrada.
+
+### S14-11
+
+**Ciclo de vida de la interfaz**
+
+Cinco pasadas de `DeliversUiOnlyToItsClientOwner` comprobaron suspensión, reanudación y parada en el gestor sin bloquear al vecino. Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) comprobaron suspensión visual, restauración y liberación de ventanas.
+
+### S14-12
+
+**Rutas de archivos declarados**
+
+Tres pasadas de [vimp-nui-preview-smoke](../tests/nui_preview_smoke.py) sirvieron HTML, CSS y JavaScript desde el conjunto inspeccionado. Los intentos de leer un archivo privado o atravesar directorios hacia Lua recibieron 404.
+
+### S14-13
+
+**Aislamiento entre interfaces**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) iniciaron dos anfitriones simultáneos. Se comprobaron orígenes distintos, rechazo de rutas cruzadas y contadores Lua independientes con sus propios mensajes y destinatarios.
+
+### Seguimiento de cierre de Lua
+
+El trabajo Windows 153260420622 de la revisión 99879cb registró un estado de salida anómalo del dedicado tras el anuncio de parada limpia. En la revisión posterior 7a8990c la CI pasó. Al revisar la vida de las referencias se corrigió la declaración de los manejadores para destruirlos antes de su VM. No hay un volcado que confirme que este defecto explique por completo la salida remota. La prueba registra ahora el código exacto en caso de fallo. En Windows MinGW pasaron diez rondas de los 59 casos de recursos y scripts con 50 ciclos normales y fallidos por ronda. La migración con servidor y cliente y el puente NUI pasaron cinco veces cada uno.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

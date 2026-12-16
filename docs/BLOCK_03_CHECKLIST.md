@@ -99,11 +99,11 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S14-06 | Establecer el puente Lua-NUI y verificar la entrega al recurso que lo abrió. | VERIFIED | [Puente NUI con Lua del cliente](VERIFICATION_REPORT.md#s14-06) |
 | S14-07 | Intercambiar mensajes bidireccionales con tipos, destinatario y orden verificables. | VERIFIED | [Orden y tipos del puente](VERIFICATION_REPORT.md#s14-07) |
 | S14-08 | Completar callbacks entre la interfaz y Lua con resultados y errores previstos. | VERIFIED | [Resultados y fallos de callbacks](VERIFICATION_REPORT.md#s14-08) |
-| S14-09 | Adquirir, transferir y devolver el foco según el estado de la interfaz. | PENDING | Pruebas de teclado y foco NUI |
-| S14-10 | Abrir, actualizar y cerrar ventanas según el contrato de la interfaz. | PENDING | Pruebas de gestión de ventanas |
-| S14-11 | Verificar alta, suspensión y cierre de la interfaz durante el ciclo de vida del recurso. | PENDING | Pruebas de ciclo de vida NUI |
-| S14-12 | Cargar los archivos declarados por el recurso mediante rutas permitidas. | PENDING | Pruebas de archivos y carga NUI |
-| S14-13 | Aislar interfaces de recursos diferentes y comprobar la separación de sus datos. | PENDING | Pruebas de instancias aisladas |
+| S14-09 | Adquirir, transferir y devolver el foco según el estado de la interfaz. | VERIFIED | [Transferencia y devolución del foco](VERIFICATION_REPORT.md#s14-09) |
+| S14-10 | Abrir, actualizar y cerrar ventanas según el contrato de la interfaz. | VERIFIED | [Apertura y actualización de ventanas](VERIFICATION_REPORT.md#s14-10) |
+| S14-11 | Verificar alta, suspensión y cierre de la interfaz durante el ciclo de vida del recurso. | VERIFIED | [Ciclo de vida de la interfaz](VERIFICATION_REPORT.md#s14-11) |
+| S14-12 | Cargar los archivos declarados por el recurso mediante rutas permitidas. | VERIFIED | [Rutas de archivos declarados](VERIFICATION_REPORT.md#s14-12) |
+| S14-13 | Aislar interfaces de recursos diferentes y comprobar la separación de sus datos. | VERIFIED | [Aislamiento entre interfaces](VERIFICATION_REPORT.md#s14-13) |
 | S14-14 | Validar el origen de la navegación y de los mensajes en el puente. | PENDING | Pruebas defensivas de orígenes en VIMP |
 | S14-15 | Aplicar los permisos de cada interfaz al invocar operaciones del cliente o de Lua. | PENDING | Pruebas de permisos NUI |
 | S14-16 | Demostrar herramientas de desarrollo para inspeccionar, ejecutar y probar una interfaz de recursos. | PENDING | SDK y entorno de pruebas NUI |
