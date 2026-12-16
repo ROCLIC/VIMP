@@ -71,6 +71,7 @@ class ScriptRuntime {
     std::size_t stoppedPeakBytes_ = 0;
 };
 
+void validate_script_source(std::string_view source, std::string_view label);
 std::string read_script_source(const std::filesystem::path &path);
 } // namespace vimp
 // ROCLIC

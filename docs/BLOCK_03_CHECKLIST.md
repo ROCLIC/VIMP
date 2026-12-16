@@ -51,10 +51,10 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S12-07 | Detener un recurso y liberar sus manejadores, tareas y presupuesto. | VERIFIED | [Parada individual](VERIFICATION_REPORT.md#s12-07) |
 | S12-08 | Reiniciar un recurso y comprobar el ciclo de detención e inicio y la disponibilidad posterior. | VERIFIED | [Reinicio individual](VERIFICATION_REPORT.md#s12-08) |
 | S12-09 | Recargar el recurso actualizado y comprobar la transición de código y referencias activas. | VERIFIED | [Recarga de una rama](VERIFICATION_REPORT.md#s12-09) |
-| S12-10 | Instalar un recurso validado y verificar su disponibilidad en el gestor. | PENDING | Pruebas de instalación de paquetes |
-| S12-11 | Actualizar un recurso y comprobar la versión activa y las dependencias resultantes. | PENDING | Pruebas de actualización de paquetes |
-| S12-12 | Desinstalar un recurso y comprobar el estado de sus dependientes y los archivos gestionados. | PENDING | Pruebas de desinstalación de paquetes |
-| S12-13 | Validar el contenido de un recurso antes de habilitar su ejecución. | PENDING | Pruebas de validación de recursos |
+| S12-10 | Instalar un recurso validado y verificar su disponibilidad en el gestor. | VERIFIED | [Instalación en carpeta nueva](VERIFICATION_REPORT.md#s12-10) |
+| S12-11 | Actualizar un recurso y comprobar la versión activa y las dependencias resultantes. | VERIFIED | [Actualización y versión activa](VERIFICATION_REPORT.md#s12-11) |
+| S12-12 | Desinstalar un recurso y comprobar el estado de sus dependientes y los archivos gestionados. | VERIFIED | [Desinstalación sin pérdida de archivos](VERIFICATION_REPORT.md#s12-12) |
+| S12-13 | Validar el contenido de un recurso antes de habilitar su ejecución. | VERIFIED | [Validación de contenido antes de iniciar](VERIFICATION_REPORT.md#s12-13) |
 | S12-14 | Aislar el estado y la ejecución de recursos distintos. | PENDING | Pruebas de aislamiento por recurso |
 | S12-15 | Aplicar la configuración y sus valores predeterminados en el recurso correcto. | PENDING | Pruebas de configuración de recursos |
 | S12-16 | Controlar permisos por recurso y contexto. | PENDING | Pruebas de autorización de recursos |

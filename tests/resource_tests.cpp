@@ -224,6 +224,24 @@ TEST_F(ResourceTest, ReloadsOneBranchWithoutLeakingFailedStartOrOldSubscriptions
     EXPECT_EQ(logs, (std::vector<std::string>{"solo", "new"}));
 }
 
+TEST_F(ResourceTest, PreflightsEverySelectedScriptBeforeAnySideEffect) {
+    add("alpha", "console.info('unexpected')");
+    unsigned starts = 0;
+    vimp::ResourceManager manager(world, [&](auto, auto) { ++starts; });
+    for (const auto *invalid : {"function bad(", "\x1bLua"}) {
+        add("omega", invalid);
+        EXPECT_THROW(manager.start(root), std::runtime_error);
+        EXPECT_EQ(starts, 0U);
+        EXPECT_TRUE(manager.active_resources().empty());
+    }
+    add("omega", "ready=true");
+    std::ofstream(root / "omega/resource.json")
+        << R"({"name":"omega","script":"main.lua","sharedScript":"broken.lua"})";
+    std::ofstream(root / "omega/broken.lua") << "function bad(";
+    EXPECT_THROW(manager.start(root), std::runtime_error);
+    EXPECT_EQ(starts, 0U);
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

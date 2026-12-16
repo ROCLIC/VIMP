@@ -154,3 +154,18 @@ El campo opcional `"version": "1.10.0"` admite tres enteros de hasta seis cifras
 - `reload_resource(name)` valida la carpeta y toma el nuevo código del disco. Los cambios de versión, dependencias o restricciones requieren `reload(root, selected)`. Un fallo conserva la rama previa y su código.
 
 Durante la preparación se bloquean los envíos de red, las solicitudes de almacenamiento y los eventos hacia otras ramas. Los mensajes de diagnóstico siguen visibles. Cada instancia filtra por generación los resultados de almacenamiento. La copia de reinicio ocupa memoria del gestor además del presupuesto Lua. Estas operaciones son para el hilo de aplicación, entre ticks.
+
+## Paquetes locales versionados
+
+En un directorio de trabajo de confianza y con un único escritor, cada operación crea una raíz nueva. Usa una ruta hermana fuera de los recursos y de los conjuntos anteriores. Solo se copian el manifiesto, los scripts y los archivos declarados. Los recursos gestionados requieren versión.
+
+```text
+vimp-resource install - paquetes/lib grupo1
+vimp-resource install grupo1 paquetes/app grupo2
+vimp-resource update grupo2 nuevas/lib grupo3
+vimp-resource check grupo3
+vimp-resource check-client grupo3
+vimp-resource uninstall grupo3 app grupo4
+```
+
+La herramienta compila Lua en modo texto sin ejecutar los scripts durante la instalación. Comprueba los archivos escritos y el grafo en ambos contextos antes de publicar la carpeta. Una actualización exige una versión mayor que la instalada. La desinstalación rechaza dependencias rotas. Una raíz vacía representa la retirada del último paquete. Las carpetas temporales `.vimp-stage-*` de operaciones fallidas se conservan para diagnóstico. Las raíces anteriores permiten volver a cargar el conjunto previo. El operador selecciona la raíz al arrancar o recargar. Los comandos `check` y `check-client` sí ejecutan código.

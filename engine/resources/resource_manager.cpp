@@ -150,6 +150,33 @@ void visit(const std::string &name, const std::filesystem::path &root,
 } // namespace
 
 // ROCLIC
+ResourcePackage read_resource_package(const std::filesystem::path &directory) {
+    namespace fs = std::filesystem;
+    const auto path = fs::canonical(directory);
+    const auto name = path.filename().string();
+    if (!valid_resource_name(name) || fs::is_symlink(directory) ||
+        fs::hard_link_count(path / "resource.json") != 1)
+        throw std::invalid_argument("Invalid package directory or linked manifest");
+    auto manifest = load_manifest(path, name, true);
+    auto raw = read_manifest(path / "resource.json");
+    const auto doc = nlohmann::json::parse(raw);
+    if (manifest.version.empty())
+        throw std::invalid_argument("Managed packages require a version");
+    auto &contents = manifest.files;
+    for (const auto key : {"script", "sharedScript", "clientScript"}) {
+        if (!doc.contains(key))
+            continue;
+        const auto file = doc.at(key).get<std::string>();
+        if (!valid_script_file(file) || fs::hard_link_count(path / file) != 1)
+            throw std::invalid_argument("Invalid script in package");
+        auto source = read_entry(path, file);
+        validate_script_source(source, name + "/" + file);
+        contents.emplace(file, std::move(source));
+    }
+    contents.emplace("resource.json", std::move(raw));
+    return {std::move(manifest.version), std::move(contents)};
+}
+
 ResourceInterface read_resource_interface(const std::filesystem::path &directory) {
     const auto path = std::filesystem::canonical(directory);
     const auto name = path.filename().string();
@@ -214,6 +241,14 @@ void ResourceManager::start(const std::filesystem::path &root,
     std::set<std::string> visiting;
     for (const auto &name : selected)
         visit(name, directory, manifests, visiting, order, world_ != nullptr);
+
+    for (const auto &name : order) {
+        const auto &manifest = manifests.at(name);
+        if (!manifest.sharedSource.empty())
+            validate_script_source(manifest.sharedSource, name + "/shared");
+        if (!manifest.source.empty())
+            validate_script_source(manifest.source, name + (world_ ? "/server" : "/client"));
+    }
 
     std::map<std::string, std::size_t> indices;
     try {
@@ -520,7 +555,8 @@ std::vector<ResourceMetrics> ResourceManager::resource_metrics() const {
     samples.reserve(resources_.size());
     for (const auto &resource : resources_)
         samples.push_back({resource.name, static_cast<bool>(resource.runtime), resource.ticks,
-                           resource.runtime ? resource.runtime->heap_usage() : resource.stoppedHeap});
+                           resource.runtime ? resource.runtime->heap_usage() : resource.stoppedHeap,
+                           resource.manifest->version});
     return samples;
 }
 } // namespace vimp

@@ -1018,6 +1018,19 @@ ScriptHeapUsage ScriptRuntime::heap_usage() const noexcept {
     return {0, stoppedPeakBytes_};
 }
 
+void validate_script_source(std::string_view source, std::string_view label) {
+    if (source.empty() || source.size() > max_script_bytes)
+        throw std::invalid_argument("Invalid script size");
+    std::unique_ptr<lua_State, LuaCloser> parser(luaL_newstate());
+    if (!parser)
+        throw std::bad_alloc();
+    const std::string chunk(label);
+    if (luaL_loadbufferx(parser.get(), source.data(), source.size(), chunk.c_str(), "t") != LUA_OK) {
+        const auto *message = lua_tostring(parser.get(), -1);
+        throw std::runtime_error(message ? message : "Lua validation failed");
+    }
+}
+
 std::string read_script_source(const std::filesystem::path &path) {
     if (path.extension() != ".lua" || !std::filesystem::is_regular_file(path))
         throw std::invalid_argument("Expected a regular .lua file");

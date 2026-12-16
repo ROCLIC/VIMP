@@ -2,6 +2,7 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
+#include "sdk/packages.hpp"
 #include "sdk/manifest_audit.hpp"
 #include <charconv>
 #include <filesystem>
@@ -74,8 +75,9 @@ int check(vimp::ResourceManager &resources, const std::filesystem::path &root) {
             return 1;
         }
     }
-    for (const auto &name : resources.active_resources())
-        std::cout << "[RESOURCE] Passed " << name << '\n';
+    for (const auto &entry : resources.resource_metrics())
+        std::cout << "[RESOURCE] Passed " << entry.name
+                  << (entry.version.empty() ? "" : "@" + entry.version) << '\n';
     return 0;
 }
 
@@ -150,6 +152,9 @@ int main(int argc, char **argv) {
         const std::string_view operation = argc > 1 ? argv[1] : "--help";
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name>\n"
+                         "vimp-resource install <previous-root|-> <package> <new-root>\n"
+                         "vimp-resource update <previous-root> <package> <new-root>\n"
+                         "vimp-resource uninstall <previous-root> <name> <new-root>\n"
                          "vimp-resource audit <manifest.lua>\n"
                          "vimp-resource inspect-ui <resource-directory>\n"
                          "vimp-resource migrate <manifest.lua> <destination-root>\n"
@@ -168,6 +173,10 @@ int main(int argc, char **argv) {
         }
         if (argc == 4 && operation == "init") {
             scaffold(argv[2], argv[3]);
+            return 0;
+        }
+        if ((operation == "install" || operation == "update" || operation == "uninstall") && argc == 5) {
+            vimp::sdk::deploy(operation, argv[2], argv[3], argv[4]);
             return 0;
         }
         if (operation == "inspect-ui" && argc == 3)

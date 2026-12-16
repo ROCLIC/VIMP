@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 
 
+from package_cases import verify_packages
 from migration_cases import verify_cases
 
 def invoke(tool, *args, success=True, expected_code=None):
@@ -540,6 +541,7 @@ def main():
         verify_migrated_settings(args.tool, root)
         verify_callbacks(args.tool, root)
         verify_analysis(args.tool, root)
+        verify_packages(run, args.tool, root)
         verify_cases(run, args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 

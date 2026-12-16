@@ -14,6 +14,12 @@ std::vector<std::string> resource_load_order(const std::filesystem::path &root,
                                              std::span<const std::string> selected,
                                              bool serverSide);
 
+struct ResourcePackage {
+    std::string version;
+    ResourceFiles contents;
+};
+ResourcePackage read_resource_package(const std::filesystem::path &directory);
+
 struct ResourceInterface {
     std::string page;
     ResourceFiles files;
@@ -38,6 +44,7 @@ struct ResourceMetrics {
     bool active;
     ResourceTickMetrics ticks;
     ScriptHeapUsage heap;
+    std::string version{};
 };
 
 // ROCLIC

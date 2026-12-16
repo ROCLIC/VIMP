@@ -341,6 +341,34 @@ Cinco pasadas de `SharedModulePrecedesEachSideAndStartWithIndependentState`, `Li
 `ReloadsOneBranchWithoutLeakingFailedStartOrOldSubscriptions` pasó junto con las otras 22 pruebas del gestor en cinco repeticiones. Se comprobó reversión tras un fallo de inicio, bloqueo de un cambio de grafo y sustitución de la suscripción de red sin reiniciar el vecino.
 [Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
 
+### S12-10
+
+**Instalación en carpeta nueva**
+
+Se abrió el conjunto instalado con `check` y `check-client`. La instalación excluyó archivos privados, conservó el conjunto anterior y rechazó duplicados, destinos existentes y dependencias ausentes.
+Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tests/package_cases.py).
+
+### S12-11
+
+**Actualización y versión activa**
+
+`check` informó de lib@1.2.0 en la carpeta nueva y lib@1.0.0 en la original. Se rechazaron una versión idéntica y la incompatible 2.0.0. El manifiesto del dependiente se conservó byte por byte.
+Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tests/package_cases.py).
+
+### S12-12
+
+**Desinstalación sin pérdida de archivos**
+
+Se bloqueó retirar una biblioteca en uso y un nombre ausente. Al retirar el consumidor, la biblioteca siguió activa y los archivos originales quedaron intactos. También se comprobó la retirada del último paquete.
+Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tests/package_cases.py).
+
+### S12-13
+
+**Validación de contenido antes de iniciar**
+
+`PreflightsEverySelectedScriptBeforeAnySideEffect` pasó cinco veces con Lua malformado, binario y compartido inválido. Se conservó `std::runtime_error` para errores de compilación. Tres pasadas de `vimp-sdk-smoke` rechazaron también el paquete con cliente inválido.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.
