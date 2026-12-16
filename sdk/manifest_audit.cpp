@@ -161,7 +161,7 @@ function Wait(ms) return threads.wait(ms / 1000) end
 -- ROCLIC
 function SetTimeout(ms, fn) return timers.after(ms / 1000, fn) end
 Citizen = {CreateThread=CreateThread, Wait=Wait, SetTimeout=SetTimeout}
-print = console.info
+print = console.info;
 -- ROCLIC
 )lua";
 
@@ -252,17 +252,23 @@ class ManifestAudit {
         for (std::size_t i = 0; i < scripts_.size(); ++i) {
             if (scripts_[i].empty())
                 continue;
-            const auto path = root_ / std::string(scripts_[i].front().value);
-            if (fs::canonical(path).parent_path() != root_ || fs::is_symlink(path))
-                throw std::invalid_argument("Invalid script location");
-            auto code = read_script_source(path);
-            if (code.starts_with("\xef\xbb\xbf"))
-                code.erase(0, 3);
-            if (code.empty() || code.front() == '\x1b' || code.find('\0') != std::string::npos)
-                throw std::invalid_argument("Expected Lua source text");
-            sources[i] += code;
-            if (sources[i].size() > max_script_bytes)
-                throw std::invalid_argument("Migrated entry point exceeds 65536 bytes");
+            for (const auto &script : scripts_[i]) {
+                const auto path = root_ / std::string(script.value);
+                if (fs::canonical(path).parent_path() != root_ || fs::is_symlink(path))
+                    throw std::invalid_argument("Invalid script location");
+                auto code = read_script_source(path);
+                if (code.starts_with("\xef\xbb\xbf"))
+                    code.erase(0, 3);
+                if (code.empty() || code.front() == '\x1b' || code.find('\0') != std::string::npos)
+                    throw std::invalid_argument("Expected Lua source text");
+                if (scripts_[i].size() == 1)
+                    sources[i] += code;
+                else
+                    sources[i] += "-- " + std::string(script.value) + "\n(function(...)\n" +
+                                  code + "\nend)();\n";
+                if (sources[i].size() > max_script_bytes)
+                    throw std::invalid_argument("Migrated entry point exceeds 65536 bytes");
+            }
             manifest[keys[i]] = files[i];
         }
         fs::create_directories(target.parent_path());
@@ -282,8 +288,12 @@ class ManifestAudit {
     }
 
     void inspect_scripts(std::string_view key, const std::vector<DeclaredValue> &entries) {
+        if (entries.size() > 16) {
+            review(entries.front().line, key, "at most 16 scripts per entry point");
+            return;
+        }
         if (entries.size() > 1)
-            review(entries.front().line, key, "combine multiple files into one entry point");
+            report_ << "[MAP] " << key << ": combine multiple files in declaration order\n";
         for (const auto &[value, line] : entries) {
             if (!valid_script_file(value)) {
                 review(line, key, "expected a local .lua filename without directories or globs");

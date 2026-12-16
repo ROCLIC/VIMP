@@ -83,7 +83,7 @@ las dependencias directas en carpetas hermanas con un `resource.json` regular. E
 manifiesto analizado admite hasta 32 KiB. Cada script candidato admite hasta 64 KiB.
 
 `[MAP]` indica una correspondencia estructural. `[REVIEW]` identifica ajustes como
-varios scripts por lado, comodines, dependencias ausentes, archivos de interfaz o
+más de 16 scripts por lado, comodines, dependencias ausentes, archivos de interfaz o
 exports declarados. Una expresión dinámica detiene la lectura y conserva las
 declaraciones literales leídas hasta ese punto. El resultado devuelve `0` si la
 estructura es candidata, `2` si requiere revisión manual y `1` ante un error de acceso
@@ -112,3 +112,8 @@ Citizen. Wait y SetTimeout reciben milisegundos y usan el reloj simulado.
 print acepta un mensaje de texto y aplica la cuota de consola de VIMP.
 El SDK conserva los límites de la [VM](SCRIPTING.md). Una conversión exitosa
 acredita el formato del recurso. Su comportamiento requiere pruebas por lado.
+
+Cada ámbito admite hasta 16 archivos locales en el orden de sus declaraciones
+singulares o plurales. Con varios archivos se usa una función por archivo para
+aislar las variables locales y los retornos. El conjunto generado de cada ámbito
+debe caber en 64 KiB. Los módulos compartidos se ejecutan antes de cada lado.

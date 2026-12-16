@@ -70,6 +70,27 @@ Incluye claves duplicadas y desconocidas, tipos, nombre, rutas, cupo y
 tamaño de 4096 bytes. Tres repeticiones correctas con el
 [esquema del SDK](../sdk/resource.schema.json) y ResourceManager.
 
+### S11-05
+
+**Entradas de servidor en orden**
+
+`verify_server_entries` combina server_script y server_scripts. Tres archivos conservan orden, ámbito local, retorno temprano y acceso al mundo solo en servidor. La entrada 17 se rechaza.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-06
+
+**Entradas de cliente aisladas**
+
+`verify_client_entries` comprueba client_script y client_scripts en orden, sin world ni storage y sin ejecutar el recurso desde el servidor.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
+### S11-07
+
+**Módulos compartidos antes de cada lado**
+
+`verify_shared_entries` ejecuta dos módulos compartidos antes de cada entrada con estado inicial independiente. Se corrigió la separación de sentencias al combinar la capa de compatibilidad y la primera función.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

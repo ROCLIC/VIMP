@@ -205,6 +205,48 @@ def verify_native_manifest(tool, root):
             assert "[FATAL]" in run(tool, mode, group, expected_code=1)
 
 
+def verify_side_entries(tool, root, side, wrong_context, check, opposite):
+    src = root / f"{side}_list"
+    src.mkdir()
+    destination = root.parent / f"{side}_output"
+    manifest = src / "fxmanifest.lua"
+    manifest.write_text(f"{side}_script 'one.lua'\n{side}_scripts {{'two.lua','three.lua'}}", encoding="utf-8")
+    (src / "one.lua").write_text("local secret = 2; step = 1; return 7", encoding="utf-8")
+    (src / "two.lua").write_text("if secret or step ~= 1 then failed() end; step = 2 -- end", encoding="utf-8")
+    (src / "three.lua").write_text(
+        f"if step ~= 2 or {wrong_context} then failed() end; step = 3", encoding="utf-8-sig")
+    run(tool, "migrate", manifest, destination)
+    assert f"Passed {side}_list" in run(tool, check, destination)
+    assert "Passed" not in run(tool, opposite, destination)
+    manifest.write_text(f"{side}_script 'one.lua'\n" * 17, encoding="utf-8")
+    assert "at most 16" in run(tool, "audit", manifest, expected_code=2)
+
+
+def verify_server_entries(tool, root):
+    verify_side_entries(tool, root, "server", "not world", "check", "check-client")
+
+
+def verify_client_entries(tool, root):
+    verify_side_entries(tool, root, "client", "world or storage", "check-client", "check")
+
+
+def verify_shared_entries(tool, root):
+    src = root / "both"
+    src.mkdir()
+    destination = root.parent / "both_output"
+    manifest = src / "fxmanifest.lua"
+    manifest.write_text("client_script 'ui.lua'\nshared_scripts {'start.lua', 'more.lua'}\n"
+                        "server_script 'server.lua'", encoding="utf-8")
+    (src / "start.lua").write_text("if stage then failed() end; stage = 1", encoding="utf-8")
+    (src / "more.lua").write_text("stage = stage + 1", encoding="utf-8")
+    for name, condition in (("server", "not world"), ("ui", "world")):
+        (src / f"{name}.lua").write_text(
+            f"if stage ~= 2 or {condition} then failed() end; stage = 3", encoding="utf-8")
+    run(tool, "migrate", manifest, destination)
+    for check in ("check", "check-client"):
+        assert "Passed both" in run(tool, check, destination)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -250,6 +292,9 @@ def main():
         verify_migration(args.tool, root)
         verify_manifest_diagnostics(args.tool, root)
         verify_native_manifest(args.tool, root)
+        verify_server_entries(args.tool, root)
+        verify_client_entries(args.tool, root)
+        verify_shared_entries(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

@@ -12,6 +12,12 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S11-04 · Validación nativa en ambos contextos](VERIFICATION_REPORT.md#s11-04).
 
+[S11-05 · Entradas de servidor en orden](VERIFICATION_REPORT.md#s11-05).
+
+[S11-06 · Entradas de cliente aisladas](VERIFICATION_REPORT.md#s11-06).
+
+[S11-07 · Módulos compartidos antes de cada lado](VERIFICATION_REPORT.md#s11-07).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows
