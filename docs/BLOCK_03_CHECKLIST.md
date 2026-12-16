@@ -1,6 +1,6 @@
 # VIMP · Lista de comprobación del bloque 03
 
-Secciones 11 a 15 de la directiva por bloques. Todos los criterios quedan pendientes de la auditoría de entrada.
+Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03) fija la base y el orden de verificación.
 
 ## 11. Compatibilidad progresiva con recursos Lua
 
@@ -144,3 +144,20 @@ Secciones 11 a 15 de la directiva por bloques. Todos los criterios quedan pendie
 | S15-16 | Evaluar Mumble como opción abierta para transporte o servicio de voz. | PENDING | Prototipo aislado y revisión de integración |
 | S15-17 | Estudiar implementaciones de voz de referencia y registrar alternativas aplicables a VIMP. | PENDING | Auditoría interna de voz |
 | S15-18 | Separar la voz del tráfico crítico y comprobar que audio intenso no degrada la sincronización del mundo fuera de su presupuesto. | PENDING | Pruebas concurrentes de audio y sincronización |
+
+## Controles de cierre
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03) |
+| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Revisión final de los apartados 11 a 15 |
+| G03 | Comprobar licencias y procedencia | PENDING | Revisión final de los apartados 11 a 15 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión final de los apartados 11 a 15 |
+| G05 | Pasar todas las pruebas aplicables de S11 a S15 | PENDING | Revisión final de los apartados 11 a 15 |
+| G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión final de los apartados 11 a 15 |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión final de los apartados 11 a 15 |
+| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión final de los apartados 11 a 15 |
+| G09 | Actualizar documentación y contratos | PENDING | Revisión final de los apartados 11 a 15 |
+| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Revisión final de los apartados 11 a 15 |
+| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión final de los apartados 11 a 15 |
+| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión final de los apartados 11 a 15 |

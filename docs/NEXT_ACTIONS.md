@@ -3,7 +3,12 @@
 **Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Bloque activo** 2, cerrado sobre `46300da`. El bloque 3 sigue sin iniciar. La [revisión de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
+**Bloque activo** 3. [Lista y dependencias](BLOCK_03_CHECKLIST.md).
+Primer requisito abierto del bloque 3 · `S11-01`.
+
+## Historial del bloque 2
+
+El bloque 2 cerró sobre `46300da`. La [revisión de entrada](VERIFICATION_REPORT.md#bloque-2-revisión-de-entrada)
 registra los 178 requisitos y los 12 controles de esta etapa. El cierre archivado del
 bloque 1 está fijado en `9ee85a3ef946c976924a16af344f43e184b3c2ef`.
 

@@ -1,5 +1,27 @@
 # Informe de verificación de VIMP
 
+## Entrada del bloque 03
+
+16 de diciembre de 2026. Base publicada [6375b74](https://github.com/ROCLIC/VIMP/commit/6375b74ffa6a4dbc296b0cf76aff562a72b8e4dc).
+El control `python scripts/check_blocks.py --close 2` aprobó el cierre anterior.
+En Windows MinGW se compiló la base y pasaron 3/3 pruebas en 7,11 s con
+`ctest --preset windows-mingw -R 'sdk-smoke|resource-profile|resource-storage'`.
+
+| Apartado | Criterios | Base disponible y verificación necesaria |
+|---|---:|---|
+| S11 | 31 | SDK, análisis literal y VM de ambos lados. Probar migración y diagnósticos con recursos propios antes de evaluar bibliotecas |
+| S12 | 24 | Gestor con grafo y recarga de grupo. Comprobar versiones, operaciones individuales, permisos, firma y recuperación |
+| S13 | 15 | Enlaces Lua y adaptador simulado. Verificar registro tipado, estable y versionado sobre el gestor |
+| S14 | 30 | Los archivos y la interfaz declarados en S11 necesitan una prueba aislada de carga. El puente, navegadores y siete demostraciones se verifican aquí |
+| S15 | 18 | Sesiones y posiciones autoritativas. Verificar voz, dispositivos, códecs, aislamiento y carga conjunta con el mundo |
+
+Se cotejaron las líneas 442 a 614 del plan por bloques y el [inventario](BLOCK_03_CHECKLIST.md).
+Las capacidades previas requieren evidencia por criterio. El bloque 4 conserva su estado inicial.
+
+## Auditoría independiente del bloque 03
+
+Pendiente de la revisión de cierre.
+
 [Acta de cierre del bloque 2](#acta-de-cierre-del-bloque-02) · [Auditoría de la revisión 46300da](#auditoría-independiente-del-bloque-02)
 
 ## Bloque 1 · revisión de cierre del 14 de diciembre de 2026
