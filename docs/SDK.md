@@ -127,3 +127,10 @@ server_export y server_exports lo hacen en servidor. Se permiten ocho nombres
 únicos por lado según las reglas de nombres de VIMP. Cada función recibe un
 valor escalar y devuelve un resultado mediante la ruta asíncrona de exports.
 Una función ausente, no invocable o duplicada provoca un error al iniciar.
+
+Las directivas file y files incorporan hasta 24 archivos, con un límite
+individual de 256 KiB y total de 1 MiB. Se admiten rutas relativas de
+hasta 100 caracteres ASCII en minúsculas y cuatro subdirectorios con
+extensiones html, css, js, json, txt, png y woff2. Se rechazan enlaces.
+En ambos lados, `files.read(ruta)` devuelve los bytes declarados en el
+arranque o nil. Solo se deben declarar archivos aptos para el cliente.

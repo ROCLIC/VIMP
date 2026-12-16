@@ -16,6 +16,7 @@ constexpr std::size_t max_directory_entries = 256;
 struct Manifest {
     std::string source;
     std::string sharedSource;
+    ResourceFiles files;
     std::vector<std::string> dependencies;
 };
 
@@ -55,7 +56,7 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         throw std::invalid_argument("Resource manifest must be an object");
     for (const auto &key : keys) {
         if (key != "name" && key != "script" && key != "clientScript" && key != "sharedScript" &&
-            key != "dependencies")
+            key != "dependencies" && key != "files")
             throw std::invalid_argument("Unknown resource manifest key: " + key);
     }
     if (document.at("name").get<std::string>() != folderName)
@@ -74,6 +75,12 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         result.source = read_entry(directory, script->get_ref<const std::string &>());
         if (const auto shared = document.find("sharedScript"); shared != document.end())
             result.sharedSource = read_entry(directory, shared->get_ref<const std::string &>());
+    }
+    if (const auto files = document.find("files"); files != document.end()) {
+        if (!files->is_array() || files->size() > resource_file_count)
+            throw std::invalid_argument("Invalid resource file list");
+        for (const auto &item : *files)
+            load_asset(result.files, directory, item.get<std::string>());
     }
     if (const auto dependencies = document.find("dependencies"); dependencies != document.end()) {
         if (!dependencies->is_array() || dependencies->size() >= max_resources)
@@ -172,7 +179,7 @@ void ResourceManager::start(const std::filesystem::path &root,
     ++generation_;
     try {
         for (const auto &name : order) {
-            const auto &manifest = manifests.at(name);
+            auto &manifest = manifests.at(name);
             if (manifest.source.empty())
                 continue;
             ScriptRuntime::LogSink output;
@@ -222,7 +229,7 @@ void ResourceManager::start(const std::filesystem::path &root,
                 resource.runtime->start(manifest.source,
                                         profile == profiles_.end() ? ResourceSettings{}
                                                                    : profile->second,
-                                        manifest.sharedSource);
+                                        manifest.sharedSource, std::move(manifest.files));
             } catch (const std::exception &error) {
                 throw std::runtime_error("Resource " + name + " failed: " + error.what());
             }

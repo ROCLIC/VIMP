@@ -3,6 +3,7 @@
 #include "adapters/interface/game_adapter.hpp"
 #include "engine/core/player_roster.hpp"
 #include "engine/core/resource_settings.hpp"
+#include "engine/core/resource_files.hpp"
 #include "engine/core/resource_storage.hpp"
 #include <cstdint>
 #include <filesystem>
@@ -50,7 +51,7 @@ class ScriptRuntime {
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
     void start(std::string_view source, ResourceSettings settings = {},
-               std::string_view sharedSource = {});
+               std::string_view sharedSource = {}, ResourceFiles assets = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
     bool enqueue_event(ScriptEvent event);
     void begin_event_batch();

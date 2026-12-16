@@ -112,6 +112,13 @@ Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Window
 `verify_export_side` ejercita server_exports desde otro recurso solo en servidor. Confirma proveedor, método y resultado sin exponerlo al cliente. Rechaza valores no invocables.
 Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
 
+### S11-11
+
+**Archivos declarados de recursos**
+
+`verify_assets` comprueba lectura binaria con NUL en ambos lados, ausencia de archivos privados y rechazo de rutas externas, enlaces duros, duplicados y excesos de tamaño al migrar o iniciar.
+Tres repeticiones correctas de [vimp-sdk-smoke](../tests/sdk_smoke.py) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

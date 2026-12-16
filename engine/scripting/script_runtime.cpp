@@ -41,7 +41,7 @@ struct LuaCloser {
 struct ScriptRuntime::Context {
     explicit Context(IGameAdapter *adapter, const LogSink &output, const RequestSink &events,
                      const NetworkSink &network, const StorageSink &storageSink,
-                     ResourceSettings config)
+                     ResourceSettings config, ResourceFiles assets)
         : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
           settings(std::move(config)) {
 #if LUA_VERSION_NUM >= 505
@@ -126,6 +126,13 @@ struct ScriptRuntime::Context {
         roster.set_function("ping", [this](std::string_view peer) -> std::optional<double> {
             if (const auto *entry = find_session(peer))
                 return entry->pingMs;
+            return std::nullopt;
+        });
+        auto fileApi = lua.create_named_table("files");
+        fileApi.set_function("read", [data = std::move(assets)](std::string_view name)
+                             -> std::optional<std::string_view> {
+            if (const auto found = data.find(name); found != data.end())
+                return found->second;
             return std::nullopt;
         });
         auto console = lua.create_named_table("console");
@@ -882,14 +889,15 @@ ScriptRuntime::ScriptRuntime(IGameAdapter *world, LogSink log, EventSink send,
 ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
-                          std::string_view sharedSource) {
+                          std::string_view sharedSource, ResourceFiles assets) {
     if (active())
         throw std::logic_error("Script already running");
     if (source.empty() || source.size() > max_script_bytes ||
         sharedSource.size() > max_script_bytes)
         throw std::invalid_argument("Each script must have 1..65536 bytes");
     auto staging =
-        std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings));
+        std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings),
+                                  std::move(assets));
     const auto execute = [&](std::string_view code, const char *name) {
         if (luaL_loadbufferx(staging->vm.get(), code.data(), code.size(), name, "t") != LUA_OK)
             throw std::runtime_error(staging->take_error());

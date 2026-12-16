@@ -198,7 +198,7 @@ class ManifestAudit {
                  name == "fx_version" || name == "game" || name == "games" || name == "lua54")
             report_ << "[INFO] line " << entry.line << " metadata: " << name << '\n';
         else if (name == "file" || name == "files")
-            review(entry.line, "files", "asset packaging requires manual review");
+            append(assets_, entry);
         else if (name == "ui_page" || name == "ui_page_preload" || name == "loadscreen")
             review(entry.line, name, "review interface loading and origin policy");
         else if (name == "export" || name == "exports")
@@ -236,6 +236,13 @@ class ManifestAudit {
                     review(line, method, "adapt exports: require an entry and up to eight unique names per side");
                 else
                     report_ << "[MAP] " << keys[side] << " export = " << method << '\n';
+            }
+        }
+        for (const auto &[file, line] : assets_) {
+            try {
+                load_asset(files_, root_, std::string(file));
+            } catch (const std::exception &) {
+                review(line, file, "asset packaging requires a local, unique, bounded file");
             }
         }
         inspect_dependencies(name);
@@ -310,12 +317,20 @@ end
             }
             manifest[keys[i]] = files[i];
         }
+        for (const auto &[file, bytes] : files_)
+            manifest["files"].push_back(file);
+        if (manifest.dump(2).size() + 1 > 4096)
+            throw std::invalid_argument("Migrated manifest exceeds 4096 bytes");
         fs::create_directories(target.parent_path());
         if (!fs::create_directory(target))
             throw std::invalid_argument("Destination already exists");
         for (std::size_t i = 0; i < sources.size(); ++i)
             if (!sources[i].empty())
                 write_new(target / files[i], sources[i]);
+        for (const auto &[file, bytes] : files_) {
+            fs::create_directories((target / file).parent_path());
+            write_new(target / file, bytes);
+        }
         write_new(target / "resource.json", manifest.dump(2) + "\n");
         report_ << "[MIGRATE] Created " << target.string() << '\n';
     }
@@ -381,7 +396,8 @@ end
     fs::path dependencyRoot_;
     std::ostream &report_;
     std::array<std::vector<DeclaredValue>, 3> scripts_;
-    std::vector<DeclaredValue> dependencies_;
+    std::vector<DeclaredValue> dependencies_, assets_;
+    ResourceFiles files_;
     std::array<std::vector<DeclaredValue>, 2> exports_;
     unsigned issues_ = 0;
 };

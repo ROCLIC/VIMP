@@ -312,6 +312,32 @@ def verify_export_side(tool, root, directive, mode, opposite):
     assert "declared export" in run(tool, mode, bad, expected_code=1)
 
 
+def verify_assets(tool, root):
+    src = root / "assets"
+    (src / "ui").mkdir(parents=True)
+    (src / "ui" / "data.txt").write_bytes(b"VIMP\x00ok")
+    (src / "hidden.txt").write_bytes(b"secret")
+    (src / "main.lua").write_text(
+        r"if files.read('ui/data.txt') ~= 'VIMP\0ok' or files.read('hidden.txt') or "
+        "files.read('../hidden.txt') then failed() end")
+    path = src / "fxmanifest.lua"
+    entries = "server_script 'main.lua'\nclient_script 'main.lua'\n"
+    path.write_text(entries + "files {'ui/data.txt'}")
+    dest = root.parent / "asset_output"
+    run(tool, "migrate", path, dest)
+    for side in ("check", "check-client"):
+        assert "Passed assets" in run(tool, side, dest)
+    assert not (dest / "assets" / "hidden.txt").exists()
+    (src / "large.txt").write_bytes(b"x" * 262145)
+    (src / "copy.txt").hardlink_to(src / "hidden.txt")
+    for bad in ("../hidden.txt", "missing.txt", "large.txt", "copy.txt", "resource.json",
+                "main.lua", "/absolute.txt", "nul.txt", "ui/data.txt"):
+        path.write_text(entries + f"files {{'ui/data.txt', '{bad}'}}")
+        assert "asset packaging" in run(tool, "audit", path, expected_code=2)
+    (dest / "assets" / "ui" / "data.txt").write_bytes(b"x" * 262145)
+    assert "size limit" in run(tool, "check-client", dest, expected_code=1)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -362,6 +388,7 @@ def main():
         verify_shared_entries(args.tool, root)
         verify_dependency_order(args.tool, root)
         verify_exports(args.tool, root)
+        verify_assets(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 
