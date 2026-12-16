@@ -1,11 +1,20 @@
 # ROCLIC
 import json
+import secrets
 
 
 def verify_packages(run, tool, parent):
     root = parent / "packages"
     lib = root / "lib"
     lib.mkdir(parents=True)
+    seed = root / "seed"
+    seed.write_bytes(secrets.token_bytes(32))
+    signatures = {}
+    public = root / "lib1.0.0.pub"
+
+    def deploy(action, previous, source, dest, success=True):
+        extra = [] if action == "uninstall" else [signatures[source]]
+        return run(tool, action, previous, source, dest, public, *extra, success=success)
 
     def write(folder, version, dependencies, code):
         folder.mkdir(exist_ok=True)
@@ -15,32 +24,51 @@ def verify_packages(run, tool, parent):
         (folder / "main.lua").write_text(code)
         (folder / "client.lua").write_text("ready=true")
         (folder / "data.txt").write_text("content")
+        name = folder.name + version
+        signatures[folder] = root / (name + ".sig")
+        run(tool, "sign", folder, seed, root / (name + ".pub"), signatures[folder])
 
     # ROCLIC
     write(lib, "1.0.0", [], "console.info('installed')")
     (lib / "private.txt").write_text("excluded")
     first = root / "first"
-    run(tool, "install", "-", lib, first)
+    wrong = root / "wrong"
+    wrong.write_bytes(secrets.token_bytes(32))
+    run(tool, "install", "-", lib, first, wrong, signatures[lib], success=False)
+    run(tool, "install", "-", lib, first, success=False)
+    for name in ("main.lua", "client.lua", "data.txt", "resource.json"):
+        path = lib / name
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        assert "Invalid package signature" in deploy("install", "-", lib, first, success=False)
+        path.write_bytes(original)
+    assert not first.exists()
+    deploy("install", "-", lib, first)
     assert not (first / "lib/private.txt").exists()
     assert (first / "lib/data.txt").read_text() == "content"
     assert "lib" in run(tool, "check", first)
     run(tool, "check-client", first)
-    run(tool, "install", "-", lib, first, success=False)
-    run(tool, "install", first, lib, root / "duplicate", success=False)
+    deploy("install", "-", lib, first, success=False)
+    deploy("install", first, lib, root / "duplicate", success=False)
     app = root / "app"
     write(app, "1.0.0", ["lib@^1.0.0"], "ready=true")
-    run(tool, "install", "-", app, root / "missing", success=False)
+    deploy("install", "-", app, root / "missing", success=False)
     assert not (root / "missing").exists()
     second = root / "second"
-    run(tool, "install", first, app, second)
+    deploy("install", first, app, second)
     assert "app" in run(tool, "check", second)
     third = root / "third"
-    run(tool, "update", second, lib, third, success=False)
+    deploy("update", second, lib, third, success=False)
     write(lib, "2.0.0", [], "error('incompatible')")
-    run(tool, "update", second, lib, third, success=False)
+    deploy("update", second, lib, third, success=False)
     assert not third.exists()
     write(lib, "1.2.0", [], "console.info('updated')")
-    run(tool, "update", second, lib, third)
+    original = (lib / "data.txt").read_bytes()
+    (lib / "data.txt").write_bytes(b"changed")
+    assert "Invalid package signature" in deploy("update", second, lib, third, success=False)
+    (lib / "data.txt").write_bytes(original)
+    assert not third.exists()
+    deploy("update", second, lib, third)
     report = json.loads(run(tool, "profile", third))
     app_info = next(entry for entry in report["resources"] if entry["name"] == "app")
     assert app_info["dependencies"] == ["lib"] and app_info["active"]
@@ -50,18 +78,18 @@ def verify_packages(run, tool, parent):
     assert json.loads((third / "lib/resource.json").read_text())["version"] == "1.2.0"
     assert (third / "app/resource.json").read_bytes() == (second / "app/resource.json").read_bytes()
     fourth = root / "fourth"
-    run(tool, "uninstall", third, "lib", fourth, success=False)
-    run(tool, "uninstall", third, "unknown", fourth, success=False)
+    deploy("uninstall", third, "lib", fourth, success=False)
+    deploy("uninstall", third, "unknown", fourth, success=False)
     assert not fourth.exists()
-    run(tool, "uninstall", third, "app", fourth)
+    deploy("uninstall", third, "app", fourth)
     assert not (fourth / "app").exists()
     assert (third / "app/data.txt").is_file()
     assert "lib@1.2.0" in run(tool, "check", fourth)
     empty = root / "empty"
-    run(tool, "uninstall", fourth, "lib", empty)
+    deploy("uninstall", fourth, "lib", empty)
     assert not list(empty.iterdir())
     (app / "client.lua").write_text("function invalid(")
-    run(tool, "install", first, app, root / "broken", success=False)
+    deploy("install", first, app, root / "broken", success=False)
     assert not (root / "broken").exists()
     assert not (first / "app").exists()
 # ROCLIC

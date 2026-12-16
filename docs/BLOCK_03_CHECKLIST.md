@@ -63,9 +63,9 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S12-19 | Registrar y gestionar fallos de recursos con un estado observable. | VERIFIED | [Persistencia del error](VERIFICATION_REPORT.md#s12-19) |
 | S12-20 | Recuperar o desactivar controladamente un recurso después de un fallo. | VERIFIED | [Recuperación explícita](VERIFICATION_REPORT.md#s12-20) |
 | S12-21 | Proporcionar diagnósticos de dependencias, estado y causa de fallo para la operación de recursos. | VERIFIED | [Diagnóstico operativo](VERIFICATION_REPORT.md#s12-21) |
-| S12-22 | Verificar firmas e integridad de recursos antes de aceptar su instalación o actualización. | PENDING | Pruebas de artefactos válidos y alterados |
-| S12-23 | Mantener el dedicado y los recursos sanos operativos cuando otro recurso falle. | PENDING | Pruebas con fallo inyectado en un recurso propio |
-| S12-24 | Cubrir en la suite recursos defectuosos, límites agotados y recuperación posterior. | PENDING | Matriz de pruebas de recursos problemáticos |
+| S12-22 | Verificar firmas e integridad de recursos antes de aceptar su instalación o actualización. | VERIFIED | [Firma e integridad de paquetes](VERIFICATION_REPORT.md#s12-22) |
+| S12-23 | Mantener el dedicado y los recursos sanos operativos cuando otro recurso falle. | VERIFIED | [Fallo inyectado en el dedicado](VERIFICATION_REPORT.md#s12-23) |
+| S12-24 | Cubrir en la suite recursos defectuosos, límites agotados y recuperación posterior. | VERIFIED | [Matriz de fallos y recuperación](VERIFICATION_REPORT.md#s12-24) |
 
 ## 13. Sistema de natives
 

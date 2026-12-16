@@ -155,9 +155,10 @@ int main(int argc, char **argv) {
         const std::string_view operation = argc > 1 ? argv[1] : "--help";
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name>\n"
-                         "vimp-resource install <previous-root|-> <package> <new-root>\n"
-                         "vimp-resource update <previous-root> <package> <new-root>\n"
-                         "vimp-resource uninstall <previous-root> <name> <new-root>\n"
+                         "vimp-resource install <previous-root|-> <package> <new-root> <trusted-key> <signature>\n"
+                         "vimp-resource update <previous-root> <package> <new-root> <trusted-key> <signature>\n"
+                         "vimp-resource uninstall <previous-root> <name> <new-root> <trusted-key>\n"
+                         "vimp-resource sign <package> <private-seed> <new-public-key> <new-signature>\n"
                          "vimp-resource audit <manifest.lua>\n"
                          "vimp-resource inspect-ui <resource-directory>\n"
                          "vimp-resource migrate <manifest.lua> <destination-root>\n"
@@ -178,8 +179,16 @@ int main(int argc, char **argv) {
             scaffold(argv[2], argv[3]);
             return 0;
         }
-        if ((operation == "install" || operation == "update" || operation == "uninstall") && argc == 5) {
-            vimp::sdk::deploy(operation, argv[2], argv[3], argv[4]);
+        if (operation == "sign" && argc == 6) {
+            vimp::sdk::sign_package(argv[2], argv[3], argv[4], argv[5]);
+            return 0;
+        }
+        if ((operation == "install" || operation == "update") && argc == 7) {
+            vimp::sdk::deploy(operation, argv[2], argv[3], argv[4], argv[5], argv[6]);
+            return 0;
+        }
+        if (operation == "uninstall" && argc == 6) {
+            vimp::sdk::deploy(operation, argv[2], argv[3], argv[4], argv[5]);
             return 0;
         }
         if (operation == "inspect-ui" && argc == 3)

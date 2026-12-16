@@ -160,13 +160,18 @@ Durante la preparación se bloquean los envíos de red, las solicitudes de almac
 En un directorio de trabajo de confianza y con un único escritor, cada operación crea una raíz nueva. Usa una ruta hermana fuera de los recursos y de los conjuntos anteriores. Solo se copian el manifiesto, los scripts y los archivos declarados. Los recursos gestionados requieren versión.
 
 ```text
-vimp-resource install - paquetes/lib grupo1
-vimp-resource install grupo1 paquetes/app grupo2
-vimp-resource update grupo2 nuevas/lib grupo3
+vimp-resource sign paquetes/lib privado.bin lib.pub lib.sig
+vimp-resource sign paquetes/app privado.bin app.pub app.sig
+vimp-resource sign nuevas/lib privado.bin nueva.pub nueva.sig
+vimp-resource install - paquetes/lib grupo1 confianza.pub lib.sig
+vimp-resource install grupo1 paquetes/app grupo2 confianza.pub app.sig
+vimp-resource update grupo2 nuevas/lib grupo3 confianza.pub nueva.sig
 vimp-resource check grupo3
 vimp-resource check-client grupo3
-vimp-resource uninstall grupo3 app grupo4
+vimp-resource uninstall grupo3 app grupo4 confianza.pub
 ```
+
+El editor firma con una semilla privada Ed25519 de 32 bytes aleatorios en formato binario, guardada fuera del proyecto y de los paquetes. Los dos archivos de salida deben ser nuevos. El operador mantiene por separado una clave pública de confianza de 32 bytes, verificada de forma independiente. Cada grupo usa un único firmante. La firma de 64 bytes cubre el prefijo ASCII `VIMP-resource-v1` seguido de LF y, en orden de ruta, cada ruta y contenido con longitud decimal en bytes seguida de `:`. Incluye los bytes exactos de resource.json. El instalador conserva vimp.sig, vuelve a comprobar cada paquete previo y verifica el conjunto preparado. La carga directa de carpetas de desarrollo sigue disponible sin firmas. Protege la raíz tras instalarla, ya que la firma se comprueba al gestionar paquetes.
 
 La herramienta compila Lua en modo texto sin ejecutar los scripts durante la instalación. Comprueba los archivos escritos y el grafo en ambos contextos antes de publicar la carpeta. Una actualización exige una versión mayor que la instalada. La desinstalación rechaza dependencias rotas. Una raíz vacía representa la retirada del último paquete. Las carpetas temporales `.vimp-stage-*` de operaciones fallidas se conservan para diagnóstico. Las raíces anteriores permiten volver a cargar el conjunto previo. El operador selecciona la raíz al arrancar o recargar. Los comandos `check` y `check-client` sí ejecutan código.
 
@@ -175,3 +180,18 @@ La herramienta compila Lua en modo texto sin ejecutar los scripts durante la ins
 Las listas opcionales `serverPermissions` y `clientPermissions` limitan las capacidades de cada lado. Ambos admiten `network` y `files`. Solo el servidor admite `world` y `storage`. Una lista vacía desactiva esas capacidades. Omitir el campo mantiene el acceso anterior sujeto al contexto y a los servicios disponibles. El anfitrión puede restringir cada nombre con `set_permissions` antes de iniciar el gestor. Los archivos de interfaz declarados se distribuyen aparte de la API Lua de lectura.
 
 `vimp-resource profile <raíz>` y `profile-client` muestran por recurso `name`, `version`, `dependencies`, `active`, `failure`, tiempos y memoria Lua. Una parada voluntaria no añade un error. Ante un fallo de tick, el gestor desactiva la rama y mantiene el motivo hasta su reactivación. Corrige el código y usa `reload_resource` empezando por la dependencia. Los dependientes desactivados se reanudan de forma explícita.
+
+## Matriz de fallos y recuperación
+
+| Escenario | Comprobación | Prueba reproducible |
+| --- | --- | --- |
+| Sintaxis inválida y bytecode | Ningún script previo produce efectos | `ResourceTest.PreflightsEverySelectedScriptBeforeAnySideEffect` |
+| Bucle infinito | El servidor desactiva al infractor y mantiene conectado al observador | `vimp-resource-failure-smoke` |
+| Demasiadas instrucciones | Se renueva el presupuesto entre ticks y se rechaza el exceso | `ScriptRuntime.ResetsBudgetBetweenTicksAndRejectsOversizedFiniteWork` |
+| Exceso de memoria | Se libera la memoria de Lua, se conserva el error y se recarga la corrección | `ResourceTest.RecoversAfterQuotaFailureOnlyWhenExplicitlyReloaded` |
+| Fallo del proveedor | Se detienen los dependientes y se mantiene el recurso independiente | `ResourceTest.StopsDependentsOnTickFailureAndKeepsIndependentResources` |
+| Recarga fallida | Se mantienen la suscripción y la instancia anterior | `ResourceTest.ReloadsOneBranchWithoutLeakingFailedStartOrOldSubscriptions` |
+| Respuestas tardías | Cada resultado se filtra por instancia | `ResourceTest.RestartsOnlyLiveBranchAndFiltersLateResultsByInstance` |
+| Datos alterados o dependencia incompatible | No aparece la nueva raíz de destino | `vimp-sdk-smoke` |
+
+Para repetir los casos de unidad, ejecuta `vimp-tests --gtest_filter=ResourceTest.*:ScriptRuntime.* --gtest_repeat=50 --gtest_fail_fast`. Para la integración en Windows usa `ctest --preset windows-mingw -R "vimp-(resource-failure|sdk)-smoke" --output-on-failure --repeat until-fail:3`.

@@ -79,7 +79,7 @@ target_link_libraries(vimp-server PRIVATE vimp_server vimp_mock_adapter vimp_res
 add_executable(vimp-client client/main.cpp client/console_input.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)
 add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)
-target_link_libraries(vimp-resource PRIVATE vimp_resources vimp_mock_adapter nlohmann_json::nlohmann_json)
+target_link_libraries(vimp-resource PRIVATE OpenSSL::Crypto vimp_resources vimp_mock_adapter nlohmann_json::nlohmann_json)
 install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES THIRD_PARTY.md THIRD_PARTY_NOTICES.md DESTINATION .)
 install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINATION cmake/vcpkg-ports)
@@ -161,6 +161,11 @@ if(VIMP_BUILD_TESTS)
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>"
     --scenario "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor")
   set_tests_properties(vimp-resource-profile-smoke PROPERTIES TIMEOUT 18)
+  add_test(NAME vimp-resource-failure-smoke COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/resource_profile_smoke.py"
+    --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --inject-failure
+    --scenario "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor")
+  set_tests_properties(vimp-resource-failure-smoke PROPERTIES TIMEOUT 18)
   add_test(NAME vimp-resource-storage-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/resource_storage_smoke.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-resource-storage-smoke PROPERTIES TIMEOUT 22)

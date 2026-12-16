@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--scenario", type=Path, required=True)
+    parser.add_argument("--inject-failure", action="store_true")
     args = parser.parse_args()
     extension = ".exe" if os.name == "nt" else ""
     server = args.bin_dir / ("vimp-server" + extension)
@@ -28,9 +29,16 @@ def main():
             port = probe.getsockname()[1]
         config.update(port=port, logLevel="info", resourceProfileIntervalMs=1000)
         config["resourceSettings"]["harbor-beacon"].update(height=9, amplitude=0.5, speed=1.3)
+        if args.inject_failure:
+            config["startResources"].append("runaway")
         config_file = folder / "server.json"
         config_file.write_text(json.dumps(config), encoding="utf-8")
         resources = Path(shutil.copytree(args.scenario / "resources", folder / "resources"))
+        if args.inject_failure:
+            bad = resources / "runaway"
+            bad.mkdir()
+            (bad / "resource.json").write_text(json.dumps(dict(name="runaway", script="main.lua")))
+            (bad / "main.lua").write_text("function on_tick() while true do end end")
         ignored = resources / "unselected"
         ignored.mkdir()
         (ignored / "resource.json").write_text("{", encoding="utf-8")
@@ -72,6 +80,12 @@ def main():
 
         server_output = log.read_text(encoding="utf-8")
         loaded = re.findall(r"\[RESOURCE\] Loaded (\S+)", server_output)
+        if args.inject_failure:
+            assert loaded[-1] == "runaway", loaded
+            assert server_output.count("[RESOURCE] Disabled runaway:") == 1, server_output
+            assert "execution budget" in server_output, server_output
+            assert re.search(r"name=runaway active=false ticks=1 .* lua_heap_bytes=0 ", server_output)
+            loaded = loaded[:-1]
         assert loaded == ["harbor-layout", "harbor-beacon"], loaded
         samples = re.findall(
             r"\[LUA-PROFILE\] name=(\S+) active=true ticks=(\d+) tick_wall_ns=(\d+) "

@@ -2,6 +2,7 @@
 #pragma once
 #include "engine/resources/resource_manager.hpp"
 #include "engine/core/resource_version.hpp"
+#include "sdk/package_signature.hpp"
 #include <chrono>
 #include <fstream>
 #include <map>
@@ -10,7 +11,7 @@ namespace vimp::sdk {
 namespace fs = std::filesystem;
 using Packages = std::map<std::string, ResourcePackage>;
 
-inline Packages installed(const fs::path &root) {
+inline Packages installed(const fs::path &root, const auto &pub) {
     Packages packages;
     if (root == "-")
         return packages;
@@ -19,13 +20,13 @@ inline Packages installed(const fs::path &root) {
     for (const auto &entry : fs::directory_iterator(root)) {
         if (!entry.is_directory() || entry.is_symlink() || packages.size() >= max_resources)
             throw std::invalid_argument("Expected a managed resource root");
-        packages.emplace(entry.path().filename().string(), read_resource_package(entry.path()));
+        packages.emplace(entry.path().filename().string(), verified_package(entry.path(), entry.path() / "vimp.sig", pub));
     }
     return packages;
 }
 
 // ROCLIC
-inline void publish_packages(const Packages &packages, const fs::path &destination) {
+inline void publish_packages(const Packages &packages, const fs::path &destination, const auto &pub) {
     if (packages.size() > max_resources || fs::exists(destination) || fs::is_symlink(destination))
         throw std::invalid_argument("Expected a new destination within capacity");
     const auto staging = fs::absolute(destination).parent_path() /
@@ -43,7 +44,7 @@ inline void publish_packages(const Packages &packages, const fs::path &destinati
             out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
             out.close();
         }
-        if (read_resource_package(staging / name).contents != package.contents)
+        if (verified_package(staging / name, staging / name / "vimp.sig", pub).contents != package.contents)
             throw std::runtime_error("Staged contents changed");
     }
     for (const bool server : {true, false})
@@ -54,17 +55,19 @@ inline void publish_packages(const Packages &packages, const fs::path &destinati
 }
 
 inline void deploy(std::string_view operation, const fs::path &previous,
-                   const fs::path &source, const fs::path &destination) {
-    auto packages = installed(previous);
+                   const fs::path &source, const fs::path &destination,
+                   const fs::path &trusted, const fs::path &signature = {}) {
+    const auto pub = read_fixed<32>(trusted);
+    auto packages = installed(previous, pub);
     if (operation == "uninstall") {
         const auto key = source.string();
         if (!valid_resource_name(key) || !packages.erase(key))
             throw std::invalid_argument("Expected an installed resource name");
-        publish_packages(packages, destination);
+        publish_packages(packages, destination, pub);
         return;
     }
     const auto name = fs::canonical(source).filename().string();
-    auto package = read_resource_package(source);
+    auto package = verified_package(source, signature, pub);
     if (operation == "update") {
         const auto old = packages.find(name);
         if (old == packages.end() || ResourceVersion::parse(package.version).components <=
@@ -74,7 +77,7 @@ inline void deploy(std::string_view operation, const fs::path &previous,
     } else if (operation != "install" || !packages.emplace(name, std::move(package)).second) {
         throw std::invalid_argument("Expected a new resource");
     }
-    publish_packages(packages, destination);
+    publish_packages(packages, destination, pub);
 }
 } // namespace vimp::sdk
 // ROCLIC

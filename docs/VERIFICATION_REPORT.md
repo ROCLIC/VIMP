@@ -425,6 +425,25 @@ Cinco repeticiones de `StopsAnInfiniteTickAndRemovesItsObjects`, `CooperativeWat
 Se comprobó en el JSON de `profile` el nombre de la dependencia, la versión y el estado activo. Para el bucle infinito, `failure` coincidió con el error del watchdog y el vecino conservó su estado sano. [Guía](RESOURCES.md#permisos-y-diagnóstico).
 Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tests/package_cases.py).
 
+### S12-22
+
+**Firma e integridad de paquetes**
+
+La firma Ed25519 cubre rutas y contenidos declarados, incluido el manifiesto. Se validaron instalación y actualización correctas y se rechazaron la falta de firma, una clave incorrecta, cambios en manifiesto, Lua o datos y una actualización alterada. Se comprueban también el conjunto anterior y la copia escrita.
+Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tests/package_cases.py).
+
+### S12-23
+
+**Fallo inyectado en el dedicado**
+
+`vimp-resource-failure-smoke` pasó tres veces en Windows MinGW. Un recurso entró en bucle infinito. Se desactivó tras un tick y liberó su memoria Lua. Los dos recursos sanos siguieron sumando ticks y un cliente completó la sesión con eventos y desconexión limpia. [Prueba de integración](../tests/resource_profile_smoke.py).
+
+### S12-24
+
+**Matriz de fallos y recuperación**
+
+[Matriz reproducible](RESOURCES.md#matriz-de-fallos-y-recuperación). En Windows MinGW pasaron los 24 casos de CTest en 160,97 s. La ejecución con salida parcial no cuenta como evidencia. Los 56 casos de ResourceTest y ScriptRuntime pasaron 50 rondas completas con código cero. La prueba de retirada de manejadores pasó también 1000 veces aislada.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.
