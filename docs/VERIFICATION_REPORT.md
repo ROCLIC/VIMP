@@ -576,6 +576,24 @@ Tres pasadas de [vimp-nui-preview-smoke](../tests/nui_preview_smoke.py) comproba
 
 [vimp-nui-types-smoke](../tests/nui_types_smoke.py) pasó tres veces. Cada ronda compiló y renderizó por separado una variante sin bibliotecas de interfaz y otra con React 18.3.1. Ambas mostraron VIMP · 2 después de dos clics.
 
+### S14-06
+
+**Puente NUI con Lua del cliente**
+
+[DeliversUiOnlyToItsClientOwner](../tests/resource_tests.cpp) pasó cinco veces con dos recursos. [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) abrió un cliente Lua en el host del SDK y verificó desde el navegador la respuesta `dock/badge`. El destinatario se fija al abrir la sesión.
+
+### S14-07
+
+**Orden y tipos del puente**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) lanzaron cuatro solicitudes concurrentes. Se comprobó por respuesta el ID, destinatario, tipo, valor y orden de dos mensajes devueltos desde Lua.
+
+### S14-08
+
+**Resultados y fallos de callbacks**
+
+Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) verificaron `topic_denied`, `no_result` y `callback_failed`. El mensaje pendiente del callback fallido se descartó y el siguiente callback devolvió el valor esperado.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

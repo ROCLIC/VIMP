@@ -365,6 +365,34 @@ TEST_F(ResourceTest, InvokesVersionedNativesWithEffectiveLuaAccess) {
     EXPECT_NO_THROW(client.start(root));
 }
 
+TEST_F(ResourceTest, DeliversUiOnlyToItsClientOwner) {
+    for (std::string name : {"badge", "phone"}) {
+        add(name, R"lua(
+            nui.listen("show")
+            function on_nui_message(owner, topic, value)
+                nui.send("seen", value)
+                return owner
+            end
+        )lua");
+        std::ofstream(root / name / "resource.json") << nlohmann::json{
+            {"name", name}, {"clientScript","main.lua"}, {"uiPage","index.html"}, {"files",{"index.html"}}};
+        std::ofstream(root / name / "index.html") << "<main>VIMP</main>";
+    }
+    vimp::ResourceManager client(nullptr), server(world);
+    client.start(root);
+    server.start(root);
+    for (std::string name : {"badge", "phone"}) {
+        auto reply = client.ui_request(name, "show", true);
+        ASSERT_TRUE(reply.result);
+        EXPECT_EQ(std::get<std::string>(*reply.result), name);
+        ASSERT_EQ(reply.messages.size(), 1U);
+        EXPECT_TRUE(std::get<bool>(reply.messages.front().second));
+        EXPECT_EQ(server.ui_request(name, "show", true).error, "unavailable");
+    }
+    EXPECT_TRUE(client.stop_resource("badge"));
+    EXPECT_EQ(client.ui_request("badge", "show", true).error, "unavailable");
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

@@ -356,7 +356,8 @@ void ResourceManager::activate(std::size_t index) {
         resource.runtime->start(manifest.source,
                                 profile == profiles_.end() ? ResourceSettings{}
                                                            : profile->second,
-                                manifest.sharedSource, manifest.files, allowed);
+                                manifest.sharedSource, manifest.files, allowed,
+                                manifest.uiPage.empty() ? std::string{} : name);
     } catch (const std::exception &error) {
         throw std::runtime_error("Resource " + name + " failed: " + error.what());
     }
@@ -397,6 +398,15 @@ bool ResourceManager::receive_network_event(std::uint64_t sender, std::string_vi
            valid_resource_event_value(value) &&
            found->runtime->enqueue_event(
                {{}, std::string(topic), value, ScriptEventKind::Network, sender});
+}
+
+UiReply ResourceManager::ui_request(std::string_view owner, std::string_view topic,
+                                    const ResourceSetting &value) {
+    const auto entry = std::ranges::find(resources_, owner, &Resource::name);
+    if (world_ || stagingReload_ || entry == resources_.end() || !entry->runtime ||
+        entry->manifest->uiPage.empty())
+        return {"unavailable", {}, {}};
+    return entry->runtime->ui_request(topic, value);
 }
 
 bool ResourceManager::queue_command(std::string_view qualifiedName, std::string_view argument) {

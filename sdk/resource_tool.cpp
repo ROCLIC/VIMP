@@ -3,6 +3,7 @@
 #include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/natives/registry.hpp"
+#include "sdk/nui_host.hpp"
 #include "sdk/packages.hpp"
 #include "sdk/manifest_audit.hpp"
 #include <charconv>
@@ -222,6 +223,7 @@ int main(int argc, char **argv) {
                          "vimp-resource sign <package> <private-seed> <new-public-key> <new-signature>\n"
                          "vimp-resource natives\n"
                          "vimp-resource native-json <array>\n"
+                         "vimp-resource nui-host <resource-directory>\n"
                          "vimp-resource audit <manifest.lua>\n"
                          "vimp-resource inspect-ui <resource-directory>\n"
                          "vimp-resource migrate <manifest.lua> <destination-root>\n"
@@ -258,6 +260,8 @@ int main(int argc, char **argv) {
             vimp::sdk::deploy(operation, argv[2], argv[3], argv[4], argv[5]);
             return 0;
         }
+        if (operation == "nui-host" && argc == 3)
+            return vimp::sdk::nui_host(argv[2]);
         if (operation == "inspect-ui" && argc == 3)
             return inspect_interface(argv[2]);
         if (operation == "migrate" && argc == 4)

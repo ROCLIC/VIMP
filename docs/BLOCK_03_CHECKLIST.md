@@ -96,9 +96,9 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S14-03 | Ejecutar JavaScript en una interfaz NUI y comprobar la interacción. | VERIFIED | [Interacción JavaScript](VERIFICATION_REPORT.md#s14-03) |
 | S14-04 | Compilar TypeScript y ejecutar el resultado en una interfaz NUI. | VERIFIED | [Compilación TypeScript y ejecución](VERIFICATION_REPORT.md#s14-04) |
 | S14-05 | Permitir que un recurso use React de forma opcional y demostrar una interfaz equivalente sin esa dependencia. | VERIFIED | [React opcional](VERIFICATION_REPORT.md#s14-05) |
-| S14-06 | Establecer el puente Lua-NUI y verificar la entrega al recurso que lo abrió. | PENDING | Pruebas de integración del puente |
-| S14-07 | Intercambiar mensajes bidireccionales con tipos, destinatario y orden verificables. | PENDING | Pruebas de mensajes NUI |
-| S14-08 | Completar callbacks entre la interfaz y Lua con resultados y errores previstos. | PENDING | Pruebas de callbacks NUI |
+| S14-06 | Establecer el puente Lua-NUI y verificar la entrega al recurso que lo abrió. | VERIFIED | [Puente NUI con Lua del cliente](VERIFICATION_REPORT.md#s14-06) |
+| S14-07 | Intercambiar mensajes bidireccionales con tipos, destinatario y orden verificables. | VERIFIED | [Orden y tipos del puente](VERIFICATION_REPORT.md#s14-07) |
+| S14-08 | Completar callbacks entre la interfaz y Lua con resultados y errores previstos. | VERIFIED | [Resultados y fallos de callbacks](VERIFICATION_REPORT.md#s14-08) |
 | S14-09 | Adquirir, transferir y devolver el foco según el estado de la interfaz. | PENDING | Pruebas de teclado y foco NUI |
 | S14-10 | Abrir, actualizar y cerrar ventanas según el contrato de la interfaz. | PENDING | Pruebas de gestión de ventanas |
 | S14-11 | Verificar alta, suspensión y cierre de la interfaz durante el ciclo de vida del recurso. | PENDING | Pruebas de ciclo de vida NUI |

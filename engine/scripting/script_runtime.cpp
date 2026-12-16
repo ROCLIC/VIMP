@@ -513,6 +513,28 @@ struct ScriptRuntime::Context {
         return result;
     }
 
+    std::string uiOwner;
+    TopicSet uiTopics;
+    std::vector<std::pair<std::string, ResourceSetting>> uiMessages;
+
+    void bind_interface(std::string owner) {
+        uiOwner = std::move(owner);
+        sol::state_view lua(vm.get());
+        auto ui = lua.create_named_table("nui");
+        ui.set_function("listen", [this](std::string_view topic) {
+            return register_topic(uiTopics, topic);
+        });
+        ui.set_function("send", [this](std::string_view topic, const sol::object &input) {
+            if (!valid_resource_name(topic) || uiMessages.size() >= max_pending_events)
+                return false;
+            auto value = event_value(input);
+            if (!value)
+                return false;
+            uiMessages.emplace_back(std::string(topic), std::move(*value));
+            return true;
+        });
+    }
+
     static int native_call(lua_State *lua) {
         auto &self = **static_cast<Context **>(lua_getextraspace(lua));
         const auto fail = [lua](std::string_view error) {
@@ -998,7 +1020,7 @@ ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
                           std::string_view sharedSource, ResourceFiles assets,
-                          ScriptPermissions permissions) {
+                          ScriptPermissions permissions, std::string uiOwner) {
     if (active())
         throw std::logic_error("Script already running");
     if (source.empty() || source.size() > max_script_bytes ||
@@ -1009,6 +1031,8 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
                                   std::move(assets));
     staging->nativeAccess = {permissions.world && world_,
                              world_ ? natives::Side::Server : natives::Side::Client};
+    if (!world_ && !uiOwner.empty())
+        staging->bind_interface(std::move(uiOwner));
     const auto hide = [&](const char *name) {
         lua_pushnil(staging->vm.get());
         lua_setglobal(staging->vm.get(), name);
@@ -1070,6 +1094,27 @@ void ScriptRuntime::tick(double elapsedSeconds, PlayerRoster roster) {
         stop();
         throw;
     }
+}
+
+UiReply ScriptRuntime::ui_request(std::string_view topic, const ResourceSetting &value) {
+    UiReply reply;
+    if (!context_ || !context_->uiTopics.contains(topic) || !valid_resource_event_value(value)) {
+        reply.error = "topic_denied";
+        return reply;
+    }
+    auto &ctx = *context_;
+    const auto queued = ctx.uiMessages.size();
+    try {
+        ctx.reset_budget();
+        reply.result = ctx.dispatch("on_nui_message", ctx.uiOwner, topic, &value, true, 1);
+        reply.messages.swap(ctx.uiMessages);
+        if (!reply.result)
+            reply.error = "no_result";
+    } catch (const std::exception &) {
+        ctx.uiMessages.resize(queued);
+        reply.error = "callback_failed";
+    }
+    return reply;
 }
 
 bool ScriptRuntime::enqueue_event(ScriptEvent event) {

@@ -235,3 +235,9 @@ Para probar el contrato desde un proceso externo, `vimp-resource native-json "[2
 ## Ejemplos NUI en TypeScript
 
 Ejecuta `pnpm --dir sdk/nui install --ignore-scripts --frozen-lockfile` antes de configurar CMake para habilitar la prueba opcional `vimp-nui-types-smoke` con Node y un navegador compatible. La variante básica compila solo `counter.ts`. La variante con React añade `react-counter.ts` y las bibliotecas locales en el directorio temporal de prueba. El cliente no requiere esos paquetes. TypeScript 5.9.3 usa Apache-2.0 y React y React DOM 18.3.1 usan MIT. Las bibliotecas no se incluyen en el binario.
+
+### Puente local de prueba
+
+Usa `python sdk/nui_preview.py --tool <vimp-resource> --bridge <carpeta>` con un recurso propio. El modo predeterminado solo presenta archivos. Al activar el puente se inicia un proceso `nui-host` con el cliente Lua de la carpeta seleccionada. Para un HTML situado en la raíz, carga `_vimp/bridge.js` antes de tu JavaScript. Desde una subcarpeta usa la ruta relativa correspondiente.
+
+El script Lua registra hasta ocho temas con `nui.listen("estado")` y define `on_nui_message(owner, topic, value)`. Puede usar `nui.send(topic, value)` para agregar hasta 16 mensajes a la respuesta y devolver un resultado. Desde JavaScript usa `await vimp.request("estado", true)`. Los valores son booleanos, números finitos o textos de hasta 128 bytes. La respuesta incluye `id`, `owner`, `messages` y `value` o `error`. Las llamadas se serializan por sesión. Los mensajes de un callback fallido se descartan, sin revertir cambios previos en variables Lua. El host de prueba atiende solicitudes y no simula ticks del servidor.
