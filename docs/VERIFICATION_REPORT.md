@@ -299,6 +299,27 @@ máquina y trabajo de adaptación.
 `RejectsCyclesAndRollsBackAFailedStart`, `StartsOnlySelectedResourcesAndTheirTransitiveDependencies` y `RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript` pasaron cinco veces. Se comprueban ciclos, faltantes, selección transitiva y límite del grafo.
 [Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
 
+### S12-04
+
+**Restricciones de versión**
+
+`ResolvesVersionConstraintsBeforeActivation` pasó cinco veces con versiones exactas, mínimas, compatibles y conflictos entre consumidores. Comprobó el diagnóstico de versión ausente e incompatible y el rechazo de formatos inválidos.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-05
+
+**Inicio ordenado**
+
+`StartsInDependencyOrderAndUnloadsOwnedObjects` y `StartsOnlySelectedResourcesAndTheirTransitiveDependencies` pasaron cinco veces cada una. Se verificaron el orden de creación de objetos y la selección transitiva.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-06
+
+**Activación y registros**
+
+Cinco pasadas de `SharedModulePrecedesEachSideAndStartWithIndependentState`, `LiveReloadSwapsSubscriptionsAndRollsBackFailedStart` y `CommandsInvokeDependencyExportsInLaterTicks` comprobaron el inicio, las suscripciones y la invocación mediante comandos.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

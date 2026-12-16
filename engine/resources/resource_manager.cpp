@@ -1,6 +1,7 @@
 // ROCLIC
 #include "engine/resources/resource_manager.hpp"
 #include "engine/core/resource_event.hpp"
+#include "engine/core/resource_version.hpp"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -18,6 +19,8 @@ struct Manifest {
     std::string sharedSource;
     ResourceFiles files;
     std::string uiPage;
+    std::string version;
+    std::map<std::string, std::string> constraints;
     std::vector<std::string> dependencies;
 };
 
@@ -57,7 +60,7 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         throw std::invalid_argument("Resource manifest must be an object");
     for (const auto &key : keys) {
         if (key != "name" && key != "script" && key != "clientScript" && key != "sharedScript" &&
-            key != "dependencies" && key != "files" && key != "uiPage")
+            key != "dependencies" && key != "files" && key != "uiPage" && key != "version")
             throw std::invalid_argument("Unknown resource manifest key: " + key);
     }
     if (document.at("name").get<std::string>() != folderName)
@@ -71,6 +74,10 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
             throw std::invalid_argument("Script must be a .lua filename within the resource");
     }
     Manifest result;
+    if (document.contains("version")) {
+        result.version = document.at("version").get<std::string>();
+        ResourceVersion::parse(result.version);
+    }
     if (const auto script = document.find(serverSide ? "script" : "clientScript");
         script != document.end()) {
         result.source = read_entry(directory, script->get_ref<const std::string &>());
@@ -94,7 +101,11 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
             throw std::invalid_argument("Invalid resource dependency list");
         std::set<std::string> unique;
         for (const auto &item : *dependencies) {
-            const auto name = item.get<std::string>();
+            const auto spec = item.get<std::string>();
+            const auto at = spec.find('@');
+            const auto name = spec.substr(0, at);
+            if (at != spec.npos)
+                result.constraints.emplace(name, spec.substr(at + 1));
             if (!valid_resource_name(name) || !unique.insert(name).second)
                 throw std::invalid_argument("Invalid or duplicate resource dependency");
             result.dependencies.push_back(name);
@@ -120,8 +131,15 @@ void visit(const std::string &name, const std::filesystem::path &root,
     const auto &manifest =
         manifests.emplace(name, load_manifest(directory, name, serverSide)).first->second;
     visiting.insert(name);
-    for (const auto &dependency : manifest.dependencies)
+    for (const auto &dependency : manifest.dependencies) {
         visit(dependency, root, manifests, visiting, ordered, serverSide);
+        if (auto it = manifest.constraints.find(dependency); it != manifest.constraints.end()) {
+            const auto &installed = manifests.at(dependency).version;
+            if (installed.empty() || !ResourceVersion::parse(installed).satisfies(it->second))
+                throw std::invalid_argument(name + " requires " + dependency + "@" + it->second +
+                                            ", installed " + (installed.empty() ? "unversioned" : installed));
+        }
+    }
     visiting.erase(name);
     ordered.push_back(name);
 }

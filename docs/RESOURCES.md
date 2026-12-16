@@ -142,3 +142,7 @@ Ordena los nombres, valida los manifiestos de todo el grafo antes de
 ejecutar y antepone dependencias a consumidores. Un ciclo o un nodo
 ausente impide iniciar el grupo. El SDK puede inspeccionar el orden con
 resource_load_order sin iniciar las VM.
+
+## Versiones de recursos
+
+El campo opcional `"version": "1.10.0"` admite tres enteros de hasta seis cifras sin ceros iniciales. Cada carpeta ofrece una sola versión. Una dependencia simple como `lib` sigue funcionando sin versión. Con `lib@1.10.0` se exige igualdad, con `lib@>=1.9.9` se exige un mínimo y con `lib@^1.2.0` se admite desde 1.2.0 hasta antes de 2.0.0. Para `^0.2.3` el límite es 0.3.0 y para `^0.0.3` solo se acepta 0.0.3. Todas las restricciones deben cumplirse antes de iniciar Lua.

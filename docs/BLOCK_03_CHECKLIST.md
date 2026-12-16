@@ -45,9 +45,9 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S12-01 | Descubrir automáticamente los recursos válidos en una raíz configurada. | VERIFIED | [Descubrimiento automático](VERIFICATION_REPORT.md#s12-01) |
 | S12-02 | Cargar y comprobar los manifiestos de los recursos descubiertos. | VERIFIED | [Validación antes del inicio](VERIFICATION_REPORT.md#s12-02) |
 | S12-03 | Construir el grafo de dependencias y detectar referencias ausentes o circulares. | VERIFIED | [Resolución del grafo de recursos](VERIFICATION_REPORT.md#s12-03) |
-| S12-04 | Resolver versiones de recursos y diagnosticar restricciones incompatibles. | PENDING | Pruebas de resolución de versiones |
-| S12-05 | Ejecutar la carga en un orden que satisfaga las dependencias. | PENDING | Pruebas de inicio ordenado |
-| S12-06 | Iniciar un recurso y comprobar su activación y sus registros asociados. | PENDING | Pruebas de arranque del gestor |
+| S12-04 | Resolver versiones de recursos y diagnosticar restricciones incompatibles. | VERIFIED | [Restricciones de versión](VERIFICATION_REPORT.md#s12-04) |
+| S12-05 | Ejecutar la carga en un orden que satisfaga las dependencias. | VERIFIED | [Inicio ordenado](VERIFICATION_REPORT.md#s12-05) |
+| S12-06 | Iniciar un recurso y comprobar su activación y sus registros asociados. | VERIFIED | [Activación y registros](VERIFICATION_REPORT.md#s12-06) |
 | S12-07 | Detener un recurso y liberar sus manejadores, tareas y presupuesto. | PENDING | Pruebas de detención del gestor |
 | S12-08 | Reiniciar un recurso y comprobar el ciclo de detención e inicio y la disponibilidad posterior. | PENDING | Pruebas de reinicio individual |
 | S12-09 | Recargar el recurso actualizado y comprobar la transición de código y referencias activas. | PENDING | Pruebas de recarga individual |

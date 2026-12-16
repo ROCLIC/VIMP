@@ -75,6 +75,52 @@ TEST_F(ResourceTest, ValidatesAllDiscoveredManifestsBeforeStartingAnyVm) {
     EXPECT_EQ(starts, 2U);
 }
 
+TEST_F(ResourceTest, ResolvesVersionConstraintsBeforeActivation) {
+    add("lib", "world.spawn_object(1,0,0)");
+    add("consumer", "ok=true", {"lib@^1.2.0"});
+    vimp::ResourceManager manager(world);
+    auto conflict = [&](std::string installed) {
+        try {
+            manager.start(root);
+            FAIL() << "Expected incompatible dependency";
+        } catch (const std::invalid_argument &error) {
+            EXPECT_EQ(std::string(error.what()), "consumer requires lib@^1.2.0, installed " + installed);
+        }
+        EXPECT_EQ(world.entities().size(), 1U);
+    };
+    auto version = [&](std::string value) {
+        std::ofstream(root / "lib/resource.json")
+            << nlohmann::json{{"name","lib"}, {"script","main.lua"}, {"version",value}};
+    };
+    conflict("unversioned");
+    version("2.0.0");
+    conflict("2.0.0");
+    version("1.10.0");
+    add("other", "ok=true", {"lib@>=1.9.9"});
+    manager.start(root);
+    EXPECT_EQ(manager.active_resources().size(), 3U);
+    manager.stop();
+    add("other", "ok=true", {"lib@1.9.9"});
+    EXPECT_THROW(manager.start(root), std::invalid_argument);
+    add("other", "ok=true", {"lib@1.10.0"});
+    manager.start(root);
+    manager.stop();
+    for (auto invalid : {"01.0.0", "1.0.0-beta", "1.2", "1.0.1000000", "1.0.0."}) {
+        version(invalid);
+        EXPECT_THROW(manager.start(root), std::invalid_argument);
+    }
+    for (auto requirement : {"^0.2.3", "^0.0.3"}) {
+        add("consumer", "ok=true", {std::string("lib@") + requirement});
+        version(requirement + 1);
+        manager.start(root, std::vector<std::string>{"consumer"});
+        manager.stop();
+        version("0.3.0");
+        EXPECT_THROW(manager.start(root, std::vector<std::string>{"consumer"}), std::invalid_argument);
+    }
+    version("0.0.4");
+    EXPECT_THROW(manager.start(root, std::vector<std::string>{"consumer"}), std::invalid_argument);
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

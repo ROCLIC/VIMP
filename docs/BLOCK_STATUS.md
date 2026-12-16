@@ -4,7 +4,7 @@
 
 **Resultado del bloque activo** `BLOCK INCOMPLETE`.
 
-El bloque 3 acumula 34 de 118 requisitos verificados y 1 de 12 controles.
+El bloque 3 acumula 37 de 118 requisitos verificados y 1 de 12 controles.
 [Lista activa](BLOCK_03_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03).
 
 **Cierre archivado del bloque 02** `6375b74ffa6a4dbc296b0cf76aff562a72b8e4dc`
