@@ -838,6 +838,98 @@ La auditoría privada contrastó cinco módulos de captura, salida, gestión de 
 
 `vimp-tests --gtest_filter=*VoiceLoadPreserves* --gtest_repeat=5` pasó en Windows. En las diez fases llegaron 40 mundos en dos segundos. P95 entre mundos en ms, silencio 50,086 / 50,069 / 50,073 / 50,076 / 50,071 y audio 50,080 / 50,068 / 50,072 / 50,128 / 50,074. P95 de `Server::poll` entre 0,0156 y 0,0182 ms en silencio y entre 0,0569 y 0,0748 con voz. Por ronda activa hubo 6.160 reenvíos encolados, 1.040 omitidos y 148 mezclas audibles por encima de cero. [Presupuesto y alcance](PROTOCOL.md#presupuesto-concurrente-local).
 
+### Cierre 03 G02
+
+**Inventario de cierre**
+
+[Cambios entre el cierre anterior y f6a1cc5](https://github.com/ROCLIC/VIMP/compare/6375b74...f6a1cc5). Se revisaron 48 altas y 39 modificaciones, sin archivos eliminados. El conjunto comprende el SDK y los recursos, Lua y nativos, interfaz de prueba, cliente y servidor, protocolo, audio, CI, pruebas y documentación. `git diff --check 6375b74 f6a1cc5` limpio. 171 fuentes con marcas verificadas. Las nuevas dependencias de ejecución son miniaudio y Opus. El banco gráfico y las herramientas web son opcionales.
+
+### Cierre 03 G03
+
+**Procedencia y avisos**
+
+Los textos instalados de miniaudio y Opus coinciden con [los avisos](../THIRD_PARTY_NOTICES.md). Se conservan los avisos al empaquetar en Linux. React y React DOM 18.3.1 indican MIT y TypeScript 5.9.3 Apache-2.0 en sus manifiestos de desarrollo. Los paquetes del [banco de interfaz](NUI_BENCH.md) se verifican por SHA-256 y se mantienen fuera del árbol, al igual que el esquema del túnel y las auditorías de referencia. No se incorporaron sus binarios ni fuentes. El proyecto sigue sin licencia general declarada.
+
+### Cierre 03 G04
+
+**Compilaciones de cierre**
+
+Código `f6a1cc556c2b137ca41aba62535c82b892a33927`. `cmake --build --preset windows-mingw --parallel 4` completó los objetivos en Windows x64. Pasó también la etapa Build en [Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/49870498899/job/153679110826) y [Linux Release](https://github.com/ROCLIC/VIMP/actions/runs/49870498899/job/153679111423) con `cmake --build --preset windows-msvc --parallel 4` y `cmake --build --preset linux --parallel 4`. El control de pruebas incluye la configuración instrumentada de Linux.
+
+### Cierre 03 G05
+
+**Pruebas de cierre**
+
+`ctest --preset windows-mingw --output-on-failure` pasó 27/27 en 195,92 s, incluidas las variantes TypeScript y React instaladas localmente. Las tres baterías nativas sumaron 63, 4 y 313 pruebas. En [CI 49870498899](https://github.com/ROCLIC/VIMP/actions/runs/49870498899) pasaron Windows MSVC 26/26 en 188,85 s y Linux Release 25/25 en 168,23 s. Linux superó empaquetado y 3/3 baterías instrumentadas en 61,67 s. El descubrimiento de pruebas de navegador depende de las herramientas disponibles. Pasaron además los 11 casos de `python -m unittest discover -s tests -p block_gate_test.py` y la sonda opcional `tests/voice_tunnel.py` con el esquema externo.
+
+### Cierre 03 G06
+
+**Integración y regresiones**
+
+En `f6a1cc5` se validaron instalación, cliente, dedicado, persistencia, interfaz, red, vehículos, carga, directorio, panel y launcher. Al repetir cuatro pruebas tras la batería completa, una ejecución de `vimp-migrated-resource-smoke` excedió los seis segundos de espera del cliente. El tiempo del servidor es fijo y el del cliente empieza después del saludo. No se determinó la causa. El caso pasó 10/10 aislado en 32,05 s. La misma secuencia `ctest --preset windows-mingw --repeat until-fail:2 -R 'migrated-resource|resource-failure|nui-bridge|vehicle-seating' --output-on-failure` pasó 8/8 en 34,75 s sin modificar límites ni código. Se conserva el riesgo de intermitencia.
+
+### Cierre 03 G07
+
+**Revisión defensiva**
+
+Tres rondas de 49 casos en 13 suites con `vimp-tests --gtest_filter=*Rejects*:*Quota*:*Permissions*:*HeapExhaustion*:*RollsBack*:*VoiceRights* --gtest_repeat=3` pasaron. Se revisaron lectura de archivos, verificación Ed25519 antes de publicar paquetes, cuotas y reversión Lua, frontera del registro nativo, permisos y límites de voz, Host, origen, CSP y tamaño del intercambio NUI. ASan y UBSan aprobaron las baterías de G05. El SDK requiere directorios de confianza, la firma cubre instalación y actualización y la vista previa en loopback requiere custodiar la URL. No se certifica un servicio HTTP público ni aislamiento del sistema operativo.
+
+### Cierre 03 G08
+
+**Mediciones de cierre**
+
+Se repitió `python tests/migration_bench.py --tool build/windows-mingw/bin/vimp-resource.exe --runs 5`. Medianas de 1,133 ms de reproducción manual automatizada y 13,307 ms de conversión. El beneficio de [S11-31](#s11-31) está en los pasos manuales. Se mantienen los [resultados de seis rondas NUI](NUI_BENCH.md) sobre el banco sin cambios desde S14. El banco de voz en f6a1cc5 reprodujo 28.819,4 bit/s y 9,68686 dB con 32,32 µs por trama a objetivo 24 kbit/s. [S15-18](#s15-18) detalla la medición concurrente.
+
+### Cierre 03 G09
+
+**Contratos revisados**
+
+[SDK](SDK.md) cubre migración, registro y ejemplos. [Recursos](RESOURCES.md) detalla manifiestos, grafo, Lua, paquetes y entorno de interfaz. [Adaptador](ADAPTER.md) distingue la simulación. [Protocolo](PROTOCOL.md#extensión-de-voz-de-vimp) describe negociación, formato, dispositivos, presupuestos, permisos y decisiones de audio. [Banco de interfaz](NUI_BENCH.md) delimita los resultados de Windows.
+
+### Revisiones por tarea del bloque 03
+
+| Evidencia por requisito | Revisión de verificación |
+|---|---|
+| [S11-01](#s11-01) | [0fcf4a9](https://github.com/ROCLIC/VIMP/commit/0fcf4a97ac84832dc0b87e3f6de3dd2cd739108f) |
+| [S11-02](#s11-02) | [8173882](https://github.com/ROCLIC/VIMP/commit/81738829e12a5a5f861a94195199d33107565fba) |
+| [S11-03](#s11-03), [S11-04](#s11-04) | [10727da](https://github.com/ROCLIC/VIMP/commit/10727da091aadd61f56ad7350eec83e2701b0b12) |
+| [S11-05](#s11-05), [S11-06](#s11-06), [S11-07](#s11-07) | [9ca9da0](https://github.com/ROCLIC/VIMP/commit/9ca9da0d8ae3194ed742cbaa86f79d7062f86383) |
+| [S11-08](#s11-08) | [16a09bc](https://github.com/ROCLIC/VIMP/commit/16a09bc1a93931305377658ea220b2513140dca2) |
+| [S11-09](#s11-09), [S11-10](#s11-10) | [f05c056](https://github.com/ROCLIC/VIMP/commit/f05c056a7f4cb8d3d8275add596bdf3a2979d685) |
+| [S11-11](#s11-11) | [8f1a2a1](https://github.com/ROCLIC/VIMP/commit/8f1a2a1b7f558fa1037202fdacef2461aca9b204) |
+| [S11-12](#s11-12) | [4a45d93](https://github.com/ROCLIC/VIMP/commit/4a45d936281f018d2ed5d0ce2008d584ba00e1dc) |
+| [S11-13](#s11-13), [S11-14](#s11-14) | [8e7f668](https://github.com/ROCLIC/VIMP/commit/8e7f668dcafb44d99b96c10cd00b81e8bf976eb8) |
+| [S11-15](#s11-15), [S11-16](#s11-16), [S11-17](#s11-17) | [084b9a9](https://github.com/ROCLIC/VIMP/commit/084b9a91b99c4f4829409b8879362e02f2136110) |
+| [S11-18](#s11-18), [S11-19](#s11-19), [S11-20](#s11-20), [S11-21](#s11-21), [S11-22](#s11-22), [S11-23](#s11-23), [S11-24](#s11-24) | [41fb0a3](https://github.com/ROCLIC/VIMP/commit/41fb0a3244443fb62d58020b40704dec418fab35) |
+| [S11-25](#s11-25), [S11-26](#s11-26), [S11-27](#s11-27), [S11-28](#s11-28), [S11-29](#s11-29), [S11-30](#s11-30) | [a6732be](https://github.com/ROCLIC/VIMP/commit/a6732be6a082f0315b34c2017afae013fc46d214) |
+| [S11-31](#s11-31) | [95ce34a](https://github.com/ROCLIC/VIMP/commit/95ce34a883efe1c5f1af2248a3d910926f933663) |
+| [S12-01](#s12-01), [S12-02](#s12-02), [S12-03](#s12-03) | [daa42c2](https://github.com/ROCLIC/VIMP/commit/daa42c22d5c3c77ac01f2a320d5ec786e0af68ef) |
+| [S12-04](#s12-04), [S12-05](#s12-05), [S12-06](#s12-06) | [314963f](https://github.com/ROCLIC/VIMP/commit/314963f5d578899c784f10defa2ab31240ec75ad) |
+| [S12-07](#s12-07), [S12-08](#s12-08), [S12-09](#s12-09) | [9eedea7](https://github.com/ROCLIC/VIMP/commit/9eedea7b5e91d275b44167e4add53a8a9642f705) |
+| [S12-10](#s12-10), [S12-11](#s12-11), [S12-12](#s12-12), [S12-13](#s12-13) | [dfad7fc](https://github.com/ROCLIC/VIMP/commit/dfad7fc05cc02766cf1dd3e091b1929e71868d2a) |
+| [S12-14](#s12-14), [S12-15](#s12-15), [S12-16](#s12-16), [S12-17](#s12-17), [S12-18](#s12-18), [S12-19](#s12-19), [S12-20](#s12-20), [S12-21](#s12-21) | [1beadee](https://github.com/ROCLIC/VIMP/commit/1beadee8327674eed8b4e177c550c8adea15954c) |
+| [S12-22](#s12-22), [S12-23](#s12-23), [S12-24](#s12-24) | [64d9f36](https://github.com/ROCLIC/VIMP/commit/64d9f36310810a240a9a108775851ef014467297) |
+| [S13-01](#s13-01), [S13-02](#s13-02), [S13-03](#s13-03), [S13-04](#s13-04), [S13-05](#s13-05), [S13-06](#s13-06) | [99879cb](https://github.com/ROCLIC/VIMP/commit/99879cb484e2c25e9e9bf26eb41265aff9d40c25) |
+| [S13-07](#s13-07), [S13-08](#s13-08), [S13-09](#s13-09), [S13-10](#s13-10), [S13-11](#s13-11), [S13-12](#s13-12), [S13-13](#s13-13), [S13-14](#s13-14), [S13-15](#s13-15) | [7a8990c](https://github.com/ROCLIC/VIMP/commit/7a8990cff28fec277416ff68197d7d7aed424998) |
+| [S14-01](#s14-01), [S14-02](#s14-02), [S14-03](#s14-03), [S14-04](#s14-04), [S14-05](#s14-05) | [7b144c8](https://github.com/ROCLIC/VIMP/commit/7b144c800063a4811753bd243dc19e80bc34d083) |
+| [S14-06](#s14-06), [S14-07](#s14-07), [S14-08](#s14-08) | [8664818](https://github.com/ROCLIC/VIMP/commit/86648183e06850e0db0c468bfd6b97b0fe5efe25) |
+| [S14-09](#s14-09), [S14-10](#s14-10), [S14-11](#s14-11), [S14-12](#s14-12), [S14-13](#s14-13) | [30b5e3f](https://github.com/ROCLIC/VIMP/commit/30b5e3ff75dde9bf238e89019a20dd01b06ca75f) |
+| [S14-14](#s14-14), [S14-15](#s14-15), [S14-16](#s14-16), [S14-17](#s14-17), [S14-18](#s14-18) | [bcaedab](https://github.com/ROCLIC/VIMP/commit/bcaedab403fbf63ca36387901f27e1cdb1dc90b4) |
+| [S14-19](#s14-19), [S14-20](#s14-20), [S14-21](#s14-21), [S14-22](#s14-22) | [d13af99](https://github.com/ROCLIC/VIMP/commit/d13af99e075bf2aaab69426096616c2ca42b075e) |
+| [S14-23](#s14-23), [S14-24](#s14-24), [S14-25](#s14-25), [S14-26](#s14-26), [S14-27](#s14-27), [S14-28](#s14-28), [S14-29](#s14-29), [S14-30](#s14-30) | [2361005](https://github.com/ROCLIC/VIMP/commit/23610053392c909c3dd2521600634b8d7d71e5b2) |
+| [S15-01](#s15-01), [S15-02](#s15-02), [S15-03](#s15-03), [S15-04](#s15-04), [S15-05](#s15-05), [S15-06](#s15-06) | [f640538](https://github.com/ROCLIC/VIMP/commit/f640538285501d59aeb66edae4e3e4bb39a320af) |
+| [S15-07](#s15-07), [S15-08](#s15-08) | [0c345aa](https://github.com/ROCLIC/VIMP/commit/0c345aaaa360abc4b6062debf63627a2bdafbcc0) |
+| [S15-09](#s15-09), [S15-10](#s15-10), [S15-11](#s15-11), [S15-12](#s15-12) | [34ff3fc](https://github.com/ROCLIC/VIMP/commit/34ff3fc7f1d5def5e3190a2b49fd144635e32b54) |
+| [S15-13](#s15-13), [S15-14](#s15-14) | [7bce2f0](https://github.com/ROCLIC/VIMP/commit/7bce2f090bf75cb99cfc23cde2d335b5caaf440a) |
+| [S15-15](#s15-15), [S15-16](#s15-16), [S15-17](#s15-17) | [729e8b0](https://github.com/ROCLIC/VIMP/commit/729e8b09c67566a0a6737011e3fdb946c3f36c01) |
+| [S15-18](#s15-18) | [f6a1cc5](https://github.com/ROCLIC/VIMP/commit/f6a1cc556c2b137ca41aba62535c82b892a33927) |
+
+### Cierre 03 G10
+
+**Trazabilidad por requisito**
+
+Se cotejaron con `git blame -l f6a1cc5 -- docs/BLOCK_03_CHECKLIST.md` los 118 identificadores y sus encabezados únicos. El [índice de revisiones](#revisiones-por-tarea-del-bloque-03) vincula las verificaciones con 33 commits después de la revisión de entrada. Los ensayos del cierre se aplican en conjunto al árbol de f6a1cc5.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.
