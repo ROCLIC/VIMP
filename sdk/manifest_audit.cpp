@@ -4,6 +4,7 @@
 #include "engine/scripting/script_runtime.hpp"
 #include <array>
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <ostream>
 #include <set>
@@ -151,6 +152,24 @@ struct DeclaredValue {
     std::size_t line;
 };
 
+constexpr std::string_view compatibility = R"lua(-- ROCLIC
+CreateThread = threads.create
+function Wait(ms) return threads.wait(ms / 1000) end
+-- ROCLIC
+function SetTimeout(ms, fn) return timers.after(ms / 1000, fn) end
+Citizen = {CreateThread=CreateThread, Wait=Wait, SetTimeout=SetTimeout}
+print = console.info
+-- ROCLIC
+)lua";
+
+void write_new(const fs::path &file, std::string_view contents) {
+    std::ofstream out;
+    out.exceptions(std::ios::failbit | std::ios::badbit);
+    out.open(file, std::ios::binary | std::ios::noreplace);
+    out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+    out.close();
+}
+
 class ManifestAudit {
   public:
     ManifestAudit(const fs::path &root, std::ostream &report) : root_(root), report_(report) {}
@@ -202,6 +221,51 @@ class ManifestAudit {
         report_ << "[AUDIT] " << (issues_ ? "manual review required" : "literal manifest candidate")
                 << " (" << issues_ << " findings)\n";
         return issues_ ? 2 : 0;
+    }
+
+    void migrate(const fs::path &destination) const {
+        const auto name = root_.filename().string();
+        const auto target = fs::weakly_canonical(fs::absolute(destination)) / name;
+        for (auto parent = target; ; parent = parent.parent_path()) {
+            if (parent == root_ || (fs::exists(parent) && fs::equivalent(parent, root_)))
+                throw std::invalid_argument("Destination must be outside the source resource");
+            if (parent == parent.root_path())
+                break;
+        }
+        if (fs::exists(target))
+            throw std::invalid_argument("Destination already exists");
+        nlohmann::json manifest{{"name", name}, {"sharedScript", "shared.lua"},
+                                {"dependencies", nlohmann::json::array()}};
+        for (const auto &dep : dependencies_)
+            manifest["dependencies"].push_back(std::string(dep.value));
+        constexpr std::array keys{"script", "clientScript", "sharedScript"};
+        constexpr std::array files{"server.lua", "client.lua", "shared.lua"};
+        std::array<std::string, 3> sources;
+        sources[2] = compatibility;
+        for (std::size_t i = 0; i < scripts_.size(); ++i) {
+            if (scripts_[i].empty())
+                continue;
+            const auto path = root_ / std::string(scripts_[i].front().value);
+            if (fs::canonical(path).parent_path() != root_ || fs::is_symlink(path))
+                throw std::invalid_argument("Invalid script location");
+            auto code = read_script_source(path);
+            if (code.starts_with("\xef\xbb\xbf"))
+                code.erase(0, 3);
+            if (code.empty() || code.front() == '\x1b' || code.find('\0') != std::string::npos)
+                throw std::invalid_argument("Expected Lua source text");
+            sources[i] += code;
+            if (sources[i].size() > max_script_bytes)
+                throw std::invalid_argument("Migrated entry point exceeds 65536 bytes");
+            manifest[keys[i]] = files[i];
+        }
+        fs::create_directories(target.parent_path());
+        if (!fs::create_directory(target))
+            throw std::invalid_argument("Destination already exists");
+        for (std::size_t i = 0; i < sources.size(); ++i)
+            if (!sources[i].empty())
+                write_new(target / files[i], sources[i]);
+        write_new(target / "resource.json", manifest.dump(2) + "\n");
+        report_ << "[MIGRATE] Created " << target.string() << '\n';
     }
 
   private:
@@ -265,7 +329,8 @@ class ManifestAudit {
 };
 } // namespace
 
-int audit_manifest(const fs::path &manifest, std::ostream &report) {
+static int process_manifest(const fs::path &manifest, std::ostream &report,
+                            const fs::path *destination) {
     const auto source = read_manifest(manifest);
     const auto root = fs::canonical(manifest).parent_path();
     LiteralManifest reader(source);
@@ -276,7 +341,18 @@ int audit_manifest(const fs::path &manifest, std::ostream &report) {
     } catch (const SyntaxIssue &error) {
         audit.review(error.line, "scan stopped", error.reason);
     }
-    return audit.finish();
+    const int status = audit.finish();
+    if (!status && destination)
+        audit.migrate(*destination);
+    return status;
+}
+
+int audit_manifest(const fs::path &manifest, std::ostream &report) {
+    return process_manifest(manifest, report, nullptr);
+}
+
+int migrate_manifest(const fs::path &manifest, const fs::path &destination, std::ostream &report) {
+    return process_manifest(manifest, report, &destination);
 }
 } // namespace vimp::sdk
 // ROCLIC

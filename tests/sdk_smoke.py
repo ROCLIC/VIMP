@@ -124,6 +124,41 @@ def verify_manifest_audit(tool, root):
     assert "1..32768 bytes" in run(tool, "audit", manifest, expected_code=1)
 
 
+def verify_migration(tool, root):
+    destination = root.parent / "converted"
+    for name, side, api in (("clock", "server", "Citizen."), ("notice", "client", "")):
+        src = root / name
+        src.mkdir()
+        manifest = src / "fxmanifest.lua"
+        manifest.write_text(f"{side}_script 'entry.lua'\n", encoding="utf-8")
+        code = f"""
+            local complete = 0
+            {api}CreateThread(function() {api}Wait(40) complete = complete + 1 end)
+            {api}SetTimeout(60, function() complete = complete + 1 end)
+            function on_tick()
+                if timers.now() > 0.2 and complete ~= 2 then failed() end
+            end
+        """
+        (src / "entry.lua").write_text(code, encoding="utf-8")
+        before = {p.name: p.read_bytes() for p in src.iterdir()}
+        assert "outside" in run(tool, "migrate", manifest, src / "nested", expected_code=1)
+        assert "[MIGRATE] Created" in run(tool, "migrate", manifest, destination)
+        result = destination / name
+        snapshot = {p.name: p.read_bytes() for p in result.iterdir()}
+        assert snapshot[f"{side}.lua"] == before["entry.lua"]
+        assert "already exists" in run(tool, "migrate", manifest, destination, expected_code=1)
+        assert snapshot == {p.name: p.read_bytes() for p in result.iterdir()}
+        assert before == {p.name: p.read_bytes() for p in src.iterdir()}
+    for operation, expected in (("check", "clock"), ("check-client", "notice")):
+        assert run(tool, operation, destination).strip() == f"[RESOURCE] Passed {expected}"
+    invalid = root / "dynamic"
+    invalid.mkdir()
+    path = invalid / "fxmanifest.lua"
+    path.write_text("server_script(generate_path())", encoding="utf-8")
+    assert "scan stopped" in run(tool, "migrate", path, destination, expected_code=2)
+    assert not (destination / "dynamic").exists()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=pathlib.Path, required=True)
@@ -166,6 +201,7 @@ def main():
         script.write_text(source, encoding="utf-8")
         verify_watchdog_profile(args.tool, root)
         verify_manifest_audit(args.tool, root)
+        verify_migration(args.tool, root)
     print("SDK scaffold, runtime checks, Lua profiling and static manifest audit passed")
 
 

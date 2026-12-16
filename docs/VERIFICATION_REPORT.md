@@ -38,6 +38,18 @@ rutas, revisiones y operaciones. Revisión estática, sin importar código.
 [SDK](../sdk/manifest_audit.cpp) · [Contratos Lua](SCRIPTING.md).
 El inventario no acredita migración completa de bibliotecas.
 
+### S11-02
+
+**Conversión de recursos Lua**
+
+El [comando migrate](SDK.md#migración-local-de-recursos-lua) genera el
+manifiesto nativo y la capa compartida sin ejecutar el origen. En
+[verify_migration](../tests/sdk_smoke.py) clock y notice se convierten y
+ejecutan en servidor y cliente con espera de 40 ms y temporizador de 60 ms.
+Se comparan los archivos antes y después, se rechaza la sobrescritura y se
+rechazan declaraciones dinámicas. Tres ejecuciones de vimp-sdk-smoke pasaron
+con Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

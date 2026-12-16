@@ -133,6 +133,7 @@ int main(int argc, char **argv) {
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name>\n"
                          "vimp-resource audit <manifest.lua>\n"
+                         "vimp-resource migrate <manifest.lua> <destination-root>\n"
                          "vimp-resource check <root> [--world-capacity 1.."
                       << vimp::max_simulated_entities
                       << "]\n"
@@ -150,6 +151,8 @@ int main(int argc, char **argv) {
             scaffold(argv[2], argv[3]);
             return 0;
         }
+        if (operation == "migrate" && argc == 4)
+            return vimp::sdk::migrate_manifest(argv[2], argv[3], std::cout);
         if (operation == "audit" && argc == 3)
             return vimp::sdk::audit_manifest(argv[2], std::cout);
         if (operation == "check-client" && argc == 3) {

@@ -89,3 +89,26 @@ declaraciones literales leídas hasta ese punto. El resultado devuelve `0` si la
 estructura es candidata, `2` si requiere revisión manual y `1` ante un error de acceso
 o tamaño. Usa `check` y `check-client` con el recurso adaptado para probar su
 comportamiento y sus dependencias transitivas.
+
+## Migración local de recursos Lua
+
+Con el SDK de la rama principal y una carpeta de origen llamada clock, ejecutar
+
+```powershell
+vimp-resource audit fuentes/clock/fxmanifest.lua
+vimp-resource migrate fuentes/clock/fxmanifest.lua convertidos
+vimp-resource check convertidos
+vimp-resource check-client convertidos
+```
+
+El segundo comando crea convertidos/clock con resource.json y los archivos Lua
+de entrada. Rechaza destinos existentes o dentro del origen. Se escribe el
+manifiesto al final. La migración analiza declaraciones literales sin ejecutar
+el recurso. El código 2 pide revisión y el 1 indica error de acceso o conversión.
+Ejecuta check y check-client únicamente sobre recursos de confianza revisados.
+
+La capa compartida traduce CreateThread, Wait y SetTimeout, también mediante
+Citizen. Wait y SetTimeout reciben milisegundos y usan el reloj simulado.
+print acepta un mensaje de texto y aplica la cuota de consola de VIMP.
+El SDK conserva los límites de la [VM](SCRIPTING.md). Una conversión exitosa
+acredita el formato del recurso. Su comportamiento requiere pruebas por lado.
