@@ -231,3 +231,7 @@ Ejecuta `vimp-resource natives` para obtener el catálogo JSON del binario, orde
 `local valor, error = native.call(id, mayor, menor, ...)` devuelve el valor o `nil` y un código de fallo. Un resultado lógico falso es válido. El contexto y los permisos se toman del anfitrión. `native.call(1, 1, 0)` devuelve el nombre del motor. `native.call(2, 1, 1, 3, 4)` devuelve 5. El contrato 1.1 admite solicitudes 1.0 y 1.1. Las versiones 0.0, 1.2 y 2.0 devuelven `incompatible_version`. El campo `change` describe la revisión. `native.call(3, 1, 0, handle)` consulta un objeto propio en servidor bajo el permiso `world` y el presupuesto de operaciones. Un cliente recibe `wrong_context`. Un servidor sin permiso recibe `permission_denied`.
 
 Para probar el contrato desde un proceso externo, `vimp-resource native-json "[2,1,1,3,4]"` recibe un array plano de hasta 2048 bytes con ID, versión mayor, menor y argumentos. Responde en JSON con `value` o `error`. Este comando usa el contexto de cliente sin privilegios y no ejecuta Lua.
+
+## Ejemplos NUI en TypeScript
+
+Ejecuta `pnpm --dir sdk/nui install --ignore-scripts --frozen-lockfile` antes de configurar CMake para habilitar la prueba opcional `vimp-nui-types-smoke` con Node y un navegador compatible. La variante básica compila solo `counter.ts`. La variante con React añade `react-counter.ts` y las bibliotecas locales en el directorio temporal de prueba. El cliente no requiere esos paquetes. TypeScript 5.9.3 usa Apache-2.0 y React y React DOM 18.3.1 usan MIT. Las bibliotecas no se incluyen en el binario.

@@ -14,3 +14,5 @@ __pycache__/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+/sdk/nui/node_modules/

@@ -21,13 +21,22 @@ def main():
         src = root / "badge"
         (src / "ui").mkdir(parents=True)
         manifest = src / "fxmanifest.lua"
-        manifest.write_text("client_script 'main.lua'\nfiles {'ui/home.html','ui/app.js'}\n"
+        manifest.write_text("client_script 'main.lua'\nfiles {'ui/home.html','ui/app.js','ui/site.css'}\n"
                             "ui_page 'ui/home.html'")
         (src / "main.lua").write_text("started = true")
         (src / "private.txt").write_text("hidden")
         (src / "ui/home.html").write_text(
-            '<!doctype html><body>VIMP<script src="app.js"></script></body>')
+            '<!doctype html><link rel="stylesheet" href="site.css"><body><main><button id="action">VIMP</button></main><script src="app.js"></script></body>')
+        (src / "ui/site.css").write_text("#action{width:180px;color:rgb(12, 42, 64)}")
         (src / "ui/app.js").write_text(
+            "const button = document.querySelector('main button'); "
+            "if (button.textContent === 'VIMP' && button.getBoundingClientRect().width > 0) "
+            "document.body.dataset.rendered = 'yes'; "
+            "const style = getComputedStyle(button); "
+            "if (style.color === 'rgb(12, 42, 64)' && style.width === '180px') "
+            "document.body.dataset.styled = 'yes'; "
+            "button.addEventListener('click', () => button.textContent = 'Listo'); "
+            "button.click(); "
             "try { localStorage.getItem('test') } catch (e) { "
             "if (e.name === 'SecurityError') document.body.dataset.ready = 'isolated'; }")
         dest = root / "out"
@@ -47,6 +56,9 @@ def main():
                 [args.browser, "--headless", "--no-first-run", "--disable-background-networking",
                  "--user-data-dir=" + str(root / "profile"), "--dump-dom", url],
                 capture_output=True, text=True, timeout=25, check=True)
+            assert 'data-styled="yes"' in page.stdout, page.stdout
+            assert '>Listo</button>' in page.stdout, page.stdout
+            assert 'data-rendered="yes"' in page.stdout, page.stdout
             assert 'data-ready="isolated"' in page.stdout, (page.stdout, page.stderr[-600:])
     print("VIMP interface loaded in isolated browser context")
 

@@ -546,6 +546,36 @@ Tres pasadas del [SDK](../tests/sdk_smoke.py) invocaron `native-json` desde Pyth
 `RejectsUnverifiedOriginsAndUnrestrictedAdapters` pasó cinco veces. Tres pasadas del SDK compararon la lista cerrada de IDs, nombres, permisos, lados, orígenes y campos publicados con la [matriz aprobada](ADAPTER.md#procedencia-del-registro-nativo). No hay referencias internas del videojuego en el catálogo.
 [Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
 
+### S14-01
+
+**Renderizado HTML**
+
+Tres pasadas de [vimp-nui-preview-smoke](../tests/nui_preview_smoke.py) en Edge sin ventana cargaron la interfaz declarada y comprobaron texto y ancho renderizado positivo de un botón en el contexto aislado.
+
+### S14-02
+
+**Estilos calculados**
+
+Tres pasadas de [vimp-nui-preview-smoke](../tests/nui_preview_smoke.py) cargaron CSS externo declarado y comprobaron con `getComputedStyle` el ancho de 180 px y el color RGB 12, 42, 64.
+
+### S14-03
+
+**Interacción JavaScript**
+
+Tres pasadas de [vimp-nui-preview-smoke](../tests/nui_preview_smoke.py) comprobaron el cambio de texto provocado por `button.click()` en el navegador. El mismo caso confirmó que el almacenamiento local estaba bloqueado.
+
+### S14-04
+
+**Compilación TypeScript y ejecución**
+
+[nui_types_smoke.py](../tests/nui_types_smoke.py) compiló el contador TypeScript 5.9.3 en modo estricto con `noEmitOnError` y lo ejecutó como archivo declarado en Edge. Dos clics llevaron el contador de 0 a 2.
+
+### S14-05
+
+**React opcional**
+
+[vimp-nui-types-smoke](../tests/nui_types_smoke.py) pasó tres veces. Cada ronda compiló y renderizó por separado una variante sin bibliotecas de interfaz y otra con React 18.3.1. Ambas mostraron VIMP · 2 después de dos clics.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

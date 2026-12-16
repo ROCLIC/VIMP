@@ -150,6 +150,12 @@ if(VIMP_BUILD_TESTS)
     add_test(NAME vimp-nui-preview-smoke COMMAND "${Python3_EXECUTABLE}" -B
       "${PROJECT_SOURCE_DIR}/tests/nui_preview_smoke.py"
       --tool "$<TARGET_FILE:vimp-resource>" --browser "${VIMP_PREVIEW_BROWSER}")
+    if(EXISTS "${PROJECT_SOURCE_DIR}/sdk/nui/node_modules/typescript/bin/tsc")
+      add_test(NAME vimp-nui-types-smoke COMMAND "${Python3_EXECUTABLE}" -B
+        "${PROJECT_SOURCE_DIR}/tests/nui_types_smoke.py"
+        --tool "$<TARGET_FILE:vimp-resource>" --browser "${VIMP_PREVIEW_BROWSER}")
+      set_tests_properties(vimp-nui-types-smoke PROPERTIES TIMEOUT 120)
+    endif()
     set_tests_properties(vimp-nui-preview-smoke PROPERTIES TIMEOUT 45)
   endif()
   add_test(NAME vimp-migrated-resource-smoke COMMAND "${Python3_EXECUTABLE}"

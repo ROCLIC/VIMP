@@ -144,6 +144,16 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S13-15 · Procedencia comprobable](VERIFICATION_REPORT.md#s13-15).
 
+[S14-01 · Renderizado HTML](VERIFICATION_REPORT.md#s14-01).
+
+[S14-02 · Estilos calculados](VERIFICATION_REPORT.md#s14-02).
+
+[S14-03 · Interacción JavaScript](VERIFICATION_REPORT.md#s14-03).
+
+[S14-04 · Compilación TypeScript y ejecución](VERIFICATION_REPORT.md#s14-04).
+
+[S14-05 · React opcional](VERIFICATION_REPORT.md#s14-05).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows
