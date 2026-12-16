@@ -658,6 +658,30 @@ Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) revisaron on
 
 Tres pasadas de [nui_bridge_smoke.py](../tests/nui_bridge_smoke.py) rechazaron Lua inválido sin perder la página ni el contador activo. Una recarga válida renovó origen, ruta, HTML y Lua, reinició la secuencia y rechazó la ruta anterior.
 
+### S14-19
+
+**Comparativa de ejecución NUI**
+
+[Doce ejecuciones](validation/s14-windows.json) del mismo anfitrión WinForms oculto en Windows 10 Pro x64. Seis por motor alternando orden con perfiles nuevos. Medianas de arranque y 500 actualizaciones DOM con cálculo de diseño en siete paneles y 84 filas. CEF 158 obtuvo 3870,45 ms y 279,5 ms. WebView2 159 obtuvo 5094,94 ms y 214,5 ms. La medición excluye FPS y composición visible. [Procedimiento](../tests/nui_bench/measure.py).
+
+### S14-20
+
+**Plataformas y API de interfaz**
+
+Las [12 muestras](validation/s14-windows.json) confirmaron en ambos motores CSS Grid, Web Audio, WebSocket, fetch, Worker, foco, MessageChannel y Canvas 2D. Es una detección de disponibilidad, con uso efectivo de DOM, estilo y fetch. El anfitrión WinForms se probó en Windows x64. [WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/) cubre Windows. El [proyecto CEF](https://github.com/chromiumembedded/cef/blob/master/CMakeLists.txt.in) contempla además Linux y macOS, que necesitarían otro anfitrión.
+
+### S14-21
+
+**Memoria privada de las interfaces**
+
+En la misma [carga](validation/s14-windows.json) se sumaron los bytes privados del anfitrión y sus procesos hijos desde el inicio de la interfaz hasta completar los lotes. Mediana de las seis medianas por ejecución y mediana de máximos observados en MiB. CEF 403,72 y 426,24. WebView2 265,85 y 286,84. Son muestras de proceso, no incluyen toda la memoria gráfica.
+
+### S14-22
+
+**Licencias de anfitriones NUI**
+
+Se cotejaron los archivos de licencia de los cuatro paquetes fijados en el preparador con las fuentes de los proyectos y los modelos de distribución del runtime. [Condiciones y límites](NUI_BENCH.md#compatibilidad-y-distribución).
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

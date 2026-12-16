@@ -109,10 +109,10 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S14-16 | Demostrar herramientas de desarrollo para inspeccionar, ejecutar y probar una interfaz de recursos. | VERIFIED | [Inspección y prueba del SDK](VERIFICATION_REPORT.md#s14-16) |
 | S14-17 | Depurar un fallo de interfaz mediante registros, inspección y trazas del puente. | VERIFIED | [Traza de diagnóstico](VERIFICATION_REPORT.md#s14-17) |
 | S14-18 | Recargar una interfaz activa y comprobar la actualización y limpieza de su estado según el contrato. | VERIFIED | [Recarga con reversión y nueva sesión](VERIFICATION_REPORT.md#s14-18) |
-| S14-19 | Comparar el rendimiento de Chromium Embedded Framework y WebView2 bajo la misma carga de interfaces. | PENDING | Banco reproducible de inicio, interacción y renderizado |
-| S14-20 | Comparar la compatibilidad de Chromium Embedded Framework y WebView2 con plataformas y APIs requeridas. | PENDING | Matriz de plataformas y funciones NUI |
-| S14-21 | Comparar el consumo de memoria de Chromium Embedded Framework y WebView2 con el mismo conjunto de interfaces. | PENDING | Perfiles de memoria y escenarios equivalentes |
-| S14-22 | Evaluar las licencias y condiciones de redistribución de Chromium Embedded Framework y WebView2. | PENDING | Inventario de dependencias y revisión de licencias |
+| S14-19 | Comparar el rendimiento de Chromium Embedded Framework y WebView2 bajo la misma carga de interfaces. | VERIFIED | [Comparativa de ejecución NUI](VERIFICATION_REPORT.md#s14-19) |
+| S14-20 | Comparar la compatibilidad de Chromium Embedded Framework y WebView2 con plataformas y APIs requeridas. | VERIFIED | [Plataformas y API de interfaz](VERIFICATION_REPORT.md#s14-20) |
+| S14-21 | Comparar el consumo de memoria de Chromium Embedded Framework y WebView2 con el mismo conjunto de interfaces. | VERIFIED | [Memoria privada de las interfaces](VERIFICATION_REPORT.md#s14-21) |
+| S14-22 | Evaluar las licencias y condiciones de redistribución de Chromium Embedded Framework y WebView2. | VERIFIED | [Licencias de anfitriones NUI](VERIFICATION_REPORT.md#s14-22) |
 | S14-23 | Ejecutar las demostraciones NUI en un entorno de prueba independiente del videojuego. | PENDING | Adaptador simulado o entorno NUI autónomo |
 | S14-24 | Demostrar que la interfaz de inventario presenta y modifica el estado por el puente autorizado. | PENDING | Demostración de inventario |
 | S14-25 | Demostrar que el HUD muestra datos actualizados durante el escenario. | PENDING | Demostración de HUD |

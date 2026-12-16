@@ -180,6 +180,14 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S14-18 · Recarga con reversión y nueva sesión](VERIFICATION_REPORT.md#s14-18).
 
+[S14-19 · Comparativa de ejecución NUI](VERIFICATION_REPORT.md#s14-19).
+
+[S14-20 · Plataformas y API de interfaz](VERIFICATION_REPORT.md#s14-20).
+
+[S14-21 · Memoria privada de las interfaces](VERIFICATION_REPORT.md#s14-21).
+
+[S14-22 · Licencias de anfitriones NUI](VERIFICATION_REPORT.md#s14-22).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

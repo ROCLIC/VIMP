@@ -1,0 +1,245 @@
+{
+  "workload": "8ee874e67a0a73d585b1fd2e6b2416fa7ee33ac0c901d5a9754171384c9b9a27",
+  "runs": [
+    {
+      "engine": "cef",
+      "startup_ms": 3673.37,
+      "elapsed_ms": 513.17,
+      "layout_ms": 277.7,
+      "samples": 12,
+      "private_mib": 408.845,
+      "peak_mib": 431.75,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "webview",
+      "startup_ms": 5915.61,
+      "elapsed_ms": 438.84,
+      "layout_ms": 207.1,
+      "samples": 11,
+      "private_mib": 270.47,
+      "peak_mib": 289.31,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "webview",
+      "startup_ms": 5234.5,
+      "elapsed_ms": 463.29,
+      "layout_ms": 229.0,
+      "samples": 11,
+      "private_mib": 260.89,
+      "peak_mib": 284.41,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "cef",
+      "startup_ms": 3712.79,
+      "elapsed_ms": 514.93,
+      "layout_ms": 283.6,
+      "samples": 12,
+      "private_mib": 402.74,
+      "peak_mib": 425.43,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "cef",
+      "startup_ms": 3465.91,
+      "elapsed_ms": 511.6,
+      "layout_ms": 280.0,
+      "samples": 12,
+      "private_mib": 404.89,
+      "peak_mib": 427.05,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "webview",
+      "startup_ms": 4955.38,
+      "elapsed_ms": 440.27,
+      "layout_ms": 214.1,
+      "samples": 11,
+      "private_mib": 258.49,
+      "peak_mib": 283.28,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "webview",
+      "startup_ms": 4870.15,
+      "elapsed_ms": 443.86,
+      "layout_ms": 214.9,
+      "samples": 11,
+      "private_mib": 268.81,
+      "peak_mib": 288.1,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "cef",
+      "startup_ms": 4028.11,
+      "elapsed_ms": 516.19,
+      "layout_ms": 279.0,
+      "samples": 12,
+      "private_mib": 404.70000000000005,
+      "peak_mib": 427.36,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "cef",
+      "startup_ms": 4847.67,
+      "elapsed_ms": 510.75,
+      "layout_ms": 276.1,
+      "samples": 12,
+      "private_mib": 393.895,
+      "peak_mib": 416.54,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "webview",
+      "startup_ms": 5241.09,
+      "elapsed_ms": 437.66,
+      "layout_ms": 211.3,
+      "samples": 11,
+      "private_mib": 265.34,
+      "peak_mib": 285.58,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "webview",
+      "startup_ms": 4798.22,
+      "elapsed_ms": 456.26,
+      "layout_ms": 221.4,
+      "samples": 11,
+      "private_mib": 266.36,
+      "peak_mib": 290.3,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    },
+    {
+      "engine": "cef",
+      "startup_ms": 4163.62,
+      "elapsed_ms": 514.37,
+      "layout_ms": 280.9,
+      "samples": 12,
+      "private_mib": 402.53999999999996,
+      "peak_mib": 425.21,
+      "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "features": {
+        "grid": true,
+        "audio": true,
+        "socket": true,
+        "fetch": true,
+        "worker": true,
+        "focus": true,
+        "messaging": true,
+        "canvas": true
+      }
+    }
+  ]
+}
