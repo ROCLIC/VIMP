@@ -80,5 +80,96 @@ TEST(NativeRegistry, ExposesCheckedContractTypes) {
                                {static_cast<Type>(99)}}), std::invalid_argument);
 }
 
+
+TEST(NativeRegistry, ReportsChangesAndRejectsUnversionedContracts) {
+    auto registry = catalog();
+    const auto &entry = registry.entries().at(2);
+    EXPECT_EQ(entry.version.major, 1U);
+    EXPECT_EQ(entry.version.minor, 1U);
+    EXPECT_EQ(entry.change, "finite_result");
+    Entry invalid{90, "bad", [](Args) -> Value { return true; }};
+    invalid.version.major = 0;
+    EXPECT_THROW(registry.add(invalid), std::invalid_argument);
+    invalid.version.major = 2;
+    invalid.change.clear();
+    EXPECT_THROW(registry.add(invalid), std::invalid_argument);
+}
+
+
+TEST(NativeRegistry, DeniesPrivilegedCallsBeforeExecution) {
+    Registry registry;
+    unsigned calls = 0;
+    Entry entry{80, "restricted", [&](Args) -> Value { ++calls; return true; }};
+    entry.permission = Permission::World;
+    registry.add(entry);
+    EXPECT_THROW(registry.invoke(80, {}), std::runtime_error);
+    EXPECT_EQ(calls, 0U);
+    EXPECT_TRUE(std::get<bool>(registry.invoke(80, {}, Access{true})));
+    EXPECT_EQ(calls, 1U);
+}
+
+
+TEST(NativeRegistry, ReportsBoundedFailuresAndKeepsServing) {
+    auto registry = catalog();
+    registry.add({44, "broken", [](Args) -> Value { throw std::runtime_error("private info"); }});
+    EXPECT_EQ(std::get<Failure>(registry.call(44, {})).reason, "handler_failed");
+    EXPECT_EQ(std::get<Failure>(registry.call(99, {})).reason, "unknown_native");
+    EXPECT_EQ(std::get<Failure>(registry.call(2, {})).reason, "invalid_arguments");
+    EXPECT_EQ(std::get<Failure>(registry.call(2, {})).id, 2U);
+    EXPECT_EQ(std::get<std::string>(std::get<Value>(registry.call(1, {}))), "VIMP");
+}
+
+
+TEST(NativeRegistry, RequiresSameMajorAndSufficientMinorVersion) {
+    const auto registry = catalog();
+    const std::vector<Value> args{3.0, 4.0};
+    for (const auto request : {Version{1,0}, Version{1,1}})
+        EXPECT_EQ(std::get<double>(std::get<Value>(registry.call(2, args, {}, request))), 5.0);
+    for (const auto request : {Version{0,0}, Version{2,0}, Version{1,2}})
+        EXPECT_EQ(std::get<Failure>(registry.call(2, args, {}, request)).reason, "incompatible_version");
+}
+
+
+TEST(NativeRegistry, ChecksSideEvenForPrivilegedCallers) {
+    auto registry = catalog([](double id) { return id == 7; });
+    Entry local{30, "local_only", [](Args) -> Value { return true; }};
+    local.side = Side::Client;
+    registry.add(local);
+    const Access client{true, Side::Client}, server{true, Side::Server};
+    const std::vector<Value> args{7.0};
+    EXPECT_EQ(std::get<Failure>(registry.call(3, args, client)).reason, "wrong_context");
+    EXPECT_EQ(std::get<Failure>(registry.call(30, {}, server)).reason, "wrong_context");
+    EXPECT_TRUE(std::get<bool>(std::get<Value>(registry.call(3, args, server))));
+    EXPECT_TRUE(std::get<bool>(std::get<Value>(registry.call(30, {}, client))));
+}
+
+
+TEST(NativeRegistry, SeparatesCoreFromAdapterContracts) {
+    unsigned calls = 0;
+    const auto registry = catalog([&](double handle) { ++calls; return handle == 1; });
+    for (Id id : {1U, 2U})
+        EXPECT_EQ(registry.entries().at(id).origin, Origin::Core);
+    EXPECT_EQ(registry.entries().at(3).origin, Origin::Adapter);
+    EXPECT_TRUE(std::holds_alternative<Value>(registry.call(1, {})));
+    EXPECT_EQ(calls, 0U);
+    const std::vector<Value> args{1.0};
+    EXPECT_TRUE(std::get<bool>(std::get<Value>(registry.call(3, args, Access{true}))));
+    EXPECT_EQ(calls, 1U);
+    EXPECT_EQ(std::get<Failure>(catalog().call(3, args, Access{true})).reason, "handler_failed");
+}
+
+
+TEST(NativeRegistry, RejectsUnverifiedOriginsAndUnrestrictedAdapters) {
+    Registry registry;
+    Entry entry{41, "unsupported", [](Args) -> Value { return true; }};
+    entry.origin = static_cast<Origin>(99);
+    EXPECT_THROW(registry.add(entry), std::invalid_argument);
+    entry.origin = Origin::Adapter;
+    EXPECT_THROW(registry.add(entry), std::invalid_argument);
+    entry.permission = Permission::World;
+    EXPECT_THROW(registry.add(entry), std::invalid_argument);
+    EXPECT_TRUE(registry.entries().empty());
+}
+
 } // namespace
 // ROCLIC

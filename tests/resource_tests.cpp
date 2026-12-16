@@ -335,6 +335,36 @@ TEST_F(ResourceTest, RecoversAfterQuotaFailureOnlyWhenExplicitlyReloaded) {
     EXPECT_EQ(starts, 1U);
 }
 
+TEST_F(ResourceTest, InvokesVersionedNativesWithEffectiveLuaAccess) {
+    add("api", R"lua(
+        local h=world.spawn_object(0,0,0)
+        local v,e=native.call(2,1,1,"bad",4)
+        local _,version=native.call(2,2,0,3,4)
+        if v or e~="invalid_arguments" or version~="incompatible_version"
+           or native.call(2,1,0,3,4)~=5 or not native.call(3,1,0,h)
+           or native.call(3,1,0,h+1) then missing() end
+        threads.create(function() console.info(native.call(1,1,0)) end)
+    )lua");
+    add("restricted", R"lua(
+        local _,e=native.call(3,1,0,1)
+        if e~="permission_denied" then missing() end
+    )lua");
+    std::ofstream(root / "api/resource.json")
+        << R"({"name":"api","script":"main.lua","clientScript":"client.lua"})";
+    std::ofstream(root / "api/client.lua") << R"lua(
+        local _,e=native.call(3,1,0,1)
+        if e~="wrong_context" or native.call(2,1,1,3,4)~=5 then missing() end
+    )lua";
+    std::vector<std::string> logs;
+    vimp::ResourceManager server(world, [&](auto, auto text) { logs.emplace_back(text); });
+    server.set_permissions("restricted", {false, false, false, false});
+    server.start(root);
+    EXPECT_TRUE(server.tick(0.01).empty());
+    EXPECT_EQ(logs, (std::vector<std::string>{"VIMP"}));
+    vimp::ResourceManager client(nullptr);
+    EXPECT_NO_THROW(client.start(root));
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

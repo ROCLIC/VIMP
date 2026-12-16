@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/scripting/script_runtime.hpp"
+#include "engine/natives/registry.hpp"
 #include "engine/core/resource_event.hpp"
 #include <algorithm>
 #include <array>
@@ -107,6 +108,10 @@ struct ScriptRuntime::Context {
                 return false;
             });
         }
+        lua_newtable(vm.get());
+        lua_pushcfunction(vm.get(), native_call);
+        lua_setfield(vm.get(), -2, "call");
+        lua_setglobal(vm.get(), "native");
         auto roster = lua.create_named_table("players");
         roster.set_function("count", [this] { return sessions.size(); });
         roster.set_function(
@@ -508,6 +513,69 @@ struct ScriptRuntime::Context {
         return result;
     }
 
+    static int native_call(lua_State *lua) {
+        auto &self = **static_cast<Context **>(lua_getextraspace(lua));
+        const auto fail = [lua](std::string_view error) {
+            lua_pushnil(lua);
+            lua_pushlstring(lua, error.data(), error.size());
+            return 2;
+        };
+        const int count = lua_gettop(lua);
+        if (count < 3 || count > 11)
+            return fail("invalid_arguments");
+        for (int i = 1; i <= 3; ++i) {
+            if (!lua_isinteger(lua, i) || lua_tointeger(lua, i) < 0 ||
+                lua_tointeger(lua, i) > (i == 1 ? 4294967295LL : 65535LL))
+                return fail("invalid_header");
+        }
+        const auto id = static_cast<natives::Id>(lua_tointeger(lua, 1));
+        const natives::Version version{static_cast<std::uint16_t>(lua_tointeger(lua, 2)),
+                                       static_cast<std::uint16_t>(lua_tointeger(lua, 3))};
+        // Keep C++ values out of scope when Lua allocates the response.
+        std::array<char, max_resource_event_text_bytes> text{};
+        std::size_t length = 0;
+        std::string_view error;
+        try {
+            std::array<natives::Value, 8> args;
+            for (int i = 4; i <= count; ++i) {
+                lua_pushvalue(lua, i);
+                auto value = stack_value(lua);
+                lua_pop(lua, 1);
+                if (!value) {
+                    error = "invalid_arguments";
+                    break;
+                }
+                args[static_cast<std::size_t>(i - 4)] = std::move(*value);
+            }
+            if (error.empty()) {
+                const auto result = self.registry.call(id, {args.data(), static_cast<std::size_t>(count - 3)},
+                                                       self.nativeAccess, version);
+                if (auto *failure = std::get_if<natives::Failure>(&result)) {
+                    error = failure->reason;
+                } else {
+                    const auto &value = std::get<natives::Value>(result);
+                    if (auto *number = std::get_if<double>(&value)) {
+                        lua_pushnumber(lua, *number);
+                        return 1;
+                    }
+                    if (auto *flag = std::get_if<bool>(&value)) {
+                        lua_pushboolean(lua, *flag);
+                        return 1;
+                    }
+                    const auto &bytes = std::get<std::string>(value);
+                    length = bytes.size();
+                    std::ranges::copy(bytes, text.begin());
+                }
+            }
+        } catch (...) {
+            error = "dispatch_failed";
+        }
+        if (!error.empty())
+            return fail(error);
+        lua_pushlstring(lua, text.data(), length);
+        return 1;
+    }
+
     static std::optional<ResourceSetting> stack_value(lua_State *lua) {
         switch (lua_type(lua, -1)) {
         case LUA_TBOOLEAN:
@@ -872,6 +940,11 @@ struct ScriptRuntime::Context {
         lua_Integer handle = 0;
         EntityId id = 0;
     };
+    natives::Access nativeAccess{};
+    natives::Registry registry = natives::catalog([this](double handle) {
+        return handle >= 1 && handle <= 9007199254740991.0 && std::trunc(handle) == handle &&
+               owned_position(static_cast<lua_Integer>(handle)).has_value();
+    });
     IGameAdapter *world;
     const LogSink &log;
     const RequestSink &send;
@@ -934,6 +1007,8 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
     auto staging =
         std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings),
                                   std::move(assets));
+    staging->nativeAccess = {permissions.world && world_,
+                             world_ ? natives::Side::Server : natives::Side::Client};
     const auto hide = [&](const char *name) {
         lua_pushnil(staging->vm.get());
         lua_setglobal(staging->vm.get(), name);

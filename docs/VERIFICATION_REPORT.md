@@ -485,6 +485,67 @@ Tres pasadas de `vimp-sdk-smoke` en Windows MinGW con [casos de paquetes](../tes
 
 `vimp-resource natives` obtiene directamente de `catalog()` los contratos JSON ordenados por identificador. Tres pasadas de [vimp-sdk-smoke](../tests/sdk_smoke.py) compararon dos emisiones byte por byte y comprobaron los nombres, argumentos y retornos.
 
+### S13-07
+
+**Versión y cambio de contrato**
+
+`ReportsChangesAndRejectsUnversionedContracts` pasó cinco veces. Tres pasadas del SDK leyeron versión 1.1 y `finite_result` para la longitud 2D, con retorno finito exigido.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-08
+
+**Permiso de invocación**
+
+`DeniesPrivilegedCallsBeforeExecution` pasó cinco veces. Un contrato protegido no ejecutó el manejador sin el permiso de mundo. Con permiso la llamada se completó una vez.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-09
+
+**Errores de invocación contenidos**
+
+`ReportsBoundedFailuresAndKeepsServing` pasó cinco veces con identificador desconocido, argumentos inválidos y excepción del manejador. El resultado incluyó el identificador y un código estable sin detalles internos. La siguiente llamada válida funcionó.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-10
+
+**Compatibilidad del contrato**
+
+`RequiresSameMajorAndSufficientMinorVersion` pasó cinco veces. El contrato 1.1 aceptó 1.0 y 1.1, y devolvió `incompatible_version` para 0.0, 1.2 y 2.0.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-11
+
+**Contextos autorizados**
+
+`ChecksSideEvenForPrivilegedCallers` pasó cinco veces. Se invocó una operación local en cliente y una de mundo en servidor. Las llamadas cruzadas devolvieron `wrong_context` incluso con el permiso solicitado.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-12
+
+**Invocación desde Lua**
+
+Cinco pasadas de [InvokesVersionedNativesWithEffectiveLuaAccess](../tests/resource_tests.cpp) comprobaron cálculos, errores, acceso a objetos propios, permisos por contexto e invocación en coroutine. [Contrato](SDK.md#llamadas-desde-lua).
+
+### S13-13
+
+**Interfaz alternativa JSON**
+
+Tres pasadas del [SDK](../tests/sdk_smoke.py) invocaron `native-json` desde Python sin abrir Lua. Se verificaron los mismos resultados y errores que con el registro C++, límites de cabecera, profundidad y longitud. El núcleo no incluye cabeceras de Lua.
+
+### S13-14
+
+**Separación por procedencia**
+
+`SeparatesCoreFromAdapterContracts` pasó cinco veces. El cálculo del núcleo funciona sin adaptador y la consulta de objetos requiere una implementación del anfitrión. [Matriz](ADAPTER.md#procedencia-del-registro-nativo).
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
+### S13-15
+
+**Procedencia comprobable**
+
+`RejectsUnverifiedOriginsAndUnrestrictedAdapters` pasó cinco veces. Tres pasadas del SDK compararon la lista cerrada de IDs, nombres, permisos, lados, orígenes y campos publicados con la [matriz aprobada](ADAPTER.md#procedencia-del-registro-nativo). No hay referencias internas del videojuego en el catálogo.
+[Pruebas del registro](../tests/native_tests.cpp) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.

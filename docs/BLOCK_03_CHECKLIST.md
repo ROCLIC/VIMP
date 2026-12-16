@@ -77,15 +77,15 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S13-04 | Validar los retornos de las natives según el contrato publicado. | VERIFIED | [Validación del retorno](VERIFICATION_REPORT.md#s13-04) |
 | S13-05 | Exponer tipos definidos para los parámetros y retornos del registro. | VERIFIED | [Tipos del contrato](VERIFICATION_REPORT.md#s13-05) |
 | S13-06 | Generar documentación automática a partir del mismo registro usado en ejecución. | VERIFIED | [Catálogo reproducible](VERIFICATION_REPORT.md#s13-06) |
-| S13-07 | Versionar los contratos de natives y comunicar cambios en sus metadatos. | PENDING | Pruebas de metadatos de versiones |
-| S13-08 | Aplicar permisos efectivos antes de invocar funciones nativas. | PENDING | Pruebas de autorización |
-| S13-09 | Devolver errores diagnosticables sin comprometer la ejecución del recurso. | PENDING | Pruebas de errores de natives |
-| S13-10 | Verificar la compatibilidad de las versiones soportadas y el comportamiento ante una versión incompatible. | PENDING | Matriz y pruebas entre versiones |
-| S13-11 | Exponer cada native únicamente en los contextos cliente o servidor permitidos. | PENDING | Pruebas de disponibilidad por contexto |
-| S13-12 | Invocar las natives registradas desde Lua mediante bindings documentados. | PENDING | Pruebas Lua de registro e invocación |
-| S13-13 | Demostrar que la interfaz del registro se puede conectar a futuros lenguajes sin acoplar el núcleo al runtime de Lua. | PENDING | Prueba de interfaz alternativa |
-| S13-14 | Clasificar y probar por separado las natives independientes del videojuego y las que requieren futura integración. | PENDING | ADAPTER.md y matriz de contratos |
-| S13-15 | Exigir procedencia verificable para cualquier dirección de memoria, offset o función interna asociada a GTA VI y limitar el catálogo actual a los contratos comprobables. | PENDING | Auditoría de contratos y procedencia del adaptador |
+| S13-07 | Versionar los contratos de natives y comunicar cambios en sus metadatos. | VERIFIED | [Versión y cambio de contrato](VERIFICATION_REPORT.md#s13-07) |
+| S13-08 | Aplicar permisos efectivos antes de invocar funciones nativas. | VERIFIED | [Permiso de invocación](VERIFICATION_REPORT.md#s13-08) |
+| S13-09 | Devolver errores diagnosticables sin comprometer la ejecución del recurso. | VERIFIED | [Errores de invocación contenidos](VERIFICATION_REPORT.md#s13-09) |
+| S13-10 | Verificar la compatibilidad de las versiones soportadas y el comportamiento ante una versión incompatible. | VERIFIED | [Compatibilidad del contrato](VERIFICATION_REPORT.md#s13-10) |
+| S13-11 | Exponer cada native únicamente en los contextos cliente o servidor permitidos. | VERIFIED | [Contextos autorizados](VERIFICATION_REPORT.md#s13-11) |
+| S13-12 | Invocar las natives registradas desde Lua mediante bindings documentados. | VERIFIED | [Invocación desde Lua](VERIFICATION_REPORT.md#s13-12) |
+| S13-13 | Demostrar que la interfaz del registro se puede conectar a futuros lenguajes sin acoplar el núcleo al runtime de Lua. | VERIFIED | [Interfaz alternativa JSON](VERIFICATION_REPORT.md#s13-13) |
+| S13-14 | Clasificar y probar por separado las natives independientes del videojuego y las que requieren futura integración. | VERIFIED | [Separación por procedencia](VERIFICATION_REPORT.md#s13-14) |
+| S13-15 | Exigir procedencia verificable para cualquier dirección de memoria, offset o función interna asociada a GTA VI y limitar el catálogo actual a los contratos comprobables. | VERIFIED | [Procedencia comprobable](VERIFICATION_REPORT.md#s13-15) |
 
 ## 14. Sistema NUI avanzado
 

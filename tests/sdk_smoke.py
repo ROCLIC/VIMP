@@ -543,11 +543,27 @@ def main():
         verify_migrated_settings(args.tool, root)
         verify_callbacks(args.tool, root)
         verify_analysis(args.tool, root)
+        for request, expected in (([1,1,0], {"value":"VIMP"}), ([2,1,1,3,4], {"value":5}),
+                                  ([3,1,0,1], {"error":"wrong_context"}),
+                                  ([2,1,0,True,4], {"error":"invalid_arguments"})):
+            response = run(args.tool, "native-json", json.dumps(request), success="value" in expected)
+            assert json.loads(response) == expected
+        for raw in ("[]", "[1,1,0,[]]", "[4294967297,1,0]", " " * 2050):
+            run(args.tool, "native-json", raw, success=False)
         docs = run(args.tool, "natives")
         assert docs == run(args.tool, "natives")
         entries = json.loads(docs)
         assert [item["id"] for item in entries] == sorted({item["id"] for item in entries})
+        assert [(e["id"], e["name"], e["origin"], e["context"], e["permission"])
+                for e in entries] == [
+            (1, "runtime_name", "core", "both", "public"),
+            (2, "length_2d", "core", "both", "public"),
+            (3, "owned_exists", "adapter", "server", "world"),
+        ]
+        assert all(set(e) == {"id", "name", "origin", "context", "permission", "arguments",
+                              "returns", "major", "minor", "change"} for e in entries)
         assert entries[0]["name"] == "runtime_name" and entries[0]["returns"] == "text"
+        assert (entries[1]["major"], entries[1]["minor"], entries[1]["change"]) == (1, 1, "finite_result")
         assert entries[1]["name"] == "length_2d"
         assert entries[1]["arguments"] == ["number", "number"]
         verify_packages(run, args.tool, root)

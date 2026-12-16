@@ -126,6 +126,24 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S13-06 · Catálogo reproducible](VERIFICATION_REPORT.md#s13-06).
 
+[S13-07 · Versión y cambio de contrato](VERIFICATION_REPORT.md#s13-07).
+
+[S13-08 · Permiso de invocación](VERIFICATION_REPORT.md#s13-08).
+
+[S13-09 · Errores de invocación contenidos](VERIFICATION_REPORT.md#s13-09).
+
+[S13-10 · Compatibilidad del contrato](VERIFICATION_REPORT.md#s13-10).
+
+[S13-11 · Contextos autorizados](VERIFICATION_REPORT.md#s13-11).
+
+[S13-12 · Invocación desde Lua](VERIFICATION_REPORT.md#s13-12).
+
+[S13-13 · Interfaz alternativa JSON](VERIFICATION_REPORT.md#s13-13).
+
+[S13-14 · Separación por procedencia](VERIFICATION_REPORT.md#s13-14).
+
+[S13-15 · Procedencia comprobable](VERIFICATION_REPORT.md#s13-15).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

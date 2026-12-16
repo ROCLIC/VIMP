@@ -225,3 +225,9 @@ por sí solos esos requisitos.
 ## Registro de funciones nativas
 
 Ejecuta `vimp-resource natives` para obtener el catálogo JSON del binario, ordenado por identificador. Cada módulo C++ registra una entrada con identificador entero positivo estable y nombre único. Cada contrato admite hasta ocho argumentos y un resultado. El tipo `number` exige un número finito, `flag` un booleano y `text` una cadena de hasta 128 bytes. Los tipos se comprueban antes de la invocación y al devolver el resultado.
+
+### Llamadas desde Lua
+
+`local valor, error = native.call(id, mayor, menor, ...)` devuelve el valor o `nil` y un código de fallo. Un resultado lógico falso es válido. El contexto y los permisos se toman del anfitrión. `native.call(1, 1, 0)` devuelve el nombre del motor. `native.call(2, 1, 1, 3, 4)` devuelve 5. El contrato 1.1 admite solicitudes 1.0 y 1.1. Las versiones 0.0, 1.2 y 2.0 devuelven `incompatible_version`. El campo `change` describe la revisión. `native.call(3, 1, 0, handle)` consulta un objeto propio en servidor bajo el permiso `world` y el presupuesto de operaciones. Un cliente recibe `wrong_context`. Un servidor sin permiso recibe `permission_denied`.
+
+Para probar el contrato desde un proceso externo, `vimp-resource native-json "[2,1,1,3,4]"` recibe un array plano de hasta 2048 bytes con ID, versión mayor, menor y argumentos. Responde en JSON con `value` o `error`. Este comando usa el contexto de cliente sin privilegios y no ejecuta Lua.

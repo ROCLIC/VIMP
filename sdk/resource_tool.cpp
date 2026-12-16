@@ -108,10 +108,56 @@ int native_docs() {
         for (auto type : entry.arguments)
             args.push_back(type_name(type));
         docs.push_back({{"id", id}, {"name", entry.name}, {"arguments", args},
-                        {"returns", type_name(entry.result)}});
+                        {"returns", type_name(entry.result)},
+                        {"major", entry.version.major}, {"minor", entry.version.minor},
+                        {"change", entry.change},
+                        {"origin", entry.origin == vimp::natives::Origin::Core ? "core" : "adapter"},
+                        {"context", entry.side == vimp::natives::Side::Server ? "server" :
+                                    entry.side == vimp::natives::Side::Client ? "client" : "both"},
+                        {"permission", entry.permission == vimp::natives::Permission::World
+                            ? "world" : "public"}});
     }
     std::cout << docs.dump(2) << '\n';
     return 0;
+}
+
+int native_json(std::string_view raw) {
+    if (raw.size() > 2048)
+        throw std::invalid_argument("Native input is too large");
+    const auto request = nlohmann::json::parse(raw, [](int depth, auto, auto &) {
+        if (depth > 1)
+            throw std::invalid_argument("Native input must be flat");
+        return true;
+    });
+    if (!request.is_array() || request.size() < 3 || request.size() > 11)
+        throw std::invalid_argument("Expected [id,major,minor,...]");
+    for (std::size_t i = 0; i < 3; ++i)
+        if (!request[i].is_number_unsigned() ||
+            request[i].get<std::uint64_t>() > (i == 0 ? 4294967295ULL : 65535ULL))
+            throw std::invalid_argument("Invalid native header");
+    std::vector<vimp::natives::Value> args;
+    for (std::size_t i = 3; i < request.size(); ++i) {
+        const auto &item = request[i];
+        if (item.is_number())
+            args.emplace_back(item.get<double>());
+        else if (item.is_boolean())
+            args.emplace_back(item.get<bool>());
+        else if (item.is_string())
+            args.emplace_back(item.get<std::string>());
+        else
+            throw std::invalid_argument("Unsupported native argument");
+    }
+    const auto result = vimp::natives::catalog().call(request[0].get<vimp::natives::Id>(), args,
+        {false, vimp::natives::Side::Client},
+        {request[1].get<std::uint16_t>(), request[2].get<std::uint16_t>()});
+    nlohmann::json response;
+    if (const auto *failure = std::get_if<vimp::natives::Failure>(&result))
+        response["error"] = failure->reason;
+    else
+        std::visit([&](const auto &value) { response["value"] = value; },
+                   std::get<vimp::natives::Value>(result));
+    std::cout << response.dump() << '\n';
+    return response.contains("error") ? 1 : 0;
 }
 
 int check_server(const std::filesystem::path &root, std::size_t capacity) {
@@ -175,6 +221,7 @@ int main(int argc, char **argv) {
                          "vimp-resource uninstall <previous-root> <name> <new-root> <trusted-key>\n"
                          "vimp-resource sign <package> <private-seed> <new-public-key> <new-signature>\n"
                          "vimp-resource natives\n"
+                         "vimp-resource native-json <array>\n"
                          "vimp-resource audit <manifest.lua>\n"
                          "vimp-resource inspect-ui <resource-directory>\n"
                          "vimp-resource migrate <manifest.lua> <destination-root>\n"
@@ -187,6 +234,8 @@ int main(int argc, char **argv) {
                          "vimp-resource --version\n";
             return 0;
         }
+        if (argc == 3 && operation == "native-json")
+            return native_json(argv[2]);
         if (argc == 2 && operation == "natives")
             return native_docs();
         if (argc == 2 && operation == "--version") {

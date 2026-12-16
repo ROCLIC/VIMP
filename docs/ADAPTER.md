@@ -217,3 +217,13 @@ Para probar conducción el anfitrión lo registra antes de iniciar la simulació
 La propiedad local del recurso y el control de movimiento son independientes.
 La integración con un videojuego deberá suministrar el adaptador y validar
 sus propias unidades, disponibilidad, ciclo de vida y errores.
+
+## Procedencia del registro nativo
+
+| ID de VIMP | Función | Origen comprobado | Entorno |
+| --- | --- | --- | --- |
+| 1 | runtime_name | Constante del núcleo | Ambos |
+| 2 | length_2d | Cálculo con std::hypot | Ambos |
+| 3 | owned_exists | ScriptRuntime resuelve un identificador propio mediante IGameAdapter::position | Servidor simulado con permiso world |
+
+Los identificadores son internos de VIMP. El catálogo de producción solo admite los contratos de esta tabla y se verifica desde el SDK. El punto de extensión C++ está reservado al anfitrión de confianza. No se registran direcciones de memoria, desplazamientos ni funciones internas de GTA VI. Para evaluar cualquier futura incorporación se exige fuente autorizada verificable, versión concreta, permiso de uso, revisión de procedencia y una prueba reproducible separada del simulador. Sin esas evidencias queda fuera del catálogo.
