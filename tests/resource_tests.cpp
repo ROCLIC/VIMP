@@ -41,6 +41,40 @@ class ResourceTest : public ::testing::Test {
     vimp::MockGameAdapter world;
 };
 
+TEST_F(ResourceTest, DiscoversAllDirectResourcesInStableOrder) {
+    add("zulu", "started=true");
+    add("alpha", "started=true");
+    std::ofstream(root / "notes.txt") << "Not a resource";
+    std::filesystem::create_directory(root / "alpha" / "nested");
+    std::ofstream(root / "alpha/nested/resource.json") << "{";
+    vimp::ResourceManager manager(world);
+    manager.start(root);
+    EXPECT_EQ(manager.active_resources(), (std::vector<std::string>{"alpha", "zulu"}));
+    manager.stop();
+    add("middle", "started=true");
+    manager.start(root);
+    EXPECT_EQ(manager.active_resources(), (std::vector<std::string>{"alpha", "middle", "zulu"}));
+}
+
+TEST_F(ResourceTest, ValidatesAllDiscoveredManifestsBeforeStartingAnyVm) {
+    add("first", "console.info('started')");
+    add("last", "console.info('started')");
+    unsigned starts = 0;
+    vimp::ResourceManager manager(world, [&](auto, auto) { ++starts; });
+    for (const auto &invalid : {R"({"name":"last","name":"last","script":"main.lua"})",
+                                R"({"name":"another","script":"main.lua"})",
+                                R"({"name":"last","script":"../main.lua"})",
+                                R"({"name":"last","dependencies":42,"script":"main.lua"})"}) {
+        std::ofstream(root / "last/resource.json") << invalid;
+        EXPECT_THROW(manager.start(root), std::invalid_argument);
+        EXPECT_EQ(starts, 0U);
+        EXPECT_TRUE(manager.active_resources().empty());
+    }
+    add("last", "console.info('started')");
+    manager.start(root);
+    EXPECT_EQ(starts, 2U);
+}
+
 TEST_F(ResourceTest, StartsInDependencyOrderAndUnloadsOwnedObjects) {
     add("alpha", "world.spawn_object(1,0,0)", {"beta"});
     add("beta", "world.spawn_object(2,0,0)");

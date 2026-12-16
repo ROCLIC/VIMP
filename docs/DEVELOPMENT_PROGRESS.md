@@ -66,6 +66,12 @@ SDK, perfilado y almacenamiento. [Registro](VERIFICATION_REPORT.md#entrada-del-b
 
 [S11-31 · Medición de esfuerzo de migración](VERIFICATION_REPORT.md#s11-31).
 
+[S12-01 · Descubrimiento automático](VERIFICATION_REPORT.md#s12-01).
+
+[S12-02 · Validación antes del inicio](VERIFICATION_REPORT.md#s12-02).
+
+[S12-03 · Resolución del grafo de recursos](VERIFICATION_REPORT.md#s12-03).
+
 **15 de diciembre de 2026 · Bloque 2 verificado.** Los 178 requisitos de S06–S10
 y los 12 controles quedan vinculados al [acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-02).
 La revisión `46300da` resuelve ambos hallazgos de Lua. Pasaron las suites de Windows

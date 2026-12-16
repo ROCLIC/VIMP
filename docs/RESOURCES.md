@@ -133,3 +133,12 @@ arranca cada recurso. Si el watchdog detiene uno, su línea conserva el pico y m
 
 Con `0` o al omitir el campo, el dedicado deja el cronometraje por recurso desactivado.
 El registro del perfil usa el nivel `info`. [Perfil local desde el SDK](SDK.md#perfil-de-ejecución-lua).
+
+### Descubrimiento y validación
+
+El gestor descubre los subdirectorios directos en cada inicio sin selección.
+Ignora archivos sueltos y no recorre carpetas anidadas como recursos.
+Ordena los nombres, valida los manifiestos de todo el grafo antes de
+ejecutar y antepone dependencias a consumidores. Un ciclo o un nodo
+ausente impide iniciar el grupo. El SDK puede inspeccionar el orden con
+resource_load_order sin iniciar las VM.

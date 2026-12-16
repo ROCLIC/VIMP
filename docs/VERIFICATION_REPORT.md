@@ -278,6 +278,27 @@ las líneas de Lua modificadas por el autor. Las dos rutas pasaron los mismos
 controles de comportamiento en las 40 ejecuciones. Se distingue tiempo de
 máquina y trabajo de adaptación.
 
+### S12-01
+
+**Descubrimiento automático**
+
+`DiscoversAllDirectResourcesInStableOrder` pasó cinco veces. Ignora archivos sueltos y carpetas anidadas, incorpora una carpeta nueva en la siguiente exploración y mantiene orden estable.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-02
+
+**Validación antes del inicio**
+
+`ValidatesAllDiscoveredManifestsBeforeStartingAnyVm` pasó cinco veces con clave duplicada, nombre incorrecto, ruta externa y tipo de dependencias erróneo. Ninguna VM arrancó antes de corregir el último manifiesto.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
+### S12-03
+
+**Resolución del grafo de recursos**
+
+`RejectsCyclesAndRollsBackAFailedStart`, `StartsOnlySelectedResourcesAndTheirTransitiveDependencies` y `RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScript` pasaron cinco veces. Se comprueban ciclos, faltantes, selección transitiva y límite del grafo.
+[Pruebas del gestor](../tests/resource_tests.cpp) en Windows MinGW.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.
