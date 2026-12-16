@@ -6,7 +6,7 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S11-01 | Inventariar herramientas y contratos observables de recursos Lua de dos ecosistemas de referencia y su correspondencia con VIMP. | PENDING | Auditoría interna de migración con revisiones fijadas |
+| S11-01 | Inventariar herramientas y contratos observables de recursos Lua de dos ecosistemas de referencia y su correspondencia con VIMP. | VERIFIED | [Inventario de contratos Lua](VERIFICATION_REPORT.md#s11-01) |
 | S11-02 | Demostrar la migración de recursos Lua independientes del videojuego mediante una capa de compatibilidad de VIMP. | PENDING | Conjunto reproducible de recursos de migración |
 | S11-03 | Interpretar fxmanifest.lua y emitir diagnósticos en las declaraciones fuera del alcance admitido. | PENDING | sdk/manifest_audit.cpp y pruebas de manifiestos Lua |
 | S11-04 | Leer y validar el manifiesto nativo de VIMP. | PENDING | sdk/resource.schema.json y pruebas del SDK |

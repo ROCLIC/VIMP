@@ -18,6 +18,26 @@ En Windows MinGW se compiló la base y pasaron 3/3 pruebas en 7,11 s con
 Se cotejaron las líneas 442 a 614 del plan por bloques y el [inventario](BLOCK_03_CHECKLIST.md).
 Las capacidades previas requieren evidencia por criterio. El bloque 4 conserva su estado inicial.
 
+### S11-01
+
+**Inventario de contratos Lua**
+
+Se cotejaron seis archivos con sus hashes de objeto Git en dos árboles
+fijados, A `3853323` y B `18516dd`. El informe privado S11-01 conserva
+rutas, revisiones y operaciones. Revisión estática, sin importar código.
+
+| Contrato observado | A | B | Punto de entrada de VIMP en 17e17aa |
+|---|---|---|---|
+| Declaraciones | Metadatos evaluados y listas | Análisis literal con patrones | SDK audit sin ejecutar el manifiesto. Solo nombres locales |
+| Carga | Entradas por lado y página | Compartido previo y archivos por lado | ResourceManager y resource.json, un archivo por ámbito |
+| Ejecución | Temporizadores y manejadores | Inicio, parada y comandos | threads, timers y commands con cuotas por VM |
+| Eventos | Registro de red y argumentos variables | Despacho asociado al emisor | net.listen y net.send con sesión decimal y valor escalar |
+| Exports y estado | Resolución de funciones y estado por ámbito | Pruebas de exports, metadatos y estado | exports.call asíncrono y state por recurso autorizado |
+| Interfaz | Página y archivos empaquetados | Selección de archivos de cliente | Diagnóstico manual, pendiente de prueba aislada |
+
+[SDK](../sdk/manifest_audit.cpp) · [Contratos Lua](SCRIPTING.md).
+El inventario no acredita migración completa de bibliotecas.
+
 ## Auditoría independiente del bloque 03
 
 Pendiente de la revisión de cierre.
