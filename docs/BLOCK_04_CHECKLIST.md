@@ -7,8 +7,8 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | S16-01 | Ejecutar el contrato de almacenamiento mediante un adaptador SQLite. | VERIFIED | [Conformidad de SQLite](VERIFICATION_REPORT.md#s16-01) |
-| S16-02 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador PostgreSQL. | TESTING | Pruebas de conformidad de adaptadores |
-| S16-03 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MySQL. | PENDING | Pruebas de conformidad de adaptadores |
+| S16-02 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador PostgreSQL. | VERIFIED | [PostgreSQL con libpq](VERIFICATION_REPORT.md#s16-02) |
+| S16-03 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MySQL. | TESTING | Pruebas de conformidad de adaptadores |
 | S16-04 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MariaDB. | PENDING | Pruebas de conformidad de adaptadores |
 | S16-05 | Ejecutar consultas asíncronas y entregar resultados o errores al solicitante correcto. | PENDING | Pruebas de cola y operaciones asíncronas |
 | S16-06 | Limitar y reutilizar conexiones mediante un pool y gestionar su agotamiento. | PENDING | Pruebas de pool y concurrencia |

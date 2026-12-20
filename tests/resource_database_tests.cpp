@@ -130,6 +130,15 @@ TEST_F(ResourceDatabaseTest, PostgreSQLStorageContract) {
 }
 #endif
 
+#ifdef VIMP_MYSQL
+TEST_F(ResourceDatabaseTest, MysqlStorageContract) {
+    const char *test = std::getenv("VIMP_DISPOSABLE_DATABASE");
+    if (!test || std::string_view(test) != "mysql")
+        GTEST_SKIP() << "Requires a new, empty MySQL test database";
+    check_contract(vimp::mysql_storage());
+}
+#endif
+
 TEST_F(ResourceDatabaseTest, SqliteStorageContract) {
     check_contract(vimp::sqlite_storage(path));
 }

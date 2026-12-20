@@ -20,6 +20,12 @@ Se cotejaron las líneas 615 a 787 del plan y los 126 requisitos de la [lista](B
 
 [ResourceDatabase](../engine/resources/resource_database.cpp) conserva el constructor de ruta y ejecuta la interfaz común mediante `sqlite_storage`. [SqliteStorageContract](../tests/resource_database_tests.cpp) prueba tipos y bytes nulos, límites, entradas inválidas, cuota, sobrescritura, aislamiento, borrado y reapertura. Se compilaron `vimp-server` y `vimp-storage-tests` en Windows MinGW. `ctest --preset windows-mingw -R 'storage-tests|resource-storage' --repeat until-fail:3` pasó 6/6 ejecuciones en 14,51 s.
 
+### S16-02
+
+**PostgreSQL con libpq**
+
+La [ejecución 50590703191](https://github.com/ROCLIC/VIMP/actions/runs/50590703191/job/156103799154) de `74c3694` compiló los adaptadores en Ubuntu 24.04. Pasaron 7/7 pruebas. El mismo contrato tardó 456 ms en PostgreSQL 16.16 y 385 ms en SQLite. `psql` confirmó las 129 filas esperadas en una base aislada tras las operaciones. Windows MinGW sin libpq pasó las seis ejecuciones locales en 14,70 s. [Configuración](RESOURCES.md#postgresql).
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

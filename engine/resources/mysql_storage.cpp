@@ -1,0 +1,127 @@
+// ROCLIC
+#include "engine/resources/resource_database.hpp"
+#include "engine/resources/storage_codec.hpp"
+#include <mysql.h>
+#include <array>
+#include <cstdlib>
+#include <stdexcept>
+
+namespace vimp {
+namespace {
+using Statement = std::unique_ptr<MYSQL_STMT, decltype(&mysql_stmt_close)>;
+using Connection = std::unique_ptr<MYSQL, decltype(&mysql_close)>;
+
+void require_sql(bool ok) {
+    if (!ok)
+        throw std::runtime_error("Resource SQL operation failed");
+}
+
+class MysqlAdapter final : public StorageAdapter {
+    Connection db_{mysql_init(nullptr), mysql_close};
+
+    void command(const char *sql) {
+        require_sql(mysql_query(db_.get(), sql) == 0);
+    }
+
+    Statement run(std::string_view sql, std::initializer_list<std::string_view> args) {
+        Statement statement(mysql_stmt_init(db_.get()), mysql_stmt_close);
+        auto *stmt = statement.get();
+        std::array<MYSQL_BIND, 4> bindings{};
+        std::array<unsigned long, 4> sizes{};
+        require_sql(stmt && args.size() <= bindings.size() &&
+                    mysql_stmt_prepare(stmt, sql.data(), static_cast<unsigned long>(sql.size())) == 0 &&
+                    mysql_stmt_param_count(stmt) == args.size());
+        std::size_t i = 0;
+        for (const auto arg : args) {
+            sizes[i] = static_cast<unsigned long>(arg.size());
+            bindings[i].buffer_type = MYSQL_TYPE_STRING;
+            bindings[i].buffer = const_cast<char *>(arg.data());
+            bindings[i].buffer_length = sizes[i];
+            bindings[i].length = &sizes[i];
+            ++i;
+        }
+        require_sql(mysql_stmt_bind_param(stmt, bindings.data()) == 0 && mysql_stmt_execute(stmt) == 0);
+        return statement;
+    }
+
+    static std::optional<std::string> scalar(Statement stmt) {
+        std::array<char, 258> bytes{};
+        MYSQL_BIND output{};
+        unsigned long length = 0;
+        my_bool nullValue = 0;
+        output.buffer_type = MYSQL_TYPE_STRING;
+        output.buffer = bytes.data();
+        output.buffer_length = static_cast<unsigned long>(bytes.size());
+        output.length = &length;
+        output.is_null = &nullValue;
+        require_sql(mysql_stmt_field_count(stmt.get()) == 1 &&
+                    mysql_stmt_bind_result(stmt.get(), &output) == 0);
+        const auto status = mysql_stmt_fetch(stmt.get());
+        if (status == MYSQL_NO_DATA)
+            return {};
+        require_sql(status == 0 && !nullValue && length <= 257);
+        return std::string(bytes.data(), length);
+    }
+
+  public:
+    MysqlAdapter() {
+        const char *file = std::getenv("VIMP_MYSQL_FILE");
+        constexpr unsigned timeout = 3;
+        require_sql(db_ && file && std::filesystem::path(file).is_absolute() &&
+                    std::filesystem::is_regular_file(file) &&
+                    !mysql_options(db_.get(), MYSQL_READ_DEFAULT_FILE, file) &&
+                    !mysql_options(db_.get(), MYSQL_OPT_CONNECT_TIMEOUT, &timeout) &&
+                    !mysql_options(db_.get(), MYSQL_OPT_READ_TIMEOUT, &timeout) &&
+                    !mysql_options(db_.get(), MYSQL_OPT_WRITE_TIMEOUT, &timeout));
+        require_sql(mysql_real_connect(db_.get(), nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0));
+        const std::string_view version = mysql_get_server_info(db_.get());
+        require_sql(version.find("MariaDB") == std::string_view::npos);
+        command("SET SESSION innodb_lock_wait_timeout=2");
+        command("CREATE TABLE IF NOT EXISTS vimp_resource_values("
+                "resource VARBINARY(32) NOT NULL,item VARBINARY(32) NOT NULL,"
+                "payload VARBINARY(257) NOT NULL, PRIMARY KEY(resource,item)) ENGINE=InnoDB");
+        command("CREATE TABLE IF NOT EXISTS vimp_resource_locks("
+                "resource VARBINARY(32) PRIMARY KEY) ENGINE=InnoDB");
+    }
+
+    // ROCLIC
+    void execute(StorageOperation operation, const std::string &key,
+                 const std::optional<ResourceSetting> &value, StorageResult &result) override {
+        const auto &name = result.resource;
+        if (operation == StorageOperation::Get) {
+            const auto payload = scalar(run("SELECT payload FROM vimp_resource_values "
+                                            "WHERE resource=? AND item=?", {name, key}));
+            if (payload)
+                result.value = storage::unpack(*payload);
+            result.status = payload ? "ok" : "missing";
+            return;
+        }
+        if (operation == StorageOperation::Erase) {
+            auto stmt = run("DELETE FROM vimp_resource_values WHERE resource=? AND item=?", {name, key});
+            result.status = mysql_stmt_affected_rows(stmt.get()) ? "removed" : "missing";
+            return;
+        }
+        const auto encoded = storage::pack(value.value());
+        command("START TRANSACTION");
+        // Serialize quota checks for this resource, including its first insert.
+        run("INSERT INTO vimp_resource_locks(resource) VALUES(?) "
+            "ON DUPLICATE KEY UPDATE resource=?", {name, name});
+        const auto allowed = scalar(run(
+            "SELECT EXISTS(SELECT 1 FROM vimp_resource_values WHERE resource=? AND item=?) "
+            "OR (SELECT COUNT(*) FROM vimp_resource_values WHERE resource=?)<128",
+            {name, key, name}));
+        require_sql(allowed && (*allowed == "0" || *allowed == "1"));
+        if (*allowed == "1")
+            run("INSERT INTO vimp_resource_values(resource,item,payload) VALUES(?,?,?) "
+                "ON DUPLICATE KEY UPDATE payload=?", {name, key, encoded, encoded});
+        command("COMMIT");
+        result.status = *allowed == "1" ? "stored" : "quota";
+    }
+};
+} // namespace
+
+StorageFactory mysql_storage() {
+    return [] { return std::make_unique<MysqlAdapter>(); };
+}
+} // namespace vimp
+// ROCLIC

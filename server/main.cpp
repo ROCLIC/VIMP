@@ -150,6 +150,9 @@ int main(int argc, char **argv) {
 #ifdef VIMP_POSTGRES
                          "            [--resource-adapter postgresql] (instead of --resource-db)\n"
 #endif
+#ifdef VIMP_MYSQL
+                         "            [--resource-adapter mysql] (instead of --resource-db)\n"
+#endif
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -245,6 +248,10 @@ int main(int argc, char **argv) {
 #ifdef VIMP_POSTGRES
             if (adapterName == "postgresql")
                 resourceDatabase.emplace(vimp::postgres_storage());
+#endif
+#ifdef VIMP_MYSQL
+            if (adapterName == "mysql")
+                resourceDatabase.emplace(vimp::mysql_storage());
 #endif
             if (!resourceDatabase)
                 throw std::invalid_argument("Unknown or unavailable resource adapter");

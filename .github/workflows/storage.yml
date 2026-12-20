@@ -30,4 +30,34 @@ jobs:
           psql -X -c 'select version()'
           "$RUNNER_TEMP/contract"
           test "$(psql -XAtc 'SELECT count(*) FROM public.vimp_resource_values')" = 129
+  mysql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VIMP_DISPOSABLE_DATABASE: mysql
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prepare isolated MySQL database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmariadb-dev libsqlite3-dev libgtest-dev g++-14
+          sudo systemctl start mysql
+          umask 077
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          MYSQL_PWD=root mysql --defaults-file=/dev/null -uroot <<SQL
+          SELECT VERSION();
+          CREATE DATABASE vimp_test;
+          CREATE USER 'vimp'@'localhost' IDENTIFIED BY '$password';
+          GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_test.* TO 'vimp'@'localhost';
+          SQL
+          printf '[client]\nhost=localhost\nuser=vimp\npassword=%s\ndatabase=vimp_test\n' "$password" > "$RUNNER_TEMP/client.cnf"
+          echo "VIMP_MYSQL_FILE=$RUNNER_TEMP/client.cnf" >> "$GITHUB_ENV"
+      - name: Compile and run MySQL contract
+        run: |
+          g++-14 -std=c++23 -Wall -Wextra -I. $(mariadb_config --include) -DVIMP_MYSQL \
+            tests/resource_database_tests.cpp engine/resources/{resource_database,mysql_storage}.cpp \
+            -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
+          "$RUNNER_TEMP/contract"
+          test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
 # ROCLIC

@@ -27,6 +27,10 @@ StorageFactory sqlite_storage(const std::filesystem::path &path);
 StorageFactory postgres_storage();
 #endif
 
+#ifdef VIMP_MYSQL
+StorageFactory mysql_storage();
+#endif
+
 class ResourceDatabase final : public ResourceStorage {
   public:
     explicit ResourceDatabase(const std::filesystem::path &path);
