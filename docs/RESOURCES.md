@@ -221,3 +221,7 @@ La opción `-DVIMP_MYSQL=ON` habilita también la fábrica `mariadb_storage` med
 ### Conexiones compartidas
 
 `pooled_storage(factory, capacidad)` comparte de una a 32 conexiones entre los trabajadores que usan la fábrica devuelta. La reserva incluye aperturas en curso. Se adquiere de forma exclusiva por operación, sin mantener el cerrojo del pool durante E/S. El exceso recibe `busy`. La siguiente solicitud puede volver a intentarlo. Un error descarta la conexión afectada. El dedicado usa un trabajador y una conexión reutilizable por defecto para conservar el orden.
+
+### Transacciones por recurso
+
+`ResourceDatabase::submit_transaction(generation, resource, changes)` valida de una a 32 modificaciones y encola el lote como una sola solicitud. Cada `StorageChange` incluye clave y valor, o una clave sin valor para retirar una entrada existente. Las operaciones se aplican en orden dentro de una conexión. El resultado `committed` confirma el lote completo. Una clave ausente al retirar o un exceso de cuota revierte los cambios y comunica `missing` o `quota`. Un error de conexión al confirmar puede dejar el resultado incierto. VIMP no repite automáticamente una escritura.

@@ -7,7 +7,7 @@
 
 namespace vimp {
 namespace {
-class PostgresAdapter final : public StorageAdapter {
+class PostgresAdapter final : public TransactionalAdapter {
     using Connection = std::unique_ptr<PGconn, decltype(&PQfinish)>;
     using Reply = std::unique_ptr<PGresult, decltype(&PQclear)>;
     Connection connection_{nullptr, PQfinish};
@@ -38,6 +38,9 @@ class PostgresAdapter final : public StorageAdapter {
               "payload varchar(257) NOT NULL, PRIMARY KEY(resource,item))");
     }
 
+    void begin() override { query("BEGIN ISOLATION LEVEL READ COMMITTED"); }
+    void finish(bool commit) override { query(commit ? "COMMIT" : "ROLLBACK"); }
+
     // ROCLIC
     void execute(StorageOperation operation, const std::string &key,
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
@@ -60,7 +63,8 @@ class PostgresAdapter final : public StorageAdapter {
             return;
         }
         const auto encoded = storage::pack(value.value());
-        query("BEGIN ISOLATION LEVEL READ COMMITTED");
+        if (!transactionActive_)
+            begin();
         // A failing command discards the connection and rolls back uncommitted writes.
         query("SELECT pg_advisory_xact_lock(1447644496,hashtext($1))", {name});
         auto reply = query("INSERT INTO public.vimp_resource_values(resource,item,payload) "
@@ -69,7 +73,8 @@ class PostgresAdapter final : public StorageAdapter {
                            "OR (SELECT count(*) FROM public.vimp_resource_values WHERE resource=$1)<128 "
                            "ON CONFLICT(resource,item) DO UPDATE SET payload=excluded.payload",
                            {name, key.c_str(), encoded.c_str()});
-        query("COMMIT");
+        if (!transactionActive_)
+            finish(true);
         result.status = std::string_view(PQcmdTuples(reply.get())) == "1" ? "stored" : "quota";
     }
 };

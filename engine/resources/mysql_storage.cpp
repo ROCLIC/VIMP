@@ -16,7 +16,7 @@ void require_sql(bool ok) {
         throw std::runtime_error("Resource SQL operation failed");
 }
 
-class MysqlAdapter final : public StorageAdapter {
+class MysqlAdapter final : public TransactionalAdapter {
     Connection db_{mysql_init(nullptr), mysql_close};
 
     void command(const char *sql) {
@@ -84,6 +84,9 @@ class MysqlAdapter final : public StorageAdapter {
                 "resource VARBINARY(32) PRIMARY KEY) ENGINE=InnoDB");
     }
 
+    void begin() override { command("START TRANSACTION"); }
+    void finish(bool commit) override { command(commit ? "COMMIT" : "ROLLBACK"); }
+
     // ROCLIC
     void execute(StorageOperation operation, const std::string &key,
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
@@ -102,7 +105,8 @@ class MysqlAdapter final : public StorageAdapter {
             return;
         }
         const auto encoded = storage::pack(value.value());
-        command("START TRANSACTION");
+        if (!transactionActive_)
+            begin();
         // Serialize quota checks for this resource, including its first insert.
         run("INSERT INTO vimp_resource_locks(resource) VALUES(?) "
             "ON DUPLICATE KEY UPDATE resource=?", {name, name});
@@ -114,7 +118,8 @@ class MysqlAdapter final : public StorageAdapter {
         if (*allowed == "1")
             run("INSERT INTO vimp_resource_values(resource,item,payload) VALUES(?,?,?) "
                 "ON DUPLICATE KEY UPDATE payload=?", {name, key, encoded, encoded});
-        command("COMMIT");
+        if (!transactionActive_)
+            finish(true);
         result.status = *allowed == "1" ? "stored" : "quota";
     }
 };

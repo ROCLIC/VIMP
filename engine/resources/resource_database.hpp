@@ -9,16 +9,35 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <span>
+#include <vector>
 #include <thread>
 
 namespace vimp {
+struct StorageChange {
+    std::string key;
+    // A missing value requires an existing key to erase.
+    std::optional<ResourceSetting> value;
+};
+
 // One exclusive worker at a time. Never access adapters from Lua.
 class StorageAdapter {
   public:
     virtual ~StorageAdapter() = default;
+    virtual void transact(std::span<const StorageChange> changes, StorageResult &result) = 0;
     virtual void execute(StorageOperation operation, const std::string &key,
                          const std::optional<ResourceSetting> &value, StorageResult &result) = 0;
 };
+class TransactionalAdapter : public StorageAdapter {
+  public:
+    void transact(std::span<const StorageChange> changes, StorageResult &result) final;
+
+  protected:
+    bool transactionActive_ = false;
+    virtual void begin() = 0;
+    virtual void finish(bool commit) = 0;
+};
+
 using StorageFactory = std::function<std::unique_ptr<StorageAdapter>()>;
 StorageFactory sqlite_storage(const std::filesystem::path &path);
 StorageFactory pooled_storage(StorageFactory factory, unsigned capacity);
@@ -42,6 +61,8 @@ class ResourceDatabase final : public ResourceStorage {
     std::optional<std::uint64_t> submit(std::uint64_t generation, std::string_view resource,
                                         StorageOperation operation, std::string_view key,
                                         std::optional<ResourceSetting> value) override;
+    std::optional<std::uint64_t> submit_transaction(std::uint64_t generation, std::string_view resource,
+                                                    std::span<const StorageChange> changes);
     // Consumers may submit new work. An active delivery owns its batch until it returns.
     void deliver(const std::function<bool(const StorageResult &)> &consumer) override;
 
@@ -52,7 +73,9 @@ class ResourceDatabase final : public ResourceStorage {
         std::string resource, key;
         StorageOperation operation;
         std::optional<ResourceSetting> value;
+        std::vector<StorageChange> changes;
     };
+    std::optional<std::uint64_t> enqueue(Request request);
     void run(std::stop_token token, StorageFactory factory);
     std::mutex mutex_;
     std::condition_variable ready_;

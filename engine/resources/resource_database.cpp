@@ -145,6 +145,15 @@ class PooledAdapter final : public StorageAdapter {
     explicit PooledAdapter(std::shared_ptr<ConnectionPool> pool) : pool_(std::move(pool)) {}
     void execute(StorageOperation op, const std::string &key,
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
+        with_connection(result, [&](StorageAdapter &db) { db.execute(op, key, value, result); });
+    }
+    void transact(std::span<const StorageChange> changes, StorageResult &result) override {
+        with_connection(result, [&](StorageAdapter &db) { db.transact(changes, result); });
+    }
+
+  private:
+    template <typename Work>
+    void with_connection(StorageResult &result, Work work) {
         std::unique_ptr<StorageAdapter> connection;
         {
             std::lock_guard guard(pool_->mutex);
@@ -163,7 +172,7 @@ class PooledAdapter final : public StorageAdapter {
                 connection = pool_->open();
             if (!connection)
                 throw std::runtime_error("Storage connection unavailable");
-            connection->execute(op, key, value, result);
+            work(*connection);
         } catch (...) {
             connection.reset();
             std::lock_guard guard(pool_->mutex);
@@ -180,7 +189,7 @@ class PooledAdapter final : public StorageAdapter {
 };
 
 
-class SqliteAdapter final : public StorageAdapter {
+class SqliteAdapter final : public TransactionalAdapter {
   public:
     explicit SqliteAdapter(const std::u8string &path) : database_(open_database(path)) {}
     void execute(StorageOperation operation, const std::string &key,
@@ -189,11 +198,45 @@ class SqliteAdapter final : public StorageAdapter {
     }
 
   private:
+    void command(const char *sql) {
+        if (!database_ || sqlite3_exec(database_.get(), sql, nullptr, nullptr, nullptr) != SQLITE_OK)
+            throw std::runtime_error("SQLite transaction failed");
+    }
+    void begin() override { command("BEGIN IMMEDIATE"); }
+    void finish(bool commit) override { command(commit ? "COMMIT" : "ROLLBACK"); }
     Connection database_;
 };
 } // namespace
 
 // ROCLIC
+void TransactionalAdapter::transact(std::span<const StorageChange> changes, StorageResult &result) {
+    if (transactionActive_ || changes.empty() || changes.size() > 32)
+        throw std::invalid_argument("Invalid transaction");
+    begin();
+    transactionActive_ = true;
+    try {
+        for (const auto &change : changes) {
+            result.status = "error";
+            execute(change.value ? StorageOperation::Put : StorageOperation::Erase,
+                    change.key, change.value, result);
+            if (result.status != (change.value ? "stored" : "removed")) {
+                transactionActive_ = false;
+                finish(false);
+                return;
+            }
+        }
+        transactionActive_ = false;
+        finish(true);
+        result.status = "committed";
+    } catch (...) {
+        if (transactionActive_) {
+            transactionActive_ = false;
+            finish(false);
+        }
+        throw;
+    }
+}
+
 StorageFactory pooled_storage(StorageFactory factory, unsigned capacity) {
     auto pool = std::make_shared<ConnectionPool>(std::move(factory), capacity);
     return [pool] { return std::make_unique<PooledAdapter>(pool); };
@@ -231,7 +274,24 @@ std::optional<std::uint64_t> ResourceDatabase::submit(std::uint64_t generation,
          operation != StorageOperation::Erase) ||
         (operation == StorageOperation::Put && (!value || !valid_resource_event_value(*value))))
         return std::nullopt;
+    return enqueue({0, generation, std::string(resource), std::string(key), operation, std::move(value), {}});
+}
+
+std::optional<std::uint64_t> ResourceDatabase::submit_transaction(
+    std::uint64_t generation, std::string_view resource, std::span<const StorageChange> changes) {
+    if (!valid_resource_name(resource) || changes.empty() || changes.size() > 32)
+        return {};
+    for (const auto &change : changes)
+        if (!valid_resource_name(change.key) ||
+            (change.value && !valid_resource_event_value(*change.value)))
+            return {};
+    return enqueue({0, generation, std::string(resource), {}, StorageOperation::Put, {},
+                    {changes.begin(), changes.end()}});
+}
+
+std::optional<std::uint64_t> ResourceDatabase::enqueue(Request request) {
     std::lock_guard lock(mutex_);
+    const auto &resource = request.resource;
     auto existing = pendingByResource_.find(resource);
     if ((existing == pendingByResource_.end() &&
          pendingByResource_.size() >= max_resources_with_pending) ||
@@ -241,8 +301,8 @@ std::optional<std::uint64_t> ResourceDatabase::submit(std::uint64_t generation,
     auto [entry, inserted] = pendingByResource_.try_emplace(std::string(resource), 0U);
     const auto id = nextId_;
     try {
-        requests_.push_back(
-            {id, generation, entry->first, std::string(key), operation, std::move(value)});
+        request.id = id;
+        requests_.push_back(std::move(request));
     } catch (...) {
         if (inserted)
             pendingByResource_.erase(entry);
@@ -306,7 +366,9 @@ void ResourceDatabase::run(std::stop_token token, StorageFactory factory) {
         try {
             if (!adapter)
                 adapter = factory();
-            if (adapter)
+            if (adapter && !request.changes.empty())
+                adapter->transact(request.changes, result);
+            else if (adapter)
                 adapter->execute(request.operation, request.key, request.value, result);
         } catch (const std::exception &) {
             adapter.reset();

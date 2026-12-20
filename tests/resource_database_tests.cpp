@@ -101,6 +101,30 @@ class ResourceDatabaseTest : public ::testing::Test {
         check("one", Op::Erase, "key", {}, "removed");
         check("one", Op::Erase, "key", {}, "missing");
         check("two", Op::Get, "key", {}, "ok", false);
+        const auto batch = [&](std::initializer_list<vimp::StorageChange> changes, const char *status) {
+            const auto id = db->submit_transaction(43, "one", changes);
+            ASSERT_TRUE(id);
+            bool done = false;
+            ASSERT_TRUE(until([&] {
+                db->deliver([&](const StorageResult &result) {
+                    EXPECT_EQ(result.id, *id);
+                    EXPECT_EQ(result.resource, "one");
+                    EXPECT_EQ(result.generation, 43u);
+                    EXPECT_EQ(result.status, status);
+                    done = true;
+                    return true;
+                });
+                return done;
+            }));
+        };
+        EXPECT_FALSE(db->submit_transaction(43, "one", {}));
+        EXPECT_FALSE(db->submit_transaction(43, "one", std::vector<vimp::StorageChange>(33)));
+        batch({{"k1", 75.0}, {"k2", 25.0}}, "committed");
+        batch({{"k1", 0.0}, {"not-there", {}}}, "missing");
+        check("one", Op::Get, "k1", {}, "ok", 75.0);
+        batch({{"k2", 0.0}, {"extra", 9.0}, {"another", true}}, "quota");
+        check("one", Op::Get, "k2", {}, "ok", 25.0);
+        check("one", Op::Get, "extra", {}, "missing");
         check("one", Op::Put, "overflow", false, "stored");
     }
 
