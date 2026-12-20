@@ -29,6 +29,7 @@ StorageFactory postgres_storage();
 
 #ifdef VIMP_MYSQL
 StorageFactory mysql_storage();
+StorageFactory mariadb_storage();
 #endif
 
 class ResourceDatabase final : public ResourceStorage {

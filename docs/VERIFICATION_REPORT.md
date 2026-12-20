@@ -26,6 +26,12 @@ Se cotejaron las líneas 615 a 787 del plan y los 126 requisitos de la [lista](B
 
 La [ejecución 50590703191](https://github.com/ROCLIC/VIMP/actions/runs/50590703191/job/156103799154) de `74c3694` compiló los adaptadores en Ubuntu 24.04. Pasaron 7/7 pruebas. El mismo contrato tardó 456 ms en PostgreSQL 16.16 y 385 ms en SQLite. `psql` confirmó las 129 filas esperadas en una base aislada tras las operaciones. Windows MinGW sin libpq pasó las seis ejecuciones locales en 14,70 s. [Configuración](RESOURCES.md#postgresql).
 
+### S16-03
+
+**MySQL con InnoDB**
+
+[MySQL 8.0.46 en Ubuntu](https://github.com/ROCLIC/VIMP/actions/runs/50590899880/job/156104400411) pasó las siete pruebas en `29901ab`. `MysqlStorageContract` tardó 373 ms y la consulta posterior validó 129 filas. PostgreSQL también pasó en esa revisión. Compilación de Windows MinGW y seis ejecuciones de regresión local en 14,56 s. [Opciones del servidor](RESOURCES.md#mysql).
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

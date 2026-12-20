@@ -64,8 +64,8 @@ class MysqlAdapter final : public StorageAdapter {
     }
 
   public:
-    MysqlAdapter() {
-        const char *file = std::getenv("VIMP_MYSQL_FILE");
+    explicit MysqlAdapter(bool maria) {
+        const char *file = std::getenv(maria ? "VIMP_MARIADB_FILE" : "VIMP_MYSQL_FILE");
         constexpr unsigned timeout = 3;
         require_sql(db_ && file && std::filesystem::path(file).is_absolute() &&
                     std::filesystem::is_regular_file(file) &&
@@ -75,7 +75,7 @@ class MysqlAdapter final : public StorageAdapter {
                     !mysql_options(db_.get(), MYSQL_OPT_WRITE_TIMEOUT, &timeout));
         require_sql(mysql_real_connect(db_.get(), nullptr, nullptr, nullptr, nullptr, 0, nullptr, 0));
         const std::string_view version = mysql_get_server_info(db_.get());
-        require_sql(version.find("MariaDB") == std::string_view::npos);
+        require_sql((version.find("MariaDB") != std::string_view::npos) == maria);
         command("SET SESSION innodb_lock_wait_timeout=2");
         command("CREATE TABLE IF NOT EXISTS vimp_resource_values("
                 "resource VARBINARY(32) NOT NULL,item VARBINARY(32) NOT NULL,"
@@ -121,7 +121,11 @@ class MysqlAdapter final : public StorageAdapter {
 } // namespace
 
 StorageFactory mysql_storage() {
-    return [] { return std::make_unique<MysqlAdapter>(); };
+    return [] { return std::make_unique<MysqlAdapter>(false); };
+}
+
+StorageFactory mariadb_storage() {
+    return [] { return std::make_unique<MysqlAdapter>(true); };
 }
 } // namespace vimp
 // ROCLIC

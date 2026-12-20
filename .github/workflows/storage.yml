@@ -58,6 +58,35 @@ jobs:
           g++-14 -std=c++23 -Wall -Wextra -I. $(mariadb_config --include) -DVIMP_MYSQL \
             tests/resource_database_tests.cpp engine/resources/{resource_database,mysql_storage}.cpp \
             -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
-          "$RUNNER_TEMP/contract"
+          "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
           test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
+  mariadb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VIMP_DISPOSABLE_DATABASE: mariadb
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prepare isolated MariaDB database
+        run: |
+          umask 077
+          export MARIADB_ROOT_PASSWORD="$(openssl rand -hex 24)"
+          export MARIADB_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$MARIADB_ROOT_PASSWORD"
+          echo "::add-mask::$MARIADB_PASSWORD"
+          docker run -d --name vimp-maria -p 127.0.0.1:33306:3306 \
+            -e MARIADB_ROOT_PASSWORD -e MARIADB_DATABASE=vimp_test \
+            -e MARIADB_USER=vimp -e MARIADB_PASSWORD mariadb:11.4
+          printf '[client]\nhost=127.0.0.1\nport=33306\nuser=vimp\npassword=%s\ndatabase=vimp_test\n' "$MARIADB_PASSWORD" > "$RUNNER_TEMP/client.cnf"
+          echo "VIMP_MARIADB_FILE=$RUNNER_TEMP/client.cnf" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y libmariadb-dev libsqlite3-dev libgtest-dev g++-14
+      - name: Compile and run MariaDB contract
+        run: |
+          g++-14 -std=c++23 -Wall -Wextra -I. $(mariadb_config --include) -DVIMP_MYSQL \
+            tests/resource_database_tests.cpp engine/resources/{resource_database,mysql_storage}.cpp \
+            -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
+          mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT VERSION()'
+          "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
+          test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
 # ROCLIC

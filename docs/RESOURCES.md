@@ -213,3 +213,7 @@ El flujo `storage-contract` utiliza bases vacías y aisladas. Ejecutar la prueba
 ### MySQL
 
 Compila con `-DVIMP_MYSQL=ON` y [Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) disponible para CMake. Define `VIMP_MYSQL_FILE` con la ruta absoluta a un archivo de opciones protegido y externo al repositorio. En el grupo `[client]` define host, usuario, contraseña y base de datos. Para TCP remoto exige TLS con validación del certificado y autoridad de confianza. El usuario necesita permisos de creación, lectura y escritura sobre la base dedicada. Usa `--resources directorio --resource-adapter mysql`. La aplicación prepara las consultas con valores enlazados y serializa la comprobación de la cuota mediante una fila de bloqueo InnoDB por recurso. Una prueba de conformidad requiere una base desechable vacía y `VIMP_DISPOSABLE_DATABASE=mysql`.
+
+### MariaDB
+
+La opción `-DVIMP_MYSQL=ON` habilita también la fábrica `mariadb_storage` mediante Connector/C. Selecciona `--resource-adapter mariadb` y define `VIMP_MARIADB_FILE` con su propio archivo de opciones protegido. El adaptador comprueba que la versión comunicada por el servidor corresponde a la familia seleccionada antes de crear tablas. Cada motor tiene su propia prueba de conformidad en una instancia desechable. Para MariaDB la variable de prueba es `VIMP_DISPOSABLE_DATABASE=mariadb`.

@@ -151,7 +151,7 @@ int main(int argc, char **argv) {
                          "            [--resource-adapter postgresql] (instead of --resource-db)\n"
 #endif
 #ifdef VIMP_MYSQL
-                         "            [--resource-adapter mysql] (instead of --resource-db)\n"
+                         "            [--resource-adapter mysql|mariadb] (instead of --resource-db)\n"
 #endif
                          "Ctrl+C stops the server.\n";
             return 0;
@@ -252,6 +252,8 @@ int main(int argc, char **argv) {
 #ifdef VIMP_MYSQL
             if (adapterName == "mysql")
                 resourceDatabase.emplace(vimp::mysql_storage());
+            else if (adapterName == "mariadb")
+                resourceDatabase.emplace(vimp::mariadb_storage());
 #endif
             if (!resourceDatabase)
                 throw std::invalid_argument("Unknown or unavailable resource adapter");

@@ -137,6 +137,12 @@ TEST_F(ResourceDatabaseTest, MysqlStorageContract) {
         GTEST_SKIP() << "Requires a new, empty MySQL test database";
     check_contract(vimp::mysql_storage());
 }
+TEST_F(ResourceDatabaseTest, MariaDBStorageContract) {
+    const char *test = std::getenv("VIMP_DISPOSABLE_DATABASE");
+    if (!test || std::string_view(test) != "mariadb")
+        GTEST_SKIP() << "Requires a new, empty MariaDB test database";
+    check_contract(vimp::mariadb_storage());
+}
 #endif
 
 TEST_F(ResourceDatabaseTest, SqliteStorageContract) {
