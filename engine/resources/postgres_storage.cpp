@@ -12,9 +12,26 @@ class PostgresAdapter final : public TransactionalAdapter {
     using Reply = std::unique_ptr<PGresult, decltype(&PQclear)>;
     Connection connection_{nullptr, PQfinish};
 
+    std::map<std::string, std::string, std::less<>> prepared_;
+
     Reply query(const char *sql, std::initializer_list<const char *> params = {}) {
-        Reply reply(PQexecParams(connection_.get(), sql, static_cast<int>(params.size()),
-                                 nullptr, params.begin(), nullptr, nullptr, 0), PQclear);
+        const int count = static_cast<int>(params.size());
+        Reply reply(nullptr, PQclear);
+        if (count == 0) {
+            reply.reset(PQexec(connection_.get(), sql));
+        } else {
+            auto entry = prepared_.find(sql);
+            if (entry == prepared_.end()) {
+                const auto name = "vimp_" + std::to_string(prepared_.size());
+                reply.reset(PQprepare(connection_.get(), name.c_str(), sql, count, nullptr));
+                if (!reply || PQresultStatus(reply.get()) != PGRES_COMMAND_OK)
+                    throw std::runtime_error("PostgreSQL prepare failed");
+                entry = prepared_.emplace(sql, name).first;
+                ++preparedCount_;
+            }
+            reply.reset(PQexecPrepared(connection_.get(), entry->second.c_str(), count,
+                                       params.begin(), nullptr, nullptr, 0));
+        }
         if (!reply || (PQresultStatus(reply.get()) != PGRES_COMMAND_OK &&
                        PQresultStatus(reply.get()) != PGRES_TUPLES_OK))
             throw std::runtime_error("PostgreSQL operation failed");

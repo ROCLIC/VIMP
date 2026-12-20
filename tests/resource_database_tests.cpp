@@ -126,6 +126,27 @@ class ResourceDatabaseTest : public ::testing::Test {
         check("one", Op::Get, "k2", {}, "ok", 25.0);
         check("one", Op::Get, "extra", {}, "missing");
         check("one", Op::Put, "overflow", false, "stored");
+        db.reset();
+        auto adapter = factory();
+        std::size_t prepared = 0;
+        for (const ResourceSetting &value : std::vector<ResourceSetting>{
+                 3.5, std::string{"x'\0y", 4}, true, std::string{}, false}) {
+            StorageResult write{1, 1, "two", "error", {}};
+            adapter->execute(Op::Put, "key", value, write);
+            ASSERT_EQ(write.status, "stored");
+            StorageResult read{2, 1, "two", "error", {}};
+            adapter->execute(Op::Get, "key", {}, read);
+            ASSERT_EQ(read.status, "ok");
+            EXPECT_EQ(read.value, value);
+            StorageResult missing{3, 1, "two", "error", {}};
+            adapter->execute(Op::Get, "missing", {}, missing);
+            ASSERT_EQ(missing.status, "missing");
+            EXPECT_FALSE(missing.value);
+            if (!prepared)
+                prepared = adapter->prepared_count();
+            EXPECT_GE(prepared, 2u);
+            EXPECT_EQ(adapter->prepared_count(), prepared);
+        }
     }
 
     std::filesystem::path path;

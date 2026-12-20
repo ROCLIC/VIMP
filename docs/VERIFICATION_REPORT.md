@@ -50,6 +50,12 @@ Diez rondas de cuatro casos en `vimp-storage-tests` pasaron con el filtro `*Asyn
 
 `PoolBoundsConcurrentOpensAndReturnsConnections` mantiene una apertura reservada en otro hilo, comprueba `busy`, libera la escritura y lee 52 desde una única conexión SQLite. Se rechazaron capacidades 0 y 33. `AsyncRoutingPreservesIdentityAcrossOpenFailure` cubre la recuperación de la plaza tras excepción. Pasaron tres rondas de almacenamiento e integración en 14,83 s.
 
+### S16-07
+
+**Lotes atómicos**
+
+`submit_transaction` confirmó un lote de dos saldos y revirtió una retirada ausente y el exceso de 128 claves. Se leyeron 75 y 25 tras los fallos y se verificó que la clave parcial no existía. Windows MinGW pasó seis ejecuciones en 15,08 s. [CI de f1692ef](https://github.com/ROCLIC/VIMP/actions/runs/50591414403) aprobó PostgreSQL, MySQL y MariaDB con el mismo contrato, SQLite y recuento externo de filas.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

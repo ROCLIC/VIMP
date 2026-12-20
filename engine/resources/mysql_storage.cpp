@@ -23,14 +23,22 @@ class MysqlAdapter final : public TransactionalAdapter {
         require_sql(mysql_query(db_.get(), sql) == 0);
     }
 
-    Statement run(std::string_view sql, std::initializer_list<std::string_view> args) {
-        Statement statement(mysql_stmt_init(db_.get()), mysql_stmt_close);
-        auto *stmt = statement.get();
+    std::map<std::string, Statement, std::less<>> prepared_;
+
+    MYSQL_STMT *run(std::string_view sql, std::initializer_list<std::string_view> args) {
+        auto entry = prepared_.find(sql);
+        if (entry == prepared_.end()) {
+            Statement statement(mysql_stmt_init(db_.get()), mysql_stmt_close);
+            require_sql(statement && mysql_stmt_prepare(statement.get(), sql.data(),
+                                                         static_cast<unsigned long>(sql.size())) == 0);
+            entry = prepared_.emplace(std::string(sql), std::move(statement)).first;
+            ++preparedCount_;
+        }
+        auto *stmt = entry->second.get();
+        require_sql(mysql_stmt_reset(stmt) == 0);
         std::array<MYSQL_BIND, 4> bindings{};
         std::array<unsigned long, 4> sizes{};
-        require_sql(stmt && args.size() <= bindings.size() &&
-                    mysql_stmt_prepare(stmt, sql.data(), static_cast<unsigned long>(sql.size())) == 0 &&
-                    mysql_stmt_param_count(stmt) == args.size());
+        require_sql(args.size() <= bindings.size() && mysql_stmt_param_count(stmt) == args.size());
         std::size_t i = 0;
         for (const auto arg : args) {
             sizes[i] = static_cast<unsigned long>(arg.size());
@@ -41,10 +49,14 @@ class MysqlAdapter final : public TransactionalAdapter {
             ++i;
         }
         require_sql(mysql_stmt_bind_param(stmt, bindings.data()) == 0 && mysql_stmt_execute(stmt) == 0);
-        return statement;
+        return stmt;
     }
 
-    static std::optional<std::string> scalar(Statement stmt) {
+    static std::optional<std::string> scalar(MYSQL_STMT *stmt) {
+        struct Release {
+            MYSQL_STMT *statement;
+            ~Release() { mysql_stmt_free_result(statement); }
+        } release{stmt};
         std::array<char, 258> bytes{};
         MYSQL_BIND output{};
         unsigned long length = 0;
@@ -54,9 +66,9 @@ class MysqlAdapter final : public TransactionalAdapter {
         output.buffer_length = static_cast<unsigned long>(bytes.size());
         output.length = &length;
         output.is_null = &nullValue;
-        require_sql(mysql_stmt_field_count(stmt.get()) == 1 &&
-                    mysql_stmt_bind_result(stmt.get(), &output) == 0);
-        const auto status = mysql_stmt_fetch(stmt.get());
+        require_sql(mysql_stmt_field_count(stmt) == 1 &&
+                    mysql_stmt_bind_result(stmt, &output) == 0);
+        const auto status = mysql_stmt_fetch(stmt);
         if (status == MYSQL_NO_DATA)
             return {};
         require_sql(status == 0 && !nullValue && length <= 257);
@@ -101,7 +113,7 @@ class MysqlAdapter final : public TransactionalAdapter {
         }
         if (operation == StorageOperation::Erase) {
             auto stmt = run("DELETE FROM vimp_resource_values WHERE resource=? AND item=?", {name, key});
-            result.status = mysql_stmt_affected_rows(stmt.get()) ? "removed" : "missing";
+            result.status = mysql_stmt_affected_rows(stmt) ? "removed" : "missing";
             return;
         }
         const auto encoded = storage::pack(value.value());

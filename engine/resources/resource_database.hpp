@@ -23,10 +23,14 @@ struct StorageChange {
 // One exclusive worker at a time. Never access adapters from Lua.
 class StorageAdapter {
   public:
+    std::size_t prepared_count() const noexcept { return preparedCount_; }
     virtual ~StorageAdapter() = default;
     virtual void transact(std::span<const StorageChange> changes, StorageResult &result) = 0;
     virtual void execute(StorageOperation operation, const std::string &key,
                          const std::optional<ResourceSetting> &value, StorageResult &result) = 0;
+
+  protected:
+    std::size_t preparedCount_ = 0;
 };
 class TransactionalAdapter : public StorageAdapter {
   public:

@@ -79,7 +79,8 @@ std::optional<ResourceSetting> read_value(sqlite3_stmt *statement) {
     return std::nullopt;
 }
 
-void execute_sqlite(sqlite3 *db, StorageOperation operation, const std::string &key,
+void execute_sqlite(sqlite3 *db, std::map<StorageOperation, Statement> &cache,
+                    StorageOperation operation, const std::string &key,
              const std::optional<ResourceSetting> &value, StorageResult &result) {
     if (!db)
         return;
@@ -99,10 +100,24 @@ void execute_sqlite(sqlite3 *db, StorageOperation operation, const std::string &
         sql = "DELETE FROM resource_values WHERE resource=?1 AND key=?2";
         break;
     }
-    sqlite3_stmt *raw = nullptr;
-    const auto prepared = sqlite3_prepare_v2(db, sql, -1, &raw, nullptr);
-    Statement statement(raw, sqlite3_finalize);
-    if (prepared != SQLITE_OK || !bind_text(statement.get(), 1, result.resource) ||
+    auto entry = cache.find(operation);
+    if (entry == cache.end()) {
+        sqlite3_stmt *raw = nullptr;
+        const auto prepared = sqlite3_prepare_v3(db, sql, -1, SQLITE_PREPARE_PERSISTENT, &raw, nullptr);
+        Statement compiled(raw, sqlite3_finalize);
+        if (prepared != SQLITE_OK)
+            return;
+        entry = cache.emplace(operation, std::move(compiled)).first;
+    }
+    const auto &statement = entry->second;
+    struct Reset {
+        sqlite3_stmt *stmt;
+        ~Reset() {
+            sqlite3_reset(stmt);
+            sqlite3_clear_bindings(stmt);
+        }
+    } reset{statement.get()};
+    if (!bind_text(statement.get(), 1, result.resource) ||
         !bind_text(statement.get(), 2, key) ||
         (operation == StorageOperation::Put && !bind_value(statement.get(), *value)))
         return;
@@ -194,7 +209,8 @@ class SqliteAdapter final : public TransactionalAdapter {
     explicit SqliteAdapter(const std::u8string &path) : database_(open_database(path)) {}
     void execute(StorageOperation operation, const std::string &key,
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
-        execute_sqlite(database_.get(), operation, key, value, result);
+        execute_sqlite(database_.get(), statements_, operation, key, value, result);
+        preparedCount_ = statements_.size();
     }
 
   private:
@@ -205,6 +221,7 @@ class SqliteAdapter final : public TransactionalAdapter {
     void begin() override { command("BEGIN IMMEDIATE"); }
     void finish(bool commit) override { command(commit ? "COMMIT" : "ROLLBACK"); }
     Connection database_;
+    std::map<StorageOperation, Statement> statements_;
 };
 } // namespace
 
