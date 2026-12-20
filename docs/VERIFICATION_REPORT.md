@@ -1,5 +1,24 @@
 # Informe de verificación de VIMP
 
+## Entrada del bloque 04
+
+20 de diciembre de 2026. Base [9b7d484](https://github.com/ROCLIC/VIMP/commit/9b7d484ff8c29c6ee88caa7933d564db4159a697). El código aprobado es `53f5ee7`. Se confirmó la coincidencia de main y el cierre con `python scripts/check_blocks.py --close 3`. En Windows x64 se comprobó la compilación con `cmake --build --preset windows-mingw --parallel 4`. Pasaron 5/5 en 27,87 s mediante `ctest --preset windows-mingw -R 'storage-tests|resource-storage|directory-smoke|launcher-smoke|invite-smoke'`.
+
+Se cotejaron las líneas 615 a 787 del plan y los 126 requisitos de la [lista](BLOCK_04_CHECKLIST.md). Las capacidades heredadas requieren pruebas antes de contar como verificadas.
+
+| Apartado | Cantidad | Base y trabajo que depende de ella |
+|---|---:|---|
+| S16 | 29 | ResourceStorage y SQLite asíncrono, flota y puntos de control. Unificar adaptadores, verificar cuatro motores, migraciones, consistencia y latencia |
+| S17 | 20 | Manifiestos, Lua y exports. Usar almacenamiento y API pública para 16 recursos sustituibles y un flujo de juego completo |
+| S18 | 28 | Validadores, permisos, sesiones y cuotas. Comprobar autoridad, sanciones, trazas, credenciales y pruebas defensivas en VIMP |
+| S19 | 29 | Launcher Windows, favoritos, historial, invitaciones y búsqueda. Medir recorridos, completar perfiles, accesibilidad y actualizaciones firmadas |
+| S20 | 20 | Servicio de directorio, presencia y clientes propios. Verificar identidad, metadatos, privacidad, consultas, caducidad y operación |
+
+## Auditoría independiente del bloque 04
+
+Pendiente de la revisión de cierre.
+
+
 ## Entrada del bloque 03
 
 16 de diciembre de 2026. Base publicada [6375b74](https://github.com/ROCLIC/VIMP/commit/6375b74ffa6a4dbc296b0cf76aff562a72b8e4dc).

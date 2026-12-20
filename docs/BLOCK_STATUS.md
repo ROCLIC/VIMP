@@ -1,12 +1,17 @@
 # Estado de VIMP por bloques
 
-**Bloque activo** 3
+**Bloque activo** 4
 
-**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
+**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+
+El bloque 4 acumula 0 de 126 requisitos verificados y 1 de 12 controles.
+[Lista activa](BLOCK_04_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04).
+
+**Cierre archivado del bloque 03** `9b7d484ff8c29c6ee88caa7933d564db4159a697`
 
 El bloque 3 cerró con 118 de 118 requisitos verificados y 12 de 12 controles.
 [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03) · Código aprobado `53f5ee7`.
-[Lista activa](BLOCK_03_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03).
+[Lista verificada](BLOCK_03_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03).
 
 **Cierre archivado del bloque 02** `6375b74ffa6a4dbc296b0cf76aff562a72b8e4dc`
 
@@ -74,16 +79,16 @@ posteriores conservan sus criterios como inventario para la futura revisión de 
 
 Desde la raíz de VIMP, `python scripts/check_blocks.py` comprueba los 35 apartados,
 los identificadores, los enlaces de evidencias y el orden del bloque activo. Para intentar
-cerrar el bloque 3, ejecuta `python scripts/check_blocks.py --close 3`. El comando devuelve
+cerrar el bloque 4, ejecuta `python scripts/check_blocks.py --close 4`. El comando devuelve
 un código distinto de cero si falta un requisito, un control de cierre o un bloque previo.
 La segunda auditoría determina si la evidencia demuestra el criterio. Para verificar
 `G11`, registra el SHA completo revisado en su evidencia y una línea con el formato
-``**Auditoría independiente bloque 03** `APPROVED` `<SHA>` `` en el informe de verificación
+``**Auditoría independiente bloque 04** `APPROVED` `<SHA>` `` en el informe de verificación
 tras la aprobación independiente. La fila de `G11` debe enlazar la sección del informe.
 El control exige que el SHA aprobado esté en el historial de Git. Para cerrar el bloque
 activo, también comprueba que los archivos fuera de `docs/` coincidan con la revisión
 auditada.
-La sección del informe se titula `Auditoría independiente del bloque 03`. Al avanzar,
+La sección del informe se titula `Auditoría independiente del bloque 04`. Al avanzar,
 registra el commit donde el bloque anterior quedó cerrado con
 ``**Cierre archivado del bloque 01** `<SHA>` ``. El control verifica el estado histórico
 y comprueba que ese cierre se guardó con el código auditado.

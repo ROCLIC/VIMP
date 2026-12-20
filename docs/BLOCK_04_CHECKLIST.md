@@ -1,6 +1,6 @@
 # VIMP · Lista de comprobación del bloque 04
 
-Secciones 16 a 20 de la directiva por bloques. Todos los criterios quedan pendientes de la auditoría de entrada.
+Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04) documenta la base y sus dependencias.
 
 ## 16. Base de datos y persistencia
 
@@ -152,3 +152,20 @@ Secciones 16 a 20 de la directiva por bloques. Todos los criterios quedan pendie
 | S20-18 | Usar y actualizar la caché del directorio sin servir datos fuera de la vigencia definida. | PENDING | Pruebas de caché y expiración |
 | S20-19 | Monitorizar salud, errores y métricas del servicio de descubrimiento. | PENDING | Pruebas de monitorización y operación |
 | S20-20 | Adoptar la arquitectura más simple que cumpla los requisitos de descubrimiento y medir la necesidad de cada componente distribuido propuesto. | PENDING | Decisión de arquitectura y pruebas de operación y capacidad |
+
+## Controles de cierre
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04) |
+| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Revisión final de S16 a S20 |
+| G03 | Comprobar licencias y procedencia | PENDING | Revisión final de S16 a S20 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión final de S16 a S20 |
+| G05 | Pasar todas las pruebas aplicables de S16 a S20 | PENDING | Revisión final de S16 a S20 |
+| G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión final de S16 a S20 |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión final de S16 a S20 |
+| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión final de S16 a S20 |
+| G09 | Actualizar documentación y contratos | PENDING | Revisión final de S16 a S20 |
+| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Revisión final de S16 a S20 |
+| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión final de S16 a S20 |
+| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión final de S16 a S20 |
