@@ -12,7 +12,7 @@
 #include <thread>
 
 namespace vimp {
-// Created, used and destroyed on the storage worker.
+// One exclusive worker at a time. Never access adapters from Lua.
 class StorageAdapter {
   public:
     virtual ~StorageAdapter() = default;
@@ -21,7 +21,7 @@ class StorageAdapter {
 };
 using StorageFactory = std::function<std::unique_ptr<StorageAdapter>()>;
 StorageFactory sqlite_storage(const std::filesystem::path &path);
-
+StorageFactory pooled_storage(StorageFactory factory, unsigned capacity);
 
 #ifdef VIMP_POSTGRES
 StorageFactory postgres_storage();

@@ -9,9 +9,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-01 | Ejecutar el contrato de almacenamiento mediante un adaptador SQLite. | VERIFIED | [Conformidad de SQLite](VERIFICATION_REPORT.md#s16-01) |
 | S16-02 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador PostgreSQL. | VERIFIED | [PostgreSQL con libpq](VERIFICATION_REPORT.md#s16-02) |
 | S16-03 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MySQL. | VERIFIED | [MySQL con InnoDB](VERIFICATION_REPORT.md#s16-03) |
-| S16-04 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MariaDB. | TESTING | Pruebas de conformidad de adaptadores |
-| S16-05 | Ejecutar consultas asíncronas y entregar resultados o errores al solicitante correcto. | PENDING | Pruebas de cola y operaciones asíncronas |
-| S16-06 | Limitar y reutilizar conexiones mediante un pool y gestionar su agotamiento. | PENDING | Pruebas de pool y concurrencia |
+| S16-04 | Ejecutar el mismo contrato de almacenamiento mediante un adaptador MariaDB. | VERIFIED | [MariaDB en instancia aislada](VERIFICATION_REPORT.md#s16-04) |
+| S16-05 | Ejecutar consultas asíncronas y entregar resultados o errores al solicitante correcto. | VERIFIED | [Entrega asíncrona aislada](VERIFICATION_REPORT.md#s16-05) |
+| S16-06 | Limitar y reutilizar conexiones mediante un pool y gestionar su agotamiento. | VERIFIED | [Pool acotado](VERIFICATION_REPORT.md#s16-06) |
 | S16-07 | Confirmar y revertir transacciones conservando las invariantes de datos. | PENDING | Pruebas de confirmación y rollback |
 | S16-08 | Ejecutar sentencias preparadas con parámetros tipados y validar su reutilización. | PENDING | Pruebas de sentencias preparadas |
 | S16-09 | Ejecutar migraciones sobre datos existentes y verificar el resultado y la recuperación ante errores. | PENDING | Pruebas de migración con bases de versiones previas |

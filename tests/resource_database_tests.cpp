@@ -2,6 +2,7 @@
 #include "engine/resources/resource_database.hpp"
 #include "engine/resources/storage_codec.hpp"
 #include <cstdlib>
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -272,5 +273,86 @@ TEST_F(ResourceDatabaseTest, FinishesAcceptedWritesWhenAnExceptionLeavesTheScope
         }));
     }
 }
+TEST_F(ResourceDatabaseTest, AsyncRoutingPreservesIdentityAcrossOpenFailure) {
+    std::promise<std::thread::id> owner;
+    auto opened = owner.get_future();
+    const auto caller = std::this_thread::get_id();
+    ResourceDatabase db([open = vimp::sqlite_storage(path), &owner, first = true]() mutable {
+        if (first) {
+            first = false;
+            owner.set_value(std::this_thread::get_id());
+            throw std::runtime_error("Connection unavailable");
+        }
+        return open();
+    });
+    const auto failed = db.submit(11, "shop", StorageOperation::Put, "total", 10.0);
+    const auto stored = db.submit(12, "bank", StorageOperation::Put, "total", 20.0);
+    const auto absent = db.submit(13, "shop", StorageOperation::Get, "total", {});
+    const auto found = db.submit(12, "bank", StorageOperation::Get, "total", {});
+    ASSERT_TRUE(failed && stored && absent && found);
+    ASSERT_EQ(opened.wait_for(2s), std::future_status::ready);
+    EXPECT_NE(opened.get(), caller);
+    std::vector<StorageResult> results;
+    ASSERT_TRUE(until([&] {
+        db.deliver([&](const StorageResult &result) {
+            EXPECT_EQ(std::this_thread::get_id(), caller);
+            results.push_back(result);
+            return true;
+        });
+        return results.size() == 4;
+    }));
+    const auto verify = [&](unsigned index, std::uint64_t id, std::uint64_t generation,
+                            const char *resource, const char *status) {
+        const auto &result = results[index];
+        EXPECT_EQ(result.id, id);
+        EXPECT_EQ(result.generation, generation);
+        EXPECT_EQ(result.resource, resource);
+        EXPECT_EQ(result.status, status);
+    };
+    verify(0, *failed, 11, "shop", "error");
+    verify(1, *stored, 12, "bank", "stored");
+    verify(2, *absent, 13, "shop", "missing");
+    verify(3, *found, 12, "bank", "ok");
+    EXPECT_FALSE(results[0].value);
+    EXPECT_EQ(results[3].value, ResourceSetting{20.0});
+    db.deliver([](const auto &) { ADD_FAILURE() << "Duplicate delivery"; return true; });
+}
+
+TEST_F(ResourceDatabaseTest, PoolBoundsConcurrentOpensAndReturnsConnections) {
+    EXPECT_THROW(vimp::pooled_storage(vimp::sqlite_storage(path), 0), std::invalid_argument);
+    EXPECT_THROW(vimp::pooled_storage(vimp::sqlite_storage(path), 33), std::invalid_argument);
+    std::atomic<unsigned> opens{0};
+    std::promise<void> opening;
+    auto reserved = opening.get_future();
+    std::promise<void> proceed;
+    auto signal = proceed.get_future().share();
+    const auto pool = vimp::pooled_storage([&, open = vimp::sqlite_storage(path)] {
+        if (++opens == 1) {
+            opening.set_value();
+            if (signal.wait_for(3s) != std::future_status::ready)
+                throw std::runtime_error("Test synchronization expired");
+        }
+        return open();
+    }, 1);
+    auto writer = std::async(std::launch::async, [&] {
+        auto session = pool();
+        StorageResult result{1, 1, "garage", "error", {}};
+        session->execute(StorageOperation::Put, "car", 52.0, result);
+        return result.status;
+    });
+    ASSERT_EQ(reserved.wait_for(2s), std::future_status::ready);
+    auto reader = pool();
+    StorageResult busy{2, 1, "garage", "error", {}};
+    reader->execute(StorageOperation::Get, "car", {}, busy);
+    proceed.set_value();
+    EXPECT_EQ(busy.status, "busy");
+    ASSERT_EQ(writer.get(), "stored");
+    StorageResult read{3, 1, "garage", "error", {}};
+    reader->execute(StorageOperation::Get, "car", {}, read);
+    EXPECT_EQ(read.status, "ok");
+    EXPECT_EQ(read.value, ResourceSetting{52.0});
+    EXPECT_EQ(opens.load(), 1u);
+}
+
 } // namespace
 // ROCLIC

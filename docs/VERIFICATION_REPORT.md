@@ -32,6 +32,24 @@ La [ejecución 50590703191](https://github.com/ROCLIC/VIMP/actions/runs/50590703
 
 [MySQL 8.0.46 en Ubuntu](https://github.com/ROCLIC/VIMP/actions/runs/50590899880/job/156104400411) pasó las siete pruebas en `29901ab`. `MysqlStorageContract` tardó 373 ms y la consulta posterior validó 129 filas. PostgreSQL también pasó en esa revisión. Compilación de Windows MinGW y seis ejecuciones de regresión local en 14,56 s. [Opciones del servidor](RESOURCES.md#mysql).
 
+### S16-04
+
+**MariaDB en instancia aislada**
+
+En `a3dfeec` la [instancia MariaDB 11.4.14](https://github.com/ROCLIC/VIMP/actions/runs/50591043083/job/156104837615) pasó 7/7 pruebas, con 327 ms para `MariaDBStorageContract`. El cliente SQL confirmó las 129 filas. PostgreSQL y MySQL pasaron sus respectivos trabajos en [la misma ejecución](https://github.com/ROCLIC/VIMP/actions/runs/50591043083). La regresión Windows MinGW pasó 6/6 en 14,78 s.
+
+### S16-05
+
+**Entrega asíncrona aislada**
+
+Diez rondas de cuatro casos en `vimp-storage-tests` pasaron con el filtro `*AsyncRouting*:*CanSubmit*:*Unacknowledged*:*Undelivered*`. [AsyncRoutingPreservesIdentityAcrossOpenFailure](../tests/resource_database_tests.cpp) induce una excepción de apertura y continúa sobre SQLite real. Se comprobaron hilos de ejecución y entrega, orden, recurso, generación, ID, valor, ausencia de reintento de una escritura y de entregas duplicadas.
+
+### S16-06
+
+**Pool acotado**
+
+`PoolBoundsConcurrentOpensAndReturnsConnections` mantiene una apertura reservada en otro hilo, comprueba `busy`, libera la escritura y lee 52 desde una única conexión SQLite. Se rechazaron capacidades 0 y 33. `AsyncRoutingPreservesIdentityAcrossOpenFailure` cubre la recuperación de la plaza tras excepción. Pasaron tres rondas de almacenamiento e integración en 14,83 s.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

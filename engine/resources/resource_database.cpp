@@ -3,6 +3,8 @@
 #include "engine/core/resource_event.hpp"
 #include <limits>
 #include <memory>
+#include <vector>
+#include <stdexcept>
 #include <sqlite3.h>
 
 namespace vimp {
@@ -121,6 +123,63 @@ void execute_sqlite(sqlite3 *db, StorageOperation operation, const std::string &
             result.status = changed ? "removed" : "missing";
     }
 }
+struct ConnectionPool {
+    StorageFactory open;
+    unsigned capacity;
+    unsigned active = 0;
+    std::mutex mutex;
+    std::vector<std::unique_ptr<StorageAdapter>> idle;
+
+    ConnectionPool(StorageFactory factory, unsigned limit)
+        : open(std::move(factory)), capacity(limit) {
+        if (!open || limit == 0 || limit > 32)
+            throw std::invalid_argument("Expected a storage factory and 1..32 connections");
+        idle.reserve(limit);
+    }
+};
+
+class PooledAdapter final : public StorageAdapter {
+    std::shared_ptr<ConnectionPool> pool_;
+
+  public:
+    explicit PooledAdapter(std::shared_ptr<ConnectionPool> pool) : pool_(std::move(pool)) {}
+    void execute(StorageOperation op, const std::string &key,
+                 const std::optional<ResourceSetting> &value, StorageResult &result) override {
+        std::unique_ptr<StorageAdapter> connection;
+        {
+            std::lock_guard guard(pool_->mutex);
+            if (pool_->active == pool_->capacity) {
+                result.status = "busy";
+                return;
+            }
+            ++pool_->active;
+            if (!pool_->idle.empty()) {
+                connection = std::move(pool_->idle.back());
+                pool_->idle.pop_back();
+            }
+        }
+        try {
+            if (!connection)
+                connection = pool_->open();
+            if (!connection)
+                throw std::runtime_error("Storage connection unavailable");
+            connection->execute(op, key, value, result);
+        } catch (...) {
+            connection.reset();
+            std::lock_guard guard(pool_->mutex);
+            --pool_->active;
+            throw;
+        }
+        if (result.status == "error")
+            connection.reset();
+        std::lock_guard guard(pool_->mutex);
+        if (connection)
+            pool_->idle.push_back(std::move(connection));
+        --pool_->active;
+    }
+};
+
+
 class SqliteAdapter final : public StorageAdapter {
   public:
     explicit SqliteAdapter(const std::u8string &path) : database_(open_database(path)) {}
@@ -135,6 +194,11 @@ class SqliteAdapter final : public StorageAdapter {
 } // namespace
 
 // ROCLIC
+StorageFactory pooled_storage(StorageFactory factory, unsigned capacity) {
+    auto pool = std::make_shared<ConnectionPool>(std::move(factory), capacity);
+    return [pool] { return std::make_unique<PooledAdapter>(pool); };
+}
+
 StorageFactory sqlite_storage(const std::filesystem::path &path) {
     return [file = std::filesystem::absolute(path).u8string()] {
         return std::make_unique<SqliteAdapter>(file);
@@ -145,7 +209,7 @@ ResourceDatabase::ResourceDatabase(const std::filesystem::path &path)
     : ResourceDatabase(sqlite_storage(path)) {}
 
 ResourceDatabase::ResourceDatabase(StorageFactory factory)
-    : worker_([this, factory = std::move(factory)](std::stop_token token) mutable {
+    : worker_([this, factory = pooled_storage(std::move(factory), 1)](std::stop_token token) mutable {
           run(token, std::move(factory));
       }) {}
 

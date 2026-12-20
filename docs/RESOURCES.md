@@ -217,3 +217,7 @@ Compila con `-DVIMP_MYSQL=ON` y [Connector/C](https://mariadb.com/docs/connector
 ### MariaDB
 
 La opción `-DVIMP_MYSQL=ON` habilita también la fábrica `mariadb_storage` mediante Connector/C. Selecciona `--resource-adapter mariadb` y define `VIMP_MARIADB_FILE` con su propio archivo de opciones protegido. El adaptador comprueba que la versión comunicada por el servidor corresponde a la familia seleccionada antes de crear tablas. Cada motor tiene su propia prueba de conformidad en una instancia desechable. Para MariaDB la variable de prueba es `VIMP_DISPOSABLE_DATABASE=mariadb`.
+
+### Conexiones compartidas
+
+`pooled_storage(factory, capacidad)` comparte de una a 32 conexiones entre los trabajadores que usan la fábrica devuelta. La reserva incluye aperturas en curso. Se adquiere de forma exclusiva por operación, sin mantener el cerrojo del pool durante E/S. El exceso recibe `busy`. La siguiente solicitud puede volver a intentarlo. Un error descarta la conexión afectada. El dedicado usa un trabajador y una conexión reutilizable por defecto para conservar el orden.
