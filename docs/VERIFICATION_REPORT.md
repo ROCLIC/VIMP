@@ -14,6 +14,12 @@ Se cotejaron las líneas 615 a 787 del plan y los 126 requisitos de la [lista](B
 | S19 | 29 | Launcher Windows, favoritos, historial, invitaciones y búsqueda. Medir recorridos, completar perfiles, accesibilidad y actualizaciones firmadas |
 | S20 | 20 | Servicio de directorio, presencia y clientes propios. Verificar identidad, metadatos, privacidad, consultas, caducidad y operación |
 
+### S16-01
+
+**Conformidad de SQLite**
+
+[ResourceDatabase](../engine/resources/resource_database.cpp) conserva el constructor de ruta y ejecuta la interfaz común mediante `sqlite_storage`. [SqliteStorageContract](../tests/resource_database_tests.cpp) prueba tipos y bytes nulos, límites, entradas inválidas, cuota, sobrescritura, aislamiento, borrado y reapertura. Se compilaron `vimp-server` y `vimp-storage-tests` en Windows MinGW. `ctest --preset windows-mingw -R 'storage-tests|resource-storage' --repeat until-fail:3` pasó 6/6 ejecuciones en 14,51 s.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

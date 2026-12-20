@@ -195,3 +195,9 @@ Las listas opcionales `serverPermissions` y `clientPermissions` limitan las capa
 | Datos alterados o dependencia incompatible | No aparece la nueva raíz de destino | `vimp-sdk-smoke` |
 
 Para repetir los casos de unidad, ejecuta `vimp-tests --gtest_filter=ResourceTest.*:ScriptRuntime.* --gtest_repeat=50 --gtest_fail_fast`. Para la integración en Windows usa `ctest --preset windows-mingw -R "vimp-(resource-failure|sdk)-smoke" --output-on-failure --repeat until-fail:3`.
+
+## Contrato de adaptadores de almacenamiento
+
+`ResourceDatabase` conserva la cola asíncrona de `ResourceStorage`. El constructor que recibe una ruta usa `sqlite_storage`. El constructor con `StorageFactory` abre el adaptador en el trabajador al llegar la primera solicitud. Cada respuesta conserva identificador, generación y recurso. Solo el trabajador ejecuta SQL. Un fallo de la fábrica o una excepción estándar del adaptador devuelve `error` sin reproducir la escritura.
+
+`Get` devuelve `ok` con valor o `missing`. `Put` acepta booleanos, números finitos y cadenas binarias de hasta 128 bytes. Devuelve `stored` o `quota` al superar 128 claves distintas por recurso. Se permite actualizar una clave existente con la cuota llena. `Erase` distingue `removed` de `missing`. Se mantienen los límites de ocho solicitudes sin confirmar por recurso y ocho recursos con trabajo pendiente.

@@ -77,7 +77,7 @@ std::optional<ResourceSetting> read_value(sqlite3_stmt *statement) {
     return std::nullopt;
 }
 
-void execute(sqlite3 *db, StorageOperation operation, const std::string &key,
+void execute_sqlite(sqlite3 *db, StorageOperation operation, const std::string &key,
              const std::optional<ResourceSetting> &value, StorageResult &result) {
     if (!db)
         return;
@@ -121,12 +121,32 @@ void execute(sqlite3 *db, StorageOperation operation, const std::string &key,
             result.status = changed ? "removed" : "missing";
     }
 }
+class SqliteAdapter final : public StorageAdapter {
+  public:
+    explicit SqliteAdapter(const std::u8string &path) : database_(open_database(path)) {}
+    void execute(StorageOperation operation, const std::string &key,
+                 const std::optional<ResourceSetting> &value, StorageResult &result) override {
+        execute_sqlite(database_.get(), operation, key, value, result);
+    }
+
+  private:
+    Connection database_;
+};
 } // namespace
 
 // ROCLIC
+StorageFactory sqlite_storage(const std::filesystem::path &path) {
+    return [file = std::filesystem::absolute(path).u8string()] {
+        return std::make_unique<SqliteAdapter>(file);
+    };
+}
+
 ResourceDatabase::ResourceDatabase(const std::filesystem::path &path)
-    : worker_([this, path = std::filesystem::absolute(path).u8string()](std::stop_token token) {
-          run(token, path);
+    : ResourceDatabase(sqlite_storage(path)) {}
+
+ResourceDatabase::ResourceDatabase(StorageFactory factory)
+    : worker_([this, factory = std::move(factory)](std::stop_token token) mutable {
+          run(token, std::move(factory));
       }) {}
 
 ResourceDatabase::~ResourceDatabase() {
@@ -143,6 +163,8 @@ std::optional<std::uint64_t> ResourceDatabase::submit(std::uint64_t generation,
                                                       std::string_view key,
                                                       std::optional<ResourceSetting> value) {
     if (!valid_resource_name(resource) || !valid_resource_name(key) ||
+        (operation != StorageOperation::Get && operation != StorageOperation::Put &&
+         operation != StorageOperation::Erase) ||
         (operation == StorageOperation::Put && (!value || !valid_resource_event_value(*value))))
         return std::nullopt;
     std::lock_guard lock(mutex_);
@@ -205,8 +227,8 @@ void ResourceDatabase::deliver(const std::function<bool(const StorageResult &)> 
     restore();
 }
 
-void ResourceDatabase::run(std::stop_token token, std::u8string path) {
-    auto db = open_database(path);
+void ResourceDatabase::run(std::stop_token token, StorageFactory factory) {
+    std::unique_ptr<StorageAdapter> adapter;
     while (true) {
         std::unique_lock lock(mutex_);
         ready_.wait(lock, [&] { return token.stop_requested() || !requests_.empty(); });
@@ -217,7 +239,16 @@ void ResourceDatabase::run(std::stop_token token, std::u8string path) {
         lock.unlock();
         StorageResult result{
             request.id, request.generation, std::move(request.resource), "error", {}};
-        execute(db.get(), request.operation, request.key, request.value, result);
+        try {
+            if (!adapter)
+                adapter = factory();
+            if (adapter)
+                adapter->execute(request.operation, request.key, request.value, result);
+        } catch (const std::exception &) {
+            adapter.reset();
+            result.status = "error";
+            result.value.reset();
+        }
         lock.lock();
         completed_.push_back(std::move(result));
     }

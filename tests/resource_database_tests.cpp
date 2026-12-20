@@ -5,6 +5,7 @@
 #include <functional>
 #include <future>
 #include <gtest/gtest.h>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -49,6 +50,57 @@ class ResourceDatabaseTest : public ::testing::Test {
         return false;
     }
 
+    void check_contract(const vimp::StorageFactory &factory) {
+        using Op = StorageOperation;
+        using Value = std::optional<ResourceSetting>;
+        auto db = std::make_unique<ResourceDatabase>(factory);
+        vimp::ResourceStorage *store = db.get();
+        const auto check = [&](const char *resource, Op op, const std::string &key, Value input,
+                               const char *status, Value expected = {}) {
+            const auto id = store->submit(42, resource, op, key, input);
+            ASSERT_TRUE(id);
+            bool received = false;
+            ASSERT_TRUE(until([&] {
+                store->deliver([&](const StorageResult &result) {
+                    EXPECT_FALSE(received);
+                    EXPECT_EQ(result.generation, 42u);
+                    EXPECT_EQ(result.resource, resource);
+                    EXPECT_EQ(result.id, *id);
+                    EXPECT_EQ(result.status, status);
+                    EXPECT_EQ(result.value, expected);
+                    received = true;
+                    return true;
+                });
+                return received;
+            }));
+        };
+        EXPECT_FALSE(store->submit(42, "../bad", Op::Get, "key", {}));
+        EXPECT_FALSE(store->submit(42, "one", Op::Put, "key", {}));
+        EXPECT_FALSE(store->submit(42, "one", Op::Put, "key", std::string(129, 'x')));
+        EXPECT_FALSE(store->submit(42, "one", Op::Put, "key", std::numeric_limits<double>::infinity()));
+        EXPECT_FALSE(store->submit(42, "one", static_cast<Op>(99), "key", {}));
+        check("one", Op::Get, "key", {}, "missing");
+        for (const ResourceSetting &value : std::vector<ResourceSetting>{
+                 false, true, 0.0, -4.125, std::string{}, std::string{"a\0'b", 4}, std::string(128, 'x')}) {
+            check("one", Op::Put, "key", value, "stored");
+            check("one", Op::Get, "key", {}, "ok", value);
+            check("two", Op::Get, "key", {}, "missing");
+        }
+        for (int n = 1; n < 128; ++n)
+            check("one", Op::Put, "k" + std::to_string(n), true, "stored");
+        check("one", Op::Put, "overflow", false, "quota");
+        check("one", Op::Put, "key", 3.25, "stored");
+        check("two", Op::Put, "key", false, "stored");
+        db.reset();
+        db = std::make_unique<ResourceDatabase>(factory);
+        store = db.get();
+        check("one", Op::Get, "key", {}, "ok", 3.25);
+        check("one", Op::Erase, "key", {}, "removed");
+        check("one", Op::Erase, "key", {}, "missing");
+        check("two", Op::Get, "key", {}, "ok", false);
+        check("one", Op::Put, "overflow", false, "stored");
+    }
+
     std::filesystem::path path;
 
   private:
@@ -57,6 +109,10 @@ class ResourceDatabaseTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST_F(ResourceDatabaseTest, SqliteStorageContract) {
+    check_contract(vimp::sqlite_storage(path));
+}
+
 TEST_F(ResourceDatabaseTest, CanSubmitWhileAConsumerIsRunning) {
     ResourceDatabase database(path);
     const ResourceSetting expected = std::string{"dock open"};

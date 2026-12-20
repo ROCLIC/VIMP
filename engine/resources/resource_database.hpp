@@ -7,13 +7,26 @@
 #include <functional>
 #include <list>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <thread>
 
 namespace vimp {
+// Created, used and destroyed on the storage worker.
+class StorageAdapter {
+  public:
+    virtual ~StorageAdapter() = default;
+    virtual void execute(StorageOperation operation, const std::string &key,
+                         const std::optional<ResourceSetting> &value, StorageResult &result) = 0;
+};
+using StorageFactory = std::function<std::unique_ptr<StorageAdapter>()>;
+StorageFactory sqlite_storage(const std::filesystem::path &path);
+
+
 class ResourceDatabase final : public ResourceStorage {
   public:
     explicit ResourceDatabase(const std::filesystem::path &path);
+    explicit ResourceDatabase(StorageFactory factory);
     ~ResourceDatabase() override;
     ResourceDatabase(const ResourceDatabase &) = delete;
     ResourceDatabase &operator=(const ResourceDatabase &) = delete;
@@ -31,7 +44,7 @@ class ResourceDatabase final : public ResourceStorage {
         StorageOperation operation;
         std::optional<ResourceSetting> value;
     };
-    void run(std::stop_token token, std::u8string path);
+    void run(std::stop_token token, StorageFactory factory);
     std::mutex mutex_;
     std::condition_variable ready_;
     std::deque<Request> requests_;
