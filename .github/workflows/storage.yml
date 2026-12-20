@@ -30,6 +30,7 @@ jobs:
           psql -X -c 'select version()'
           "$RUNNER_TEMP/contract"
           test "$(psql -XAtc 'SELECT count(*) FROM public.vimp_resource_values')" = 129
+          python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
   mysql:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -60,6 +61,7 @@ jobs:
             -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
           "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
           test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
+          python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
   mariadb:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -89,4 +91,5 @@ jobs:
           mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT VERSION()'
           "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
           test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
+          python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
 # ROCLIC

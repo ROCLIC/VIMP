@@ -17,7 +17,7 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-09 | Ejecutar migraciones sobre datos existentes y verificar el resultado y la recuperación ante errores. | VERIFIED | [Migración transaccional de datos existentes](VERIFICATION_REPORT.md#s16-09) |
 | S16-10 | Comprobar los índices requeridos y su efecto en consultas representativas. | VERIFIED | [Índice compuesto y coste de búsqueda](VERIFICATION_REPORT.md#s16-10) |
 | S16-11 | Verificar la lectura, invalidación y consistencia de la caché de datos. | VERIFIED | [Coherencia de caché entre conexiones](VERIFICATION_REPORT.md#s16-11) |
-| S16-12 | Generar copias de seguridad consistentes durante la operación prevista. | PENDING | Pruebas de copia de seguridad |
+| S16-12 | Generar copias de seguridad consistentes durante la operación prevista. | TESTING | Pruebas de copia de seguridad |
 | S16-13 | Restaurar una copia y comprobar la integridad y disponibilidad de los datos. | PENDING | Pruebas de recuperación y restauración |
 | S16-14 | Reconectar el adaptador tras la pérdida de la conexión y validar el tratamiento de operaciones pendientes. | PENDING | Pruebas de interrupción y reconexión |
 | S16-15 | Clasificar errores de almacenamiento y devolver resultados diagnósticos al recurso consumidor. | PENDING | Pruebas de errores e interfaces de persistencia |

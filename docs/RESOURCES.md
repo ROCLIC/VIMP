@@ -233,3 +233,9 @@ Las sentencias de datos se preparan por conexión mediante SQLite, libpq o Conne
 En la primera apertura de una base anterior, VIMP conserva `resource_values(resource,key,value)` y crea en una transacción `vimp_storage_schema`, la tabla de revisiones y tres disparadores. La versión del módulo `resources` es 1. Las revisiones se inicializan según los registros existentes y se actualizan al confirmar cada cambio. Si falla la migración se revierte y no se sirve la base desde ese adaptador.
 
 La clave primaria compuesta se usa para el acceso por recurso y clave. Cada conexión SQLite puede conservar hasta 128 valores. Cada lectura comprueba la revisión del recurso en la base y reutiliza solo un valor con esa revisión. Se invalidan las entradas al modificar la clave. Las revisiones sobreviven a la retirada de la última clave para distinguir altas posteriores. Evita alterar las tablas de control y los disparadores fuera de VIMP.
+
+### Copia de seguridad de recursos
+
+Ejecuta en un directorio protegido `python scripts/resource_backup.py backup sqlite copia.sqlite --database datos.sqlite`. La API de copia en línea obtiene los cambios confirmados. Se comprueban integridad, esquema, disparadores, tipos y revisiones antes de publicar el archivo. El destino debe ser nuevo y el sistema de archivos debe permitir enlaces duros. El límite local es de 1.024 páginas y el presupuesto para la copia incremental es de 30 segundos.
+
+Para PostgreSQL, MySQL o MariaDB usa `python scripts/resource_backup.py backup postgresql copia.vimp` cambiando el motor y usando las variables de conexión indicadas arriba. Se requiere el cliente de consola del motor. Una única consulta ordenada de valores en PostgreSQL o InnoDB obtiene el estado confirmado. Se valida cada registro, se limita la exportación tabular a 16 MiB y se incluye una suma SHA-256 contra corrupción accidental. Solo se guardan los datos de recursos. Protege los archivos de copia como los originales.

@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -140,6 +141,23 @@ def main():
         assert rows == [("ledger", "balance", 14.25),
                         ("warehouse", "balance", b"stock\x00data")], rows
         run([f"[RESOURCE:{name}] recovered" for name in ("ledger", "warehouse")])
+
+        tool = Path(__file__).resolve().parents[1] / "scripts" / "resource_backup.py"
+        snapshot = folder / "online.sqlite"
+        backup = [sys.executable, tool, "backup", "sqlite", snapshot, "--database", database]
+        with closing(sqlite3.connect(database)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            writer.execute("UPDATE resource_values SET value=0.0 WHERE resource='ledger'")
+            subprocess.run(backup, check=True, timeout=8)
+            assert writer.in_transaction
+            with closing(sqlite3.connect(snapshot)) as saved:
+                assert saved.execute("SELECT resource,key,value FROM resource_values "
+                                     "ORDER BY resource,key").fetchall() == rows
+                assert saved.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+            writer.rollback()
+        original = snapshot.read_bytes()
+        assert subprocess.run(backup, capture_output=True, timeout=8).returncode != 0
+        assert snapshot.read_bytes() == original
 
         probe_resources = folder / "probe-resources"
         probe_resources.mkdir()
