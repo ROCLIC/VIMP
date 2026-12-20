@@ -2,9 +2,10 @@
 
 **Bloque activo** 3
 
-**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
 
-El bloque 3 acumula 118 de 118 requisitos verificados y 3 de 12 controles.
+El bloque 3 cerró con 118 de 118 requisitos verificados y 12 de 12 controles.
+[Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03) · Código aprobado `53f5ee7`.
 [Lista activa](BLOCK_03_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03).
 
 **Cierre archivado del bloque 02** `6375b74ffa6a4dbc296b0cf76aff562a72b8e4dc`

@@ -938,9 +938,48 @@ La primera revisión de f6a1cc5 requirió cambios. La migración distinguía al 
 
 Se reabrieron G04–G10 para repetir la validación en el código corregido. La revisión adicional afecta a nueve archivos de código y pruebas, sin nuevas dependencias.
 
+**Revalidación de G04 en 53f5ee7.** Se confirmó la compilación con `cmake --build --preset windows-mingw --parallel 4` y la generación de los binarios de [Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/49874590648/job/153693658198) y [Linux Release y sanitizadores](https://github.com/ROCLIC/VIMP/actions/runs/49874590648/job/153693658871) en `53f5ee719369c31bc6cf08a89b5318ea50b33961`. La repetición local encontró los objetivos actualizados.
+
+**Revalidación de G05 en 53f5ee7.** La [ejecución 49874590648](https://github.com/ROCLIC/VIMP/actions/runs/49874590648) pasó 26/26 en Windows MSVC (192,45 s), 25/25 en Linux (174,94 s), empaquetado y 3/3 con ASan y UBSan (63,56 s). MinGW pasó 27/27 en 190,06 s. Al repetir el 20 de diciembre el navegador Edge local devolvió stdout vacío incluso con una página mínima y dejó bloqueados perfiles temporales. Fallaron las cuatro pruebas de interfaz. Se configuró la variable local `VIMP_PREVIEW_BROWSER` con Chrome for Testing headless shell 159.0.8154.112. El mismo código pasó 4/4 NUI en 11,41 s y después `ctest --preset windows-mingw --output-on-failure` pasó 27/27 en 186,11 s, con 382 casos nativos. También pasaron las 11 pruebas del control y el túnel aislado. La incidencia del ejecutable local de Edge queda documentada, sin atribuirla al motor de VIMP.
+
+**Revalidación de G06 en 53f5ee7.** La secuencia de G06 se repitió dos veces con éxito (8/8), incluidos los perfiles normal y restringido del recurso migrado, recuperación de un recurso defectuoso, puente Lua y pasajeros. El tiempo de espera anterior no se reprodujo.
+
+**Revalidación de G07 en 53f5ee7.** Tres rondas de 51 casos aprobados. Al filtro de G07 se añadieron `*VoiceResume*` y `*ResetsHistory*`. Se revisaron también la restitución de cuotas y la selección del lado Lua sin acceso al mundo.
+
+**Revalidación de G08 en 53f5ee7.** Cinco repeticiones del escenario S15-18 dieron 39 actualizaciones en silencio y 40 con seis emisores por ronda de dos segundos. Máximo p95 entre actualizaciones de 52,131 ms y 52,050 ms respectivamente. Máximo p95 de `Server::poll` con voz de 0,208 ms. En cada ronda activa se encolaron 6.160 reenvíos y se omitieron 1.040. A objetivo 24 kbit/s el banco de voz dio 28.819,4 bit/s con cabecera, 9,68686 dB y 38,02 µs por trama. La repetición del banco de migración de 40 casos dio medianas de 1,507 ms para la reproducción manual automatizada y 20,588 ms para el conversor.
+
+**Revalidación de G09 en 53f5ee7.** Se cotejaron las reglas de reanudación y del codificador en [Protocolo](PROTOCOL.md) con los cambios de servidor, cliente y códec. El SDK genera los enlaces de eventos según el lado incluso cuando se deniega el acceso al mundo. Para repetir la interfaz con el navegador de pruebas, configura CMake con `-DVIMP_PREVIEW_BROWSER:FILEPATH=<ruta absoluta al ejecutable>` antes de ejecutar CTest.
+
+**Revalidación de G10 en 53f5ee7.** Los 118 enlaces del índice se cotejaron con encabezados únicos y sus revisiones son ancestros del código aprobado. [Correcciones de auditoría](https://github.com/ROCLIC/VIMP/commit/53f5ee719369c31bc6cf08a89b5318ea50b33961) complementa S11-14, S12-16, S15-02, S15-03, S15-13 y S15-14. Los apartados G04 a G10 anteriores conservan el histórico de la primera candidatura.
+
 ## Auditoría independiente del bloque 03
 
-Pendiente de la revisión de cierre.
+**Auditoría independiente bloque 03** `APPROVED` `53f5ee719369c31bc6cf08a89b5318ea50b33961`
+
+La primera revisión de `f6a1cc5` requirió las [correcciones de Lua y voz](#correcciones-de-auditoría-del-bloque-03). El revisor independiente comprobó otra vez los contratos y las pruebas de esos cambios, los 118 criterios, los enlaces de evidencia, las marcas en 171 archivos y el resultado remoto. Aprobó el código de `53f5ee7` sin más bloqueos. La ejecución de CTest quedó a cargo del responsable del cierre y de CI.
+
+## Acta de cierre del bloque 03
+
+20 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
+
+| Apartado | Requisitos originales | Verificados | Pendientes | Bloqueados |
+|---|---:|---:|---:|---:|
+| S11 Migración Lua | 31 | 31 | 0 | 0 |
+| S12 Gestión de recursos | 24 | 24 | 0 | 0 |
+| S13 Registro de funciones nativas | 15 | 15 | 0 | 0 |
+| S14 Interfaces | 30 | 30 | 0 | 0 |
+| S15 Voz multijugador | 18 | 18 | 0 | 0 |
+| Total | 118 | 118 | 0 | 0 |
+
+Los 12 controles de la [lista del bloque 3](BLOCK_03_CHECKLIST.md) incluyen la [auditoría independiente](#auditoría-independiente-del-bloque-03) y el cotejo del acta mediante `python scripts/check_blocks.py --close 3`. Se mantiene el bloque 3 como activo y cerrado. El bloque 4 sigue sin iniciar.
+
+Se incorporaron conversión y diagnóstico de recursos Lua, catálogo nativo tipado con enlaces Lua y JSON, puente de interfaz y siete demostraciones, captura y reproducción de voz con proximidad, radio y canales privados. Se ampliaron el gestor de dependencias, la recarga y recuperación, las cuotas, la firma de paquetes y la reanudación de sesiones. Se corrigieron la retención de memoria del acceso a archivos Lua, la selección de contexto al restringir permisos, la persistencia de la moderación y el aislamiento del codificador.
+
+[Inventario completo de archivos](https://github.com/ROCLIC/VIMP/compare/6375b74...53f5ee7) con 48 altas, 39 modificaciones y cero eliminaciones. La [entrada](#entrada-del-bloque-03) y el [índice de commits](#revisiones-por-tarea-del-bloque-03) se complementan con los [controles iniciales](https://github.com/ROCLIC/VIMP/commit/68d947b7416e10c5ac2280bb1c75d6c3fe22c3b1) y la [revisión aprobada](https://github.com/ROCLIC/VIMP/commit/53f5ee719369c31bc6cf08a89b5318ea50b33961). Los cambios posteriores del cierre solo documentan resultados. Las nuevas bibliotecas de ejecución, miniaudio y Opus, conservan sus [avisos de terceros](../THIRD_PARTY_NOTICES.md).
+
+La [revalidación tras la auditoría](#correcciones-de-auditoría-del-bloque-03) detalla compilaciones, pruebas, incidencias, regresiones y mediciones de la versión aprobada. Pasaron 27/27 pruebas locales, 26/26 en MSVC, 25/25 en Linux y 3/3 con sanitizadores. Con seis emisores se mantuvo el intervalo p95 de actualización del mundo por debajo de 53 ms en las cinco rondas locales.
+
+El alcance comprende recursos independientes del juego, un adaptador simulado, interfaces de prueba y audio virtual. No demuestra integración con GTA VI, migración completa de frameworks, calidad acústica de dispositivos físicos ni rendimiento de voz por Internet.
 
 [Acta de cierre del bloque 2](#acta-de-cierre-del-bloque-02) · [Auditoría de la revisión 46300da](#auditoría-independiente-del-bloque-02)
 

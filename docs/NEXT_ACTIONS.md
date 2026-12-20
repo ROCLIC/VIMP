@@ -4,7 +4,7 @@
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
 **Bloque activo** 3. [Lista y dependencias](BLOCK_03_CHECKLIST.md).
-Revalidar desde G04 tras las correcciones de auditoría del bloque 3. Mantener el bloque 4 sin iniciar.
+Bloque 3 cerrado con 118/118 requisitos y 12/12 controles en [el acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). Mantener el bloque 4 sin iniciar.
 
 ## Historial del bloque 2
 

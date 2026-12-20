@@ -152,12 +152,12 @@ Secciones 11 a 15 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-03) |
 | G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario de cierre](VERIFICATION_REPORT.md#cierre-03-g02) |
 | G03 | Comprobar licencias y procedencia | VERIFIED | [Procedencia y avisos](VERIFICATION_REPORT.md#cierre-03-g03) |
-| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | TESTING | [Compilaciones de cierre](VERIFICATION_REPORT.md#cierre-03-g04) |
-| G05 | Pasar todas las pruebas aplicables de S11 a S15 | TESTING | [Pruebas de cierre](VERIFICATION_REPORT.md#cierre-03-g05) |
-| G06 | Verificar integración, estabilidad y regresiones | TESTING | [Integración y regresiones](VERIFICATION_REPORT.md#cierre-03-g06) |
-| G07 | Completar la revisión defensiva de seguridad y estabilidad | TESTING | [Revisión defensiva](VERIFICATION_REPORT.md#cierre-03-g07) |
-| G08 | Medir rendimiento con escenarios reproducibles | TESTING | [Mediciones de cierre](VERIFICATION_REPORT.md#cierre-03-g08) |
-| G09 | Actualizar documentación y contratos | TESTING | [Contratos revisados](VERIFICATION_REPORT.md#cierre-03-g09) |
-| G10 | Vincular evidencias con cada tarea y revisión | TESTING | [Trazabilidad por requisito](VERIFICATION_REPORT.md#cierre-03-g10) |
-| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión final de los apartados 11 a 15 |
-| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión final de los apartados 11 a 15 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | VERIFIED | [Compilaciones de cierre](VERIFICATION_REPORT.md#cierre-03-g04) |
+| G05 | Pasar todas las pruebas aplicables de S11 a S15 | VERIFIED | [Pruebas de cierre](VERIFICATION_REPORT.md#cierre-03-g05) |
+| G06 | Verificar integración, estabilidad y regresiones | VERIFIED | [Integración y regresiones](VERIFICATION_REPORT.md#cierre-03-g06) |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | VERIFIED | [Revisión defensiva](VERIFICATION_REPORT.md#cierre-03-g07) |
+| G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Mediciones de cierre](VERIFICATION_REPORT.md#cierre-03-g08) |
+| G09 | Actualizar documentación y contratos | VERIFIED | [Contratos revisados](VERIFICATION_REPORT.md#cierre-03-g09) |
+| G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Trazabilidad por requisito](VERIFICATION_REPORT.md#cierre-03-g10) |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-03) `53f5ee719369c31bc6cf08a89b5318ea50b33961` |
+| G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03) |
