@@ -56,6 +56,30 @@ Diez rondas de cuatro casos en `vimp-storage-tests` pasaron con el filtro `*Asyn
 
 `submit_transaction` confirmó un lote de dos saldos y revirtió una retirada ausente y el exceso de 128 claves. Se leyeron 75 y 25 tras los fallos y se verificó que la clave parcial no existía. Windows MinGW pasó seis ejecuciones en 15,08 s. [CI de f1692ef](https://github.com/ROCLIC/VIMP/actions/runs/50591414403) aprobó PostgreSQL, MySQL y MariaDB con el mismo contrato, SQLite y recuento externo de filas.
 
+### S16-08
+
+**Reutilización de sentencias preparadas**
+
+El contrato repite escrituras y lecturas alternando cinco valores de distintos tipos y una clave ausente. Verifica la igualdad del contador de preparaciones en cada ciclo tras el primero. Windows MinGW pasó 6/6 en 15,20 s. [CI de 6375e7d](https://github.com/ROCLIC/VIMP/actions/runs/50591643465) confirmó las mismas comprobaciones en PostgreSQL, MySQL y MariaDB.
+
+### S16-09
+
+**Migración transaccional de datos existentes**
+
+`MigratesLegacyValuesAtomicallyAndRetriesAfterFailure` parte del formato SQLite previo con un saldo y datos binarios. El autorizador de SQLite denegó crear los disparadores después de poblar las revisiones. Comprobó cero objetos nuevos y dos filas originales al revertir. Tras reintentar, la revisión pasó de 2 a 3 al modificar el saldo. Al reabrir se recuperaron los bytes nulos y el nuevo saldo. Pasaron seis ejecuciones locales en 15,43 s. El ensayo cubre la transición de SQLite anterior al bloque 4.
+
+### S16-10
+
+**Índice compuesto y coste de búsqueda**
+
+Cinco ejecuciones de `StorageIndex.CompositeKeyAvoidsScansForResourceLookups` con SQLite en memoria y 1.024 lecturas cada una. `EXPLAIN QUERY PLAN` confirmó búsqueda por clave primaria `(resource,key)`. Frente a una copia sin índice y sin índices automáticos, los pasos de recorrido completo bajaron de 1.047.552 a 0 y los pasos de la VM de 3.418.112 a 13.312 en las cinco rondas. Mismos valores y predicados. Se midieron instrucciones y recorridos, no tiempo de disco.
+
+### S16-11
+
+**Coherencia de caché entre conexiones**
+
+`CacheTracksCommittedRevisionsAcrossConnections` verifica aciertos, actualización propia y externa, rollback, eliminación y nueva alta con dos conexiones al mismo fichero SQLite. Las cinco rondas de caché, migración e índice pasaron. Otras seis ejecuciones de almacenamiento y Lua pasaron en 15,04 s. La comprobación de revisión sigue consultando SQLite. Los adaptadores remotos consultan directamente al motor.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

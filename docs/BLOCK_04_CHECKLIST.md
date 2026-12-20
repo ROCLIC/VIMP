@@ -13,10 +13,10 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-05 | Ejecutar consultas asíncronas y entregar resultados o errores al solicitante correcto. | VERIFIED | [Entrega asíncrona aislada](VERIFICATION_REPORT.md#s16-05) |
 | S16-06 | Limitar y reutilizar conexiones mediante un pool y gestionar su agotamiento. | VERIFIED | [Pool acotado](VERIFICATION_REPORT.md#s16-06) |
 | S16-07 | Confirmar y revertir transacciones conservando las invariantes de datos. | VERIFIED | [Lotes atómicos](VERIFICATION_REPORT.md#s16-07) |
-| S16-08 | Ejecutar sentencias preparadas con parámetros tipados y validar su reutilización. | TESTING | Pruebas de sentencias preparadas |
-| S16-09 | Ejecutar migraciones sobre datos existentes y verificar el resultado y la recuperación ante errores. | PENDING | Pruebas de migración con bases de versiones previas |
-| S16-10 | Comprobar los índices requeridos y su efecto en consultas representativas. | PENDING | Planes de consulta y mediciones |
-| S16-11 | Verificar la lectura, invalidación y consistencia de la caché de datos. | PENDING | Pruebas de coherencia de caché |
+| S16-08 | Ejecutar sentencias preparadas con parámetros tipados y validar su reutilización. | VERIFIED | [Reutilización de sentencias preparadas](VERIFICATION_REPORT.md#s16-08) |
+| S16-09 | Ejecutar migraciones sobre datos existentes y verificar el resultado y la recuperación ante errores. | VERIFIED | [Migración transaccional de datos existentes](VERIFICATION_REPORT.md#s16-09) |
+| S16-10 | Comprobar los índices requeridos y su efecto en consultas representativas. | VERIFIED | [Índice compuesto y coste de búsqueda](VERIFICATION_REPORT.md#s16-10) |
+| S16-11 | Verificar la lectura, invalidación y consistencia de la caché de datos. | VERIFIED | [Coherencia de caché entre conexiones](VERIFICATION_REPORT.md#s16-11) |
 | S16-12 | Generar copias de seguridad consistentes durante la operación prevista. | PENDING | Pruebas de copia de seguridad |
 | S16-13 | Restaurar una copia y comprobar la integridad y disponibilidad de los datos. | PENDING | Pruebas de recuperación y restauración |
 | S16-14 | Reconectar el adaptador tras la pérdida de la conexión y validar el tratamiento de operaciones pendientes. | PENDING | Pruebas de interrupción y reconexión |

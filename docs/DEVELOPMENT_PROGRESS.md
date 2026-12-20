@@ -16,6 +16,14 @@
 
 [S16-07 · Lotes atómicos](VERIFICATION_REPORT.md#s16-07).
 
+[S16-08 · Reutilización de sentencias preparadas](VERIFICATION_REPORT.md#s16-08).
+
+[S16-09 · Migración transaccional de datos existentes](VERIFICATION_REPORT.md#s16-09).
+
+[S16-10 · Índice compuesto y coste de búsqueda](VERIFICATION_REPORT.md#s16-10).
+
+[S16-11 · Coherencia de caché entre conexiones](VERIFICATION_REPORT.md#s16-11).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

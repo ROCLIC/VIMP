@@ -3,11 +3,13 @@
 #include "engine/resources/storage_codec.hpp"
 #include <cstdlib>
 #include <atomic>
+#include "engine/resources/sqlite_schema.hpp"
 #include <chrono>
 #include <filesystem>
 #include <functional>
 #include <future>
 #include <gtest/gtest.h>
+#include <iostream>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -397,6 +399,132 @@ TEST_F(ResourceDatabaseTest, PoolBoundsConcurrentOpensAndReturnsConnections) {
     EXPECT_EQ(read.status, "ok");
     EXPECT_EQ(read.value, ResourceSetting{52.0});
     EXPECT_EQ(opens.load(), 1u);
+}
+
+TEST_F(ResourceDatabaseTest, MigratesLegacyValuesAtomicallyAndRetriesAfterFailure) {
+    sqlite3 *raw = nullptr;
+    ASSERT_EQ(sqlite3_open(path.string().c_str(), &raw), SQLITE_OK);
+    std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db(raw, sqlite3_close);
+    const auto run = [&](const char *sql) {
+        return sqlite3_exec(raw, sql, nullptr, nullptr, nullptr);
+    };
+    const auto count = [&](const char *sql) {
+        sqlite3_stmt *statement = nullptr;
+        if (sqlite3_prepare_v2(raw, sql, -1, &statement, nullptr) != SQLITE_OK)
+            return -1;
+        std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> query(statement, sqlite3_finalize);
+        return sqlite3_step(statement) == SQLITE_ROW ? sqlite3_column_int(statement, 0) : -1;
+    };
+    ASSERT_EQ(run("CREATE TABLE resource_values(resource TEXT NOT NULL,key TEXT NOT NULL,"
+                  "value BLOB NOT NULL,PRIMARY KEY(resource,key)) WITHOUT ROWID;"
+                  "INSERT INTO resource_values VALUES ('port','balance',42.5),('port','label',X'780079');"),
+              SQLITE_OK);
+    ASSERT_EQ(sqlite3_set_authorizer(raw, [](void *, int operation, const char *, const char *,
+                                              const char *, const char *) {
+        return operation == SQLITE_CREATE_TRIGGER ? SQLITE_DENY : SQLITE_OK;
+    }, nullptr), SQLITE_OK);
+    EXPECT_FALSE(vimp::storage::ensure_schema(raw));
+    EXPECT_TRUE(sqlite3_get_autocommit(raw));
+    EXPECT_EQ(count("SELECT count(*) FROM sqlite_master WHERE name LIKE 'vimp_%'"), 0);
+    EXPECT_EQ(count("SELECT count(*) FROM resource_values"), 2);
+    ASSERT_EQ(sqlite3_set_authorizer(raw, nullptr, nullptr), SQLITE_OK);
+    ASSERT_TRUE(vimp::storage::ensure_schema(raw));
+    EXPECT_EQ(count("SELECT revision FROM vimp_resource_revisions WHERE resource='port'"), 2);
+    ASSERT_EQ(run("UPDATE resource_values SET value=45.0 WHERE key='balance'"), SQLITE_OK);
+    ASSERT_TRUE(vimp::storage::ensure_schema(raw));
+    EXPECT_EQ(count("SELECT revision FROM vimp_resource_revisions WHERE resource='port'"), 3);
+    db.reset();
+    auto adapter = vimp::sqlite_storage(path)();
+    StorageResult label{1, 1, "port", "error", {}};
+    adapter->execute(StorageOperation::Get, "label", {}, label);
+    EXPECT_EQ(label.value, ResourceSetting(std::string("x\0y", 3)));
+    StorageResult balance{2, 1, "port", "error", {}};
+    adapter->execute(StorageOperation::Get, "balance", {}, balance);
+    EXPECT_EQ(balance.value, ResourceSetting(45.0));
+}
+
+TEST(StorageIndex, CompositeKeyAvoidsScansForResourceLookups) {
+    sqlite3 *raw = nullptr;
+    ASSERT_EQ(sqlite3_open(":memory:", &raw), SQLITE_OK);
+    std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db(raw, sqlite3_close);
+    ASSERT_TRUE(vimp::storage::ensure_schema(raw));
+    ASSERT_EQ(sqlite3_exec(raw,
+        "WITH RECURSIVE nums(i) AS (VALUES(0) UNION ALL SELECT i+1 FROM nums WHERE i<1023)"
+        " INSERT INTO resource_values SELECT 'r'||(i/128),'k'||(i%128),i*1.0 FROM nums;"
+        "CREATE TABLE baseline AS SELECT * FROM resource_values; PRAGMA automatic_index=OFF;",
+        nullptr, nullptr, nullptr), SQLITE_OK);
+    const auto measure = [&](const char *sql) {
+        sqlite3_stmt *stmt = nullptr;
+        if (sqlite3_prepare_v2(raw, sql, -1, &stmt, nullptr) != SQLITE_OK)
+            throw std::runtime_error("Cannot prepare index benchmark");
+        std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> owner(stmt, sqlite3_finalize);
+        for (int i = 0; i < 1024; ++i) {
+            const auto resource = "r" + std::to_string(i / 128);
+            const auto key = "k" + std::to_string(i % 128);
+            EXPECT_EQ(sqlite3_bind_text(stmt, 1, resource.c_str(), -1, SQLITE_TRANSIENT), SQLITE_OK);
+            EXPECT_EQ(sqlite3_bind_text(stmt, 2, key.c_str(), -1, SQLITE_TRANSIENT), SQLITE_OK);
+            EXPECT_EQ(sqlite3_step(stmt), SQLITE_ROW);
+            EXPECT_EQ(sqlite3_column_double(stmt, 0), static_cast<double>(i));
+            EXPECT_EQ(sqlite3_step(stmt), SQLITE_DONE);
+            EXPECT_EQ(sqlite3_reset(stmt), SQLITE_OK);
+        }
+        return std::pair{sqlite3_stmt_status(stmt, SQLITE_STMTSTATUS_FULLSCAN_STEP, 0),
+                         sqlite3_stmt_status(stmt, SQLITE_STMTSTATUS_VM_STEP, 0)};
+    };
+    const auto indexed = measure("SELECT value FROM resource_values WHERE resource=? AND key=?");
+    const auto reference = measure("SELECT value FROM baseline WHERE resource=? AND key=?");
+    EXPECT_EQ(indexed.first, 0);
+    EXPECT_GE(reference.first, 1023 * 1024);
+    EXPECT_LT(indexed.second, reference.second);
+    std::cout << "VIMP index scan=" << reference.first << "->" << indexed.first
+              << " VM=" << reference.second << "->" << indexed.second << '\n';
+    sqlite3_stmt *plan = nullptr;
+    ASSERT_EQ(sqlite3_prepare_v2(raw,
+        "EXPLAIN QUERY PLAN SELECT value FROM resource_values WHERE resource=? AND key=?",
+        -1, &plan, nullptr), SQLITE_OK);
+    std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> owner(plan, sqlite3_finalize);
+    ASSERT_EQ(sqlite3_step(plan), SQLITE_ROW);
+    const auto *detail = sqlite3_column_text(plan, 3);
+    ASSERT_NE(detail, nullptr);
+    const std::string_view description(reinterpret_cast<const char *>(detail));
+    EXPECT_NE(description.find("SEARCH"), std::string_view::npos);
+    EXPECT_NE(description.find("PRIMARY KEY"), std::string_view::npos);
+}
+
+TEST_F(ResourceDatabaseTest, CacheTracksCommittedRevisionsAcrossConnections) {
+    const auto factory = vimp::sqlite_storage(path);
+    auto first = factory();
+    auto second = factory();
+    const auto check = [](vimp::StorageAdapter &db, StorageOperation op,
+                          std::optional<ResourceSetting> value, const char *status) {
+        StorageResult result{1, 1, "harbor", "error", {}};
+        db.execute(op, "amount", op == StorageOperation::Put ? value : std::nullopt, result);
+        EXPECT_EQ(result.status, status);
+        if (op == StorageOperation::Get)
+            EXPECT_EQ(result.value, value);
+    };
+    using Op = StorageOperation;
+    check(*first, Op::Put, 25.0, "stored");
+    check(*first, Op::Get, 25.0, "ok");
+    EXPECT_EQ(first->cache_hits(), 0u);
+    check(*first, Op::Get, 25.0, "ok");
+    EXPECT_EQ(first->cache_hits(), 1u);
+    check(*second, Op::Put, 13.0, "stored");
+    check(*first, Op::Get, 13.0, "ok");
+    EXPECT_EQ(first->cache_hits(), 1u);
+    StorageResult rollback{2, 1, "harbor", "error", {}};
+    const std::vector<vimp::StorageChange> changes{{"amount", 0.0}, {"absent", {}}};
+    second->transact(changes, rollback);
+    EXPECT_EQ(rollback.status, "missing");
+    check(*first, Op::Get, 13.0, "ok");
+    EXPECT_EQ(first->cache_hits(), 2u);
+    check(*first, Op::Put, false, "stored");
+    check(*first, Op::Get, false, "ok");
+    check(*second, Op::Erase, {}, "removed");
+    check(*first, Op::Get, {}, "missing");
+    check(*second, Op::Put, true, "stored");
+    check(*first, Op::Get, true, "ok");
+    EXPECT_EQ(first->cache_hits(), 2u);
 }
 
 } // namespace

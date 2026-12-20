@@ -144,7 +144,7 @@ if(VIMP_BUILD_TESTS)
   target_link_libraries(vimp-interest-bench PRIVATE vimp_synchronization)
 
   add_executable(vimp-storage-tests tests/resource_database_tests.cpp)
-  target_link_libraries(vimp-storage-tests PRIVATE vimp_resource_database GTest::gtest_main)
+  target_link_libraries(vimp-storage-tests PRIVATE vimp_resource_database GTest::gtest_main unofficial::sqlite3::sqlite3)
   add_test(NAME vimp-storage-tests COMMAND vimp-storage-tests
     --gtest_output=xml:${CMAKE_BINARY_DIR}/storage-test-results.xml)
   set_tests_properties(vimp-storage-tests PROPERTIES TIMEOUT 20)

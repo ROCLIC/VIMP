@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/resources/resource_database.hpp"
+#include "engine/resources/sqlite_schema.hpp"
 #include "engine/core/resource_event.hpp"
 #include <limits>
 #include <memory>
@@ -23,12 +24,7 @@ Connection open_database(const std::u8string &path) {
                                         nullptr);
     Connection db(raw, sqlite3_close);
     if (result != SQLITE_OK || sqlite3_busy_timeout(db.get(), sqlite_timeout_ms) != SQLITE_OK ||
-        sqlite3_exec(db.get(),
-                     "PRAGMA trusted_schema=OFF; PRAGMA max_page_count=1024;"
-                     "CREATE TABLE IF NOT EXISTS resource_values("
-                     "resource TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL,"
-                     "PRIMARY KEY(resource,key)) WITHOUT ROWID;",
-                     nullptr, nullptr, nullptr) != SQLITE_OK)
+        !storage::ensure_schema(db.get()))
         db.reset();
     return db;
 }
@@ -209,8 +205,27 @@ class SqliteAdapter final : public TransactionalAdapter {
     explicit SqliteAdapter(const std::u8string &path) : database_(open_database(path)) {}
     void execute(StorageOperation operation, const std::string &key,
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
+        if (!database_)
+            return;
+        const auto identity = std::pair{result.resource, key};
+        const auto stamp = operation == StorageOperation::Get ? revision(result.resource) : 0;
+        if (stamp > 0) {
+            const auto found = cache_.find(identity);
+            if (found != cache_.end() && found->second.revision == stamp) {
+                result.status = "ok";
+                result.value = found->second.value;
+                ++cacheHits_;
+                return;
+            }
+        }
+        cache_.erase(identity);
         execute_sqlite(database_.get(), statements_, operation, key, value, result);
-        preparedCount_ = statements_.size();
+        preparedCount_ = statements_.size() + (revisionQuery_ ? 1u : 0u);
+        if (stamp > 0 && result.status == "ok" && result.value) {
+            if (cache_.size() == 128)
+                cache_.erase(cache_.begin());
+            cache_.emplace(identity, CachedValue{stamp, *result.value});
+        }
     }
 
   private:
@@ -220,7 +235,29 @@ class SqliteAdapter final : public TransactionalAdapter {
     }
     void begin() override { command("BEGIN IMMEDIATE"); }
     void finish(bool commit) override { command(commit ? "COMMIT" : "ROLLBACK"); }
+    sqlite3_int64 revision(const std::string &resource) {
+        if (!revisionQuery_) {
+            sqlite3_stmt *raw = nullptr;
+            if (sqlite3_prepare_v2(database_.get(),
+                    "SELECT revision FROM vimp_resource_revisions WHERE resource=?1",
+                    -1, &raw, nullptr) != SQLITE_OK)
+                return 0;
+            revisionQuery_.reset(raw);
+        }
+        auto *query = revisionQuery_.get();
+        const auto stamp = bind_text(query, 1, resource) && sqlite3_step(query) == SQLITE_ROW
+            ? sqlite3_column_int64(query, 0) : 0;
+        sqlite3_reset(query);
+        sqlite3_clear_bindings(query);
+        return stamp;
+    }
+    struct CachedValue {
+        sqlite3_int64 revision;
+        ResourceSetting value;
+    };
+    std::map<std::pair<std::string, std::string>, CachedValue> cache_;
     Connection database_;
+    Statement revisionQuery_{nullptr, sqlite3_finalize};
     std::map<StorageOperation, Statement> statements_;
 };
 } // namespace
