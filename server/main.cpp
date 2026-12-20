@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
-                              "--command-arg", "--resource-db", "--tick-profile", "--restore-world", "--voice-radius"});
+                              "--command-arg", "--resource-adapter", "--resource-db", "--tick-profile", "--restore-world", "--voice-radius"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
@@ -147,6 +147,9 @@ int main(int argc, char **argv) {
                          "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite] [--restore-world path.sqlite]\n"
                          "            [--command resource:name [--command-arg text]]\n"
                          "            [--resource-db path.sqlite] [--tick-profile 0|1]\n"
+#ifdef VIMP_POSTGRES
+                         "            [--resource-adapter postgresql] (instead of --resource-db)\n"
+#endif
                          "Ctrl+C stops the server.\n";
             return 0;
         }
@@ -158,6 +161,9 @@ int main(int argc, char **argv) {
             (args.has("--command-arg") && !args.has("--command")))
             throw std::invalid_argument(
                 "--command requires --resources and --command-arg requires --command");
+        if (args.has("--resource-adapter") &&
+            (!args.has("--resources") || args.has("--resource-db")))
+            throw std::invalid_argument("--resource-adapter requires --resources without --resource-db");
         if (args.has("--resource-db") && !args.has("--resources"))
             throw std::invalid_argument("--resource-db requires --resources");
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
@@ -232,6 +238,16 @@ int main(int argc, char **argv) {
             config.resourceSettings);
         if (args.has("--resource-db")) {
             resourceDatabase.emplace(separate_database_path(args, "--resource-db"));
+            resources.set_storage(*resourceDatabase);
+        }
+        if (args.has("--resource-adapter")) {
+            [[maybe_unused]] const auto adapterName = args.get("--resource-adapter", "");
+#ifdef VIMP_POSTGRES
+            if (adapterName == "postgresql")
+                resourceDatabase.emplace(vimp::postgres_storage());
+#endif
+            if (!resourceDatabase)
+                throw std::invalid_argument("Unknown or unavailable resource adapter");
             resources.set_storage(*resourceDatabase);
         }
         if (args.has("--script") && args.has("--resources"))

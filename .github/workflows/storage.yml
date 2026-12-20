@@ -1,0 +1,33 @@
+# ROCLIC
+name: storage-contract
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  postgresql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prepare disposable database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpq-dev libsqlite3-dev libgtest-dev g++-14
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --no-superuser --no-createdb --no-createrole "$USER"
+          sudo -u postgres createdb -O "$USER" vimp_test
+      # ROCLIC
+      - name: Compile storage adapters
+        run: |
+          g++-14 -std=c++23 -Wall -Wextra -I. -I"$(pg_config --includedir)" -DVIMP_POSTGRES \
+            tests/resource_database_tests.cpp engine/resources/{resource_database,postgres_storage}.cpp \
+            -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lpq -lgtest_main -lgtest
+      - name: Check SQLite and PostgreSQL
+        env:
+          PGDATABASE: vimp_test
+          VIMP_DISPOSABLE_DATABASE: postgresql
+        run: |
+          psql -X -c 'select version()'
+          "$RUNNER_TEMP/contract"
+          test "$(psql -XAtc 'SELECT count(*) FROM public.vimp_resource_values')" = 129
+# ROCLIC

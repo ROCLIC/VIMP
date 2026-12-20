@@ -201,3 +201,11 @@ Para repetir los casos de unidad, ejecuta `vimp-tests --gtest_filter=ResourceTes
 `ResourceDatabase` conserva la cola asíncrona de `ResourceStorage`. El constructor que recibe una ruta usa `sqlite_storage`. El constructor con `StorageFactory` abre el adaptador en el trabajador al llegar la primera solicitud. Cada respuesta conserva identificador, generación y recurso. Solo el trabajador ejecuta SQL. Un fallo de la fábrica o una excepción estándar del adaptador devuelve `error` sin reproducir la escritura.
 
 `Get` devuelve `ok` con valor o `missing`. `Put` acepta booleanos, números finitos y cadenas binarias de hasta 128 bytes. Devuelve `stored` o `quota` al superar 128 claves distintas por recurso. Se permite actualizar una clave existente con la cuota llena. `Erase` distingue `removed` de `missing`. Se mantienen los límites de ocho solicitudes sin confirmar por recurso y ocho recursos con trabajo pendiente.
+
+### PostgreSQL
+
+Activa `-DVIMP_POSTGRES=ON` con las cabeceras y biblioteca libpq disponibles para CMake. Ejecuta el dedicado con `--resources directorio --resource-adapter postgresql` y define `PGDATABASE` explícitamente. Configura host, puerto, usuario y un archivo protegido de credenciales mediante las [opciones de libpq](https://www.postgresql.org/docs/current/libpq-envars.html). Para servidores remotos comprueba el certificado y nombre del servidor con `PGSSLMODE=verify-full` y una autoridad de confianza. Evita introducir claves en argumentos, código y logs.
+
+El usuario de la aplicación necesita crear o utilizar la tabla `public.vimp_resource_values` en una base dedicada. Los [parámetros de libpq](https://www.postgresql.org/docs/current/libpq-exec.html) separan datos de SQL. La escritura toma un bloqueo transaccional por recurso para comprobar la cuota. Las conexiones se crean en el trabajador. Un error al ejecutar descarta la conexión. Los valores remotos usan prefijos b, d y s con booleano, bits de doble precisión o bytes de texto en hexadecimal.
+
+El flujo `storage-contract` utiliza bases vacías y aisladas. Ejecutar la prueba con `VIMP_DISPOSABLE_DATABASE=postgresql` solo en una base desechable. La prueba escribe datos de conformidad y comprueba su persistencia.

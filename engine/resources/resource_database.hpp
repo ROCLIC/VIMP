@@ -23,6 +23,10 @@ using StorageFactory = std::function<std::unique_ptr<StorageAdapter>()>;
 StorageFactory sqlite_storage(const std::filesystem::path &path);
 
 
+#ifdef VIMP_POSTGRES
+StorageFactory postgres_storage();
+#endif
+
 class ResourceDatabase final : public ResourceStorage {
   public:
     explicit ResourceDatabase(const std::filesystem::path &path);

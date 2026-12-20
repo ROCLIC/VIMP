@@ -1,5 +1,7 @@
 // ROCLIC
 #include "engine/resources/resource_database.hpp"
+#include "engine/resources/storage_codec.hpp"
+#include <cstdlib>
 #include <chrono>
 #include <filesystem>
 #include <functional>
@@ -109,6 +111,25 @@ class ResourceDatabaseTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST(StorageCodec, RejectsMalformedValuesAndPreservesTypes) {
+    using namespace vimp::storage;
+    for (auto bad : {"", "b2", "s0", "szz", "d7ff0000000000000", "d7ff8000000000000", "t00"})
+        EXPECT_THROW(unpack(bad), std::runtime_error);
+    EXPECT_THROW(unpack("s" + std::string(258, '0')), std::runtime_error);
+    for (const ResourceSetting &value : std::vector<ResourceSetting>{
+             false, true, 0.0, -3.14159, std::string(128, static_cast<char>(255)), std::string{}})
+        EXPECT_EQ(unpack(pack(value)), value);
+}
+
+#ifdef VIMP_POSTGRES
+TEST_F(ResourceDatabaseTest, PostgreSQLStorageContract) {
+    const char *test = std::getenv("VIMP_DISPOSABLE_DATABASE");
+    if (!test || std::string_view(test) != "postgresql")
+        GTEST_SKIP() << "Requires a new, empty PostgreSQL test database";
+    check_contract(vimp::postgres_storage());
+}
+#endif
+
 TEST_F(ResourceDatabaseTest, SqliteStorageContract) {
     check_contract(vimp::sqlite_storage(path));
 }
