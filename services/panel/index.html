@@ -50,6 +50,7 @@
           <div><dt>Ocupación</dt><dd id="summary-load">—</dd></div>
           <div><dt>Presencia</dt><dd id="summary-presence">—</dd></div>
         </dl>
+        <p id="summary-metrics"></p>
         <div id="summary-health" role="status">Comprobando los servicios…</div>
       </section>
 
@@ -164,6 +165,7 @@
             <button type="submit">Enviar al servidor</button>
           </form>
           <h3>Registro del proceso</h3>
+          <label>Buscar texto o número de orden<input id="log-query" type="search" maxlength="128" placeholder="Ej. #12"></label>
           <pre id="runtime-log" tabindex="0" aria-label="Registro del proceso del servidor"></pre>
         </div>
       </section>

@@ -76,6 +76,24 @@ El operador concedió y retiró la facultad de expulsar en la interfaz. Con la m
 
 El navegador presentó primero la restitución y después la suspensión. El perfil de consulta recibió una lista vacía. `vimp-managed-smoke` reabrió la base y comparó íntegra la actividad comprobando orden, operador y hora. El directorio conserva las últimas 1000 operaciones y muestra las 40 recientes.
 
+### S21-11
+
+**Registro por operación**
+
+`tests/panel_browser.py` localizó por número la aceptación de harbor:echo en el búfer de 120 líneas. El filtro aisló la acción de la salida Lua y al limpiarlo se vio de nuevo el resultado. El supervisor registra ejecución, número, destino y acuse sin copiar argumentos.
+
+### S21-12
+
+**Muestras del proceso**
+
+La compilación Windows y la prueba web verificaron un intervalo monotónico positivo, bytes de fragmentos de mundo y heap Lua con cliente conectado. El panel divide deltas de entrada y mundo por los segundos entre dos capturas, muestra mensajes/s, B/s y KiB de Lua. El contador de mundo mide encolado de VIMP, excluye cabeceras del transporte.
+
+### S21-13
+
+**Pérdida y recuperación**
+
+El navegador interrumpió la consulta de resumen, observó el aviso y la retirada de métricas, restituyó la conexión y verificó el proceso en marcha. `vimp-managed-smoke` provocó una salida fatal por puerto inválido y verificó recuperación, parada y baja del directorio. Las dos pruebas CTest pasaron en 16,25 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

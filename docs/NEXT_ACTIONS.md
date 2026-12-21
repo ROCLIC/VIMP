@@ -5,7 +5,7 @@
 
 **Bloque activo** 5. [Lista y dependencias](BLOCK_05_CHECKLIST.md).
 
-Primer requisito abierto del bloque 5 · `S21-11`. Mantener el bloque 6 sin iniciar.
+Primer requisito abierto del bloque 5 · `S21-14`. Mantener el bloque 6 sin iniciar.
 
 ## Historial del bloque 4
 

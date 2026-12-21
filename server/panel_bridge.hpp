@@ -21,6 +21,8 @@ class PanelBridge {
         std::vector<ResourceMetrics> resources;
         std::uint64_t sequence{};
         bool accepted{};
+        std::uint64_t received{}, sentBytes{};
+        double interval{};
     };
     std::filesystem::path directory_;
     std::mutex lock_;
@@ -29,6 +31,8 @@ class PanelBridge {
     Time::time_point next_{};
     std::uint64_t sequence_{};
     bool accepted_{};
+    Time::time_point previous_{Time::now()};
+    std::uint64_t received_{}, sentBytes_{};
     std::jthread worker_;
 
     void publish(const Frame &frame) const {
@@ -49,6 +53,8 @@ class PanelBridge {
         std::ofstream out(staging, std::ios::binary | std::ios::trunc);
         out.exceptions(std::ios::failbit | std::ios::badbit);
         out << Json{{"sequence", frame.sequence}, {"accepted", frame.accepted},
+                    {"metrics", {{"interval_s", frame.interval}, {"messages", frame.received},
+                                 {"world_bytes", frame.sentBytes}}},
                     {"resources", std::move(resources)}, {"roster", std::move(players)}}.dump();
         out.close();
         std::filesystem::rename(staging, directory_ / "panel.json");
@@ -144,7 +150,13 @@ class PanelBridge {
         }
         next_ = now + std::chrono::milliseconds(500);
         const auto roster = server.player_roster().sessions;
-        Frame sample{{roster.begin(), roster.end()}, resources.resource_metrics(), sequence_, accepted_};
+        const auto &stats = server.stats();
+        Frame sample{{roster.begin(), roster.end()}, resources.resource_metrics(), sequence_, accepted_,
+                     stats.receivedMessages - received_, stats.worldFragmentBytes - sentBytes_,
+                     std::chrono::duration<double>(now - previous_).count()};
+        received_ = stats.receivedMessages;
+        sentBytes_ = stats.worldFragmentBytes;
+        previous_ = now;
         const std::lock_guard guard(lock_);
         frame_ = std::move(sample);
     }

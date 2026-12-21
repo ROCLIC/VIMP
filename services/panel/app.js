@@ -179,6 +179,13 @@ function summary(server, available) {
   get("summary-load").textContent = active ? server.players + " / " + server.capacity : "—";
   get("summary-presence").textContent = !available ? "Sin datos" : !server?.entry ? "Sin vincular" :
     server.announcement_failed ? "Error de anuncio" : active ? "Anunciada" : "Inactiva";
+  const stats = available && active && server.metrics;
+  const seconds = stats?.interval_s;
+  get("summary-metrics").textContent = seconds > 0 ?
+    "Últimos " + seconds.toFixed(3) + " s · Entrada " + (stats.messages / seconds).toFixed(1) +
+    " mensajes/s · Mundo en cola " + (stats.world_bytes / seconds).toFixed(1) +
+    " B/s · Lua " + (server.resources.reduce((sum, r) => sum + r.heap_bytes, 0) / 1024).toFixed(1) +
+    " KiB" : "";
   get("summary-health").textContent = available ?
     "Directorio y base de datos disponibles · " + (server ? "Supervisor conectado" : "Sin instancia local") +
     (active ? " · Muestra del servidor " + formatTime(server.sampled_at) : "") :
@@ -287,9 +294,14 @@ function renderManaged(server) {
   renderLog(server.logs);
 }
 
+let logLines = [];
+get("log-query").oninput = () => renderLog(logLines);
 function renderLog(lines) {
+  logLines = lines;
+  const term = get("log-query").value.trim().toLowerCase();
+  lines = lines.filter(line => line.toLowerCase().includes(term));
   const log = get("runtime-log");
-  const output = lines.join("\n") || "Todavía no hay mensajes del proceso.";
+  const output = lines.join("\n") || (term ? "Sin coincidencias." : "Todavía no hay mensajes del proceso.");
   if (log.textContent !== output) {
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 18;
     log.textContent = output;

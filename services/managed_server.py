@@ -122,6 +122,7 @@ class ManagedServer:
                 "entry": self.entry,
                 "generation": self.generation,
                 "restart_at": self.scheduled["at"] if self.scheduled else None,
+                "metrics": frame.get("metrics"),
                 "roster": frame.get("roster", []),
                 "resources": frame.get("resources", []),
                 "announcement_failed": self.announcement_failed,
@@ -157,6 +158,9 @@ class ManagedServer:
                 temp = root / "command.pending"
                 temp.write_bytes(data)
                 temp.replace(root / "request.json")
+                target = command.get("resource") or command.get("name") or command.get("session")
+                tag = f"[PANEL] run {self.run} #{sequence} {command['action']} {target}"
+                self.logs.append(tag + " ...")
             deadline = time.monotonic() + 3
             while time.monotonic() < deadline:
                 time.sleep(0.05)
@@ -165,9 +169,13 @@ class ManagedServer:
                         break
                     frame = self._frame()
                     if frame.get("sequence") == sequence:
-                        if frame.get("accepted") is not True:
+                        accepted = frame.get("accepted") is True
+                        self.logs.append(tag + (" OK" if accepted else " REJECTED"))
+                        if not accepted:
                             raise DirectoryConflict("Action rejected")
                         return sequence
+            with self.lock:
+                self.logs.append(tag + " UNCONFIRMED")
             raise DirectoryConflict("Missing acknowledgement")
 
     def invite(self, name, seconds):

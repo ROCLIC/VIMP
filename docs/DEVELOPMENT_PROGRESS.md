@@ -20,6 +20,12 @@
 
 [S21-10 · Secuencia persistente](VERIFICATION_REPORT.md#s21-10).
 
+[S21-11 · Registro por operación](VERIFICATION_REPORT.md#s21-11).
+
+[S21-12 · Muestras del proceso](VERIFICATION_REPORT.md#s21-12).
+
+[S21-13 · Pérdida y recuperación](VERIFICATION_REPORT.md#s21-13).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

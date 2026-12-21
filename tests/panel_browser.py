@@ -43,6 +43,15 @@ def journey(page, origin, password, screenshot, binary, port):
     expect(page.locator("#summary-presence")).to_have_text("Anunciada")
     expect(page.locator("#summary-health")).to_contain_text("Directorio y base de datos disponibles")
     expect(page.locator("#online-count")).to_have_text("1")
+    page.route("**/v1/admin/overview", lambda route: route.abort())
+    page.click("#refresh")
+    expect(page.locator("#summary")).to_have_attribute("data-health", "warning")
+    expect(page.locator("#summary-health")).to_contain_text("Sin comunicación")
+    expect(page.locator("#summary-metrics")).to_be_empty()
+    page.unroute("**/v1/admin/overview")
+    page.click("#refresh")
+    expect(page.locator("#summary")).to_have_attribute("data-health", "ok")
+    expect(page.locator("#summary-state")).to_have_text("En ejecución")
     if screenshot:
         page.screenshot(path=screenshot)
     page.set_viewport_size({"width": 390, "height": 844})
@@ -73,6 +82,11 @@ def journey(page, origin, password, screenshot, binary, port):
             expect(page.locator("#roster")).to_contain_text("Harbor", timeout=12000)
             api = page.context.request
             state = api.get(origin + "/v1/admin/managed").json()["managed"]
+            expect(page.locator("#summary-metrics")).to_contain_text("mensajes/s")
+            expect(page.locator("#summary-metrics")).to_contain_text("KiB")
+            assert state["metrics"]["interval_s"] > 0
+            assert state["metrics"]["world_bytes"] > 0
+            assert state["resources"][0]["heap_bytes"] > 0
             body = {"session": state["roster"][0]["session"], "generation": state["generation"]}
             def post(api, route, data, csrf=""):
                 return api.post(origin + "/v1/admin/" + route, data=data,
@@ -134,6 +148,12 @@ def journey(page, origin, password, screenshot, binary, port):
     page.fill('#command-form [name="argument"]', "hello")
     page.click("#command-form button")
     expect(page.locator("#runtime-log")).to_contain_text("received hello", timeout=4000)
+    order = page.locator("#notice").inner_text().split()[1]
+    page.fill("#log-query", "#" + order + " ")
+    expect(page.locator("#runtime-log")).to_contain_text("command harbor:echo OK")
+    expect(page.locator("#runtime-log")).not_to_contain_text("hello")
+    page.fill("#log-query", "")
+    expect(page.locator("#runtime-log")).to_contain_text("received hello")
     for name, expected in (("harbor:unknown", 409), ("bad", 400)):
         assert post(api, "managed/command", {"name": name, "generation": state["generation"],
                                              "argument": ""}, csrf).status == expected
