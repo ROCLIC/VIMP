@@ -176,6 +176,18 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `OrderedShutdownDrainsTransactionsBeforeReopen` cerró la cola sin consumir las respuestas en tres ciclos de ocho transacciones. Comprobó todos los asientos y los dos saldos opuestos al reabrir. Cinco pasadas junto al cierre por excepción, 10 de 10. En tres rondas de `vimp-resource-storage-smoke` (15,55 s), el dedicado recuperó los registros de Lua en procesos nuevos.
 
+### S16-28
+
+**Salida durante escrituras bloqueadas**
+
+`tests/storage_disconnect.py` lanzó un cliente local durante una reserva de escritura SQLite. Lua mantuvo hasta cuatro solicitudes pendientes y comprobó que había trabajo sin resolver cuando llegó la salida de la sesión correcta. Tras recibir `busy` volvió a leer 7 y una segunda conexión confirmó el mismo valor después del cierre. CTest pasó en 7,16 s. Las tres pruebas de 500 sesiones también mantuvieron escrituras activas durante las salidas sin contención artificial.
+
+### S16-29
+
+**Recuperación tras interrupción**
+
+`tests/storage_recovery.py` interrumpió un escritor SQLite aislado con una actualización y 64 páginas de datos auxiliares sin confirmar. Comprobó el diario pendiente antes de que VIMP realizara la primera reapertura. Coincidieron todos los valores y revisiones, desapareció la tabla sin confirmar y `integrity_check` devolvió `ok`. CTest de almacenamiento y dedicado pasó 6 de 6 en 31,73 s. El ensayo simula la pérdida del proceso escritor en SQLite, sin simular daños del dispositivo.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

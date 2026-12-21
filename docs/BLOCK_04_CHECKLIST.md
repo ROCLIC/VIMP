@@ -33,8 +33,8 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-25 | Persistir estados del mundo y restaurar una representación consistente. | VERIFIED | [Estado del mundo](VERIFICATION_REPORT.md#s16-25) |
 | S16-26 | Verificar que las operaciones de almacenamiento mantienen el hilo principal dentro del presupuesto de tick incluso bajo carga de E/S. | VERIFIED | [Tick bajo carga de escritura](VERIFICATION_REPORT.md#s16-26) |
 | S16-27 | Verificar consistencia de los datos después de un reinicio ordenado. | VERIFIED | [Cierre con transacciones pendientes](VERIFICATION_REPORT.md#s16-27) |
-| S16-28 | Verificar consistencia ante desconexiones durante operaciones de almacenamiento. | PENDING | Pruebas de interrupción y comprobación de invariantes |
-| S16-29 | Verificar consistencia después de fallos inesperados durante la escritura o recuperación. | PENDING | Pruebas de fallo controlado y reinicio |
+| S16-28 | Verificar consistencia ante desconexiones durante operaciones de almacenamiento. | VERIFIED | [Salida durante escrituras bloqueadas](VERIFICATION_REPORT.md#s16-28) |
+| S16-29 | Verificar consistencia después de fallos inesperados durante la escritura o recuperación. | VERIFIED | [Recuperación tras interrupción](VERIFICATION_REPORT.md#s16-29) |
 
 ## 17. Framework de roleplay modular
 

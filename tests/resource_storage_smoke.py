@@ -14,6 +14,8 @@ import time
 
 from load_smoke import stop
 from profile_smoke import check_profiles
+from storage_disconnect import check_disconnect
+from storage_recovery import check_recovery
 
 
 def write_resource(root, name, lua_value, expected):
@@ -100,7 +102,7 @@ def main():
         config = folder / "server.json"
         database = folder / "resource data.sqlite"
 
-        def run(markers, resources_path=resources, *, profile=False):
+        def run(markers, resources_path=resources, *, profile=False, visit=None):
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
                 probe.bind(("127.0.0.1", 0))
                 port = probe.getsockname()[1]
@@ -122,6 +124,9 @@ def main():
                     assert process.poll() is None and now < deadline, text
                     if ready_at is None and "Waiting for connections" in text:
                         ready_at = now
+                    if visit and "[RESOURCE:visits] ready for visit" in text:
+                        visit(port)
+                        visit = None
                     if (all(marker in text for marker in markers) and
                             (not profile or (ready_at is not None and now - ready_at >= 1.2))):
                         break
@@ -200,6 +205,8 @@ def main():
                 "SELECT value FROM resource_values WHERE resource = 'contention' AND key = 'balance'"
             ).fetchone() == (7,), contended
         check_profiles(folder, run)
+        check_disconnect(folder, run, database, args.bin_dir)
+        check_recovery(database, run)
     print("SQLite persisted and restored isolated Lua resource values after a restart")
     print("Dedicated ticks continued while a separate process held the SQLite write lock")
 
