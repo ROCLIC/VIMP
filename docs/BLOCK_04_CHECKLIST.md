@@ -40,7 +40,7 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S17-01 | Publicar un framework oficial de referencia como conjunto de recursos ejecutables de VIMP. | PENDING | Distribución de ejemplo y guía de instalación |
+| S17-01 | Publicar un framework oficial de referencia como conjunto de recursos ejecutables de VIMP. | VERIFIED | [Distribución oficial de recursos de roleplay](VERIFICATION_REPORT.md#s17-01) |
 | S17-02 | Verificar que el framework es independiente del núcleo y que el servidor arranca sin sus recursos. | PENDING | Pruebas de dependencias y arranque del núcleo |
 | S17-03 | Demostrar que una comunidad puede sustituir el framework completo por recursos propios mediante APIs públicas. | PENDING | Escenario de reemplazo sin cambios del motor |
 | S17-04 | Ofrecer un recurso separado de selección y gestión de varios personajes por cuenta. | PENDING | Pruebas de múltiples personajes |

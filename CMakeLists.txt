@@ -110,6 +110,7 @@ install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
+install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)
 install(DIRECTORY examples/nui DESTINATION examples)
 install(DIRECTORY configs DESTINATION .)
 install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINATION examples)
@@ -209,6 +210,10 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-resource-storage-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/resource_storage_smoke.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-resource-storage-smoke PROPERTIES TIMEOUT 22)
+  add_test(NAME vimp-roleplay-smoke COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/roleplay_smoke.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
+  set_tests_properties(vimp-roleplay-smoke PROPERTIES TIMEOUT 180)
+
   add_test(NAME vimp-vehicle-fleet-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/vehicle_fleet_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-vehicle-fleet-smoke PROPERTIES TIMEOUT 35)

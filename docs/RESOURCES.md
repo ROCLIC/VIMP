@@ -27,7 +27,7 @@ El nombre debe coincidir con la carpeta. Empieza con una letra minúscula y admi
 32 caracteres ASCII, entre letras minúsculas, dígitos, guion y guion bajo. El punto de
 entrada usa una base de 1 a 60 letras ASCII, dígitos, guiones o guiones bajos con extensión
 `.lua`. Debe ser un archivo dentro de la carpeta del recurso. Cada manifiesto admite
-hasta 4 KiB y se pueden cargar hasta ocho recursos. `dependencies` es opcional.
+hasta 4 KiB y se pueden cargar hasta ocho entradas iniciales. Con `startResources` se resuelven hasta 24 recursos en total contando dependencias. El descubrimiento automático conserva el límite de ocho carpetas. `dependencies` es opcional.
 
 ## Lua en el cliente
 

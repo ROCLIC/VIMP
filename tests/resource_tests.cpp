@@ -41,6 +41,22 @@ class ResourceTest : public ::testing::Test {
     vimp::MockGameAdapter world;
 };
 
+TEST_F(ResourceTest, BoundsResolvedModulesIndependentlyOfSelectedRoots) {
+    std::vector<std::string> modules;
+    for (int i = 0; i < 23; ++i) {
+        modules.push_back("module" + std::to_string(i));
+        add(modules.back(), "started=true");
+    }
+    add("suite", "started=true", modules);
+    add("overflow", "started=true", {"suite"});
+    vimp::ResourceManager manager(world);
+    manager.start(root, std::vector<std::string>{"suite"});
+    EXPECT_EQ(manager.active_resources().size(), 24u);
+    manager.stop();
+    EXPECT_THROW(manager.start(root, std::vector<std::string>{"overflow"}), std::invalid_argument);
+    EXPECT_TRUE(manager.active_resources().empty());
+}
+
 TEST_F(ResourceTest, DiscoversAllDirectResourcesInStableOrder) {
     add("zulu", "started=true");
     add("alpha", "started=true");
@@ -534,7 +550,13 @@ TEST_F(ResourceTest, RejectsAnIncompleteOrOversizedSelectionBeforeStartingAnyScr
     const std::vector<std::string> missing{"independent", "broken"};
     EXPECT_THROW(resources.start(root, missing), std::invalid_argument);
     add("root", "world.spawn_object(3,0,0)", {"a", "b", "c", "d", "e", "f", "g"});
-    for (const auto *name : {"a", "b", "c", "d", "e", "f", "g"})
+    std::vector<std::string> nested;
+    for (int i = 0; i < 16; ++i) {
+        nested.push_back("extra" + std::to_string(i));
+        add(nested.back(), "world.spawn_object(5,0,0)");
+    }
+    add("a", "world.spawn_object(4,0,0)", nested);
+    for (const auto *name : {"b", "c", "d", "e", "f", "g"})
         add(name, "world.spawn_object(4,0,0)");
     const std::vector<std::string> oversized{"independent", "root"};
     EXPECT_THROW(resources.start(root, oversized), std::invalid_argument);

@@ -188,6 +188,12 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `tests/storage_recovery.py` interrumpió un escritor SQLite aislado con una actualización y 64 páginas de datos auxiliares sin confirmar. Comprobó el diario pendiente antes de que VIMP realizara la primera reapertura. Coincidieron todos los valores y revisiones, desapareció la tabla sin confirmar y `integrity_check` devolvió `ok`. CTest de almacenamiento y dedicado pasó 6 de 6 en 31,73 s. El ensayo simula la pérdida del proceso escritor en SQLite, sin simular daños del dispositivo.
 
+### S17-01
+
+**Distribución oficial de recursos de roleplay**
+
+[Guía de instalación](../examples/roleplay/README.md) y manifiestos en `examples/roleplay`. CTest pasó tres comandos en procesos separados (1,08 s). Tras compilar e instalar Release en un directorio nuevo, el binario instalado cargó `identity` y `rp` y confirmó `rp stored Luz`. Se mantienen ocho entradas de configuración y se admiten hasta 24 recursos resueltos por dependencias. 39 pruebas de recursos y configuración pasaron, incluida la negativa de 25 antes de activar scripts.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

@@ -1,0 +1,11 @@
+{
+  "name": "rp",
+  "script": "main.lua",
+  "version": "1.0.0",
+  "serverPermissions": [
+    "storage"
+  ],
+  "dependencies": [
+    "identity"
+  ]
+}

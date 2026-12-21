@@ -1,0 +1,17 @@
+# VIMP Roleplay
+
+Conjunto oficial de referencia para el dedicado de VIMP. El servidor escucha en el equipo local. Desde la raíz de la distribución con ejecutables en `bin`, o ajustando la ruta del ejecutable en el árbol de desarrollo, ejecuta en Windows
+
+```powershell
+.\bin\vimp-server.exe --config examples/roleplay/server.json --resources examples/roleplay/resources --resource-db profiles.sqlite --world empty --command rp:run --command-arg "identity 1 register Luz"
+```
+
+Espera a `rp stored Luz`, detén el dedicado con Ctrl+C y repite con `identity 1 get`. La salida debe terminar en `rp read Luz`. Registrar dos veces la misma cuenta devuelve `denied`. Copia el directorio completo para personalizarlo. Solo el anfitrión debe tener acceso al comando. Una etiqueta de cuenta no autentica al jugador.
+
+## Contrato
+
+El comando recibe módulo, identificador entero positivo, acción y hasta tres argumentos separados por espacios. `rp` serializa una operación por vez y devuelve `busy` si hay otra en curso. El módulo de reglas recibe por el export `apply` un registro con el comando y el estado previo o texto vacío. Responde con el nuevo registro o con falso para rechazar la acción. `get` consulta sin escribir. El coordinador solo confirma después de recibir `stored`. Los módulos de reglas no tienen acceso al mundo, red, archivos ni base de datos.
+
+Usa un único dedicado por base. El ejemplo admite hasta 128 claves en el coordinador y registros de 128 bytes, incluido el espacio que necesita el comando al comunicarse con las reglas. Comprueba el estado antes de reintentar una operación sin confirmación. Este ejemplo local utiliza cuentas de prueba y comandos del anfitrión.
+
+Ejecuta `python tests/roleplay_smoke.py --bin-dir build/windows-mingw/bin` para probar la distribución en un directorio temporal.

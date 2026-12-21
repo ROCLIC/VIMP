@@ -26,6 +26,7 @@ struct ResourceManifest {
 
 namespace {
 constexpr std::size_t max_manifest_size = 4096;
+constexpr std::size_t max_resolved_resources = 24;
 constexpr std::size_t max_directory_entries = 256;
 using Manifest = ResourceManifest;
 
@@ -132,7 +133,7 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         }
     }
     if (const auto dependencies = document.find("dependencies"); dependencies != document.end()) {
-        if (!dependencies->is_array() || dependencies->size() >= max_resources)
+        if (!dependencies->is_array() || dependencies->size() >= max_resolved_resources)
             throw std::invalid_argument("Invalid resource dependency list");
         std::set<std::string> unique;
         for (const auto &item : *dependencies) {
@@ -156,7 +157,7 @@ void visit(const std::string &name, const std::filesystem::path &root,
         throw std::invalid_argument("Circular resource dependency: " + name);
     if (manifests.contains(name))
         return;
-    if (manifests.size() >= max_resources)
+    if (manifests.size() >= max_resolved_resources)
         throw std::invalid_argument("Too many resources including dependencies");
     const auto directory = root / name;
     if (!std::filesystem::is_directory(directory) || std::filesystem::is_symlink(directory) ||
