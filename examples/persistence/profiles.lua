@@ -6,6 +6,12 @@ local schemas = {
     character = {{1, 2147483647}, "text", {0, 100}, {1, 999}},
     item = {{1, 2147483647}, "text", {1, 1000000}},
     vehicle = {{1, 2147483647}, "text", {0, 100}, {0, 1000}, {0, 1}},
+    movement = {{1, 2147483647}, {0, 2147483647}, {0, 2147483647}, {-2147483647, 2147483647}, {0, 2147483647}},
+    property = {{1, 2147483647}, "text", {0, 1}},
+    organization = {"text", {1, 2147483647}},
+    member = {{1, 2147483647}, {1, 2147483647}, {1, 10}},
+    preferences = {"text", {0, 100}, {0, 1}},
+    world = {{0, 2147483647}, {0, 1439}, "text", {0, 1}},
 }
 
 local function valid(kind, id, fields)
@@ -22,6 +28,9 @@ local function valid(kind, id, fields)
         elseif math.type(field) ~= "integer" or field < schema[i][1] or field > schema[i][2] then
             return false
         end
+    end
+    if kind == "movement" then
+        return fields[2] < id and fields[4] ~= 0 and fields[3] + fields[4] == fields[5]
     end
     return true
 end

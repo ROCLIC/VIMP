@@ -42,6 +42,16 @@
 
 [S16-20 · Estado de vehículos](VERIFICATION_REPORT.md#s16-20).
 
+[S16-21 · Movimientos y saldos](VERIFICATION_REPORT.md#s16-21).
+
+[S16-22 · Titularidad de propiedades](VERIFICATION_REPORT.md#s16-22).
+
+[S16-23 · Organizaciones y miembros](VERIFICATION_REPORT.md#s16-23).
+
+[S16-24 · Preferencias por cuenta](VERIFICATION_REPORT.md#s16-24).
+
+[S16-25 · Estado del mundo](VERIFICATION_REPORT.md#s16-25).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

@@ -26,11 +26,11 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-18 | Persistir personajes y restaurar sus atributos y asociaciones. | VERIFIED | [Personajes por cuenta](VERIFICATION_REPORT.md#s16-18) |
 | S16-19 | Persistir inventarios y comprobar la recuperación de artículos y cantidades. | VERIFIED | [Artículos por personaje](VERIFICATION_REPORT.md#s16-19) |
 | S16-20 | Persistir vehículos y restaurar el estado asociado a cada identificador. | VERIFIED | [Estado de vehículos](VERIFICATION_REPORT.md#s16-20) |
-| S16-21 | Persistir economía y verificar saldos y registros de operaciones. | PENDING | Pruebas de persistencia de economía |
-| S16-22 | Persistir propiedades y restaurar sus relaciones de titularidad. | PENDING | Pruebas de persistencia de propiedades |
-| S16-23 | Persistir organizaciones y comprobar sus miembros y datos asociados. | PENDING | Pruebas de persistencia de organizaciones |
-| S16-24 | Persistir configuraciones y recuperar los valores esperados tras reiniciar. | PENDING | Pruebas de persistencia de configuración |
-| S16-25 | Persistir estados del mundo y restaurar una representación consistente. | PENDING | Pruebas de persistencia del mundo |
+| S16-21 | Persistir economía y verificar saldos y registros de operaciones. | VERIFIED | [Movimientos y saldos](VERIFICATION_REPORT.md#s16-21) |
+| S16-22 | Persistir propiedades y restaurar sus relaciones de titularidad. | VERIFIED | [Titularidad de propiedades](VERIFICATION_REPORT.md#s16-22) |
+| S16-23 | Persistir organizaciones y comprobar sus miembros y datos asociados. | VERIFIED | [Organizaciones y miembros](VERIFICATION_REPORT.md#s16-23) |
+| S16-24 | Persistir configuraciones y recuperar los valores esperados tras reiniciar. | VERIFIED | [Preferencias por cuenta](VERIFICATION_REPORT.md#s16-24) |
+| S16-25 | Persistir estados del mundo y restaurar una representación consistente. | VERIFIED | [Estado del mundo](VERIFICATION_REPORT.md#s16-25) |
 | S16-26 | Verificar que las operaciones de almacenamiento mantienen el hilo principal dentro del presupuesto de tick incluso bajo carga de E/S. | PENDING | Perfiles de tiempo del servidor y pruebas de carga |
 | S16-27 | Verificar consistencia de los datos después de un reinicio ordenado. | PENDING | Pruebas de persistencia entre procesos |
 | S16-28 | Verificar consistencia ante desconexiones durante operaciones de almacenamiento. | PENDING | Pruebas de interrupción y comprobación de invariantes |

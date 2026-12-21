@@ -134,6 +134,36 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. Las dos matrículas, propietarios, combustible, integridad y estado de garaje se recuperaron en 4,21 s. Se rechazó combustible 101. CTest de flota y asientos pasó 2 de 2 en 16,20 s.
 
+### S16-21
+
+**Movimientos y saldos**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 4,20 s se recuperaron dos abonos y un cargo. La operación 52 mantuvo la referencia a 51 y el saldo de 24550 céntimos tras retirar 450 de 25000. Se rechazó un asiento descuadrado.
+
+### S16-22
+
+**Titularidad de propiedades**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 4,68 s se recuperaron las propiedades 71 y 73 del personaje 101 y la 72 del 102 con ubicación y cierre. Se rechazó el titular negativo.
+
+### S16-23
+
+**Organizaciones y miembros**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 4,65 s se recuperaron dos organizaciones con responsables distintos y tres relaciones de pertenencia con sus rangos. Se rechazaron nombre vacío y rango 11.
+
+### S16-24
+
+**Preferencias por cuenta**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 4,70 s se restablecieron idioma, volumen y avisos de dos cuentas, incluido el silencio a volumen cero. Se rechazó el volumen 101.
+
+### S16-25
+
+**Estado del mundo**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 5,19 s se restauraron dos registros completos a ambos lados de medianoche. Se rechazó el minuto 1440. Tres rondas de `*Checkpoint*:*Persistent*:*WorldRestore*` en vimp-tests pasaron 9 de 9, incluyendo salud, reasignación de entidades, estado de red y rechazo de datos inválidos.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

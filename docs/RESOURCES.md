@@ -267,3 +267,13 @@ Los siguientes tipos de `profiles` usan un identificador por registro. Los campo
 - `item` representa una pila con personaje, código de artículo y cantidad de 1 a 1000000.
 
 - `vehicle` guarda titular, matrícula, combustible de 0 a 100, integridad de 0 a 1000 y estado de garaje 0 o 1.
+
+- `movement` relaciona personaje, operación previa (0 en origen), saldo inicial, cambio con signo y saldo final en céntimos. Cada operación guarda sus importes juntos. Se valida la suma y que la referencia sea anterior. El escritor asigna identificadores crecientes sin reutilizarlos y comprueba la continuidad de la cadena. La API de guardado admite sobrescrituras.
+
+- `property` guarda titular, código de ubicación y cierre (0 abierto, 1 cerrado).
+
+- `organization` guarda nombre y personaje responsable. `member` relaciona organización, personaje y rango de 1 a 10.
+
+- `preferences` usa la cuenta como identificador. Guarda idioma, volumen de 0 a 100 y avisos 0 o 1.
+
+- `world` reúne revisión, minuto del día (0 a 1439), clima y evento activo (0 o 1) en un solo valor. Los puntos de control del servidor mantienen las entidades seleccionadas por separado.
