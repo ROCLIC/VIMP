@@ -30,10 +30,28 @@
     </section>
     <div id="dashboard" hidden>
       <nav aria-label="Secciones del panel" class="section-nav">
+        <a href="#summary">Resumen</a>
         <a href="#directory">Directorio</a>
         <a href="#runtime">Servidor dedicado</a>
         <a href="#activity-section">Actividad</a>
       </nav>
+
+      <section id="summary" aria-labelledby="summary-title">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">CENTRO DE OPERACIONES</p>
+            <h2 id="summary-title">Resumen de la instancia</h2>
+          </div>
+          <a href="#runtime">Controles del servidor ↓</a>
+        </div>
+        <dl class="service-grid">
+          <div><dt>Servidor</dt><dd id="summary-state">Consultando</dd></div>
+          <div><dt>Tiempo activo</dt><dd id="summary-uptime">—</dd></div>
+          <div><dt>Ocupación</dt><dd id="summary-load">—</dd></div>
+          <div><dt>Presencia</dt><dd id="summary-presence">—</dd></div>
+        </dl>
+        <div id="summary-health" role="status">Comprobando los servicios…</div>
+      </section>
 
       <section class="surface" id="directory" aria-labelledby="directory-heading">
         <div class="section-title">

@@ -101,6 +101,8 @@ class ManagedServer:
                 "exit_code": self.exit_code, "error": self.error,
                 "invitations": self.join_key is not None,
                 "entry": self.entry,
+                "announcement_failed": self.announcement_failed,
+                "uptime_seconds": max(0, int(time.monotonic() - self.started_clock)) if self.process else 0,
                 "restart_pending": self.restart_pending, "logs": list(self.logs),
             }
 
@@ -122,6 +124,7 @@ class ManagedServer:
         status = root / "status.json"
         self.run += 1
         self.started_at = int(time.time())
+        self.started_clock = time.monotonic()
         self.status = None
         self.exit_code = None
         self.error = None

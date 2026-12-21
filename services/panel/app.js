@@ -162,8 +162,27 @@ function renderActivity(events) {
 }
 
 // ROCLIC
+function summary(server, available) {
+  const active = available && server?.state === "running";
+  const elapsed = active ? server.uptime_seconds : 0;
+  const warning = !available || server?.error || server?.announcement_failed;
+  get("summary").dataset.health = warning ? "warning" : "ok";
+  get("summary-title").textContent = server?.entry || server?.config || "Directorio de servidores";
+  get("summary-state").textContent = available ? (stateLabels[server?.state] || "Sin supervisión") : "Sin datos";
+  get("summary-uptime").textContent = active ?
+    Math.floor(elapsed / 3600) + " h " + Math.floor(elapsed / 60) % 60 + " min " + elapsed % 60 + " s" : "—";
+  get("summary-load").textContent = active ? server.players + " / " + server.capacity : "—";
+  get("summary-presence").textContent = !available ? "Sin datos" : !server?.entry ? "Sin vincular" :
+    server.announcement_failed ? "Error de anuncio" : active ? "Anunciada" : "Inactiva";
+  get("summary-health").textContent = available ?
+    "Directorio y base de datos disponibles · " + (server ? "Supervisor conectado" : "Sin instancia local") +
+    (active ? " · Muestra del servidor " + formatTime(server.sampled_at) : "") :
+    "Sin comunicación con el panel. Actualiza para comprobar el estado.";
+}
+
 function renderManaged(server) {
   lastRuntime = server;
+  summary(server, true);
   get("runtime-details").hidden = !server;
   get("runtime-actions").hidden = !server;
   if (!server) {
@@ -210,6 +229,9 @@ function refresh() {
     renderServers();
     renderActivity(overview.activity);
     renderManaged(runtime.managed);
+  }).catch((error) => {
+    if (session === csrf) summary(lastRuntime, false);
+    throw error;
   }).finally(() => {
     if (refreshing?.session === session) refreshing = null;
   });

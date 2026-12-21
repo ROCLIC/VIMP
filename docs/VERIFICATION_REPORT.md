@@ -16,6 +16,12 @@ Se cotejó el texto original de los apartados 21 a 25 con los 105 criterios del 
 
 El orden de ejecución comienza por S21-01. Los casos de integración utilizan el adaptador simulado de VIMP y servicios propios aislados.
 
+### S21-01
+
+**Resumen operativo en navegador**
+
+[Panel comprobado](validation/panel-S21-01.png) y [recorrido automatizado](../tests/panel_browser.py) con Chromium en Windows. Al iniciar desde detenido, el servidor anunció 0/32 plazas en el directorio, con muestra, tiempo activo y disponibilidad de la base de datos. Al detenerlo, el listado volvió a cero en línea y el panel dejó de presentar ocupación. Se comprobó el ancho de 390 píxeles, cierre de sesión y ausencia de errores JavaScript. [Reproducción](PANEL.md#resumen-operativo).
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

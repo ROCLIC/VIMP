@@ -105,4 +105,19 @@ dialog::backdrop { background: #13233b88; }
   .top-content { align-items: flex-start; }
   .section-title { align-items: flex-start; }
 }
+#summary {
+  background: linear-gradient(108deg, #10243f, #143a54);
+  color: #fff;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border-radius: .8rem;
+  margin-bottom: 1.1rem;
+}
+#summary a, .eyebrow { color: #76f3d8; font-weight: 650; }
+.eyebrow { letter-spacing: .14em; font-size: .73rem; }
+#summary h2 { font-size: 1.55rem; overflow-wrap: anywhere; }
+.service-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap: 1rem; margin-block: 1.5rem; }
+.service-grid dt, #summary-health { color: #c7dfef; font-size: .87rem; }
+.service-grid dd { font-size: 1.22rem; font-weight: 650; margin: .3rem 0 0; font-variant-numeric: tabular-nums; }
+#summary-health { border-top: 1px solid #547087; padding-top: .85rem; }
+#summary[data-health="warning"] #summary-health { color: #ffd394; }
 /* ROCLIC */
