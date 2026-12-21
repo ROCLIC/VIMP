@@ -772,6 +772,18 @@ Se rechazó añadir id, visibilidad, dirección, región, puerto o nombre al anu
 
 [Medición reproducible](validation/directory-S20-20.json) con `python tests/directory_capacity.py --services services`. Con 500 registros y 80 lecturas por variante, p95 de 6,969 ms sin caché y 2,382 ms con caché. Cuatro trabajadores completaron 80 páginas y 20 heartbeats en localhost a 93,42 solicitudes/s, p95 de 65,536 ms sin errores ni saturación. [Decisión y límites](DIRECTORY.md#operación-y-capacidad).
 
+### Cierre 04 G02
+
+**Inventario de archivos y dependencias**
+
+Sobre `9b7d484`, la primera candidata incluye 75 altas y 48 modificaciones, sin bajas. `git diff --check` pasó. Se revisaron CMake, la matriz SQL, el servidor y sus adaptadores, recursos Lua, servicios, launcher, herramientas, pruebas y documentación. La revisión corrigió el filtro de pruebas por módulos para incluir los pasos previos de estado. `--modules admin properties` pasó 107 órdenes con reinicios y las 11 pruebas del control de bloques pasaron en 5,68 s.
+
+### Cierre 04 G03
+
+**Procedencia y distribución**
+
+Se revisaron [procedencia](../THIRD_PARTY.md) y [avisos](../THIRD_PARTY_NOTICES.md#dependencias-opcionales-del-bloque-4). El bloque incorpora código propio y dos capturas de la interfaz de VIMP. No se añadieron bibliotecas vendorizadas. Se conservan las licencias de vcpkg y las herramientas SQL opcionales usan conectores del sistema. El paquete predeterminado no incluye esos conectores. La revisión se limita a esta configuración de distribución.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

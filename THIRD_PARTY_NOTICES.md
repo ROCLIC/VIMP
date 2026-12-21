@@ -35,3 +35,9 @@ y en el baseline de vcpkg.
 
 La receta de compilación de GNS procede de microsoft/vcpkg (MIT), con un ajuste de
 `Protobuf_USE_STATIC_LIBS`. Su aviso de licencia se conserva en `cmake/vcpkg-ports/LICENSE.txt`.
+
+## Dependencias opcionales del bloque 4
+
+Los adaptadores SQL son código propio. Para PostgreSQL se enlaza libpq del sistema bajo la [licencia PostgreSQL](https://www.postgresql.org/about/licence/). Para MySQL y MariaDB se usa MariaDB Connector/C, con [texto de la LGPL 2.1](https://github.com/mariadb-corporation/mariadb-connector-c/blob/3.4/COPYING.LIB). Los contratos de integración usan bibliotecas del sistema en Ubuntu. Las opciones VIMP_POSTGRES y VIMP_MYSQL están desactivadas en los paquetes predeterminados. No se incorporan los fuentes de estos clientes ni se redistribuyen sus binarios en el paquete estándar. Si se prepara una distribución con estos adaptadores, revisar las licencias de los paquetes concretos, incluir los avisos y garantizar las condiciones de sustitución y acceso al código de las bibliotecas aplicables.
+
+La firma de actualizaciones usa OpenSSL, ya registrado. La interfaz utiliza las API de accesibilidad y red del sistema Windows. El cliente de pruebas de accesibilidad usa Windows PowerShell y UI Automation del sistema.

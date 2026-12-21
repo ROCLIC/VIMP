@@ -158,8 +158,8 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04) |
-| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Revisión final de S16 a S20 |
-| G03 | Comprobar licencias y procedencia | PENDING | Revisión final de S16 a S20 |
+| G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario de archivos y dependencias](VERIFICATION_REPORT.md#cierre-04-g02) |
+| G03 | Comprobar licencias y procedencia | VERIFIED | [Procedencia y distribución](VERIFICATION_REPORT.md#cierre-04-g03) |
 | G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión final de S16 a S20 |
 | G05 | Pasar todas las pruebas aplicables de S16 a S20 | PENDING | Revisión final de S16 a S20 |
 | G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión final de S16 a S20 |

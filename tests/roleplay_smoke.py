@@ -52,7 +52,7 @@ def launch(server, root, command, marker, resources=REFERENCE / "resources", ent
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
-    parser.add_argument("--modules", nargs="+", help="Run selected command groups in scenario order")
+    parser.add_argument("--modules", nargs="+", help="Replay through the last selected command including its prerequisites")
     args = parser.parse_args()
     server = args.bin_dir.resolve() / ("vimp-server.exe" if os.name == "nt" else "vimp-server")
     with tempfile.TemporaryDirectory(prefix="vimp-roleplay-") as folder:
@@ -184,8 +184,11 @@ end
             ("inventory 1 get", "read 900 1500 2 1 1 5 -2500"),
         ]
         if args.modules:
-            cases = [case for case in cases if case[0].split()[0] in args.modules]
-            assert cases and {case[0].split()[0] for case in cases} == set(args.modules)
+            groups = [command.split()[0] for command, _ in cases]
+            if unknown := set(args.modules) - set(groups):
+                parser.error("Unknown command groups: " + ", ".join(sorted(unknown)))
+            last = max(i for i, group in enumerate(groups) if group in args.modules)
+            cases = cases[:last + 1]
         for command, expected in cases:
             log = launch(server, root, command, "[RESOURCE:rp] rp " + expected)
             module, target, action, *_ = command.split()
