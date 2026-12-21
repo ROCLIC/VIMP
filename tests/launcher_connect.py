@@ -10,6 +10,7 @@ import tempfile
 
 from launcher_smoke import eventually, find_window, send, set_text, stop, user32
 from launcher_account import text
+from launcher_access import check_access
 
 
 def run(binary, quick):
@@ -23,8 +24,8 @@ def run(binary, quick):
         info = subprocess.STARTUPINFO()
         info.dwFlags = subprocess.STARTF_USESHOWWINDOW
 
-        def open_launcher():
-            return subprocess.Popen([binary / "vimp-launcher.exe"], cwd=root, startupinfo=info,
+        def open_launcher(*args):
+            return subprocess.Popen([binary / "vimp-launcher.exe", *args], cwd=root, startupinfo=info,
                                     env=dict(os.environ, LOCALAPPDATA=folder))
 
         def field(identifier):
@@ -33,14 +34,27 @@ def run(binary, quick):
         def click(identifier):
             send(window, 0x0111, identifier, field(identifier))
 
-        launcher = open_launcher()
+        launcher = open_launcher("--vimp-status-4")
         server = None
         try:
             window = eventually(lambda: find_window(launcher.pid))
+            if quick:
+                check_access(window, field)
+            assert "update.pub" in text(field(105))
+            set_text(field(102), "0")
+            click(1)
+            assert "65535" in text(field(105))
+            set_text(field(107), "http://invalid/")
+            click(106)
+            eventually(lambda: "HTTPS" in text(field(105)))
             set_text(field(101), "127.0.0.1")
             set_text(field(102), str(port))
             if quick:
                 assert not user32.IsWindowEnabled(field(120))
+                preferences = {104: 1, 118: 2, 122: 5, 123: 1}
+                for identifier, value in preferences.items():
+                    assert send(field(identifier), 0x014E, value) == value
+                    send(window, 0x0111, (1 << 16) | identifier, field(identifier))
                 click(119)
                 assert user32.IsWindowEnabled(field(120))
                 user32.PostMessageW(window, 0x0010, 0, 0)
@@ -48,6 +62,8 @@ def run(binary, quick):
                 launcher = open_launcher()
                 window = eventually(lambda: find_window(launcher.pid))
                 set_text(field(102), "0")
+                for identifier, value in preferences.items():
+                    assert send(field(identifier), 0x0147) == value
                 set_text(field(109), "previous")
                 click(120)
                 assert send(field(109), 0x000E) == 0 and user32.IsWindowEnabled(field(1))

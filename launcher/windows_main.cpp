@@ -17,6 +17,10 @@
 #include <string>
 #include <vimp/version.hpp>
 #include <windows.h>
+#include <objbase.h>
+#include <initguid.h>
+#include <oleacc.h>
+#include "launcher/windows_access.hpp"
 
 namespace {
 constexpr wchar_t class_name[] = L"VimpLauncherWindow";
@@ -32,8 +36,31 @@ constexpr auto window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 constexpr int layout_width = 900;
 constexpr int layout_height = 600;
 
+struct Accessibility {
+    HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    IAccPropServices *properties{};
+    Accessibility() {
+        if (SUCCEEDED(initialized))
+            CoCreateInstance(CLSID_AccPropServices, nullptr, CLSCTX_INPROC_SERVER,
+                             IID_IAccPropServices, reinterpret_cast<void **>(&properties));
+    }
+    void name(HWND control, const wchar_t *label) const {
+        SetWindowSubclass(control, vimp::accessible_control, 1, reinterpret_cast<DWORD_PTR>(label));
+        if (properties)
+            properties->SetHwndPropStr(control, static_cast<DWORD>(OBJID_CLIENT), CHILDID_SELF,
+                                       PROPID_ACC_NAME, label);
+    }
+    ~Accessibility() {
+        if (properties)
+            properties->Release();
+        if (SUCCEEDED(initialized))
+            CoUninitialize();
+    }
+};
+
 struct Launcher {
     HINSTANCE instance;
+    Accessibility accessibility{};
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     HWND category{}, language{}, quick{}, occupancy{}, view{}, account{}, password{}, login{};
@@ -406,7 +433,7 @@ void finish_refresh(Launcher &launcher) {
             SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
             EnableWindow(launcher.servers, FALSE);
         }
-        SetWindowTextW(launcher.status, L"No se pudo consultar el directorio.");
+        SetWindowTextW(launcher.status, L"Directorio inaccesible. Revisa la URL HTTPS o el puerto local y pulsa Consultar.");
     }
 }
 
@@ -533,9 +560,29 @@ void initialize_controls(Launcher &launcher) {
                                   SS_NOPREFIX, 24, 537, 460, 55, 105);
     button(L"Fijar destino", 522, 548, 152, 119);
     launcher.quick = button(L"Conexión rápida", 686, 548, 172, 120);
+    launcher.accessibility.name(launcher.host, L"Dirección IPv4");
+    launcher.accessibility.name(launcher.port, L"Puerto");
+    launcher.accessibility.name(launcher.player, L"Nombre del jugador");
+    launcher.accessibility.name(launcher.mode, L"Modo de juego");
+    launcher.accessibility.name(launcher.invitation, L"Invitación para servidor privado");
+    launcher.accessibility.name(launcher.directory, L"Directorio de servidores");
+    launcher.accessibility.name(launcher.filter, L"Buscar por nombre, dirección o puerto");
+    launcher.accessibility.name(launcher.view, L"Mostrar servidores");
+    launcher.accessibility.name(launcher.servers, L"Servidor");
+    launcher.accessibility.name(launcher.occupancy, L"Ocupación");
+    launcher.accessibility.name(launcher.language, L"Idioma");
+    launcher.accessibility.name(launcher.category, L"Categoría");
+    launcher.accessibility.name(launcher.profiles, L"Perfil de jugador");
+    launcher.accessibility.name(launcher.account, L"Cuenta de jugador");
+    launcher.accessibility.name(launcher.password, L"Contraseña");
     EnableWindow(launcher.quick, FALSE);
     try {
         launcher.bookmarks.load();
+        std::size_t index = 0;
+        for (auto control : {launcher.mode, launcher.occupancy, launcher.language, launcher.category}) {
+            const auto value = launcher.bookmarks.preferences()[index++];
+            SendMessageW(control, CB_SETCURSEL, static_cast<WPARAM>(value), 0);
+        }
         EnableWindow(launcher.quick, launcher.bookmarks.quick().has_value());
     } catch (const std::exception &) {
         SetWindowTextW(launcher.status, L"No se pudieron leer los servidores guardados.");
@@ -704,6 +751,21 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (HIWORD(wparam) == CBN_SELCHANGE && (LOWORD(wparam) == 104 || LOWORD(wparam) == 118 ||
+                LOWORD(wparam) == 122 || LOWORD(wparam) == 123)) {
+            try {
+                vimp::WindowsBookmarks::Preferences choices{};
+                std::size_t index = 0;
+                for (auto control : {launcher->mode, launcher->occupancy, launcher->language, launcher->category})
+                    choices[index++] = static_cast<int>(SendMessageW(control, CB_GETCURSEL, 0, 0));
+                launcher->bookmarks.save_preferences(choices);
+            } catch (...) {
+                SetWindowTextW(launcher->status, L"Revisa los permisos para guardar tus preferencias.");
+                return 0;
+            }
+            if (LOWORD(wparam) == 104)
+                return 0;
+        }
         if (LOWORD(wparam) == 119 && HIWORD(wparam) == BN_CLICKED) {
             try {
                 const auto target = vimp::bookmark_entry(field_text(launcher->host), field_text(launcher->port));
@@ -851,7 +913,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             SetWindowTextW(launcher->ping, L"Ping sin muestra");
             EnableWindow(launcher->connect, TRUE);
             EnableWindow(launcher->quick, launcher->bookmarks.quick().has_value());
-            SetWindowTextW(launcher->status, code ? L"El cliente terminó con un error de conexión."
+            SetWindowTextW(launcher->status, code ? L"Conexión fallida. Comprueba IP, puerto e invitación y vuelve a conectar."
                                                   : L"Sesión cerrada.");
         }
         return 0;

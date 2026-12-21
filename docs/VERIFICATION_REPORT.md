@@ -620,6 +620,36 @@ Se recuperó la serie 1 tras dañar la 2 sin bajar el máximo aceptado. Un candi
 
 `vimp-launcher-update` comprueba la retirada del parcial tras promoverlo y el vaciado de su etiqueta. Al cambiar la huella tras un contenido incorrecto, la nueva transferencia comenzó en cero. La instalación original y las versiones históricas se conservan.
 
+### S19-25
+
+**Diagnósticos de conexión y actualización**
+
+`vimp-launcher-connect` pasó en 7,42 s. La ventana muestra el rango del puerto, cómo corregir la URL del directorio y dónde revisar la clave ante un aviso de firma. El actualizador distingue también interrupción, contenido dañado y fallo de arranque.
+
+### S19-26
+
+**Preferencias de sesión persistentes**
+
+`vimp-launcher-connect` pasó en 7,47 s. Cambió el modo, la ocupación, el idioma y la categoría y recuperó las cuatro selecciones al reabrir la ventana con el mismo perfil local. Conservó el destino rápido.
+
+### S19-27
+
+**Teclado, foco y nombres accesibles**
+
+`tests/launcher_access.py` envió Tab en 18 controles, leyó el foco del hilo de la ventana en cada paso y comprobó el retorno al campo inicial. Windows UI Automation devolvió 18 nombres distintos y no vacíos tras corregir campos que anunciaban el valor o quedaban sin nombre. Prueba de ventana oculta en Windows, sin evaluación humana con lector de pantalla.
+
+### S19-28
+
+**Firma de versiones de Windows**
+
+El firmador nativo y `vimp-launcher-update` probaron claves efímeras Ed25519, rechazo de clave ajena sin activar ni pedir binarios, manifiesto modificado o sin firma, y un binario de tamaño correcto con contenido diferente. Ninguno sustituyó la versión buena.
+
+### S19-29
+
+**Tráfico de actualizaciones parciales**
+
+En Windows MinGW el manifiesto midió 325 bytes. Con cambios aislados se descargaron 13977105 bytes de cliente y cero de launcher, luego 7696917 bytes de launcher y cero de cliente. Repetir la serie no pidió binarios. Se midieron cuerpos HTTP locales, sin cabeceras ni sobrecarga de transporte. Las cuatro pruebas `vimp-launcher-*` pasaron en 25,90 s.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

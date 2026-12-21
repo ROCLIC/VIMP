@@ -206,6 +206,18 @@ void stage(const fs::path &dir, const fs::path &source, const fs::path &cache,
         store(tag, "");
 }
 
+const wchar_t *notice(int code) {
+    switch (code) {
+    case 0: return nullptr;
+    case 3: return L"Versión dañada. Se recuperó la instalación anterior. Solicita una nueva serie.";
+    case 4: return L"Firma de actualización inválida. Verifica update.pub con el distribuidor.";
+    case 5: return L"Descarga interrumpida. Revisa la red y reinicia VIMP para reanudar.";
+    case 6: return L"Archivo incorrecto. Reinicia para descargarlo de nuevo y verifica el canal.";
+    case 7: return L"La actualización no arrancó. Conserva esta versión y avisa al distribuidor.";
+    default: return L"Revisa updates.json, la serie publicada y los permisos de escritura.";
+    }
+}
+
 struct State {
     std::uint64_t active{}, previous{}, highest{};
     void save(const fs::path &path) const {
@@ -255,8 +267,12 @@ Startup update(const fs::path &root, std::string_view args) {
     const auto policy = root / "updates.json";
     const auto cache = root / ".vimp-updates";
     try {
-        if (!fs::exists(policy))
+        if (!fs::exists(policy)) {
+            constexpr std::string_view status = "--vimp-status-";
+            if (args.starts_with(status) && args.size() == status.size() + 1)
+                return {0, false, notice(args.back() - '0')};
             return {test ? 2 : 0, test};
+        }
         auto config = Json::parse(read(policy, 2048));
         const bool automatic = config.at("automatic").get<bool>();
         auto pub = read(root / "update.pub", 32);
@@ -302,8 +318,7 @@ Startup update(const fs::path &root, std::string_view args) {
         if (state.active && run(cache / std::to_string(state.active) / names[1],
                                 L"--vimp-status-" + std::to_wstring(code), false))
             return {0, true};
-        if (!state.active && !code)
-            return {};
+        return {0, false, notice(state.active && !code ? 7 : code)};
     } catch (...) {
         if (test)
             return {8, true};

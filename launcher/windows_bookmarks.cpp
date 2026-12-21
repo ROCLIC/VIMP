@@ -14,6 +14,7 @@ namespace {
 constexpr std::size_t max_entries = 20;
 struct Bookmarks {
     std::vector<DirectoryEntry> favorites, history, quick;
+    WindowsBookmarks::Preferences choices{};
 };
 
 bool same_endpoint(const DirectoryEntry &left, const DirectoryEntry &right) {
@@ -93,7 +94,18 @@ Bookmarks read_settings(const std::filesystem::path &file) {
     auto quick = read_entries(parsed.value("quick", nlohmann::json::array()));
     if (quick.size() > 1)
         throw std::runtime_error("Invalid Quick Join target");
-    return {read_entries(parsed.at("favorites")), read_entries(parsed.at("history")), std::move(quick)};
+    Bookmarks result{read_entries(parsed.at("favorites")), read_entries(parsed.at("history")), std::move(quick)};
+    if (parsed.contains("choices")) {
+        const auto &values = parsed.at("choices");
+        constexpr std::array maxima{2, 3, 5, 3};
+        if (values.is_array() && values.size() == maxima.size()) {
+            for (std::size_t i = 0; i < maxima.size(); ++i) {
+                if (values[i].is_number_integer() && values[i] >= 0 && values[i] <= maxima[i])
+                    result.choices[i] = values[i].get<int>();
+            }
+        }
+    }
+    return result;
 }
 
 nlohmann::json write_entries(const std::vector<DirectoryEntry> &entries) {
@@ -111,7 +123,7 @@ void write_settings(const std::filesystem::path &file, const Bookmarks &settings
     auto temporary = file;
     temporary += L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
     try {
-        const nlohmann::json data{{"version", 1}, {"quick", write_entries(settings.quick)},
+        const nlohmann::json data{{"version", 1}, {"choices", settings.choices}, {"quick", write_entries(settings.quick)},
                                   {"favorites", write_entries(settings.favorites)},
                                   {"history", write_entries(settings.history)}};
         std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
@@ -149,9 +161,19 @@ std::optional<DirectoryEntry> bookmark_entry(std::wstring_view host, std::wstrin
 
 void WindowsBookmarks::load() {
     auto saved = read_settings(settings_file());
+    preferences_ = saved.choices;
     favorites_ = std::move(saved.favorites);
     history_ = std::move(saved.history);
     quick_ = saved.quick.empty() ? std::optional<DirectoryEntry>{} : saved.quick.front();
+}
+
+void WindowsBookmarks::save_preferences(const Preferences &choices) {
+    const SaveLock lock;
+    const auto file = settings_file();
+    auto saved = read_settings(file);
+    saved.choices = choices;
+    write_settings(file, saved);
+    preferences_ = choices;
 }
 
 void WindowsBookmarks::set_quick(const DirectoryEntry &entry) {

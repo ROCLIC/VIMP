@@ -122,11 +122,11 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S19-22 | Reanudar descargas interrumpidas y comprobar la integridad del archivo final. | VERIFIED | [Reanudación con verificación](VERIFICATION_REPORT.md#s19-22) |
 | S19-23 | Revertir a una versión válida tras una actualización fallida. | VERIFIED | [Recuperación de una versión válida](VERIFICATION_REPORT.md#s19-23) |
 | S19-24 | Gestionar la caché local y comprobar su invalidación y limpieza. | VERIFIED | [Caché de descargas](VERIFICATION_REPORT.md#s19-24) |
-| S19-25 | Mostrar diagnósticos accionables de errores de conexión, directorio y actualización. | PENDING | Pruebas de diagnóstico del launcher |
-| S19-26 | Modificar y recuperar la configuración del launcher. | PENDING | Pruebas de configuración persistente |
-| S19-27 | Validar accesibilidad de los recorridos principales mediante teclado, foco y nombres accesibles. | PENDING | Pruebas de accesibilidad del launcher |
-| S19-28 | Firmar y verificar actualizaciones antes de activarlas y comprobar el rechazo de artefactos no verificables. | PENDING | Pruebas de firma de actualizaciones |
-| S19-29 | Medir y comprobar que el actualizador solo descarga los archivos necesarios para el cambio solicitado. | PENDING | Pruebas de actualizaciones parciales y tráfico descargado |
+| S19-25 | Mostrar diagnósticos accionables de errores de conexión, directorio y actualización. | VERIFIED | [Diagnósticos de conexión y actualización](VERIFICATION_REPORT.md#s19-25) |
+| S19-26 | Modificar y recuperar la configuración del launcher. | VERIFIED | [Preferencias de sesión persistentes](VERIFICATION_REPORT.md#s19-26) |
+| S19-27 | Validar accesibilidad de los recorridos principales mediante teclado, foco y nombres accesibles. | VERIFIED | [Teclado, foco y nombres accesibles](VERIFICATION_REPORT.md#s19-27) |
+| S19-28 | Firmar y verificar actualizaciones antes de activarlas y comprobar el rechazo de artefactos no verificables. | VERIFIED | [Firma de versiones de Windows](VERIFICATION_REPORT.md#s19-28) |
+| S19-29 | Medir y comprobar que el actualizador solo descarga los archivos necesarios para el cambio solicitado. | VERIFIED | [Tráfico de actualizaciones parciales](VERIFICATION_REPORT.md#s19-29) |
 
 ## 20. Masterlist y servicios centrales
 

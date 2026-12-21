@@ -70,6 +70,10 @@ def exercise(binary, temp, server):
     first = publish(1)
     key = root / "update.pub"
     shutil.copyfile(first / "update.pub", key)
+    policy(True)
+    key.write_bytes(os.urandom(32))
+    assert check(4) == [] and not (cache / "state.json").exists()
+    shutil.copyfile(first / "update.pub", key)
     policy(False)
     assert check() == [] and not server.requests
     policy(True)
@@ -138,6 +142,13 @@ def exercise(binary, temp, server):
     assert state()["active"] == 6 and not part.exists()
     assert check() == [] and len(server.requests) == 1
     print(f"partial={downloads} unchanged_launcher=0 repeated_payload=0")
+    with (source / launcher).open("ab") as out:
+        out.write(b"VIMP launcher fixture")
+    seventh = publish(7, source)
+    downloads = check()
+    assert downloads == [(launcher, 0, (seventh / launcher).stat().st_size)]
+    assert state()["active"] == 7 and check(flag="--verify-only") == []
+    print(f"partial={downloads} unchanged_client=0")
     assert all((root / name).read_bytes() == (binary / name).read_bytes() for name in (client, launcher))
 
 
