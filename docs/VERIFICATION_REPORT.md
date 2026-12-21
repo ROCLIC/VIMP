@@ -212,6 +212,24 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-roleplay-smoke` con reinicio del dedicado entre comandos. En 4,25 s pasó la suite con ocho casos de `characters`. Se crearon dos personajes, se cambió la selección y se renombró uno sin alterar el otro. Se rechazaron las ranuras vacías y una selección desde otra cuenta.
 
+### S17-05
+
+**Inventario persistente**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. En 6,49 s se verificaron altas de dos artículos, retirada parcial, rechazo de retirada excesiva y cantidad negativa, lectura posterior y aislamiento de un segundo personaje.
+
+### S17-06
+
+**Economía en céntimos**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. En 8,08 s se verificaron un abono y un cargo, el saldo resultante de 4900, el segundo movimiento de −100 y el inventario intacto. Se rechazaron un descubierto y un importe cero.
+
+### S17-07
+
+**Movimientos bancarios**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. En 9,60 s se comprobó la conservación de 4900 céntimos tras depósito y retirada, distribuidos en 3400 de efectivo y 1500 de banco. Se denegó exceder cada saldo. El inventario siguió intacto.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

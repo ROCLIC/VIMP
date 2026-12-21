@@ -23,3 +23,9 @@ Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--r
 ## Comandos del anfitrión
 
 - `characters 1 create 2 Rio` crea un personaje de la cuenta 1 en la ranura 2. Usa `rename 2 Sol`, `select 2` o `get`. La salida indica la ranura activa (0 sin selección) y los tres nombres. Un guion indica ranura vacía. Los nombres ocupan hasta 16 bytes.
+
+- `inventory 1 add water 4` añade cuatro unidades al personaje 1. Acepta `remove`, `get` y artículos `water`, `kit` y `radio`, hasta 999 por tipo. La salida del registro compartido muestra efectivo, banco, agua, botiquines, radios, número de operación monetaria y último cambio de efectivo. Los importes son céntimos.
+
+- `economy 1 credit 5000` y `economy 1 debit 100` modifican el efectivo. Usa `get` para revisar el resultado. El límite de saldo es 1000000000 céntimos. El contador y el último cambio permiten cotejar la operación más reciente.
+
+- `bank 1 deposit 2000`, `bank 1 withdraw 500` y `bank 1 get` ingresan, retiran y consultan fondos. Efectivo y banco se actualizan en una sola escritura.

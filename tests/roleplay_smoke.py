@@ -84,6 +84,23 @@ end
             ("characters 1 select 1", "stored 1 Sol Rio -"),
             ("characters 1 get", "read 1 Sol Rio -"),
             ("characters 2 select 1", "denied"),
+            ("inventory 1 add water 4", "stored 0 0 4 0 0 0 0"),
+            ("inventory 1 add kit 1", "stored 0 0 4 1 0 0 0"),
+            ("inventory 1 remove water 2", "stored 0 0 2 1 0 0 0"),
+            ("inventory 1 remove water 3", "denied"),
+            ("inventory 1 add radio -1", "denied"),
+            ("inventory 1 get", "read 0 0 2 1 0 0 0"),
+            ("inventory 2 get", "read 0 0 0 0 0 0 0"),
+            ("economy 1 credit 5000", "stored 5000 0 2 1 0 1 5000"),
+            ("economy 1 debit 100", "stored 4900 0 2 1 0 2 -100"),
+            ("economy 1 debit 5000", "denied"),
+            ("economy 1 credit 0", "denied"),
+            ("economy 1 get", "read 4900 0 2 1 0 2 -100"),
+            ("bank 1 deposit 2000", "stored 2900 2000 2 1 0 3 -2000"),
+            ("bank 1 withdraw 500", "stored 3400 1500 2 1 0 4 500"),
+            ("bank 1 withdraw 2000", "denied"),
+            ("bank 1 deposit 4000", "denied"),
+            ("bank 1 get", "read 3400 1500 2 1 0 4 500"),
         ]
         for command, expected in cases:
             launch(server, root, command, "[RESOURCE:rp] rp " + expected)

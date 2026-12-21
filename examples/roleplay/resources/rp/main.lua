@@ -3,6 +3,9 @@
 local routes = {
     identity = "identity",
     characters = "characters",
+    inventory = "wallet",
+    economy = "wallet",
+    bank = "wallet",
 } -- routes
 local current
 

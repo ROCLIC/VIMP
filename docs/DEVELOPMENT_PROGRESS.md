@@ -68,6 +68,12 @@
 
 [S17-04 · Selección de personajes](VERIFICATION_REPORT.md#s17-04).
 
+[S17-05 · Inventario persistente](VERIFICATION_REPORT.md#s17-05).
+
+[S17-06 · Economía en céntimos](VERIFICATION_REPORT.md#s17-06).
+
+[S17-07 · Movimientos bancarios](VERIFICATION_REPORT.md#s17-07).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

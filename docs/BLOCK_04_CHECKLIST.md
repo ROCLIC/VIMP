@@ -44,9 +44,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S17-02 | Verificar que el framework es independiente del núcleo y que el servidor arranca sin sus recursos. | VERIFIED | [Arranque independiente](VERIFICATION_REPORT.md#s17-02) |
 | S17-03 | Demostrar que una comunidad puede sustituir el framework completo por recursos propios mediante APIs públicas. | VERIFIED | [Sustitución completa por un recurso comunitario](VERIFICATION_REPORT.md#s17-03) |
 | S17-04 | Ofrecer un recurso separado de selección y gestión de varios personajes por cuenta. | VERIFIED | [Selección de personajes](VERIFICATION_REPORT.md#s17-04) |
-| S17-05 | Ofrecer un recurso separado que permita guardar, consultar y cambiar un inventario. | PENDING | Pruebas del recurso de inventario |
-| S17-06 | Ofrecer un recurso separado de economía con operaciones coherentes y verificables. | PENDING | Pruebas del recurso de economía |
-| S17-07 | Ofrecer un recurso separado de bancos con consulta y movimientos de cuenta. | PENDING | Pruebas del recurso bancario |
+| S17-05 | Ofrecer un recurso separado que permita guardar, consultar y cambiar un inventario. | VERIFIED | [Inventario persistente](VERIFICATION_REPORT.md#s17-05) |
+| S17-06 | Ofrecer un recurso separado de economía con operaciones coherentes y verificables. | VERIFIED | [Economía en céntimos](VERIFICATION_REPORT.md#s17-06) |
+| S17-07 | Ofrecer un recurso separado de bancos con consulta y movimientos de cuenta. | VERIFIED | [Movimientos bancarios](VERIFICATION_REPORT.md#s17-07) |
 | S17-08 | Ofrecer un recurso separado que asigne trabajos y gestione sus acciones. | PENDING | Pruebas del recurso de trabajos |
 | S17-09 | Ofrecer un recurso separado de policía y sus flujos autorizados. | PENDING | Pruebas del recurso policial |
 | S17-10 | Ofrecer un recurso separado de servicios médicos y sus flujos de atención. | PENDING | Pruebas del recurso de servicios médicos |

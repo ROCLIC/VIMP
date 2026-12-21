@@ -7,6 +7,9 @@
   ],
   "dependencies": [
     "identity",
-    "characters"
+    "characters",
+    "inventory",
+    "economy",
+    "bank"
   ]
 }
