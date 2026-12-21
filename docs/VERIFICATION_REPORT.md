@@ -142,6 +142,36 @@ Windows MinGW ejecutó `vimp-directory-smoke`, `vimp-panel-browser`, `vimp-panel
 
 `vimp-managed-smoke` pasó en 13,45 s tras recorrer todas las rutas de escritura de WRITES y las tres lecturas restringidas. Cada denegación del perfil de consulta devolvió 403 y se cotejó con la auditoría. Registros y suspensiones se ocultaron. El supervisor volvió a consultar los permisos antes del reinicio programado. Con revocación conservó el PID y registró 403, con autorización cambió el PID y registró 202.
 
+### S22-01
+
+**Instalación limpia del SDK**
+
+Se instaló con `cmake --install build/windows-mingw --prefix <directorio nuevo>` en Windows y se ejecutó `tests/sdk_smoke.py` contra el ejecutable y el esquema instalados en dos destinos independientes. Incluye las guías de SDK y recursos junto a ejemplos y herramientas. Ambas ejecuciones pasaron.
+
+### S22-02
+
+**Contrato de la CLI**
+
+La prueba del SDK coteja versión, ayuda y operaciones, valida el retorno 0 y el fallo 1 por operación desconocida. Los casos de auditoría y migración con intervención manual comprueban el código 2.
+
+### S22-03
+
+**Generación y carga**
+
+El SDK instalado creó orbit, ejecutó diez ticks, rechazó el segundo intento de creación y conservó el código Lua original. Se comprobaron manifiesto, esquema y tres marcas de autor en el código generado.
+
+### S22-04
+
+**Plantillas de servidor, cliente y ambas partes**
+
+Las pruebas ejecutaron las entradas de world, client y paired en sus lados correspondientes. El generador rechazó una variante desconocida sin crear carpeta. Véase `docs/SDK.md`.
+
+### S22-05
+
+**Errores localizados**
+
+Se introdujo un error de sintaxis en línea 2 de cada entrada de las tres plantillas y un manifiesto sin entrada. La prueba exige causa y referencia al recurso, lado y línea o ruta resource.json. Tras recompilar, `vimp-tests` y `vimp-sdk-smoke` pasaron en 68,43 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

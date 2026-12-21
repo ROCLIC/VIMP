@@ -108,6 +108,7 @@ install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINAT
 install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
+install(FILES docs/SDK.md docs/RESOURCES.md DESTINATION docs)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
 install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)

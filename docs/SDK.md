@@ -257,3 +257,9 @@ Con `PreviewSession` en Python, `reload()` valida una nueva instancia antes de r
 ### Terminal del puerto
 
 Desde la raíz en Windows, ejecuta `python sdk/nui_preview.py --tool build/windows-mingw/bin/vimp-resource.exe --bridge examples/nui/terminal` y abre la URL local mostrada. El ejemplo usa Lua para gestionar inventario, HUD simulado, teléfono local, moderación de avisos, personaje seleccionado, garaje y saldo ficticio. Los datos existen solo durante la sesión de prueba. Para comprobar todas las operaciones abre una sesión nueva y añade `#test` a su URL o ejecuta `ctest --preset windows-mingw -R vimp-nui-demo-smoke`.
+
+## Plantillas y resultados
+
+Usa `vimp-resource init recursos nombre [world|client|paired]`. La plantilla predeterminada `world` genera un objeto animado por el servidor. La variante `client` comprueba que el mundo del servidor no esté expuesto y anuncia su primer tick en el registro del cliente. `paired` incluye ambos scripts. Ejecuta `check recursos` para servidor y `check-client recursos` para cliente. Cada comprobación realiza diez ticks e identifica los recursos que pasaron. Una carpeta existente se conserva.
+
+La ayuda `--help` enumera operaciones y parámetros. El proceso termina con 0 al completar la operación, 1 ante parámetros inválidos o fallos de ejecución y 2 cuando el análisis requiere adaptación manual. Los errores indican el recurso, el lado y la línea para sintaxis Lua o el manifiesto y causa para errores de configuración.

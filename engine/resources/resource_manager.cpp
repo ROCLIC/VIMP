@@ -164,8 +164,13 @@ void visit(const std::string &name, const std::filesystem::path &root,
         std::filesystem::canonical(directory) != directory)
         throw std::invalid_argument("Missing or invalid resource directory: " + name);
 
-    const auto &manifest =
-        manifests.emplace(name, load_manifest(directory, name, serverSide)).first->second;
+    const auto &manifest = [&]() -> const Manifest & {
+        try {
+            return manifests.emplace(name, load_manifest(directory, name, serverSide)).first->second;
+        } catch (const std::exception &error) {
+            throw std::invalid_argument(name + "/resource.json: " + error.what());
+        }
+    }();
     visiting.insert(name);
     for (const auto &dependency : manifest.dependencies) {
         visit(dependency, root, manifests, visiting, ordered, serverSide);

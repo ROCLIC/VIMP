@@ -498,6 +498,32 @@ def main():
     assert schema["required"] == ["name"]
     assert {tuple(option["required"]) for option in schema["anyOf"]} == {("script",), ("clientScript",)}
     assert run(args.tool, "--version").strip() == f"VIMP {args.version} Alpha"
+    usage = run(args.tool, "--help", expected_code=0)
+    for operation in ("init", "check", "check-client", "profile", "profile-client", "install",
+                      "update", "sign", "uninstall", "audit", "migrate", "nui-host", "inspect-ui",
+                      "natives", "native-json", "--version"):
+        assert "vimp-resource " + operation in usage
+    assert "--help" in run(args.tool, "unknown", expected_code=1)
+    with tempfile.TemporaryDirectory(prefix="vimp-templates-") as directory:
+        root = pathlib.Path(directory)
+        run(args.tool, "init", root, "bad", "unknown", expected_code=1)
+        assert not (root / "bad").exists()
+        for kind in ("world", "client", "paired"):
+            group = root / kind
+            run(args.tool, "init", group, "sample", kind, expected_code=0)
+            for mode, script in (("check", "main.lua"), ("check-client", "client.lua")):
+                path = group / "sample" / script
+                if path.exists():
+                    assert "Passed sample" in run(args.tool, mode, group, expected_code=0)
+                    content = path.read_text(encoding="utf-8")
+                    assert content.count("-- ROCLIC") == 3
+                    path.write_text("local x = 1\nlocal = 3", encoding="utf-8")
+                    message = run(args.tool, mode, group, expected_code=1)
+                    assert "sample/" in message and ":2:" in message and "expected" in message, message
+                    path.write_text(content, encoding="utf-8")
+            (group / "sample/resource.json").write_text('{"name":"sample"}', encoding="utf-8")
+            message = run(args.tool, "check", group, expected_code=1)
+            assert "sample/resource.json" in message and "script" in message, message
     with tempfile.TemporaryDirectory(prefix="vimp-sdk-") as directory:
         root = pathlib.Path(directory) / "resources"
         run(args.tool, "init", root, "Orbit", success=False)

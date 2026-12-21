@@ -42,7 +42,22 @@ void write_file(const std::filesystem::path &path, std::string_view data) {
     output.close();
 }
 
-void scaffold(const std::filesystem::path &root, const std::string &name) {
+constexpr std::string_view clientSample = R"lua(-- ROCLIC
+local frames = 0
+function on_start()
+    if world ~= nil then error("Unexpected world access") end
+end
+-- ROCLIC
+function on_tick(dt)
+    frames = frames + 1
+    if frames == 1 then console.info("Client ready") end
+end
+-- ROCLIC
+)lua";
+
+void scaffold(const std::filesystem::path &root, const std::string &name, std::string_view kind) {
+    if (kind != "world" && kind != "client" && kind != "paired")
+        throw std::invalid_argument("Expected world, client or paired");
     if (!vimp::valid_resource_name(name))
         throw std::invalid_argument("Resource name must start with a lowercase letter and use "
                                     "1..32 lowercase letters, digits, hyphens or underscores");
@@ -52,13 +67,20 @@ void scaffold(const std::filesystem::path &root, const std::string &name) {
         throw std::runtime_error("Resource already exists");
 
     try {
-        write_file(folder / "main.lua", sample);
-        write_file(folder / "resource.json",
-                   "{\n  \"name\": \"" + name +
-                       "\",\n  \"script\": \"main.lua\",\n  \"dependencies\": []\n}\n");
+        nlohmann::json manifest{{"name", name}, {"dependencies", nlohmann::json::array()}};
+        if (kind != "client") {
+            write_file(folder / "main.lua", sample);
+            manifest["script"] = "main.lua";
+        }
+        if (kind != "world") {
+            write_file(folder / "client.lua", clientSample);
+            manifest["clientScript"] = "client.lua";
+        }
+        write_file(folder / "resource.json", manifest.dump(2) + "\n");
     } catch (...) {
         std::error_code error;
         std::filesystem::remove(folder / "main.lua", error);
+        std::filesystem::remove(folder / "client.lua", error);
         std::filesystem::remove(folder / "resource.json", error);
         std::filesystem::remove(folder, error);
         throw;
@@ -216,7 +238,7 @@ int main(int argc, char **argv) {
     try {
         const std::string_view operation = argc > 1 ? argv[1] : "--help";
         if (argc <= 2 && operation == "--help") {
-            std::cout << "vimp-resource init <root> <name>\n"
+            std::cout << "vimp-resource init <root> <name> [world|client|paired]\n"
                          "vimp-resource install <previous-root|-> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource update <previous-root> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource uninstall <previous-root> <name> <new-root> <trusted-key>\n"
@@ -233,7 +255,9 @@ int main(int argc, char **argv) {
                          "vimp-resource check-client <root>\n"
                          "vimp-resource profile <root> [--ticks 1..300]\n"
                          "vimp-resource profile-client <root> [--ticks 1..300]\n"
-                         "vimp-resource --version\n";
+                         "vimp-resource --version\n"
+                         "Exit codes: 0 success, 1 invalid input or execution failure, "
+                         "2 manual migration required\n";
             return 0;
         }
         if (argc == 3 && operation == "native-json")
@@ -244,8 +268,8 @@ int main(int argc, char **argv) {
             std::cout << "VIMP " << vimp::version << '\n';
             return 0;
         }
-        if (argc == 4 && operation == "init") {
-            scaffold(argv[2], argv[3]);
+        if ((argc == 4 || argc == 5) && operation == "init") {
+            scaffold(argv[2], argv[3], argc == 5 ? argv[4] : "world");
             return 0;
         }
         if (operation == "sign" && argc == 6) {

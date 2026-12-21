@@ -42,6 +42,16 @@
 
 [S21-21 · Matriz de permisos y revalidación](VERIFICATION_REPORT.md#s21-21).
 
+[S22-01 · Instalación limpia del SDK](VERIFICATION_REPORT.md#s22-01).
+
+[S22-02 · Contrato de la CLI](VERIFICATION_REPORT.md#s22-02).
+
+[S22-03 · Generación y carga](VERIFICATION_REPORT.md#s22-03).
+
+[S22-04 · Plantillas de servidor, cliente y ambas partes](VERIFICATION_REPORT.md#s22-04).
+
+[S22-05 · Errores localizados](VERIFICATION_REPORT.md#s22-05).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).
