@@ -1,0 +1,6 @@
+{
+  "name": "police",
+  "script": "main.lua",
+  "version": "1.0.0",
+  "serverPermissions": []
+}

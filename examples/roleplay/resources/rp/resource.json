@@ -10,6 +10,9 @@
     "characters",
     "inventory",
     "economy",
-    "bank"
+    "bank",
+    "jobs",
+    "police",
+    "medical"
   ]
 }

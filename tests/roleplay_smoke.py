@@ -52,6 +52,7 @@ def launch(server, root, command, marker, resources=REFERENCE / "resources", ent
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
+    parser.add_argument("--modules", nargs="+", help="Run selected command groups in scenario order")
     args = parser.parse_args()
     server = args.bin_dir.resolve() / ("vimp-server.exe" if os.name == "nt" else "vimp-server")
     with tempfile.TemporaryDirectory(prefix="vimp-roleplay-") as folder:
@@ -101,7 +102,34 @@ end
             ("bank 1 withdraw 2000", "denied"),
             ("bank 1 deposit 4000", "denied"),
             ("bank 1 get", "read 3400 1500 2 1 0 4 500"),
+            ("jobs 1 assign police", "stored police 0 0"),
+            ("jobs 1 work", "denied"),
+            ("jobs 1 start", "stored police 1 0"),
+            ("jobs 1 assign medic", "denied"),
+            ("jobs 1 work", "stored police 1 1"),
+            ("jobs 1 finish", "stored police 0 1"),
+            ("jobs 1 get", "read police 0 1"),
+            ("jobs 1 start", "stored police 1 1"),
+            ("jobs 2 assign medic", "stored medic 0 0"),
+            ("jobs 2 start", "stored medic 1 0"),
+            ("police 3 hold 2 theft", "denied"),
+            ("police 3 hold 1 theft", "stored held 1 theft"),
+            ("police 3 hold 1 theft", "denied"),
+            ("police 3 get 1", "read held 1 theft"),
+            ("police 3 release 9", "denied"),
+            ("police 3 release 1", "stored free 1 -"),
+            ("police 1 hold 1 theft", "denied"),
+            ("medical 3 admit 1", "denied"),
+            ("medical 3 treat 2", "denied"),
+            ("medical 3 admit 2", "stored admitted 2"),
+            ("medical 3 discharge 2", "denied"),
+            ("medical 3 treat 2", "stored treated 2"),
+            ("medical 3 get 2", "read treated 2"),
+            ("medical 3 discharge 2", "stored released 2"),
         ]
+        if args.modules:
+            cases = [case for case in cases if case[0].split()[0] in args.modules]
+            assert cases and {case[0].split()[0] for case in cases} == set(args.modules)
         for command, expected in cases:
             launch(server, root, command, "[RESOURCE:rp] rp " + expected)
         print(f"VIMP roleplay passed {len(cases)} commands across dedicated restarts")

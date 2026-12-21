@@ -230,6 +230,24 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-roleplay-smoke` con reinicio del dedicado entre comandos. En 9,60 s se comprobó la conservación de 4900 céntimos tras depósito y retirada, distribuidos en 3400 de efectivo y 1500 de banco. Se denegó exceder cada saldo. El inventario siguió intacto.
 
+### S17-08
+
+**Empleos y turnos**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. `--modules jobs` pasó diez comandos, incluidos trabajo fuera de turno y cambio de empleo en servicio denegados, consulta de tareas realizadas y apertura de turnos para dos profesionales diferentes.
+
+### S17-09
+
+**Intervenciones policiales autorizadas**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. `--modules jobs police` pasó 17 comandos. Se consultó y liberó una retención persistida con agente y motivo. Se rechazaron oficio incorrecto, repetición, agente desconocido y actuación sobre sí mismo.
+
+### S17-10
+
+**Flujo de atención médica**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. `--modules jobs medical` pasó 17 comandos. Comprobó admisión, tratamiento, consulta y alta con el mismo sanitario. Se rechazó el acceso policial, el tratamiento sin admisión y el alta prematura.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

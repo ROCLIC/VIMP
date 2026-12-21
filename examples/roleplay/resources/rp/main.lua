@@ -6,7 +6,11 @@ local routes = {
     inventory = "wallet",
     economy = "wallet",
     bank = "wallet",
+    jobs = "jobs",
+    police = "police",
+    medical = "medical",
 } -- routes
+local requiredRole = {police="police", medical="medic"}
 local current
 
 local function finish(status, state)
@@ -46,12 +50,31 @@ function on_command(name, text)
         or not args[3] or #args > 6 then return finish("invalid") end
     local key = group .. "_" .. id
     current = {module=args[1], key=key, action=args[3], text=text, step="load"}
-    current.id = storage.get(key)
+    local required = requiredRole[current.module]
+    if required then
+        local actor = math.tointeger(args[4])
+        if not actor or actor < 1 or actor > 2147483647 or actor == id then
+            return finish("denied")
+        end
+        current.step = "duty"
+        current.id = storage.get("jobs_" .. actor)
+    else
+        current.id = storage.get(key)
+    end
     if not current.id then finish("unavailable") end
 end
 
 function on_storage_result(id, status, value, fault)
     if not current or current.id ~= id then return end
+    if current.step == "duty" then
+        if status ~= "ok" then return finish("denied") end
+        local role, duty = records.unpack(value)
+        if role ~= requiredRole[current.module] or duty ~= 1 then return finish("denied") end
+        current.step = "load"
+        current.id = storage.get(current.key)
+        if not current.id then finish("unavailable") end
+        return
+    end
     if current.step == "save" then
         if status == "stored" then return finish("stored", current.state) end
         return finish(fault or status)

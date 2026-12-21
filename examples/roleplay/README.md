@@ -29,3 +29,9 @@ Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--r
 - `economy 1 credit 5000` y `economy 1 debit 100` modifican el efectivo. Usa `get` para revisar el resultado. El límite de saldo es 1000000000 céntimos. El contador y el último cambio permiten cotejar la operación más reciente.
 
 - `bank 1 deposit 2000`, `bank 1 withdraw 500` y `bank 1 get` ingresan, retiran y consultan fondos. Efectivo y banco se actualizan en una sola escritura.
+
+- `jobs 1 assign police` asigna un empleo. Admite `police`, `medic`, `courier` y `none`. Usa `start`, `work`, `finish` y `get`. El cambio de empleo requiere haber finalizado el turno.
+
+- `police 3 hold 1 theft` registra la retención del personaje 3 por el agente 1 y su motivo. `police 3 get 1` consulta y `police 3 release 1` libera. Se requiere policía de turno con identificador distinto al objetivo. El anfitrión identifica al agente.
+
+- `medical 3 admit 2`, `medical 3 treat 2` y `medical 3 discharge 2` registran admisión, atención y alta. `medical 3 get 2` consulta. Solo un sanitario de turno puede actuar y quien admita al paciente debe completar su atención.

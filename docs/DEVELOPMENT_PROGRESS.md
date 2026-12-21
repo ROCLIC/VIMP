@@ -74,6 +74,12 @@
 
 [S17-07 · Movimientos bancarios](VERIFICATION_REPORT.md#s17-07).
 
+[S17-08 · Empleos y turnos](VERIFICATION_REPORT.md#s17-08).
+
+[S17-09 · Intervenciones policiales autorizadas](VERIFICATION_REPORT.md#s17-09).
+
+[S17-10 · Flujo de atención médica](VERIFICATION_REPORT.md#s17-10).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

@@ -47,9 +47,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S17-05 | Ofrecer un recurso separado que permita guardar, consultar y cambiar un inventario. | VERIFIED | [Inventario persistente](VERIFICATION_REPORT.md#s17-05) |
 | S17-06 | Ofrecer un recurso separado de economía con operaciones coherentes y verificables. | VERIFIED | [Economía en céntimos](VERIFICATION_REPORT.md#s17-06) |
 | S17-07 | Ofrecer un recurso separado de bancos con consulta y movimientos de cuenta. | VERIFIED | [Movimientos bancarios](VERIFICATION_REPORT.md#s17-07) |
-| S17-08 | Ofrecer un recurso separado que asigne trabajos y gestione sus acciones. | PENDING | Pruebas del recurso de trabajos |
-| S17-09 | Ofrecer un recurso separado de policía y sus flujos autorizados. | PENDING | Pruebas del recurso policial |
-| S17-10 | Ofrecer un recurso separado de servicios médicos y sus flujos de atención. | PENDING | Pruebas del recurso de servicios médicos |
+| S17-08 | Ofrecer un recurso separado que asigne trabajos y gestione sus acciones. | VERIFIED | [Empleos y turnos](VERIFICATION_REPORT.md#s17-08) |
+| S17-09 | Ofrecer un recurso separado de policía y sus flujos autorizados. | VERIFIED | [Intervenciones policiales autorizadas](VERIFICATION_REPORT.md#s17-09) |
+| S17-10 | Ofrecer un recurso separado de servicios médicos y sus flujos de atención. | VERIFIED | [Flujo de atención médica](VERIFICATION_REPORT.md#s17-10) |
 | S17-11 | Ofrecer un recurso separado que gestione organizaciones y miembros. | PENDING | Pruebas del recurso de organizaciones |
 | S17-12 | Ofrecer un recurso separado que gestione bandas y sus miembros. | PENDING | Pruebas del recurso de bandas |
 | S17-13 | Ofrecer un recurso separado que gestione propiedades y titularidad. | PENDING | Pruebas del recurso de propiedades |
