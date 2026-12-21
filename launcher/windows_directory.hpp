@@ -10,6 +10,7 @@ struct DirectoryEntry {
     std::wstring port;
     unsigned players = 0, capacity = 0;
     bool online = true;
+    std::string language{}, category{};
 };
 
 struct PlayerProfile {

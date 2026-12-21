@@ -213,6 +213,12 @@ def main():
     remove = operations.add_parser("remove")
     remove.add_argument("id")
     operations.add_parser("list")
+    category = operations.add_parser("category")
+    category.add_argument("id")
+    category.add_argument("code", choices=("rp", "racing", "sandbox"))
+    language = operations.add_parser("language")
+    language.add_argument("id")
+    language.add_argument("code", choices=("es", "en", "pt", "fr", "de"))
     operator = operations.add_parser("operator")
     operator.add_argument("name")
     operations.add_parser("player").add_argument("name")
@@ -231,6 +237,10 @@ def main():
         elif args.operation == "remove":
             if not store.remove(args.id):
                 raise ValueError("Server not enrolled")
+        elif args.operation == "category":
+            store.set_category(args.id, args.code)
+        elif args.operation == "language":
+            store.set_language(args.id, args.code)
         elif args.operation == "list":
             print(json.dumps(store.list_servers(include_offline=True), indent=2))
         elif args.operation in ("operator", "player"):

@@ -35,7 +35,7 @@ struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
-    HWND quick{}, occupancy{}, view{}, account{}, password{}, login{};
+    HWND category{}, language{}, quick{}, occupancy{}, view{}, account{}, password{}, login{};
     HWND profiles{}, saveProfile{};
     std::future<vimp::PlayerProfiles> saving{};
     vimp::PlayerLogin session{};
@@ -296,6 +296,10 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     const auto query = field_text(launcher.filter);
     const bool browsing = server_view(launcher) == 0;
     EnableWindow(launcher.occupancy, browsing);
+    EnableWindow(launcher.language, browsing);
+    EnableWindow(launcher.category, browsing);
+    const auto category = browsing ? SendMessageW(launcher.category, CB_GETCURSEL, 0, 0) : 0;
+    const auto language = browsing ? SendMessageW(launcher.language, CB_GETCURSEL, 0, 0) : 0;
     const auto population = browsing ? SendMessageW(launcher.occupancy, CB_GETCURSEL, 0, 0) : 0;
     const auto &entries = listed_servers(launcher);
     SendMessageW(launcher.servers, WM_SETREDRAW, FALSE, 0);
@@ -306,6 +310,12 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     bool selectedOnline = true;
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto &entry = entries[i];
+        constexpr std::array categories{"", "rp", "racing", "sandbox"};
+        if (category > 0 && entry.category != categories.at(static_cast<std::size_t>(category)))
+            continue;
+        constexpr std::array languages{"", "es", "en", "pt", "fr", "de"};
+        if (language > 0 && entry.language != languages.at(static_cast<std::size_t>(language)))
+            continue;
         if (population > 0 && (!entry.online || !entry.capacity ||
             ((population == 1 || population == 3) && entry.players >= entry.capacity) ||
             ((population == 2 || population == 3) && entry.players == 0)))
@@ -484,6 +494,18 @@ void initialize_controls(Launcher &launcher) {
     for (const auto *text : {L"Todas", L"Plazas libres", L"Con jugadores", L"Con gente y sitio"})
         SendMessageW(launcher.occupancy, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
     SendMessageW(launcher.occupancy, CB_SETCURSEL, 0, 0);
+    label(L"Idioma", 231, 435, 100);
+    launcher.language = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
+                                    231, 461, 108, 200, 122);
+    for (const auto *text : {L"Todos", L"Español", L"English", L"Português", L"Français", L"Deutsch"})
+        SendMessageW(launcher.language, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
+    SendMessageW(launcher.language, CB_SETCURSEL, 0, 0);
+    label(L"Categoría", 348, 435, 110);
+    launcher.category = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
+                                    348, 461, 110, 180, 123);
+    for (const auto *text : {L"Todas", L"Roleplay", L"Carreras", L"Libre"})
+        SendMessageW(launcher.category, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
+    SendMessageW(launcher.category, CB_SETCURSEL, 0, 0);
     section(L"Conexión", 522, 310);
     label(L"Dirección IPv4", 522, 162, 220);
     launcher.host = edit(L"127.0.0.1", 522, 188, 220, 101, 15);
@@ -780,7 +802,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             return 0;
         }
         if (((LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE) ||
-             (LOWORD(wparam) == 118 && HIWORD(wparam) == CBN_SELCHANGE)) && launcher->occupancy) {
+             ((LOWORD(wparam) == 118 || LOWORD(wparam) == 122 || LOWORD(wparam) == 123) && HIWORD(wparam) == CBN_SELCHANGE)) && launcher->occupancy) {
             try {
                 filter_servers(*launcher, selected_server(*launcher));
             } catch (const std::exception &) {

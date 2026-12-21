@@ -578,6 +578,18 @@ El cliente comparte solo su medición de ida y vuelta con la ventana de Windows 
 
 `vimp-launcher-account` pasó en 12,12 s. Se comprobó en el texto del control nativo el cambio de 12/16 a 14/16, la ausencia del valor obsoleto al desconectar y el retorno con 5/16 tras un nuevo anuncio.
 
+### S19-18
+
+**Selección de idioma del servidor**
+
+`vimp-launcher-account` pasó en 7,60 s. Cambió el idioma anunciado en el directorio entre es, en, pt, fr y de. Cada opción seleccionó solo el puerto 31001. Todos devolvió los cuatro registros. Este control filtra por idioma de la comunidad y la interfaz sigue en español.
+
+### S19-19
+
+**Navegación por categorías**
+
+`vimp-launcher-account` y `vimp-launcher-smoke` pasaron en 15,32 s. Roleplay seleccionó dos puertos, Carreras y Libre uno por opción. La intersección con idioma y ocupación produjo un resultado y luego ninguno, según los datos de prueba. [Ventana comprobada](validation/launcher-S19-19.png).
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

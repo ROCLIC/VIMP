@@ -69,6 +69,8 @@ class DirectoryStore:
             columns = {row["name"] for row in database.execute("PRAGMA table_info(servers)")}
             for name, definition in (
                 ("listed", "INTEGER NOT NULL DEFAULT 1"),
+                ("language", "TEXT"),
+                ("category", "TEXT"),
                 ("last_seen", "INTEGER NOT NULL DEFAULT 0"),
                 ("revision", "INTEGER NOT NULL DEFAULT 0"),
             ):
@@ -143,15 +145,34 @@ class DirectoryStore:
             )
             return result.rowcount == 1
 
+    def set_language(self, server_id, language):
+        self.validate_id(server_id)
+        if language not in ("es", "en", "pt", "fr", "de"):
+            raise ValueError("Unsupported language")
+        with closing(self.connect()) as db, db:
+            if not db.execute("UPDATE servers SET language=? WHERE id=?", (language, server_id)).rowcount:
+                raise ValueError("Unknown entry")
+            self._record(db, "cli", "language", server_id)
+
+    def set_category(self, server_id, category):
+        self.validate_id(server_id)
+        if category not in ("rp", "racing", "sandbox"):
+            raise ValueError("Unsupported category")
+        with closing(self.connect()) as db, db:
+            if not db.execute("UPDATE servers SET category=? WHERE id=?", (category, server_id)).rowcount:
+                raise ValueError("Unknown entry")
+            self._record(db, "cli", "category", server_id)
+
     def list_servers(self, *, include_offline=False):
         current = int(time.time())
         with closing(self.connect()) as database:
             rows = database.execute(
-                """SELECT id, name, host, port, players, capacity, expires > ? AS online
+                """SELECT id, name, host, port, players, capacity, language, category, expires > ? AS online
                    FROM servers WHERE ? OR (listed = 1 AND expires > ?) ORDER BY id""",
                 (current, include_offline, current),
             )
-            return [dict(row, online=bool(row["online"])) for row in rows]
+            return [{key: value for key, value in dict(row, online=bool(row["online"])).items()
+                     if value is not None} for row in rows]
 
     def overview(self):
         current = int(time.time())

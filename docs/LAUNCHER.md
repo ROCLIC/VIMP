@@ -66,3 +66,7 @@ Elige el servidor o escribe su dirección y puerto. **Fijar destino** guarda ese
 Al consultar el directorio se muestra el estado y la ocupación conocida. La vista vuelve a consultar el mismo origen cada 15 segundos. Una dirección que desaparece se muestra una consulta como **Sin conexión** si queda espacio en el catálogo. También puede deberse a que el operador retiró el anuncio.
 
 **Ping** indica la última medición de ida y vuelta de la sesión de juego abierta desde el launcher. El cliente de Windows comparte el dato en memoria local, en décimas de milisegundo. Antes de recibir la medición y al salir se muestra **Ping sin muestra**. Este indicador es informativo.
+
+## Idioma y categoría
+
+En el directorio usa `python services/directory_server.py --database directory.sqlite language local es` y `python services/directory_server.py --database directory.sqlite category local rp` con el identificador registrado. Los idiomas admitidos son es, en, pt, fr y de. Las categorías son rp, racing y sandbox. [La interfaz](validation/launcher-S19-19.png) combina idioma de la comunidad, categoría, ocupación y texto. Los anuncios sin metadatos siguen visibles al elegir todos.

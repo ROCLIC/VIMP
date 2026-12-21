@@ -184,6 +184,14 @@ std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
             item.capacity = capacity.get<unsigned>();
         }
         item.online = entry.value("online", true);
+        item.language = entry.value("language", "");
+        if (!item.language.empty() && (item.language.size() != 2 ||
+            item.language.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != std::string::npos))
+            throw std::invalid_argument("Invalid language tag");
+        item.category = entry.value("category", "");
+        if (item.category.size() > 32 || item.category.find_first_not_of(
+                "abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos)
+            throw std::invalid_argument("Invalid category");
         result.push_back(std::move(item));
     }
     return result;

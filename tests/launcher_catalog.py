@@ -55,4 +55,24 @@ def check_catalog(window, control, text, store):
     refresh()
     assert ports() == [31001, 31002, 31003, 31004]
     assert "En línea" in text(control(108)) and "5/16" in text(control(108))
+    for index, language in enumerate(("es", "en", "pt", "fr", "de"), start=1):
+        store.set_language("port0", language)
+        refresh()
+        choose(window, 122, index)
+        assert ports() == [31001]
+    choose(window, 122, 0)
+    assert ports() == [31001, 31002, 31003, 31004]
+    for i, category in enumerate(("rp", "sandbox", "racing", "rp")):
+        store.set_category(f"port{i}", category)
+    refresh()
+    for index, expected in [(1, [31001, 31004]), (2, [31003]), (3, [31002])]:
+        choose(window, 123, index)
+        assert ports() == expected
+    choose(window, 123, 1)
+    choose(window, 122, 5)
+    assert ports() == [31001]
+    choose(window, 118, 1)
+    assert ports() == [31001]
+    choose(window, 118, 3)
+    assert not ports()
 # ROCLIC
