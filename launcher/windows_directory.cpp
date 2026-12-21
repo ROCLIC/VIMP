@@ -2,6 +2,7 @@
 #include "launcher/windows_directory.hpp"
 #include "engine/core/config.hpp"
 #include <array>
+#include <algorithm>
 #include <chrono>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -94,6 +95,34 @@ std::string download(const std::wstring &address, const wchar_t *path = L"/v1/se
 } // namespace
 
 // ROCLIC
+PlayerProfiles parse_profiles(const std::string &body, const std::wstring &account) {
+    const auto record = nlohmann::json::parse(body);
+    if (wide(record.at("name").get<std::string>()) != account)
+        throw std::invalid_argument("Wrong account");
+    PlayerProfiles result;
+    const auto &profiles = record.at("profiles");
+    if (!profiles.is_array() || profiles.size() > 12)
+        throw std::invalid_argument("Invalid profiles");
+    for (const auto &item : profiles) {
+        const auto name = wide(item.at("name").get<std::string>());
+        const auto &mode = item.at("mode");
+        if (name.size() > 32 || !mode.is_number_unsigned() || mode > 2 ||
+            !std::ranges::all_of(name, [](wchar_t ch) { return ch >= 32 && ch <= 126; }))
+            throw std::invalid_argument("Invalid player profile");
+        result.push_back({name, mode.get<unsigned>()});
+    }
+    return result;
+}
+
+PlayerProfiles save_profile(PlayerLogin login, std::wstring name, unsigned mode) {
+    if (name.empty() || name.size() > 32 || mode > 2 ||
+        !std::ranges::all_of(name, [](wchar_t ch) { return ch >= 32 && ch <= 126; }))
+        throw std::invalid_argument("Invalid player profile");
+    const nlohmann::json data{{"name", std::string(name.begin(), name.end())}, {"mode", mode}};
+    return parse_profiles(download(login.origin, L"/v1/player/profile", data.dump(), login.token),
+                          login.account);
+}
+
 PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password) {
     if (account.empty() || account.size() > 32 || password.size() < 12 || password.size() > 128)
         throw std::invalid_argument("Invalid login");
@@ -117,9 +146,8 @@ PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != token.npos ||
         !duration || duration > 3600 || result.at("name") != name)
         throw std::invalid_argument("Invalid session");
-    if (nlohmann::json::parse(download(origin, L"/v1/player/session", "{}", token)).at("name") != name)
-        throw std::invalid_argument("Invalid profile");
-    return {std::move(origin), std::move(account), token, duration};
+    auto profiles = parse_profiles(download(origin, L"/v1/player/session", "{}", token), account);
+    return {std::move(origin), std::move(account), token, duration, std::move(profiles)};
 }
 
 PlayerLogin sign_out_player(PlayerLogin login) {

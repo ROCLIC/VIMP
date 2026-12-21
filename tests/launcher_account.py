@@ -67,10 +67,36 @@ def main():
                 set_text(control(114), password)
                 submit()
                 assert sessions() == 1 and text(control(115)) == "Cerrar sesión"
+                for name, mode in (("Sol", 1), ("Luz", 2), ("Sol", 0)):
+                    set_text(control(103), name)
+                    send(control(104), 0x014E, mode)
+                    send(window, 0x0111, 117, control(117))
+                    eventually(lambda: user32.IsWindowEnabled(control(117)))
+                    assert "Perfil guardado" in text(control(105))
+                assert send(control(116), 0x0146) == 2
                 assert not user32.IsWindowEnabled(control(107))
                 submit()
                 assert sessions() == 0 and text(control(115)) == "Iniciar sesión"
                 assert user32.IsWindowEnabled(control(107))
+                assert text(control(103)) == "Player"
+                assert send(control(116), 0x0146) == 0
+                service.players.set_password("other", password)
+                set_text(control(113), "other")
+                set_text(control(114), password)
+                submit()
+                assert sessions() == 1 and send(control(116), 0x0146) == 0
+                submit()
+                set_text(control(113), "visitor")
+                set_text(control(114), password)
+                submit()
+                assert send(control(116), 0x0146) == 2
+                for row, name, mode in ((0, "Luz", 2), (1, "Sol", 0)):
+                    send(control(116), 0x014E, row)
+                    send(window, 0x0111, (1 << 16) | 116, control(116))
+                    assert text(control(103)) == name
+                    assert send(control(104), 0x0147) == mode
+                submit()
+                assert sessions() == 0
                 assert user32.PostMessageW(window, 0x0010, 0, 0)
                 assert process.wait(timeout=5) == 0
             finally:

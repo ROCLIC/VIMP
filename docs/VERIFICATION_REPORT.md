@@ -500,6 +500,24 @@ La revisión interna S19-01 de las funciones documentadas de búsqueda identific
 
 `vimp-launcher-account` usó controles Win32 y directorio HTTP de bucle local. Comprobó credencial errónea, separación de roles, verificación de la sesión, limpieza del campo de contraseña, bloqueo del origen y revocación en SQLite. Junto al acceso como invitado, directorio y panel, 4 de 4 en 18,97 s. El usuario del directorio es independiente de las invitaciones privadas.
 
+### S19-05
+
+**Perfiles de jugador por cuenta**
+
+Dos rondas de `vimp-launcher-account` pasaron en 11,19 s. La prueba guardó dos perfiles en la base del directorio, actualizó uno, verificó la ausencia de perfiles en una segunda cuenta, volvió a entrar y seleccionó ambos comprobando nombre y modo. Al salir se vació la lista y se restauró el nombre de invitado.
+
+### S19-06
+
+**Directorio de servidores utilizable**
+
+`vimp-directory-smoke` y `vimp-launcher-smoke` pasaron en 12,22 s. Se publicaron datos de un dedicado local, se consultó el catálogo por HTTP y se comprobó que la selección y la nueva consulta conservaran la dirección. Se revisó además la ventana con 500 entradas y la cuenta visible.
+
+### S19-07
+
+**Búsqueda reproducible**
+
+La ronda del launcher de S19-06 comprobó ausencia de coincidencias, `ELITE` frente a un nombre acentuado, dirección y puerto, orden inverso separado por ` + ` y consulta vacía, con selección persistente. S19-03 verificó 300 consultas sobre 500 filas.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

@@ -35,6 +35,8 @@ struct Launcher {
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     HWND view{}, account{}, password{}, login{};
+    HWND profiles{}, saveProfile{};
+    std::future<vimp::PlayerProfiles> saving{};
     vimp::PlayerLogin session{};
     std::future<vimp::PlayerLogin> authenticating{};
     std::chrono::steady_clock::time_point expiry{};
@@ -409,6 +411,11 @@ void initialize_controls(Launcher &launcher) {
     label(L"Contraseña", 504, 6, 200, 205);
     launcher.password = edit(L"", 504, 32, 210, 114, 128, ES_PASSWORD | ES_AUTOHSCROLL);
     launcher.login = button(L"Iniciar sesión", 728, 32, 150, 115);
+    launcher.profiles = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
+                                    310, 32, 180, 220, 116);
+    launcher.saveProfile = button(L"Guardar perfil", 504, 32, 210, 117);
+    ShowWindow(launcher.profiles, SW_HIDE);
+    ShowWindow(launcher.saveProfile, SW_HIDE);
     section(L"Explorar servidores", 42, 350);
     label(L"Directorio de servidores", 42, 162, 300);
     launcher.directory = edit(L"http://127.0.0.1:30201", 42, 188, 288, 107, 512);
@@ -456,8 +463,32 @@ void initialize_controls(Launcher &launcher) {
         throw std::runtime_error("Process timer unavailable");
 }
 
+void show_profiles(Launcher &launcher) {
+    SendMessageW(launcher.profiles, CB_RESETCONTENT, 0, 0);
+    const auto player = field_text(launcher.player);
+    for (const auto &profile : launcher.session.profiles) {
+        const auto row = SendMessageW(launcher.profiles, CB_ADDSTRING, 0,
+                                      reinterpret_cast<LPARAM>(profile.name.c_str()));
+        if (row >= 0 && profile.name == player)
+            SendMessageW(launcher.profiles, CB_SETCURSEL, static_cast<WPARAM>(row), 0);
+    }
+    EnableWindow(launcher.profiles, !launcher.session.profiles.empty());
+}
+
 void display_session(Launcher &launcher, const wchar_t *status) {
     const bool signedIn = !launcher.session.token.empty();
+    if (!signedIn && (launcher.signingOut || (GetWindowLongPtrW(launcher.profiles, GWL_STYLE) & WS_VISIBLE))) {
+        SetWindowTextW(launcher.player, L"Player");
+        SetWindowTextW(launcher.invitation, L"");
+        SendMessageW(launcher.mode, CB_SETCURSEL, 0, 0);
+    }
+    for (auto field : {launcher.account, launcher.password})
+        ShowWindow(field, signedIn ? SW_HIDE : SW_SHOW);
+    for (auto field : {launcher.profiles, launcher.saveProfile})
+        ShowWindow(field, signedIn ? SW_SHOW : SW_HIDE);
+    SetDlgItemTextW(launcher.window, 204, signedIn ? L"Mis perfiles" : L"Cuenta de jugador");
+    SetDlgItemTextW(launcher.window, 205, signedIn ? launcher.session.account.c_str() : L"Contraseña");
+    show_profiles(launcher);
     SetWindowTextW(launcher.login, signedIn ? L"Cerrar sesión" : L"Iniciar sesión");
     EnableWindow(launcher.login, TRUE);
     EnableWindow(launcher.directory, !signedIn);
@@ -499,6 +530,21 @@ void poll_session(Launcher &launcher) {
             display_session(launcher, launcher.signingOut
                 ? L"Sesión local cerrada. No se pudo confirmar el cierre remoto."
                 : L"No se pudo iniciar sesión. Revisa la cuenta, contraseña y directorio.");
+        }
+    }
+    if (launcher.saving.valid() && launcher.saving.wait_for(std::chrono::seconds(0)) ==
+                                      std::future_status::ready) {
+        EnableWindow(launcher.login, TRUE);
+        EnableWindow(launcher.saveProfile, TRUE);
+        try {
+            auto profiles = launcher.saving.get();
+            if (!launcher.session.token.empty()) {
+                launcher.session.profiles = std::move(profiles);
+                show_profiles(launcher);
+                SetWindowTextW(launcher.status, L"Perfil guardado en tu cuenta.");
+            }
+        } catch (const std::exception &) {
+            SetWindowTextW(launcher.status, L"Revisa la sesión, el nombre y el límite de 12 perfiles.");
         }
     }
     if (!launcher.session.token.empty() && Clock::now() >= launcher.expiry) {
@@ -577,6 +623,31 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (LOWORD(wparam) == 116 && HIWORD(wparam) == CBN_SELCHANGE) {
+            const auto row = SendMessageW(launcher->profiles, CB_GETCURSEL, 0, 0);
+            if (row >= 0 && static_cast<std::size_t>(row) < launcher->session.profiles.size()) {
+                const auto &profile = launcher->session.profiles[static_cast<std::size_t>(row)];
+                SetWindowTextW(launcher->player, profile.name.c_str());
+                SendMessageW(launcher->mode, CB_SETCURSEL, profile.mode, 0);
+                SetWindowTextW(launcher->invitation, L"");
+                SetWindowTextW(launcher->status, L"Perfil seleccionado.");
+            }
+            return 0;
+        }
+        if (LOWORD(wparam) == 117 && HIWORD(wparam) == BN_CLICKED) {
+            if (launcher->session.token.empty() || launcher->saving.valid())
+                return 0;
+            try {
+                const auto mode = SendMessageW(launcher->mode, CB_GETCURSEL, 0, 0);
+                launcher->saving = std::async(std::launch::async, vimp::save_profile,
+                    launcher->session, field_text(launcher->player), static_cast<unsigned>(mode));
+                EnableWindow(launcher->saveProfile, FALSE);
+                EnableWindow(launcher->login, FALSE);
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"No se pudo iniciar el guardado del perfil.");
+            }
+            return 0;
+        }
         if (LOWORD(wparam) == 115 && HIWORD(wparam) == BN_CLICKED) {
             try {
                 authenticate(*launcher);

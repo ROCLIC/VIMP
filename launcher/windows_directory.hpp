@@ -10,13 +10,20 @@ struct DirectoryEntry {
     std::wstring port;
 };
 
+struct PlayerProfile {
+    std::wstring name;
+    unsigned mode;
+};
+using PlayerProfiles = std::vector<PlayerProfile>;
 struct PlayerLogin {
     std::wstring origin, account;
     std::string token;
     unsigned seconds = 0;
+    PlayerProfiles profiles{};
 };
 
 PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password);
+PlayerProfiles save_profile(PlayerLogin login, std::wstring name, unsigned mode);
 PlayerLogin sign_out_player(PlayerLogin login);
 
 // ROCLIC

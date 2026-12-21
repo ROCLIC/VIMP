@@ -124,10 +124,12 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_json()
             if self.path == "/v1/player/login" and isinstance(body, dict) and set(body) == {"name", "password"}:
                 result = self.server.players.login(self.client_address[0], **body)
-            elif self.path in ("/v1/player/session", "/v1/player/logout") and body == {}:
+            elif ((self.path in ("/v1/player/session", "/v1/player/logout") and body == {}) or
+                  (self.path == "/v1/player/profile" and isinstance(body, dict) and set(body) == {"name", "mode"})):
                 headers = self.headers.get_all("Authorization") or []
                 token = headers[0][7:] if len(headers) == 1 and headers[0].startswith("Bearer ") else ""
-                result = self.server.players.session(token, logout=self.path.endswith("/logout"))
+                result = self.server.players.session(token, logout=self.path.endswith("/logout"),
+                                                     profile=body if body else None)
             else:
                 raise ValueError("Invalid account request")
             if not result:

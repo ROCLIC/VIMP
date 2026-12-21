@@ -24,6 +24,11 @@ class PlayerAuth:
                     name TEXT NOT NULL REFERENCES player_accounts(name) ON DELETE CASCADE,
                     expires INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS player_profiles (
+                    account TEXT NOT NULL REFERENCES player_accounts(name) ON DELETE CASCADE,
+                    name TEXT NOT NULL, mode INTEGER NOT NULL CHECK(mode BETWEEN 0 AND 2),
+                    PRIMARY KEY(account,name)
+                );
                 CREATE INDEX IF NOT EXISTS player_expiry ON player_sessions(expires);
                 CREATE INDEX IF NOT EXISTS player_tokens ON player_sessions(name, expires);
             """)
@@ -73,16 +78,35 @@ class PlayerAuth:
                        (self.store.digest(token), name, now + SESSION_SECONDS))
         return {"token": token, "name": name, "seconds": SESSION_SECONDS}
 
-    def session(self, token, *, logout=False):
+    def session(self, token, *, logout=False, profile=None):
         if not SERVER_TOKEN.fullmatch(token):
             return None
         with closing(self.store.connect()) as db, db:
             digest = self.store.digest(token)
-            if logout:
+            if logout or profile is not None:
                 db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT name FROM player_sessions WHERE digest=? AND expires>?",
                              (digest, int(time.time()))).fetchone()
-            if row and logout:
+            if not row:
+                return None
+            account = row[0]
+            if logout:
                 db.execute("DELETE FROM player_sessions WHERE digest=?", (digest,))
-            return {"name": row[0]} if row else None
+                return {"name": account}
+            if profile is not None:
+                name, mode = profile["name"], profile["mode"]
+                if (not isinstance(name, str) or not name.strip() or not name.isascii()
+                        or not name.isprintable() or len(name) > 32 or type(mode) is not int
+                        or not 0 <= mode <= 2):
+                    raise ValueError("Invalid player profile")
+                others = db.execute("SELECT count(*) FROM player_profiles WHERE account=? AND name<>?",
+                                    (account, name)).fetchone()[0]
+                if others >= 12:
+                    raise ValueError("Profile limit reached")
+                db.execute("""INSERT INTO player_profiles VALUES (?,?,?)
+                              ON CONFLICT(account,name) DO UPDATE SET mode=excluded.mode""",
+                           (account, name, mode))
+            profiles = db.execute("SELECT name,mode FROM player_profiles WHERE account=? ORDER BY name",
+                                  (account,))
+            return {"name": account, "profiles": [dict(item) for item in profiles]}
 # ROCLIC
