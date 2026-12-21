@@ -1,0 +1,82 @@
+[
+  [
+    {
+      "ready_ms": 41.9781,
+      "catalog_ms": 206.9527,
+      "median_ms": 0.58155,
+      "p95_ms": 1.71,
+      "resident_bytes": 13393920
+    },
+    {
+      "ready_ms": 78.0915,
+      "catalog_ms": 51.6333,
+      "median_ms": 0.609,
+      "p95_ms": 1.5664,
+      "resident_bytes": 13336576
+    }
+  ],
+  [
+    {
+      "ready_ms": 38.1817,
+      "catalog_ms": 181.7118,
+      "median_ms": 0.5888,
+      "p95_ms": 1.7655,
+      "resident_bytes": 14004224
+    },
+    {
+      "ready_ms": 54.5605,
+      "catalog_ms": 25.6287,
+      "median_ms": 0.58555,
+      "p95_ms": 1.7362,
+      "resident_bytes": 13377536
+    }
+  ],
+  [
+    {
+      "ready_ms": 39.9129,
+      "catalog_ms": 208.9862,
+      "median_ms": 0.60385,
+      "p95_ms": 1.6357,
+      "resident_bytes": 14069760
+    },
+    {
+      "ready_ms": 38.7318,
+      "catalog_ms": 52.0214,
+      "median_ms": 0.5912,
+      "p95_ms": 1.5385,
+      "resident_bytes": 13352960
+    }
+  ],
+  [
+    {
+      "ready_ms": 37.1748,
+      "catalog_ms": 207.8301,
+      "median_ms": 0.5753,
+      "p95_ms": 1.7024,
+      "resident_bytes": 13451264
+    },
+    {
+      "ready_ms": 38.0692,
+      "catalog_ms": 25.7742,
+      "median_ms": 0.6024,
+      "p95_ms": 1.5823,
+      "resident_bytes": 13348864
+    }
+  ],
+  [
+    {
+      "ready_ms": 40.038,
+      "catalog_ms": 185.0735,
+      "median_ms": 0.56905,
+      "p95_ms": 1.628,
+      "resident_bytes": 13365248
+    },
+    {
+      "ready_ms": 39.9392,
+      "catalog_ms": 51.8551,
+      "median_ms": 0.5922,
+      "p95_ms": 1.6331,
+      "resident_bytes": 13332480
+    }
+  ]
+]

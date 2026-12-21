@@ -238,6 +238,7 @@ void refresh_directory(Launcher &launcher) {
     }
     auto url = field_text(launcher.directory);
     launcher.pending = std::async(std::launch::async, vimp::fetch_directory, std::move(url));
+    SetTimer(launcher.window, client_timer, 16, nullptr);
     EnableWindow(launcher.refresh, FALSE);
     SetWindowTextW(launcher.status, L"Consultando el directorio…");
 }
@@ -253,17 +254,33 @@ const vimp::DirectoryEntry *selected_server(const Launcher &launcher) {
     return &entries[static_cast<std::size_t>(index)];
 }
 
+bool matches_query(const std::wstring &label, std::wstring_view query) {
+    while (!query.empty()) {
+        const auto separator = query.find(L" + ");
+        const auto term = query.substr(0, separator);
+        if (!term.empty() &&
+            FindNLSStringEx(LOCALE_NAME_INVARIANT, NORM_IGNORECASE | NORM_IGNORENONSPACE,
+                            label.c_str(), -1, term.data(), static_cast<int>(term.size()),
+                            nullptr, nullptr, nullptr, 0) < 0)
+            return false;
+        if (separator == query.npos)
+            break;
+        query.remove_prefix(separator + 3);
+    }
+    return true;
+}
+
 void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *selected) {
     const auto query = field_text(launcher.filter);
     const auto &entries = listed_servers(launcher);
+    SendMessageW(launcher.servers, WM_SETREDRAW, FALSE, 0);
     SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
+    SendMessageW(launcher.servers, CB_INITSTORAGE, entries.size(),
+                 static_cast<LPARAM>(entries.size() * 96 * sizeof(wchar_t)));
     LRESULT selectedRow = CB_ERR;
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto &entry = entries[i];
-        if (!query.empty() &&
-            FindNLSStringEx(LOCALE_NAME_INVARIANT, NORM_IGNORECASE | NORM_IGNORENONSPACE,
-                            entry.label.c_str(), -1, query.c_str(), -1, nullptr, nullptr, nullptr,
-                            0) < 0)
+        if (!matches_query(entry.label, query))
             continue;
         const auto row = SendMessageW(launcher.servers, CB_ADDSTRING, 0,
                                       reinterpret_cast<LPARAM>(entry.label.c_str()));
@@ -283,6 +300,8 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
         SendMessageW(launcher.servers, CB_SETCURSEL, static_cast<WPARAM>(selectedRow), 0);
     const auto matched = SendMessageW(launcher.servers, CB_GETCOUNT, 0, 0) > 0;
     EnableWindow(launcher.servers, matched);
+    SendMessageW(launcher.servers, WM_SETREDRAW, TRUE, 0);
+    RedrawWindow(launcher.servers, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
     if (!launcher.client && !launcher.pending.valid()) {
         if (selectedRow != CB_ERR)
             SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
@@ -301,6 +320,7 @@ void finish_refresh(Launcher &launcher) {
     if (!launcher.pending.valid() ||
         launcher.pending.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
         return;
+    SetTimer(launcher.window, client_timer, 200, nullptr);
     EnableWindow(launcher.refresh, TRUE);
     try {
         auto entries = launcher.pending.get();

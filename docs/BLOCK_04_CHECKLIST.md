@@ -98,7 +98,7 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S19-01 | Comparar el alcance y el rendimiento del launcher de VIMP con referencias documentadas y mostrar mejoras medibles en recorridos de uso equivalentes. | PENDING | Auditoría interna de funciones y mediciones |
+| S19-01 | Comparar el alcance y el rendimiento del launcher de VIMP con referencias documentadas y mostrar mejoras medibles en recorridos de uso equivalentes. | VERIFIED | [Comparación reproducible del launcher](VERIFICATION_REPORT.md#s19-01) |
 | S19-02 | Validar una interfaz actual del launcher con recorridos claros de búsqueda, selección y conexión. | PENDING | Pruebas visuales y funcionales del launcher |
 | S19-03 | Medir inicio, respuesta y consumo del launcher con un directorio representativo. | PENDING | Banco reproducible del launcher |
 | S19-04 | Autenticar al usuario y verificar el estado de autenticación y cierre. | PENDING | Pruebas de autenticación del launcher |

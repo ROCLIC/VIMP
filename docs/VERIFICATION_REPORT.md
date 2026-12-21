@@ -476,6 +476,12 @@ Las claves de invitación y bases nuevas del directorio se crean con permisos de
 
 [Alcance de privacidad](SECURITY.md#privacidad-del-cliente-de-referencia). Se examinaron las tablas de importaciones del cliente, dedicado y launcher de Windows (457, 471 y 237 símbolos), los objetos de bibliotecas y los fuentes. Sin paquetes SYS o INF propios ni uso directo de lectura o escritura de memoria ajena en los módulos revisados. Voz optativa y moderación sin huella de dispositivo.
 
+### S19-01
+
+**Comparación reproducible del launcher**
+
+La revisión interna S19-01 de las funciones documentadas de búsqueda identificó coincidencias literales por campo o sobre texto unido. VIMP añadió intersección de fragmentos sin exigir orden y conservó la tolerancia a tildes. `vimp-launcher-smoke` probó puerto antes del nombre y conexión (7,11 s). [Cinco pares de medidas](validation/launcher-s19.json) comparan el ejecutable previo de VIMP en 6d352f2 con el cambio sobre el mismo recorrido. Mediana del catálogo 206,95 a 51,63 ms, arranque 39,91 a 39,94 ms, filtro mediano 0,582 a 0,592 ms y mediana del p95 1,702 a 1,582 ms. Se midieron únicamente binarios propios, sin atribuir velocidades a terceros.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

@@ -40,3 +40,9 @@ el servidor de prueba y recupera favoritos e historial al volver a abrir el laun
 Si el servidor es privado, pega el código recibido en **Código de invitación** y
 escribe el nombre exacto para el que se emitió. El campo se borra al abrir el cliente.
 Consulta [Invitaciones de acceso](INVITATIONS.md) para emitir un código.
+
+## Búsqueda y tiempo de respuesta
+
+Combina fragmentos con un signo más rodeado de espacios, por ejemplo `30120 + elite`. El orden de los fragmentos no importa. Durante la consulta el launcher comprueba el resultado cada 16 ms y al terminar vuelve al intervalo de 200 ms.
+
+[Mediciones locales](validation/launcher-s19.json) de `python tests/launcher_profile.py anterior.exe nuevo.exe` en Windows. Cinco pares en el orden indicado, perfiles temporales, ventana oculta y catálogo HTTP local de 500 servidores. Cada ejecución comprobó 60 filtros. El tiempo de arranque llega hasta el primer control que responde y el de consulta incluye sondeo del observador cada 25 ms. El consumo es memoria residente al terminar los filtros. Estos tiempos no incluyen el renderizado visible ni la latencia de Internet.

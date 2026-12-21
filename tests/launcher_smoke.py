@@ -157,7 +157,7 @@ def main():
             send(window, 0x0111, 106, user32.GetDlgItem(window, 106))
             eventually(lambda: user32.IsWindowEnabled(user32.GetDlgItem(window, 106)))
             assert send(server_list, 0x0146) == 0 and not user32.IsWindowEnabled(server_list)
-            for query in ("ELITE", f"127.0.0.1:{port}", ""):
+            for query in ("ELITE", f"127.0.0.1:{port}", f"{port} + ELITE", ""):
                 set_text(search_field, query)
                 assert send(server_list, 0x0146) == 1 and user32.IsWindowEnabled(server_list)
             assert send(server_list, 0x0146) == 1
