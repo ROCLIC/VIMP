@@ -2,5 +2,6 @@
   "serverName": "VIMP Roleplay",
   "host": "127.0.0.1",
   "startResources": ["rp"],
+  "resourceSettings": {"admin": {"operator": 900}},
   "logLevel": "info"
 }

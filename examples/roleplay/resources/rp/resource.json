@@ -19,6 +19,9 @@
     "properties",
     "garage",
     "vehicles",
-    "shops"
+    "shops",
+    "admin",
+    "permissions",
+    "activity"
   ]
 }

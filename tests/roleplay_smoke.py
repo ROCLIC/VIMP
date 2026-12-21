@@ -166,12 +166,27 @@ end
             ("shops 1 buy gold 1", "denied"),
             ("inventory 1 get", "read 900 1500 2 1 1 5 -2500"),
             ("bank 1 get", "read 900 1500 2 1 1 5 -2500"),
+            ("admin 4 suspend 10 policy", "denied"),
+            ("admin 4 suspend 900 policy", "stored suspended policy"),
+            ("admin 4 get 900", "read suspended policy"),
+            ("admin 4 restore 10", "denied"),
+            ("admin 4 restore 900", "stored active -"),
+            ("admin 900 suspend 900 policy", "denied"),
+            ("admin 6 suspend 900 review", "stored suspended review"),
+            ("jobs 6 assign medic", "denied"),
+            ("properties 3 register 6", "denied"),
+            ("admin 6 restore 900", "stored active -"),
+            ("jobs 6 assign medic", "stored medic 0 0"),
         ]
         if args.modules:
             cases = [case for case in cases if case[0].split()[0] in args.modules]
             assert cases and {case[0].split()[0] for case in cases} == set(args.modules)
         for command, expected in cases:
-            launch(server, root, command, "[RESOURCE:rp] rp " + expected)
+            log = launch(server, root, command, "[RESOURCE:rp] rp " + expected)
+            module, target, action, *_ = command.split()
+            event = (f"[RESOURCE:activity] module={module} target={target} "
+                     f"action={action} result={expected.split()[0]}")
+            assert log.count(event) == 1 and "activity unavailable" not in log, log
         print(f"VIMP roleplay passed {len(cases)} commands across dedicated restarts")
 
 

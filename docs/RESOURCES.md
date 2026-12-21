@@ -277,3 +277,5 @@ Los siguientes tipos de `profiles` usan un identificador por registro. Los campo
 - `preferences` usa la cuenta como identificador. Guarda idioma, volumen de 0 a 100 y avisos 0 o 1.
 
 - `world` reúne revisión, minuto del día (0 a 1439), clima y evento activo (0 o 1) en un solo valor. Los puntos de control del servidor mantienen las entidades seleccionadas por separado.
+
+El [conjunto oficial de roleplay](../examples/roleplay/README.md) se instala en `examples/roleplay`. Usa una entrada y 17 dependencias. El flujo de conformidad SQL instala paquetes con los índices firmados de Ubuntu 24.04 para evitar que fuentes adicionales del ejecutor interrumpan la preparación.

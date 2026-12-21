@@ -284,6 +284,30 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Veintitrés comandos de `inventory economy bank shops` comprobaron la compra de una radio por 2500, saldo final 900 y banco 1500. Se rechazaron falta de efectivo, cantidad negativa y producto desconocido. Banco e inventario leyeron el mismo estado.
 
+### S17-17
+
+**Administración desde el anfitrión**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Seis comandos comprobaron suspensión, consulta de motivo y restitución por el operador configurado. Se denegaron autoactuación y acciones con otro identificador.
+
+### S17-18
+
+**Permisos antes de ejecutar acciones**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Veintisiete comandos de `admin jobs properties` comprobaron que la suspensión del actor 6 bloquea asignación de empleo y registro de propiedad. Al restituir el acceso pudo aceptar el empleo.
+
+### S17-19
+
+**Registro de actividad del conjunto**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Once comandos de `admin identity` dieron exactamente un evento de actividad por operación, incluidas las acciones denegadas. La prueba compara los cuatro campos con la acción y el resultado esperado.
+
+### S17-20
+
+**Recorrido integrado de roleplay**
+
+`vimp-roleplay-smoke` completó 103 comandos en 58,36 s. El escenario utilizó los 18 recursos en servidor simulado mediante manifiestos, comandos del anfitrión, callbacks, exports y almacenamiento público. Reinició el proceso para cada acción con una misma base, verificó las salidas exactas y un evento por comando. Incluye selección de personaje, fondos e inventario, servicios, grupos, traspasos, suspensión y restitución. No acredita autenticación de personajes remotos ni integración gráfica.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

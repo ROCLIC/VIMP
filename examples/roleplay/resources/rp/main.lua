@@ -15,18 +15,29 @@ local routes = {
     garage = "fleet",
     vehicles = "fleet",
     shops = "wallet",
+    admin = "access",
 } -- routes
 local requiredRole = {police="police", medical="medic"}
 local current
 
 local function finish(status, state)
+    local outcome = status
     if state then
         local fields = {records.unpack(state)}
         if #fields == 0 then status = "invalid" end
         for i = 1, #fields do status = status .. " " .. (fields[i] == "" and "-" or fields[i]) end
     end
-    console.info("rp " .. status)
-    current = nil
+    local function report(_, code, ok)
+        if code ~= "ok" or ok ~= true then console.info("activity unavailable") end
+        console.info("rp " .. status)
+        current = nil
+    end
+    if not current then return console.info("rp " .. status) end
+    local args = commands.arguments(current.text)
+    local action = current.action
+    if #action > 24 then action = "invalid" end
+    local event = records.pack(current.module, math.tointeger(args[2]), action, outcome)
+    if not event or not callbacks.call("activity", "record", event, report) then report() end
 end
 
 local function apply(provider, status, result)
@@ -47,15 +58,15 @@ function on_start()
 end
 
 -- ROCLIC
-function on_command(name, text)
-    if current then return console.info("rp busy") end
-    local args = commands.arguments(text)
-    local group = routes[args[1]]
+local byActor = {police=true, medical=true, organizations=true, gangs=true,
+                 garage=true, vehicles=true, properties=true}
+
+local function authorized(provider, status, allowed)
+    if status ~= "ok" or allowed ~= true then return finish("denied") end
+    local args = commands.arguments(current.text)
     local id = math.tointeger(args[2])
-    if not storage or not group or not id or id < 1 or id > 2147483647
-        or not args[3] or #args > 6 then return finish("invalid") end
-    local key = group .. "_" .. id
-    current = {module=args[1], key=key, action=args[3], text=text, step="load"}
+    local key = current.key
+    current.step = "load"
     local required = requiredRole[current.module]
     if required then
         local actor = math.tointeger(args[4])
@@ -70,8 +81,34 @@ function on_command(name, text)
     if not current.id then finish("unavailable") end
 end
 
+function on_command(name, text)
+    if current then return console.info("rp busy") end
+    local args = commands.arguments(text)
+    local group = routes[args[1]]
+    local id = math.tointeger(args[2])
+    if not storage or not group or not id or id < 1 or id > 2147483647
+        or not args[3] or #args > 6 then return finish("invalid") end
+    local key = group .. "_" .. id
+    current = {module=args[1], key=key, action=args[3], text=text, step="load"}
+    if current.module == "admin" then return authorized(nil, "ok", true) end
+    local actor = id
+    if byActor[current.module] then actor = math.tointeger(args[4]) end
+    if not actor or actor < 1 or actor > 2147483647 then return finish("denied") end
+    current.step = "permission"
+    current.id = storage.get("access_" .. actor)
+    if not current.id then finish("unavailable") end
+end
+
 function on_storage_result(id, status, value, fault)
     if not current or current.id ~= id then return end
+    if current.step == "permission" then
+        if status ~= "missing" and status ~= "ok" then return finish("unavailable") end
+        if status == "ok" and not records.unpack(value) then return finish("denied") end
+        if not callbacks.call("permissions", "authorize", value or "", authorized) then
+            finish("unavailable")
+        end
+        return
+    end
     if current.step == "duty" then
         if status ~= "ok" then return finish("denied") end
         local role, duty = records.unpack(value)

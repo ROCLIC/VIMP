@@ -56,10 +56,10 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S17-14 | Ofrecer un recurso separado que registre, almacene y recupere vehículos de un garaje. | VERIFIED | [Registro y recuperación en garaje](VERIFICATION_REPORT.md#s17-14) |
 | S17-15 | Ofrecer un recurso separado de gestión de vehículos y sus relaciones de propiedad. | VERIFIED | [Titularidad compartida con garaje](VERIFICATION_REPORT.md#s17-15) |
 | S17-16 | Ofrecer un recurso separado de tiendas con compras y modificaciones de inventario verificables. | VERIFIED | [Compra y cobro en una escritura](VERIFICATION_REPORT.md#s17-16) |
-| S17-17 | Ofrecer un recurso separado de administración con acciones autorizadas. | PENDING | Pruebas del recurso de administración |
-| S17-18 | Ofrecer un recurso separado que aplique permisos a las acciones de roleplay. | PENDING | Pruebas del recurso de permisos |
-| S17-19 | Ofrecer un recurso separado que registre eventos y acciones de los módulos de roleplay. | PENDING | Pruebas del recurso de logs |
-| S17-20 | Ejecutar un escenario completo de roleplay que conecte los módulos de referencia exclusivamente mediante APIs públicas de VIMP. | PENDING | Prueba integral de recursos públicos |
+| S17-17 | Ofrecer un recurso separado de administración con acciones autorizadas. | VERIFIED | [Administración desde el anfitrión](VERIFICATION_REPORT.md#s17-17) |
+| S17-18 | Ofrecer un recurso separado que aplique permisos a las acciones de roleplay. | VERIFIED | [Permisos antes de ejecutar acciones](VERIFICATION_REPORT.md#s17-18) |
+| S17-19 | Ofrecer un recurso separado que registre eventos y acciones de los módulos de roleplay. | VERIFIED | [Registro de actividad del conjunto](VERIFICATION_REPORT.md#s17-19) |
+| S17-20 | Ejecutar un escenario completo de roleplay que conecte los módulos de referencia exclusivamente mediante APIs públicas de VIMP. | VERIFIED | [Recorrido integrado de roleplay](VERIFICATION_REPORT.md#s17-20) |
 
 ## 18. Anticheat y seguridad
 

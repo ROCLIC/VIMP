@@ -92,6 +92,14 @@
 
 [S17-16 · Compra y cobro en una escritura](VERIFICATION_REPORT.md#s17-16).
 
+[S17-17 · Administración desde el anfitrión](VERIFICATION_REPORT.md#s17-17).
+
+[S17-18 · Permisos antes de ejecutar acciones](VERIFICATION_REPORT.md#s17-18).
+
+[S17-19 · Registro de actividad del conjunto](VERIFICATION_REPORT.md#s17-19).
+
+[S17-20 · Recorrido integrado de roleplay](VERIFICATION_REPORT.md#s17-20).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

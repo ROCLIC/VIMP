@@ -47,3 +47,9 @@ Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--r
 - `vehicles 9 fuel 1 65` actualiza el combustible y `vehicles 9 transfer 1 2` cede el vehículo estacionado. Consulta con `vehicles 9 get 2`.
 
 - `shops 1 buy radio 1` compra una radio con efectivo. El catálogo del servidor fija agua a 100, botiquín a 500 y radio a 2500 céntimos. La cantidad y el efectivo se confirman juntos.
+
+- `admin 4 suspend 900 policy`, `admin 4 get 900` y `admin 4 restore 900` gestionan la suspensión. El valor de ejemplo 900 está en `resourceSettings.admin.operator`. Solo el anfitrión puede invocar el comando. El número identifica al operador local y no sirve como secreto ni como autenticación de red.
+
+- `permissions` comprueba el estado del actor antes de ejecutar reglas. Los módulos de titularidad, grupos y servicios usan el actor del cuarto argumento. En cuentas, trabajos y operaciones de cartera se comprueba el identificador del segundo argumento. Administración usa su propio control para poder levantar suspensiones.
+
+- `activity` escribe en el registro del dedicado módulo, identificador objetivo, acción y resultado. Se omiten argumentos adicionales como nombres y motivos. Si falla el registro se informa mediante `activity unavailable`. Conserva la salida del servidor según las necesidades del operador.
