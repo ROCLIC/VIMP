@@ -11,9 +11,14 @@ import secrets
 import time
 
 from status_file import read_status
+from private_file import create_private
 
 
 def read_key(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError("Expected an unlinked regular key file")
+    if os.name != "nt" and path.stat().st_mode & 0o077:
+        raise ValueError("Join key must be private to the owner")
     with path.open("rb") as stream:
         encoded = stream.read(67)
     if not re.fullmatch(rb"[0-9a-fA-F]{64}(?:\r?\n)?", encoded):
@@ -50,7 +55,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "keygen":
-            descriptor = os.open(args.file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            descriptor = create_private(args.file)
             with os.fdopen(descriptor, "w", encoding="ascii") as output:
                 output.write(secrets.token_hex(32) + "\n")
         else:

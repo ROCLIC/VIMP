@@ -4,6 +4,8 @@ from contextlib import closing
 import hashlib
 import ipaddress
 import pathlib
+import os
+from private_file import create_private
 import re
 import secrets
 import sqlite3
@@ -23,6 +25,11 @@ class DirectoryConflict(ValueError):
 class DirectoryStore:
     def __init__(self, database):
         self.database = pathlib.Path(database)
+        if not self.database.exists() and str(database) != ":memory:":
+            try:
+                os.close(create_private(self.database))
+            except FileExistsError:
+                pass
         with closing(self.connect()) as database, database:
             database.executescript("""
                 PRAGMA journal_mode = WAL;
@@ -42,6 +49,14 @@ class DirectoryStore:
                     player TEXT NOT NULL, expires INTEGER NOT NULL,
                     PRIMARY KEY(scope, player)
                 ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS security_events (
+                    minute INTEGER NOT NULL,
+                    event TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    last_at INTEGER NOT NULL,
+                    occurrences INTEGER NOT NULL,
+                    PRIMARY KEY(minute,event,actor)
+                );
                 CREATE TABLE IF NOT EXISTS directory_activity (
                     seq INTEGER PRIMARY KEY,
                     recorded_at INTEGER NOT NULL,
@@ -243,6 +258,25 @@ class DirectoryStore:
             if count != 1:
                 raise DirectoryConflict("No active ban")
             self._record(db, operator, "unban", scope + "/" + player)
+
+    def security_event(self, event, actor="anonymous"):
+        if event not in {"login_failed", "login_ok", "logout", "csrf_denied", "login_limited"}:
+            raise ValueError("Unknown security event")
+        now = int(time.time())
+        with closing(self.connect()) as db, db:
+            db.execute("""INSERT INTO security_events VALUES(?,?,?,?,1)
+                       ON CONFLICT(minute,event,actor) DO UPDATE SET
+                       last_at=excluded.last_at, occurrences=occurrences+1""",
+                       (now // 60, event, actor, now))
+            db.execute("""DELETE FROM security_events WHERE rowid IN
+                       (SELECT rowid FROM security_events ORDER BY last_at DESC, rowid DESC
+                        LIMIT -1 OFFSET 512)""")
+
+    def security_history(self):
+        with closing(self.connect()) as db:
+            return [dict(row) for row in db.execute(
+                """SELECT last_at,event,actor,occurrences FROM security_events
+                   ORDER BY last_at DESC,rowid DESC LIMIT 100""")]
 
     def record(self, operator, action, target):
         with closing(self.connect()) as database, database:

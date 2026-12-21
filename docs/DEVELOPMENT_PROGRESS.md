@@ -132,6 +132,18 @@
 
 [S18-16 · Aplicación y retirada de sanciones](VERIFICATION_REPORT.md#s18-16).
 
+[S18-17 · Eventos de seguridad consultables](VERIFICATION_REPORT.md#s18-17).
+
+[S18-18 · Auditoría de sanciones administrativas](VERIFICATION_REPORT.md#s18-18).
+
+[S18-19 · Aislamiento de recursos](VERIFICATION_REPORT.md#s18-19).
+
+[S18-20 · Acceso a credenciales y exclusión de registros](VERIFICATION_REPORT.md#s18-20).
+
+[S18-21 · Autorización y validación de APIs](VERIFICATION_REPORT.md#s18-21).
+
+[S18-22 · Origen verificable de recursos e invitaciones](VERIFICATION_REPORT.md#s18-22).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

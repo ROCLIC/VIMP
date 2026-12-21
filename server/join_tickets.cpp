@@ -31,8 +31,15 @@ std::string hex(std::span<const unsigned char> bytes) {
 } // namespace
 
 JoinTickets::JoinTickets(const std::filesystem::path &keyFile) {
-    if (!std::filesystem::is_regular_file(keyFile))
+    if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(keyFile)) ||
+        std::filesystem::hard_link_count(keyFile) != 1)
         throw std::runtime_error("Expected a join key file");
+#ifndef _WIN32
+    using Permissions = std::filesystem::perms;
+    const auto exposure = Permissions::group_all | Permissions::others_all;
+    if ((std::filesystem::status(keyFile).permissions() & exposure) != Permissions::none)
+        throw std::runtime_error("Join key must be private to the owner");
+#endif
     std::array<unsigned char, 16> epoch{};
     if (RAND_bytes(epoch.data(), static_cast<int>(epoch.size())) != 1)
         throw std::runtime_error("Cannot initialize join invitations");

@@ -69,6 +69,25 @@ def main():
         key = root / "test.join-key"
         subprocess.run(tool + ["keygen", key], check=True, timeout=5)
         assert subprocess.run(tool + ["keygen", key], capture_output=True, timeout=5).returncode == 1
+        if os.name == "nt":
+            descriptor = subprocess.check_output([
+                "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                "[System.IO.File]::GetAccessControl($env:VIMP_TEST_FILE)."
+                "GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access)"
+            ], env=dict(os.environ, VIMP_TEST_FILE=str(key)), text=True, timeout=10)
+            assert descriptor.strip().endswith("D:P(A;;FA;;;OW)")
+        else:
+            assert key.stat().st_mode & 0o077 == 0
+        linked = root / "linked.key"
+        os.link(key, linked)
+        from game_invite import read_key
+        try:
+            read_key(linked)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Multiple links accepted for private key")
+        linked.unlink()
         config = json.loads(args.config.read_text(encoding="utf-8"))
 
         def launch(tag, *, heartbeat=1000, timeout=10000):
@@ -125,6 +144,8 @@ def main():
         connect(first_port, "Invited", expired)
         connect(first_port, "Invited", ticket, success=True)
         connect(first_port, "Invited", ticket)
+        assert ticket not in log.read_text(encoding="utf-8")
+        assert key.read_text(encoding="ascii").strip() not in log.read_text(encoding="utf-8")
         assert "[AUTH] Session 1 verified for Invited" in log.read_text(encoding="utf-8")
         assert first.wait(timeout=8) == second.wait(timeout=8) == 0
 

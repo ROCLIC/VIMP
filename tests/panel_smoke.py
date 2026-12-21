@@ -77,6 +77,7 @@ def main():
             assert b"Administraci" in markup and "frame-ancestors 'none'" in headers["Content-Security-Policy"]
             assert b"/v1/admin/" in get("/panel/app.js")[0]
             assert get("/panel/styles.css")[1]["Content-Type"].startswith("text/css")
+            get("/v1/admin/security", status=401)
             get("/v1/admin/servers", status=401)
             request = {"Origin": origin, "Content-Type": "application/json"}
             get("/v1/admin/login", request, method="POST", status=401,
@@ -98,6 +99,10 @@ def main():
             csrf = json.loads(raw)["csrf"]
             record = {"id": "rp", "name": "VIMP roleplay", "host": "127.0.0.1", "port": 30120}
             get("/v1/admin/enroll", request, method="POST", data=record, status=403)
+            for invalid in ({"id": "wrong", "extra": True}, dict(record, port=True),
+                            dict(record, name="a" * 1100)):
+                get("/v1/admin/enroll", dict(request, **{"X-VIMP-CSRF": csrf}), method="POST",
+                    data=invalid, status=400)
             request["X-VIMP-CSRF"] = csrf
             foreign = dict(request, Origin="http://example.invalid")
             get("/v1/admin/enroll", foreign, method="POST", data=record, status=403)
@@ -139,6 +144,14 @@ def main():
             raw, headers = get("/v1/admin/login", request, method="POST",
                                data={"name": "operator", "password": password})
             request["Cookie"] = headers["Set-Cookie"].split(";", 1)[0]
+            history, _ = get("/v1/admin/security", request)
+            events = json.loads(history)["events"]
+            assert {e["event"] for e in events} >= {"login_failed", "login_ok", "logout", "csrf_denied"}
+            assert all(e["last_at"] > 0 and e["occurrences"] > 0 for e in events)
+            assert all(e["actor"] == ("anonymous" if e["event"] == "login_failed" else "operator")
+                       for e in events)
+            for secret in (password, token, replacement, csrf, cookie.split("=", 1)[1]):
+                assert secret.encode() not in history
             auth.set_password("operator", password + " changed")
             get("/v1/admin/session", request, status=401)
         finally:

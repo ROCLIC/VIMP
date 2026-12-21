@@ -101,6 +101,7 @@ def main():
                     invite, _ = request("managed/invite", {"name": "Fixture", "seconds": 60}, status=201)
                     exe = args.bin_dir / ("vimp-client.exe" if os.name == "nt" else "vimp-client")
                     denied = managed.invite("Visitor", 60)
+                    initial_time = int(time.time())
                     ban = {"action": "ban", "name": " visitor ", "seconds": 60}
                     request("managed/moderate", dict(ban, seconds=0), status=400)
                     response, _ = request("managed/moderate", ban)
@@ -144,6 +145,13 @@ def main():
                     request("managed/moderate", dict(lift, scope="other"), status=400)
                     request("managed/moderate", lift)
                     request("managed/moderate", lift, status=409)
+                    history, _ = request("overview")
+                    actions = [item for item in history["activity"] if item["target"] == "local/visitor"]
+                    assert [item["action"] for item in actions] == ["unban", "ban"]
+                    assert all(item["operator"] == "operator" and
+                               initial_time <= item["recorded_at"] <= int(time.time()) for item in actions)
+                    assert actions[0]["recorded_at"] >= actions[1]["recorded_at"]
+                    assert DirectoryStore(store.database).overview()["activity"] == history["activity"]
                     assert managed.invite("Visitor", 30)
                     assert current["pid"] != initial["pid"]
                     assert any("Lease ended" in line for line in current["logs"])

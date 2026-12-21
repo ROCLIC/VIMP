@@ -404,6 +404,42 @@ El panel sustituye la sesión del mismo operador al volver a autenticarse en ese
 
 `vimp-panel-smoke` y `vimp-managed-smoke` pasaron 2 de 2 en 18,37 s. La ruta privada denegó falta de CSRF, tiempo cero, ámbito adicional y cambios duplicados. Tras levantar la sanción se pudo emitir una invitación. `node --check` validó el código de la interfaz y se verificaron 59 identificadores HTML únicos. Prueba de la ruta HTTP y controles estáticos, sin simulación de clics.
 
+### S18-17
+
+**Eventos de seguridad consultables**
+
+`vimp-panel-smoke` pasó dos veces en 5,82 s. La consulta requiere sesión. Se verificaron inicio fallido sin nombre atribuido, acceso correcto, cierre y rechazo CSRF, con hora y contador. La respuesta excluyó contraseña, cookies, CSRF y tokens de publicación. Se conservan como máximo 512 grupos separados del historial administrativo.
+
+### S18-18
+
+**Auditoría de sanciones administrativas**
+
+`vimp-managed-smoke` pasó en 9,51 s. El historial de la API y la reapertura de la base devolvieron las mismas acciones. Se cotejaron `ban` y `unban` una vez cada una, en orden temporal, con el operador autenticado, el ámbito y el nombre normalizado. Las solicitudes rechazadas no crearon acciones exitosas.
+
+### S18-19
+
+**Aislamiento de recursos**
+
+Dieciocho de dieciocho en 139 ms. Tres rondas de `IsolatesGlobalsAndTimersBetweenSiblingResources`, `IntersectsResourcePermissionsWithHostAndSide`, `ExposesOnlyTheSettingsOfTheRunningResource`, `RoutesTypedEventsOnlyToDirectDependencies`, `ClientScriptRunsCommandsWithNoWorldOrPrivateStorage` y `RestartsOnlyLiveBranchAndFiltersLateResultsByInstance`. El aislamiento se aplica entre VM del proceso.
+
+### S18-20
+
+**Acceso a credenciales y exclusión de registros**
+
+Las claves de invitación y bases nuevas del directorio se crean con permisos del propietario. `vimp-invite-smoke` confirmó la DACL protegida de Windows mediante .NET, rechazó un enlace adicional y comprobó que clave e invitación no figuraban en el log (13,57 s tras sustituir la consulta a un módulo de PowerShell no disponible). Directorio, panel y servidor administrado pasaron en la ejecución previa. Las bases anteriores conservan sus permisos.
+
+### S18-21
+
+**Autorización y validación de APIs**
+
+`vimp-(directory|panel|managed)-smoke` pasó 3 de 3 en 17,68 s. Las lecturas públicas excluyen credenciales. Las mutaciones se comprobaron con origen, sesión y CSRF. El panel rechazó un cuerpo fuera de límite, campos adicionales y puerto booleano aun con sesión y CSRF correctos. La publicación manual sobre una entrada administrada quedó denegada.
+
+### S18-22
+
+**Origen verificable de recursos e invitaciones**
+
+`vimp-sdk-smoke` pasó dos rondas en 8,66 s. `tests/package_cases.py` verifica la firma de paquetes con la clave confiable, rechaza otra clave y contenido alterado en instalación y actualización. La invitación de S18-03 se vincula al servidor y al nombre. Las actualizaciones del launcher se evalúan aparte en S19.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

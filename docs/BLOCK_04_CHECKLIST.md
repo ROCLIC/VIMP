@@ -81,12 +81,12 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S18-14 | Establecer, renovar e invalidar sesiones con controles verificables de identidad y expiración. | VERIFIED | [Renovación e invalidación de sesiones](VERIFICATION_REPORT.md#s18-14) |
 | S18-15 | Persistir y aplicar baneos conforme al ámbito y la duración configurados. | VERIFIED | [Baneos privados con ámbito y vencimiento](VERIFICATION_REPORT.md#s18-15) |
 | S18-16 | Aplicar y revertir sanciones conforme a los permisos y reglas de operación. | VERIFIED | [Aplicación y retirada de sanciones](VERIFICATION_REPORT.md#s18-16) |
-| S18-17 | Registrar los eventos de seguridad necesarios para investigar incidentes. | PENDING | Pruebas de registro de seguridad |
-| S18-18 | Registrar y consultar acciones administrativas con identidad, acción y momento verificables. | PENDING | Pruebas de auditoría del panel |
-| S18-19 | Aislar recursos y limitar su acceso a estados o funciones de otros recursos. | PENDING | Pruebas de aislamiento de recursos |
-| S18-20 | Almacenar y utilizar credenciales con controles de acceso y exclusión de registros sensibles. | PENDING | Pruebas de manejo de credenciales |
-| S18-21 | Proteger las APIs con autenticación, permisos y validación según su ámbito de exposición. | PENDING | Pruebas defensivas de APIs de VIMP |
-| S18-22 | Verificar integridad de artefactos y datos que requieren un origen verificable. | PENDING | Pruebas de integridad y SECURITY.md |
+| S18-17 | Registrar los eventos de seguridad necesarios para investigar incidentes. | VERIFIED | [Eventos de seguridad consultables](VERIFICATION_REPORT.md#s18-17) |
+| S18-18 | Registrar y consultar acciones administrativas con identidad, acción y momento verificables. | VERIFIED | [Auditoría de sanciones administrativas](VERIFICATION_REPORT.md#s18-18) |
+| S18-19 | Aislar recursos y limitar su acceso a estados o funciones de otros recursos. | VERIFIED | [Aislamiento de recursos](VERIFICATION_REPORT.md#s18-19) |
+| S18-20 | Almacenar y utilizar credenciales con controles de acceso y exclusión de registros sensibles. | VERIFIED | [Acceso a credenciales y exclusión de registros](VERIFICATION_REPORT.md#s18-20) |
+| S18-21 | Proteger las APIs con autenticación, permisos y validación según su ámbito de exposición. | VERIFIED | [Autorización y validación de APIs](VERIFICATION_REPORT.md#s18-21) |
+| S18-22 | Verificar integridad de artefactos y datos que requieren un origen verificable. | VERIFIED | [Origen verificable de recursos e invitaciones](VERIFICATION_REPORT.md#s18-22) |
 | S18-23 | Ejecutar las pruebas defensivas dentro del entorno autorizado de VIMP y registrar su alcance. | PENDING | VALIDATION.md y configuración del entorno propio |
 | S18-24 | Aplicar fuzzing defensivo a parsers y comprobar que fallan de forma controlada. | PENDING | Pruebas de parsers de VIMP |
 | S18-25 | Aplicar fuzzing defensivo a los límites de serialización y deserialización. | PENDING | Pruebas de serialización de VIMP |

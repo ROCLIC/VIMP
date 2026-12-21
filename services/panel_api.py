@@ -77,6 +77,8 @@ class PanelRoutes:
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
         if handler.path == "/v1/admin/session":
             return handler.reply(HTTPStatus.OK, {"name": session["name"], "csrf": session["csrf"]})
+        if handler.path == "/v1/admin/security":
+            return handler.reply(HTTPStatus.OK, {"events": self.store.security_history()})
         if handler.path == "/v1/admin/servers":
             return handler.reply(HTTPStatus.OK, {"servers": self.store.list_servers(include_offline=True)})
         if handler.path == "/v1/admin/overview":
@@ -96,9 +98,11 @@ class PanelRoutes:
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
         csrf = handler.headers.get_all("X-VIMP-CSRF") or []
         if len(csrf) != 1 or not csrf[0].isascii() or not hmac.compare_digest(csrf[0], session["csrf"]):
+            self.store.security_event("csrf_denied", session["name"])
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "invalid_csrf"})
         if handler.path == "/v1/admin/logout":
             self.auth.logout(token)
+            self.store.security_event("logout", session["name"])
             return handler.reply(HTTPStatus.NO_CONTENT, headers=[self.cookie("", 0)])
         body = handler.read_json()
         if not isinstance(body, dict):
@@ -160,10 +164,16 @@ class PanelRoutes:
         body = handler.read_json()
         if not isinstance(body, dict) or set(body) != {"name", "password"}:
             raise ValueError("Invalid login data")
-        session = self.auth.login(handler.client_address[0], body["name"], body["password"],
-                                  previous=self.token(handler))
+        try:
+            session = self.auth.login(handler.client_address[0], body["name"], body["password"],
+                                      previous=self.token(handler))
+        except PermissionError:
+            self.store.security_event("login_limited")
+            raise
         if not session:
+            self.store.security_event("login_failed")
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "invalid_credentials"})
+        self.store.security_event("login_ok", body["name"])
         token, csrf = session
         return handler.reply(HTTPStatus.OK, {"name": body["name"], "csrf": csrf},
                              headers=[self.cookie(token, SESSION_SECONDS)])

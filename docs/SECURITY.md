@@ -92,3 +92,9 @@ repositorio no contiene código filtrado, archivos de Rockstar ni ports de juego
 | Publicador de directorio | Credencial emitida para su propio servidor | vimp-directory-smoke |
 
 El modo de juego abierto en loopback admite invitados. Para comprobar la identidad de acceso al juego se usa el modo privado. La configuración de prueba del anfitrión nunca debe exponerse como entrada de red.
+
+### Archivos privados y registros
+
+Usa una carpeta exclusiva de la cuenta de servicio, incluidos los ficheros auxiliares de SQLite, y mantenla fuera de los recursos descargables. El generador de claves y el servicio de directorio crean sus archivos nuevos con DACL protegida para el propietario en Windows y modo 0600 en POSIX. Revisa las ACL de archivos anteriores antes de reutilizarlos. La lectura de la clave rechaza enlaces simbólicos y múltiples enlaces físicos. En POSIX rechaza permisos de grupo o de terceros.
+
+`GET /v1/admin/security` requiere sesión y devuelve hasta 100 grupos recientes entre 512 conservados. Los accesos correctos, cierres, fallos, límites de inicio y rechazos CSRF se agrupan por minuto, evento y actor. Los fallos de autenticación se atribuyen a anónimo. La actividad administrativa de `/v1/admin/overview` mantiene un historial separado y devuelve los últimos 40 cambios con hora Unix, operador, acción y destino. Ninguna de estas rutas necesita registrar contraseñas o tokens.
