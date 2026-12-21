@@ -117,11 +117,11 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S19-17 | Mostrar la cantidad de jugadores y comprobar su actualización. | VERIFIED | [Ocupación actualizada](VERIFICATION_REPORT.md#s19-17) |
 | S19-18 | Verificar la selección de los idiomas ofrecidos por el launcher y su efecto en la interfaz o en los servidores presentados según el control utilizado. | VERIFIED | [Selección de idioma del servidor](VERIFICATION_REPORT.md#s19-18) |
 | S19-19 | Mostrar y usar las categorías de servidores para navegar. | VERIFIED | [Navegación por categorías](VERIFICATION_REPORT.md#s19-19) |
-| S19-20 | Detectar y aplicar actualizaciones automáticamente según la política configurada. | PENDING | Pruebas del flujo de actualización |
-| S19-21 | Verificar los archivos instalados e identificar ausencias o cambios inesperados. | PENDING | Pruebas de integridad de archivos |
-| S19-22 | Reanudar descargas interrumpidas y comprobar la integridad del archivo final. | PENDING | Pruebas de descarga reanudable |
-| S19-23 | Revertir a una versión válida tras una actualización fallida. | PENDING | Pruebas de rollback del launcher |
-| S19-24 | Gestionar la caché local y comprobar su invalidación y limpieza. | PENDING | Pruebas de caché del launcher |
+| S19-20 | Detectar y aplicar actualizaciones automáticamente según la política configurada. | VERIFIED | [Actualización automática según política](VERIFICATION_REPORT.md#s19-20) |
+| S19-21 | Verificar los archivos instalados e identificar ausencias o cambios inesperados. | VERIFIED | [Integridad de la versión activa](VERIFICATION_REPORT.md#s19-21) |
+| S19-22 | Reanudar descargas interrumpidas y comprobar la integridad del archivo final. | VERIFIED | [Reanudación con verificación](VERIFICATION_REPORT.md#s19-22) |
+| S19-23 | Revertir a una versión válida tras una actualización fallida. | VERIFIED | [Recuperación de una versión válida](VERIFICATION_REPORT.md#s19-23) |
+| S19-24 | Gestionar la caché local y comprobar su invalidación y limpieza. | VERIFIED | [Caché de descargas](VERIFICATION_REPORT.md#s19-24) |
 | S19-25 | Mostrar diagnósticos accionables de errores de conexión, directorio y actualización. | PENDING | Pruebas de diagnóstico del launcher |
 | S19-26 | Modificar y recuperar la configuración del launcher. | PENDING | Pruebas de configuración persistente |
 | S19-27 | Validar accesibilidad de los recorridos principales mediante teclado, foco y nombres accesibles. | PENDING | Pruebas de accesibilidad del launcher |

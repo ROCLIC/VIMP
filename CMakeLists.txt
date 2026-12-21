@@ -118,10 +118,12 @@ install(DIRECTORY services DESTINATION . FILES_MATCHING
   PATTERN "*.py" PATTERN "*.html" PATTERN "*.css" PATTERN "*.js" PATTERN "__pycache__" EXCLUDE)
 if(WIN32)
   add_executable(vimp-launcher WIN32 launcher/windows_main.cpp launcher/windows_directory.cpp
-    launcher/windows_bookmarks.cpp)
+    launcher/windows_bookmarks.cpp launcher/windows_update.cpp)
+  add_executable(vimp-release sdk/release_sign.cpp)
+  target_link_libraries(vimp-release PRIVATE vimp_options OpenSSL::Crypto nlohmann_json::nlohmann_json)
   target_compile_definitions(vimp-launcher PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
   target_link_libraries(vimp-launcher PRIVATE vimp_core vimp_protocol nlohmann_json::nlohmann_json
-    user32 gdi32 winhttp)
+    user32 gdi32 winhttp OpenSSL::Crypto)
   install(TARGETS vimp-launcher RUNTIME DESTINATION bin)
   install(FILES scripts/Start-Puerto.cmd DESTINATION .)
 endif()
@@ -260,6 +262,9 @@ if(VIMP_BUILD_TESTS)
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-invite-smoke PROPERTIES TIMEOUT 25)
   if(WIN32)
+    add_test(NAME vimp-launcher-update COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_update.py"
+      --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>")
+    set_tests_properties(vimp-launcher-update PROPERTIES TIMEOUT 100)
     add_test(NAME vimp-launcher-connect COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_connect.py"
       --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>")
     set_tests_properties(vimp-launcher-connect PROPERTIES TIMEOUT 35)

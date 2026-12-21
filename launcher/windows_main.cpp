@@ -4,6 +4,7 @@
 #include "engine/protocol/protocol.hpp"
 #include "launcher/windows_bookmarks.hpp"
 #include "launcher/windows_directory.hpp"
+#include "launcher/windows_update.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -207,6 +208,10 @@ void launch_client(Launcher &launcher) {
         return;
     }
     const auto executable = sibling_client();
+    if (!vimp::installed_client(executable.parent_path())) {
+        SetWindowTextW(launcher.status, L"Archivo alterado o ausente. Reinicia VIMP para recuperar la versión anterior.");
+        return;
+    }
     auto command = quote(executable.native()) + L" --host " + host + L" --port " + port +
                    L" --name " + quote(player);
     const auto mode = SendMessageW(launcher.mode, CB_GETCURSEL, 0, 0);
@@ -859,7 +864,10 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
 }
 } // namespace
 
-int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show) {
+int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
+    const auto startup = vimp::update(sibling_client().parent_path(), arguments);
+    if (startup.finished)
+        return startup.code;
     SetProcessDPIAware();
     Launcher launcher{instance};
     launcher.dpi = GetDpiForSystem();
@@ -878,6 +886,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show) {
         size.bottom - size.top, nullptr, nullptr, instance, &launcher);
     if (!window)
         return 1;
+    if (std::string_view(arguments) == "--vimp-health") {
+        DestroyWindow(window);
+        return 0;
+    }
+    if (startup.notice)
+        SetWindowTextW(launcher.status, startup.notice);
     ShowWindow(window, show);
     SetFocus(launcher.host);
     MSG message{};

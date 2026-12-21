@@ -1,0 +1,155 @@
+# ROCLIC
+"""Signed Windows releases, real launcher and client, isolated loopback feed."""
+import argparse
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import threading
+
+
+class Feed(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        assert self.path in ("/release.vimp", "/vimp-client.exe", "/vimp-launcher.exe")
+        name = self.path[1:]
+        data = (self.server.channel / name).read_bytes()
+        header = self.headers.get("Range")
+        offset = int(header.removeprefix("bytes=").removesuffix("-")) if header else 0
+        self.send_response(206 if header else 200)
+        if offset:
+            self.send_header("Content-Range", f"bytes {offset}-{len(data)-1}/{len(data)}")
+        self.send_header("Content-Length", str(len(data) - offset))
+        self.end_headers()
+        chunk = data[offset:]
+        if name == self.server.interrupt:
+            self.server.interrupt = ""
+            chunk = chunk[:262144]
+        self.server.requests.append((name, offset, len(chunk)))
+        self.wfile.write(chunk)
+
+
+def exercise(binary, temp, server):
+    launcher, client = "vimp-launcher.exe", "vimp-client.exe"
+    root = temp / "bin"
+    root.mkdir()
+    program = root / launcher
+    for name in (client, launcher):
+        shutil.copyfile(binary / name, root / name)
+    seed = temp / "seed"
+    seed.write_bytes(os.urandom(32))
+    cache = root / ".vimp-updates"
+    origin = f"http://127.0.0.1:{server.server_port}"
+    server.requests = []
+    server.interrupt = ""
+
+    def policy(enabled):
+        (root / "updates.json").write_text(json.dumps({"automatic": enabled, "origin": origin}))
+
+    def publish(serial, source=binary):
+        channel = temp / str(serial)
+        subprocess.run([binary / "vimp-release.exe", str(serial), source, seed, channel],
+                       check=True, timeout=15)
+        server.channel = channel
+        return channel
+
+    def check(expected=0, flag="--update-only"):
+        server.requests.clear()
+        result = subprocess.run([program, flag], timeout=20)
+        assert result.returncode == expected, (flag, result.returncode, expected, server.requests)
+        return [row for row in server.requests if row[0] != "release.vimp"]
+
+    def state():
+        return json.loads((cache / "state.json").read_text())
+
+    first = publish(1)
+    key = root / "update.pub"
+    shutil.copyfile(first / "update.pub", key)
+    policy(False)
+    assert check() == [] and not server.requests
+    policy(True)
+    assert check() == [] and state()["active"] == 1
+    assert check(flag="--verify-only") == [] and not server.requests
+    assert check() == [] and len(server.requests) == 1
+    second = publish(2)
+    check()
+    assert state() == {"previous": 1, "active": 2, "highest": 2}
+    (cache / "2" / client).rename(cache / "2" / "missing")
+    check(31, "--verify-only")
+    (cache / "2" / "missing").rename(cache / "2" / client)
+    with (cache / "2" / launcher).open("r+b") as changed:
+        changed.write(b"XX")
+    check(32, "--verify-only")
+    # ROCLIC
+    check(3)
+    assert state()["active"] == 1 and state()["highest"] == 2
+    check(flag="--verify-only")
+    check(8)
+    assert state()["active"] == 1
+    source = temp / "new"
+    source.mkdir()
+    for name in (client, launcher):
+        shutil.copyfile(binary / name, source / name)
+    with (source / client).open("ab") as out:
+        out.write(b"VIMP fixture")
+    third = publish(3, source)
+    server.interrupt = client
+    assert check(5) == [(client, 0, 262144)]
+    part = cache / (client + ".part")
+    start = part.stat().st_size
+    assert 0 < start <= 262144 and state()["active"] == 1
+    size = (source / client).stat().st_size
+    resumed = check()
+    assert resumed == [(client, start, size - start)]
+    assert state()["active"] == 3 and (cache / "3" / client).read_bytes() == (source / client).read_bytes()
+    assert not part.exists() and not (cache / (client + ".tag")).read_bytes()
+    print(f"resume={start} resumed={resumed} unchanged_launcher=0 manifest={server.requests[0][2]}")
+    (source / client).write_bytes(b"invalid executable")
+    bad = publish(4, source)
+    check(7)
+    assert state()["active"] == 3
+    check(flag="--verify-only")
+    with (bad / "release.vimp").open("ab") as out:
+        out.write(b"altered")
+    assert check(4) == []
+    (bad / "release.vimp").write_bytes(b"unsigned")
+    assert check(4) == []
+    server.channel = third
+    key.write_bytes(os.urandom(32))
+    check(3, "--verify-only")
+    shutil.copyfile(first / "update.pub", key)
+    with (source / client).open("wb") as out:
+        out.write((binary / client).read_bytes() + b"VIMP release 5")
+    fifth = publish(5, source)
+    with (fifth / client).open("r+b") as damaged:
+        damaged.write(b"XX")
+    check(6)
+    assert state()["active"] == 3
+    with (source / client).open("ab") as out:
+        out.write(b"new")
+    sixth = publish(6, source)
+    downloads = check()
+    assert downloads == [(client, 0, (sixth / client).stat().st_size)]
+    assert state()["active"] == 6 and not part.exists()
+    assert check() == [] and len(server.requests) == 1
+    print(f"partial={downloads} unchanged_launcher=0 repeated_payload=0")
+    assert all((root / name).read_bytes() == (binary / name).read_bytes() for name in (client, launcher))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bin-dir", type=Path, required=True)
+    with tempfile.TemporaryDirectory() as folder, HTTPServer(("127.0.0.1", 0), Feed) as http:
+        thread = threading.Thread(target=http.serve_forever, daemon=True)
+        thread.start()
+        try:
+            exercise(parser.parse_args().bin_dir.resolve(), Path(folder), http)
+        finally:
+            http.shutdown()
+            thread.join()
+# ROCLIC

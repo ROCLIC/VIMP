@@ -194,6 +194,16 @@
 
 [S19-19 · Navegación por categorías](VERIFICATION_REPORT.md#s19-19).
 
+[S19-20 · Actualización automática según política](VERIFICATION_REPORT.md#s19-20).
+
+[S19-21 · Integridad de la versión activa](VERIFICATION_REPORT.md#s19-21).
+
+[S19-22 · Reanudación con verificación](VERIFICATION_REPORT.md#s19-22).
+
+[S19-23 · Recuperación de una versión válida](VERIFICATION_REPORT.md#s19-23).
+
+[S19-24 · Caché de descargas](VERIFICATION_REPORT.md#s19-24).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

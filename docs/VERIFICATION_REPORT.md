@@ -590,6 +590,36 @@ El cliente comparte solo su medición de ida y vuelta con la ventana de Windows 
 
 `vimp-launcher-account` y `vimp-launcher-smoke` pasaron en 15,32 s. Roleplay seleccionó dos puertos, Carreras y Libre uno por opción. La intersección con idioma y ocupación produjo un resultado y luego ninguno, según los datos de prueba. [Ventana comprobada](validation/launcher-S19-19.png).
 
+### S19-20
+
+**Actualización automática según política**
+
+`vimp-launcher-update` pasó dos veces en 8,87 s. Sin permiso automático no hubo consultas. Al habilitarlo se aceptaron las series 1 y 2, se probaron los ejecutables y se actualizó la selección sin sustituir los originales. [Operación](LAUNCHER.md#canal-de-actualización-para-windows-x64).
+
+### S19-21
+
+**Integridad de la versión activa**
+
+En las dos ejecuciones, `--verify-only` identificó un cliente ausente con 31 y un launcher modificado con 32, sin realizar consultas de red.
+
+### S19-22
+
+**Reanudación con verificación**
+
+La prueba local `tests/launcher_update.py` interrumpió la descarga tras 262144 bytes. La respuesta 206 aportó los 13714956 restantes. Se comprobó SHA-256 y la igualdad byte por byte.
+
+### S19-23
+
+**Recuperación de una versión válida**
+
+Se recuperó la serie 1 tras dañar la 2 sin bajar el máximo aceptado. Un candidato firmado de la serie 4 con cliente inválido devolvió 7 y mantuvo la serie 3 verificable. La primera prueba agotó el plazo al intentar abrir un formato inválido. Se añadió GetBinaryTypeW y se repitió con éxito.
+
+### S19-24
+
+**Caché de descargas**
+
+`vimp-launcher-update` comprueba la retirada del parcial tras promoverlo y el vaciado de su etiqueta. Al cambiar la huella tras un contenido incorrecto, la nueva transferencia comenzó en cero. La instalación original y las versiones históricas se conservan.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
