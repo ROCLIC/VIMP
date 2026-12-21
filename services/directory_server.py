@@ -13,6 +13,7 @@ import sqlite3
 import ssl
 from threading import BoundedSemaphore
 
+from directory_query import query_servers
 from directory_store import DirectoryConflict, DirectoryStore
 from managed_server import ManagedServer
 from operator_auth import OperatorAuth
@@ -107,15 +108,20 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, sqlite3.Error):
                 self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "panel_unavailable"})
             return
-        if self.path != "/v1/servers":
+        path, _, query = self.path.partition("?")
+        if path != "/v1/servers":
             self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             return
         try:
             servers = self.server.store.list_servers()
+            result = query_servers(query, servers) if query else {"servers": servers}
+        except ValueError:
+            self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_query"})
+            return
         except sqlite3.Error:
             self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "directory_unavailable"})
             return
-        self.reply(HTTPStatus.OK, {"servers": servers})
+        self.reply(HTTPStatus.OK, result)
 
     def player_request(self):
         try:
@@ -159,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, sqlite3.Error):
                 self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "panel_unavailable"})
             return
-        if self.path != "/v1/heartbeat":
+        if self.path not in ("/v1/heartbeat", "/v1/private"):
             self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             return
         headers = self.headers.get_all("Authorization") or []
@@ -168,6 +174,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             data = self.read_json()
+            if self.path == "/v1/private":
+                if data != {}:
+                    raise ValueError("Expected empty object")
+                entry = self.server.store.discover(headers[0][7:])
+                if not entry:
+                    return self.reply(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+                return self.reply(HTTPStatus.OK, {"server": entry})
             if not isinstance(data, dict) or set(data) != {"players", "capacity", "online"}:
                 raise ValueError("Invalid status record")
             managed = self.server.panel.managed if self.server.panel else None
@@ -210,6 +223,8 @@ def main():
     enroll.add_argument("name")
     enroll.add_argument("host")
     enroll.add_argument("port", type=int)
+    enroll.add_argument("--private", action="store_true")
+    operations.add_parser("access").add_argument("id")
     remove = operations.add_parser("remove")
     remove.add_argument("id")
     operations.add_parser("list")
@@ -237,7 +252,9 @@ def main():
                 raise ValueError("The vehicle database must be separate from the directory database")
         store = DirectoryStore(args.database)
         if args.operation == "enroll":
-            print(store.enroll(args.id, args.name, args.host, args.port))
+            print(store.enroll(args.id, args.name, args.host, args.port, private=args.private))
+        elif args.operation == "access":
+            print(store.issue_access(args.id))
         elif args.operation == "remove":
             if not store.remove(args.id):
                 raise ValueError("Server not enrolled")

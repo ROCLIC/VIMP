@@ -98,6 +98,54 @@ def run(store, api):
     assert api.public()[0]["region"] == "ES"
     from directory_store import DirectoryStore
     assert DirectoryStore(store.database).list_servers() == api.public()
+    search(store, api)
+    hidden = store.enroll("secret", "Privado", "127.0.0.1", 30205, private=True)
+    access = store.issue_access("secret")
+    api.call("/v1/private", 401, {}, access)
+    api.beat(hidden)
+    assert not api.public("?q=Privado") and len(api.public()) == 4
+    api.call("/v1/private", 401, {}, hidden)
+    api.call("/v1/private", 401, {}, token)
+    api.beat(access, 401)
+    entry = api.call("/v1/private", 200, {}, access)["server"]
+    assert entry["id"] == "secret" and set(entry) == set(api.public()[0]) - {"language", "region", "tags", "category"}
+    replacement = store.issue_access("secret")
+    api.call("/v1/private", 401, {}, access)
+    api.beat(hidden, online=False)
+    api.call("/v1/private", 401, {}, replacement)
+    api.beat(hidden)
+    store.change("secret", 0, operator="cli", action="rotate")
+    api.call("/v1/private", 401, {}, replacement)
+
+
+def search(store, api):
+    for index, name in enumerate(("Costa Azul", "Montaña", "Costa Sur")):
+        server = f"extra{index}"
+        token = store.enroll(server, name, "127.0.0.1", 30201 + index)
+        store.set_metadata(server, "ES", ["costas"] if index != 1 else [])
+        store.set_language(server, "es")
+        store.set_category(server, "rp")
+        api.beat(token, players=index * 4)
+    def ids(query):
+        return [row["id"] for row in api.public("?" + query)]
+    assert ids("q=COSTA+azul") == ["extra0"]
+    assert ids("q=monta%C3%B1a") == ["extra1"]
+    assert ids("q=127.0.0.1%3A30120") == ["north"]
+    assert ids("q=unknown") == []
+    first = api.call("/v1/servers?limit=2")
+    assert first["total"] == 4 and first["offset"] == 0 and first["limit"] == 2
+    assert first["servers"] + api.public("?limit=2&offset=2") == api.public()
+    assert ids("limit=2&offset=4") == []
+    assert ids("limit=1&offset=3") == ["north"]
+    mixed = "region=ES&category=rp&language=es&tag=costas"
+    assert ids(mixed + "&occupancy=both") == ["north"]
+    assert ids(mixed + "&occupancy=open") == ["extra0", "north"]
+    assert ids(mixed + "&occupancy=populated") == ["extra2", "north"]
+    assert ids(mixed + "&occupancy=both&q=Sur") == []
+    for invalid in ("limit=0", "offset=-1", "offset=501", "limit=501", "limit=1&limit=2",
+                    "online=0", "q=%00", "q=%FF", "q=%", "region=xx", "tag=", "language=xx"):
+        api.call("/v1/servers?" + invalid, 400)
+
 
 
 if __name__ == "__main__":

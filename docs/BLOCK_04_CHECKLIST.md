@@ -140,12 +140,12 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S20-06 | Publicar y consultar las etiquetas asignadas a servidores. | VERIFIED | [Etiquetas públicas](VERIFICATION_REPORT.md#s20-06) |
 | S20-07 | Publicar y consultar los idiomas anunciados por los servidores. | VERIFIED | [Idiomas publicados](VERIFICATION_REPORT.md#s20-07) |
 | S20-08 | Publicar y consultar regiones de servidores. | VERIFIED | [Regiones del directorio](VERIFICATION_REPORT.md#s20-08) |
-| S20-09 | Buscar servidores mediante términos y verificar resultados esperados. | PENDING | Pruebas de búsqueda del directorio |
-| S20-10 | Paginar los resultados con orden estable y límites comprobados. | PENDING | Pruebas de paginación |
-| S20-11 | Aplicar filtros y verificar sus combinaciones válidas. | PENDING | Pruebas de filtros del directorio |
-| S20-12 | Registrar y descubrir servidores privados únicamente según sus reglas de visibilidad y acceso. | PENDING | Pruebas de privacidad en el directorio |
-| S20-13 | Emitir y validar invitaciones válidas para el servidor correspondiente. | PENDING | INVITATIONS.md y pruebas de invitaciones |
-| S20-14 | Publicar una API de directorio documentada y probar sus contratos con clientes propios. | PENDING | DIRECTORY.md y pruebas de API |
+| S20-09 | Buscar servidores mediante términos y verificar resultados esperados. | VERIFIED | [Búsqueda por términos](VERIFICATION_REPORT.md#s20-09) |
+| S20-10 | Paginar los resultados con orden estable y límites comprobados. | VERIFIED | [Paginación estable](VERIFICATION_REPORT.md#s20-10) |
+| S20-11 | Aplicar filtros y verificar sus combinaciones válidas. | VERIFIED | [Filtros combinados](VERIFICATION_REPORT.md#s20-11) |
+| S20-12 | Registrar y descubrir servidores privados únicamente según sus reglas de visibilidad y acceso. | VERIFIED | [Descubrimiento privado separado](VERIFICATION_REPORT.md#s20-12) |
+| S20-13 | Emitir y validar invitaciones válidas para el servidor correspondiente. | VERIFIED | [Invitación vinculada al dedicado](VERIFICATION_REPORT.md#s20-13) |
+| S20-14 | Publicar una API de directorio documentada y probar sus contratos con clientes propios. | VERIFIED | [API v1 y clientes propios](VERIFICATION_REPORT.md#s20-14) |
 | S20-15 | Aplicar rate limiting a los puntos de entrada del servicio y comprobar el tratamiento del exceso. | PENDING | Pruebas defensivas de tasas en el directorio |
 | S20-16 | Verificar la identidad del servidor que registra o actualiza su anuncio. | PENDING | Pruebas de credenciales y presencia |
 | S20-17 | Rechazar información falsificada o actualizaciones emitidas por un actor sin autoridad sobre el registro. | PENDING | Pruebas defensivas de integridad de anuncios |

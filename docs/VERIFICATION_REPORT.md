@@ -698,6 +698,42 @@ El contrato leyó los cinco idiomas admitidos tras cada cambio del operador y re
 
 Se publicó ES, se recuperó por HTTP y tras reabrir SQLite. Se rechazaron códigos fuera del formato de dos letras mayúsculas.
 
+### S20-09
+
+**Búsqueda por términos**
+
+`tests/directory_contract.py` validó términos en distinto orden y caja, caracteres UTF-8 de Montaña, búsqueda por destino completo y una consulta sin resultados sobre cuatro anuncios.
+
+### S20-10
+
+**Paginación estable**
+
+Las dos páginas de dos registros concatenadas coinciden con el listado por identificador. Se comprobaron último elemento, página vacía, límites 0 y 501, repetición de parámetro y desplazamientos negativos o excesivos.
+
+### S20-11
+
+**Filtros combinados**
+
+Región, categoría, idioma y etiqueta con ocupación devolvieron los identificadores previstos para plazas libres, con jugadores y ambas condiciones. La búsqueda adicional redujo el resultado a cero. Se rechazaron 12 consultas incorrectas.
+
+### S20-12
+
+**Descubrimiento privado separado**
+
+Un alta privada nunca apareció en listado ni búsqueda. Solo la credencial específica permitió consultar el anuncio vigente. Se comprobaron ausencia, desconexión, renovación, rotación y separación del token del agente.
+
+### S20-13
+
+**Invitación vinculada al dedicado**
+
+`vimp-invite-smoke` pasó en 13,79 s con dos dedicados. La invitación se rechazó para otro nombre, otro proceso y un segundo uso. El destino correcto admitió al invitado. [Contrato](INVITATIONS.md).
+
+### S20-14
+
+**API v1 y clientes propios**
+
+[API y reglas de publicación](DIRECTORY.md#api-pública-v1). En 24,09 s pasaron las cuatro pruebas de contrato, agente con dedicado, panel e invitaciones. El formato sin consulta conserva el objeto servers utilizado por el launcher.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

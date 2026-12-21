@@ -73,6 +73,7 @@ class DirectoryStore:
                 ("language", "TEXT"),
                 ("category", "TEXT"),
                 ("tags", "TEXT"),
+                ("access_digest", "BLOB"),
                 ("region", "TEXT"),
                 ("last_seen", "INTEGER NOT NULL DEFAULT 0"),
                 ("revision", "INTEGER NOT NULL DEFAULT 0"),
@@ -103,7 +104,7 @@ class DirectoryStore:
         if type(port) is not int or not 1 <= port <= 65535:
             raise ValueError("Invalid server port")
 
-    def enroll(self, server_id, name, host, port, *, operator="cli"):
+    def enroll(self, server_id, name, host, port, *, operator="cli", private=False):
         self.validate_id(server_id)
         self.validate_address(name, host, port)
         token = secrets.token_urlsafe(32)
@@ -113,8 +114,8 @@ class DirectoryStore:
                 raise DirectoryConflict("Directory is at capacity")
             try:
                 database.execute(
-                    "INSERT INTO servers (id, name, host, port, token_digest) VALUES (?, ?, ?, ?, ?)",
-                    (server_id, name, host, port, self.digest(token)),
+                    "INSERT INTO servers (id, name, host, port, token_digest, listed) VALUES (?, ?, ?, ?, ?, ?)",
+                    (server_id, name, host, port, self.digest(token), not private),
                 )
             except sqlite3.IntegrityError as error:
                 raise DirectoryConflict("Server identifier or address already enrolled") from error
@@ -165,6 +166,25 @@ class DirectoryStore:
             if not db.execute("UPDATE servers SET category=? WHERE id=?", (category, server_id)).rowcount:
                 raise ValueError("Unknown entry")
             self._record(db, "cli", "category", server_id)
+
+    def issue_access(self, server_id):
+        self.validate_id(server_id)
+        token = secrets.token_urlsafe(32)
+        with closing(self.connect()) as db, db:
+            if not db.execute("UPDATE servers SET access_digest=? WHERE id=? AND listed=0",
+                              (self.digest(token), server_id)).rowcount:
+                raise ValueError("Private entry required")
+            self._record(db, "cli", "access", server_id)
+        return token
+
+    def discover(self, token):
+        if not isinstance(token, str) or not SERVER_TOKEN.fullmatch(token):
+            return None
+        with closing(self.connect()) as db:
+            row = db.execute("""SELECT id, name, host, port, players, capacity FROM servers
+                              WHERE listed=0 AND access_digest=? AND expires>?""",
+                             (self.digest(token), int(time.time()))).fetchone()
+            return dict(row, online=True) if row else None
 
     def set_metadata(self, server_id, region, tags):
         self.validate_id(server_id)
@@ -226,7 +246,7 @@ class DirectoryStore:
                     raise ValueError("Invalid server visibility")
                 try:
                     database.execute(
-                        """UPDATE servers SET name = ?, host = ?, port = ?, listed = ?, revision = revision + 1
+                        """UPDATE servers SET name = ?, host = ?, port = ?, listed = ?, access_digest = NULL, revision = revision + 1
                            WHERE id = ?""",
                         (name, host, port, listed, server_id),
                     )
@@ -235,7 +255,7 @@ class DirectoryStore:
             elif action == "rotate":
                 token = secrets.token_urlsafe(32)
                 database.execute(
-                    """UPDATE servers SET token_digest = ?, expires = 0, players = 0, last_seen = 0, revision = revision + 1
+                    """UPDATE servers SET token_digest = ?, access_digest = NULL, expires = 0, players = 0, last_seen = 0, revision = revision + 1
                        WHERE id = ?""",
                     (self.digest(token), server_id),
                 )

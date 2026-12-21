@@ -230,6 +230,18 @@
 
 [S20-08 · Regiones del directorio](VERIFICATION_REPORT.md#s20-08).
 
+[S20-09 · Búsqueda por términos](VERIFICATION_REPORT.md#s20-09).
+
+[S20-10 · Paginación estable](VERIFICATION_REPORT.md#s20-10).
+
+[S20-11 · Filtros combinados](VERIFICATION_REPORT.md#s20-11).
+
+[S20-12 · Descubrimiento privado separado](VERIFICATION_REPORT.md#s20-12).
+
+[S20-13 · Invitación vinculada al dedicado](VERIFICATION_REPORT.md#s20-13).
+
+[S20-14 · API v1 y clientes propios](VERIFICATION_REPORT.md#s20-14).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con
