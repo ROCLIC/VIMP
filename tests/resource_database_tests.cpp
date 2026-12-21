@@ -1,6 +1,8 @@
 // ROCLIC
 #include "engine/resources/resource_database.hpp"
 #include "engine/resources/storage_codec.hpp"
+#include <array>
+#include <algorithm>
 #include <cstdlib>
 #include <atomic>
 #include "engine/resources/sqlite_schema.hpp"
@@ -11,6 +13,7 @@
 #include <gtest/gtest.h>
 #include <iostream>
 #include <limits>
+#include <random>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -198,6 +201,29 @@ class ResourceDatabaseTest : public ::testing::Test {
 };
 
 // ROCLIC
+TEST(StorageCodec, GeneratedValuesCoverLengthAndTypeClasses) {
+    using namespace vimp::storage;
+    std::mt19937 generator(18027);
+    std::array<bool, 130> seen{};
+    for (std::size_t length = 0; length < seen.size(); ++length) {
+        std::string sample(length, ' ');
+        for (auto &byte : sample)
+            byte = static_cast<char>(generator() & 255u);
+        if (length <= vimp::max_resource_event_text_bytes) {
+            EXPECT_EQ(unpack(pack(sample)), ResourceSetting{sample});
+        } else {
+            EXPECT_THROW(pack(sample), std::invalid_argument);
+        }
+        seen[length] = true;
+        const auto number = static_cast<double>(generator()) / 16.0;
+        EXPECT_EQ(unpack(pack(number)), ResourceSetting{number});
+        EXPECT_EQ(unpack(pack(-number)), ResourceSetting{-number});
+        const auto flag = (generator() % 2) == 1;
+        EXPECT_EQ(unpack(pack(flag)), ResourceSetting{flag});
+    }
+    EXPECT_EQ(std::count(seen.begin(), seen.end(), true), 130);
+}
+
 TEST(StorageCodec, RejectsMalformedValuesAndPreservesTypes) {
     using namespace vimp::storage;
     for (auto bad : {"", "b2", "s0", "szz", "d7ff0000000000000", "d7ff8000000000000", "t00"})

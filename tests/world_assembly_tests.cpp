@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/synchronization/world_assembly.hpp"
+#include <random>
 #include <gtest/gtest.h>
 
 namespace {
@@ -14,6 +15,36 @@ p::WorldFragment first(std::uint64_t sequence) {
 
 p::WorldFragment last(std::uint64_t sequence) {
     return {1, sequence, 11, 10, {{{11, 1200, 0, 0}, vimp::EntityKind::Vehicle}}};
+}
+
+TEST(WorldAssembly, GeneratedDeliverySchedulesMatchCompleteFrames) {
+    std::mt19937 generator(18026);
+    vimp::WorldAssembly assembly;
+    unsigned published = 0, skipped = 0;
+    for (std::uint64_t sequence = 1; sequence <= 2048; ++sequence) {
+        auto a = first(sequence);
+        auto b = last(sequence);
+        if (generator() % 2)
+            std::swap(a, b);
+        const auto copies = 1 + generator() % 4;
+        for (unsigned copy = 0; copy < copies; ++copy)
+            ASSERT_EQ(assembly.accept(a).value(), std::nullopt);
+        if (sequence > 1)
+            ASSERT_EQ(assembly.accept(last(sequence - 1)).value(), std::nullopt);
+        if (generator() % 5 == 0) {
+            ++skipped;
+            continue;
+        }
+        const auto frame = assembly.accept(b);
+        ASSERT_TRUE(frame && *frame);
+        EXPECT_EQ((**frame).positions.sequence, sequence);
+        EXPECT_EQ((**frame).positions.entities.size(), 11u);
+        EXPECT_EQ(assembly.accept(b).value(), std::nullopt);
+        ++published;
+    }
+    EXPECT_GT(skipped, 0u);
+    EXPECT_GT(published, 0u);
+    EXPECT_EQ(skipped + published, 2048u);
 }
 
 TEST(WorldAssembly, AnimationLayoutsCannotBeMixedInOneView) {

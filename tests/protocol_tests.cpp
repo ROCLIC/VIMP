@@ -99,6 +99,28 @@ TEST(Protocol, RandomInputsStayBounded) {
             EXPECT_LE(p::encode(*result).size(), p::max_packet_size);
     }
 }
+TEST(Protocol, GeneratedEventSizesPreserveBinaryPayloads) {
+    std::mt19937 generator(18025);
+    for (std::size_t size = 0; size <= vimp::max_resource_event_text_bytes + 1; ++size) {
+        for (unsigned iteration = 0; iteration < 16; ++iteration) {
+            std::string data(size, ' ');
+            for (auto &byte : data)
+                byte = static_cast<char>(generator() & 255u);
+            const p::Packet event = p::ResourceEvent{1, "example", "message", data};
+            if (size > vimp::max_resource_event_text_bytes) {
+                EXPECT_THROW(p::encode(event), std::invalid_argument);
+                continue;
+            }
+            const auto encoded = p::encode(event);
+            ASSERT_LE(encoded.size(), p::max_packet_size);
+            const auto decoded = p::decode(encoded);
+            ASSERT_TRUE(decoded);
+            EXPECT_EQ(*decoded, event);
+            EXPECT_EQ(p::encode(*decoded), encoded);
+        }
+    }
+}
+
 TEST(Protocol, ValidatesCapabilityRequirements) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 1, 3}), std::invalid_argument);
     EXPECT_THROW(p::encode(p::ClientHello{1, "Name", 3, 0}), std::invalid_argument);

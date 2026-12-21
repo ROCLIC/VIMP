@@ -87,12 +87,12 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S18-20 | Almacenar y utilizar credenciales con controles de acceso y exclusión de registros sensibles. | VERIFIED | [Acceso a credenciales y exclusión de registros](VERIFICATION_REPORT.md#s18-20) |
 | S18-21 | Proteger las APIs con autenticación, permisos y validación según su ámbito de exposición. | VERIFIED | [Autorización y validación de APIs](VERIFICATION_REPORT.md#s18-21) |
 | S18-22 | Verificar integridad de artefactos y datos que requieren un origen verificable. | VERIFIED | [Origen verificable de recursos e invitaciones](VERIFICATION_REPORT.md#s18-22) |
-| S18-23 | Ejecutar las pruebas defensivas dentro del entorno autorizado de VIMP y registrar su alcance. | PENDING | VALIDATION.md y configuración del entorno propio |
-| S18-24 | Aplicar fuzzing defensivo a parsers y comprobar que fallan de forma controlada. | PENDING | Pruebas de parsers de VIMP |
-| S18-25 | Aplicar fuzzing defensivo a los límites de serialización y deserialización. | PENDING | Pruebas de serialización de VIMP |
-| S18-26 | Aplicar fuzzing defensivo a mensajes y transiciones del protocolo de VIMP. | PENDING | Pruebas del protocolo en un entorno propio |
-| S18-27 | Aplicar fuzzing defensivo a otras entradas no confiables de VIMP y medir cobertura de sus validaciones. | PENDING | Inventario de fronteras de entrada y pruebas propias |
-| S18-28 | Comprobar que las protecciones recurren a mecanismos y controladores no invasivos y preservan la privacidad de los usuarios. | PENDING | SECURITY.md y revisión de permisos, dependencias y datos recolectados |
+| S18-23 | Ejecutar las pruebas defensivas dentro del entorno autorizado de VIMP y registrar su alcance. | VERIFIED | [Entorno propio de validación](VERIFICATION_REPORT.md#s18-23) |
+| S18-24 | Aplicar fuzzing defensivo a parsers y comprobar que fallan de forma controlada. | VERIFIED | [Datos generados para el parser de configuración](VERIFICATION_REPORT.md#s18-24) |
+| S18-25 | Aplicar fuzzing defensivo a los límites de serialización y deserialización. | VERIFIED | [Límites del ciclo de serialización](VERIFICATION_REPORT.md#s18-25) |
+| S18-26 | Aplicar fuzzing defensivo a mensajes y transiciones del protocolo de VIMP. | VERIFIED | [Entrega de mensajes y transiciones](VERIFICATION_REPORT.md#s18-26) |
+| S18-27 | Aplicar fuzzing defensivo a otras entradas no confiables de VIMP y medir cobertura de sus validaciones. | VERIFIED | [Cobertura de valores persistidos](VERIFICATION_REPORT.md#s18-27) |
+| S18-28 | Comprobar que las protecciones recurren a mecanismos y controladores no invasivos y preservan la privacidad de los usuarios. | VERIFIED | [Revisión de privacidad y controladores](VERIFICATION_REPORT.md#s18-28) |
 
 ## 19. Launcher profesional
 

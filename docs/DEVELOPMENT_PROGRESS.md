@@ -144,6 +144,18 @@
 
 [S18-22 · Origen verificable de recursos e invitaciones](VERIFICATION_REPORT.md#s18-22).
 
+[S18-23 · Entorno propio de validación](VERIFICATION_REPORT.md#s18-23).
+
+[S18-24 · Datos generados para el parser de configuración](VERIFICATION_REPORT.md#s18-24).
+
+[S18-25 · Límites del ciclo de serialización](VERIFICATION_REPORT.md#s18-25).
+
+[S18-26 · Entrega de mensajes y transiciones](VERIFICATION_REPORT.md#s18-26).
+
+[S18-27 · Cobertura de valores persistidos](VERIFICATION_REPORT.md#s18-27).
+
+[S18-28 · Revisión de privacidad y controladores](VERIFICATION_REPORT.md#s18-28).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

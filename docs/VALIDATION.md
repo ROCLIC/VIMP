@@ -201,3 +201,11 @@ estático con MSVC y pasó sus 43 casos y su prueba de procesos.
 
 La validación 0.0.2 se concentró en conexiones de loopback y en fallos de transporte acotados.
 La capacidad de jugadores se documenta para los escenarios cubiertos por las pruebas de cada Alpha.
+
+## Pruebas defensivas del bloque 4
+
+Las pruebas se ejecutan con binarios propios de VIMP, el adaptador simulado, servicios y clientes en loopback, bases de prueba y credenciales efímeras. `vimp-panel-smoke`, `vimp-invite-smoke`, `vimp-managed-smoke` y `vimp-directory-smoke` arrancan instancias temporales. `vimp-roleplay-smoke` comprueba operaciones de anfitrión. Los ensayos de mensajes generados se limitan a funciones locales en memoria y a las reglas del formato. No se envían entradas generadas a servicios desplegados. Los resultados miden el cumplimiento de los contratos ejercitados.
+
+### Generación reproducible en memoria
+
+Filtra en GoogleTest `Config.Generated*` de vimp-tests, `Protocol.Generated*:WorldAssembly.Generated*:Protocol.RandomInputsStayBounded` de vimp-protocol-tests y `StorageCodec.*` de vimp-storage-tests. Las semillas 18024 a 18027 generan configuraciones, contenidos de eventos, órdenes de entrega y valores persistidos. Se comprueba la salida prevista por clase de entrada. El recuento de clases no es cobertura de código ni una evaluación exhaustiva.

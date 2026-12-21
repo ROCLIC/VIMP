@@ -7,6 +7,7 @@
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
 #include <limits>
+#include <random>
 #include <thread>
 // ROCLIC
 
@@ -77,6 +78,28 @@ TEST(Config, LoadsExampleAndDefaults) {
               15U);
     EXPECT_EQ(vimp::ServerConfig::parse(R"({"worldBytesPerSecond":2048})").worldBytesPerSecond, 2048U);
 }
+TEST(Config, GeneratedSettingsFollowDeclaredBounds) {
+    std::mt19937 generator(18024);
+    struct Range {
+        const char *key;
+        unsigned low, high;
+    };
+    for (const auto [key, low, high] : {Range{"port", 1, 65535}, Range{"maxPlayers", 1, 1024},
+                                        Range{"tickRate", 10, 240}, Range{"interestRadius", 0, 5000}}) {
+        const std::string start = std::string("{\"") + key + "\":";
+        for (unsigned i = 0; i < 256; ++i) {
+            const auto value = low + generator() % (high - low + 1);
+            const auto valid = start + std::to_string(value) + "}";
+            EXPECT_NO_THROW(vimp::ServerConfig::parse(valid));
+            const auto above = start + std::to_string(high + 1 + generator() % 1000) + "}";
+            EXPECT_THROW(vimp::ServerConfig::parse(above), std::invalid_argument);
+            EXPECT_THROW(vimp::ServerConfig::parse(start + "false}"), std::invalid_argument);
+            EXPECT_THROW(vimp::ServerConfig::parse(valid.substr(0, valid.size() - 1) + "," +
+                                                    valid.substr(1)), std::invalid_argument);
+        }
+    }
+}
+
 TEST(Config, RejectsBadValuesAndTypes) {
     for (const auto *text : {R"({"port":0})",
                              R"({"port":65536})",

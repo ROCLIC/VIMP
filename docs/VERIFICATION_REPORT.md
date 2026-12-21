@@ -440,6 +440,42 @@ Las claves de invitación y bases nuevas del directorio se crean con permisos de
 
 `vimp-sdk-smoke` pasó dos rondas en 8,66 s. `tests/package_cases.py` verifica la firma de paquetes con la clave confiable, rechaza otra clave y contenido alterado en instalación y actualización. La invitación de S18-03 se vincula al servidor y al nombre. Las actualizaciones del launcher se evalúan aparte en S19.
 
+### S18-23
+
+**Entorno propio de validación**
+
+[Alcance y reproducción](VALIDATION.md#pruebas-defensivas-del-bloque-4). Se ejecutaron las cinco suites de integración indicadas en S17-20, S18-20 y S18-21 con ejecutables de la rama local, bases de prueba aisladas y procesos de bucle local. Los casos de red nativos de S18-01 a S18-14 usan el adaptador simulado.
+
+### S18-24
+
+**Datos generados para el parser de configuración**
+
+`Config.GeneratedSettingsFollowDeclaredBounds` generó con semilla 18024 256 valores por cada campo de puerto, jugadores, tick y radio. Por valor comprobó aceptación, exceso, tipo incorrecto y duplicado. Tres rondas de 4096 comprobaciones pasaron en 165 ms, sin E/S de red.
+
+### S18-25
+
+**Límites del ciclo de serialización**
+
+`Protocol.GeneratedEventSizesPreserveBinaryPayloads` con semilla 18025 comprobó las 130 longitudes de 0 a 129 con 16 contenidos cada una, 2080 casos por ronda. Verificó la igualdad de bytes al recodificar, el límite de paquete y el rechazo de 129 bytes. Tres rondas junto a `RejectsEveryTruncatedPrefix`, seis de seis en 11 ms.
+
+### S18-26
+
+**Entrega de mensajes y transiciones**
+
+`WorldAssembly.GeneratedDeliverySchedulesMatchCompleteFrames` usó semilla 18026 y 2048 secuencias con orden alterno, pérdida, repeticiones y entregas antiguas. Verificó que solo se publicaran vistas completas una vez. Junto con los 10000 datos sintéticos de `Protocol.RandomInputsStayBounded`, tres rondas de ambas pruebas pasaron en 56 ms.
+
+### S18-27
+
+**Cobertura de valores persistidos**
+
+`StorageCodec.GeneratedValuesCoverLengthAndTypeClasses` recorrió 130 de 130 longitudes previstas y tres de tres tipos del contrato con semilla 18027. Se añadieron números de ambos signos y las ocho entradas inválidas de `RejectsMalformedValuesAndPreservesTypes`. Tres rondas, seis de seis. La medida corresponde a clases de entrada, sin inferir cobertura de líneas de código.
+
+### S18-28
+
+**Revisión de privacidad y controladores**
+
+[Alcance de privacidad](SECURITY.md#privacidad-del-cliente-de-referencia). Se examinaron las tablas de importaciones del cliente, dedicado y launcher de Windows (457, 471 y 237 símbolos), los objetos de bibliotecas y los fuentes. Sin paquetes SYS o INF propios ni uso directo de lectura o escritura de memoria ajena en los módulos revisados. Voz optativa y moderación sin huella de dispositivo.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
