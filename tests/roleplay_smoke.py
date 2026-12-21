@@ -177,6 +177,11 @@ end
             ("properties 3 register 6", "denied"),
             ("admin 6 restore 900", "stored active -"),
             ("jobs 6 assign medic", "stored medic 0 0"),
+            ("admin 1 suspend 900 review", "stored suspended review"),
+            ("shops 1 buy water 1", "denied"),
+            ("bank 1 withdraw 100", "denied"),
+            ("admin 1 restore 900", "stored active -"),
+            ("inventory 1 get", "read 900 1500 2 1 1 5 -2500"),
         ]
         if args.modules:
             cases = [case for case in cases if case[0].split()[0] in args.modules]

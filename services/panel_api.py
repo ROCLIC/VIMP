@@ -148,7 +148,8 @@ class PanelRoutes:
         body = handler.read_json()
         if not isinstance(body, dict) or set(body) != {"name", "password"}:
             raise ValueError("Invalid login data")
-        session = self.auth.login(handler.client_address[0], body["name"], body["password"])
+        session = self.auth.login(handler.client_address[0], body["name"], body["password"],
+                                  previous=self.token(handler))
         if not session:
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "invalid_credentials"})
         token, csrf = session

@@ -73,3 +73,5 @@ proxy HTTPS conectado al servicio por loopback. El proxy debe reenviar el encabe
 `Host` del origen configurado. El panel comprueba el origen y un token CSRF antes de
 autorizar cambios. Su cookie de sesión usa `HttpOnly`, `SameSite=Strict` y `Secure`
 cuando el origen es HTTPS.
+
+Al volver a iniciar sesión con la misma cuenta y la cookie actual, el panel renueva la sesión en una transacción. Invalida la cookie anterior, entrega un nuevo valor CSRF y establece una nueva duración de una hora. Las credenciales se verifican antes de sustituir la sesión.

@@ -356,6 +356,42 @@ Tres rondas de `Protocol.*Bound*` comprobaron seis casos de protocolo por ronda.
 
 `tests/roleplay_smoke.py --modules admin properties` pasó 15 comandos. El registro de actividad distinguió `denied` de `stored` y `read` en cada caso. Incluye operador incorrecto, suspensión activa y pérdida del permiso del titular anterior.
 
+### S18-09
+
+**Movimiento autoritativo**
+
+Doce de doce en dos rondas (1201 ms). `MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver`, `ObserverCannotSendMovementWithoutAPlayerAssignment`, `VehicleAccelerationIntegratesDistanceAndClampsAtCruiseLimit`, `StoppedEngineReconcilesDriverWithoutMovingOrDroppingSession`, `SweptCollisionStopsAtContactAndReplicatesDamageOnce` y `SteeringFollowsAuthorizedCardinalStepsAndKeepsOtherAxes` cubrieron control, posición, integración temporal, velocidad y colisión.
+
+### S18-10
+
+**Precondiciones de acciones**
+
+Quince de quince (1780 ms) en `ActorActionsRequireAnAssignedPlayerOnTheServer`, `DynamicVehicleEntryChecksDistanceInThreeDimensionsAndKeepsSessionActive`, `DriverLightsRequireCurrentSeatAndRejectPreviousOwner`, `ValidatedDamageReplicatesOnlyTheResultAndNeverUnderflows` y `EngineTransitionsReplicateAndAllowBrakingWhileOff`. Se añadieron a la cobertura de roles y operaciones de S17-20.
+
+### S18-11
+
+**Unicidad de entidades**
+
+Doce de doce en 1563 ms. `ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants`, `RepeatedFleetCreationAndRestoreKeepOneLiveVehiclePerSlot`, `FreshReconnectRetiresOldNetworkIdInEveryObserverView` y `RetiredVehicleReleasesLegacyDriverAndPassengerWithoutRebindingReplacement` comprobaron asientos, plazas de flota e identidades reemplazadas.
+
+### S18-12
+
+**Autorización y atomicidad de operaciones**
+
+`--modules inventory economy bank shops admin` pasó 36 comandos. Tras suspender al comprador, una compra y una retirada fueron denegadas y registradas. Tras restituirlo, efectivo, banco, cantidades, secuencia e importe coincidieron con el estado previo. `SqliteStorageContract`, `OrderedShutdownDrainsTransactionsBeforeReopen` y `ReopensAfterLockedWriteWithoutReplayingIt` pasaron en 2829 ms.
+
+### S18-13
+
+**Origen autoritativo de la réplica**
+
+Doce de doce en 690 ms, tres rondas de `MovementOwnershipRejectsAnotherSessionsInputAndPreservesDriver`, `ClientCannotPublishWorldPositions`, `ReplicatesBagOnlyToAuthorizedSession` y `AuthorityHandoffKeepsPassengerAndSeparatesFormerDriversInput`. El cliente sin control no publica posiciones y se separan las entradas al cambiar de conductor.
+
+### S18-14
+
+**Renovación e invalidación de sesiones**
+
+El panel sustituye la sesión del mismo operador al volver a autenticarse en ese navegador. `vimp-panel-smoke` pasó tres rondas en 9,97 s, incluido rechazo de la cookie anterior y CSRF antiguo, caducidad forzada en la base temporal, cierre y cambio de contraseña. El juego verifica identidad, caducidad y rotación de la reanudación en S18-04.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

@@ -1,5 +1,6 @@
 # ROCLIC
 import argparse
+from contextlib import closing
 import json
 import os
 import pathlib
@@ -86,6 +87,15 @@ def main():
             cookie = headers["Set-Cookie"].split(";", 1)[0]
             csrf = json.loads(raw)["csrf"]
             request["Cookie"] = cookie
+            raw, headers = get("/v1/admin/login", request, method="POST",
+                               data={"name": "operator", "password": password})
+            renewed = headers["Set-Cookie"].split(";", 1)[0]
+            assert renewed != cookie and json.loads(raw)["csrf"] != csrf
+            get("/v1/admin/session", request, status=401)
+            request["Cookie"] = renewed
+            get("/v1/admin/logout", dict(request, **{"X-VIMP-CSRF": csrf}), method="POST",
+                data={}, status=403)
+            csrf = json.loads(raw)["csrf"]
             record = {"id": "rp", "name": "VIMP roleplay", "host": "127.0.0.1", "port": 30120}
             get("/v1/admin/enroll", request, method="POST", data=record, status=403)
             request["X-VIMP-CSRF"] = csrf
@@ -119,6 +129,12 @@ def main():
             get("/v1/admin/remove", request, method="POST", data={"id": "rp", "revision": 2}, status=204)
             assert not store.heartbeat(replacement, 3, 16, True)
             get("/v1/admin/logout", request, method="POST", data={}, status=204)
+            get("/v1/admin/session", request, status=401)
+            raw, headers = get("/v1/admin/login", request, method="POST",
+                               data={"name": "operator", "password": password})
+            request["Cookie"] = headers["Set-Cookie"].split(";", 1)[0]
+            with closing(store.connect()) as database, database:
+                database.execute("UPDATE operator_sessions SET expires=0")
             get("/v1/admin/session", request, status=401)
             raw, headers = get("/v1/admin/login", request, method="POST",
                                data={"name": "operator", "password": password})

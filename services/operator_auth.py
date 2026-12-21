@@ -74,7 +74,7 @@ class OperatorAuth:
             database.execute("DELETE FROM operator_sessions WHERE name = ?", (name,))
 
     # ROCLIC
-    def login(self, address, name, password):
+    def login(self, address, name, password, previous=""):
         if not isinstance(name, str) or not OPERATOR_NAME.fullmatch(name):
             return None
         if not isinstance(password, str) or not 12 <= len(password) <= 128:
@@ -93,9 +93,9 @@ class OperatorAuth:
             self.throttle.slots.release()
         if not operator or not valid:
             return None
-        return self.start_session(name, salt)
+        return self.start_session(name, salt, previous)
 
-    def start_session(self, name, salt):
+    def start_session(self, name, salt, previous=""):
         token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
         current = int(time.time())
         with closing(self.store.connect()) as database, database:
@@ -103,6 +103,9 @@ class OperatorAuth:
             operator = database.execute("SELECT salt FROM operators WHERE name = ?", (name,)).fetchone()
             if not operator or operator["salt"] != salt:
                 return None
+            if SERVER_TOKEN.fullmatch(previous):
+                database.execute("DELETE FROM operator_sessions WHERE name = ? AND digest = ?",
+                                 (name, DirectoryStore.digest(previous)))
             database.execute("DELETE FROM operator_sessions WHERE expires <= ?", (current,))
             database.execute(
                 """DELETE FROM operator_sessions WHERE digest IN

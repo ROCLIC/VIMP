@@ -73,12 +73,12 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S18-06 | Aplicar límites de tasa y verificar la recuperación al terminar el exceso. | VERIFIED | [Cuotas y recuperación](VERIFICATION_REPORT.md#s18-06) |
 | S18-07 | Aplicar límites de tamaño o cantidad de mensajes según el contrato del canal. | VERIFIED | [Límites de mensajes y colas](VERIFICATION_REPORT.md#s18-07) |
 | S18-08 | Controlar permisos y registrar rechazos de operaciones no autorizadas. | VERIFIED | [Rechazos por rol y contexto](VERIFICATION_REPORT.md#s18-08) |
-| S18-09 | Validar movimientos respecto a la posición, el tiempo y las reglas del servidor. | PENDING | Pruebas defensivas de movimiento propio |
-| S18-10 | Validar que cada acción respeta sus precondiciones autoritativas. | PENDING | Pruebas defensivas de acciones de VIMP |
-| S18-11 | Prevenir la duplicación de entidades al repetir o superponer solicitudes legítimas. | PENDING | Pruebas defensivas de idempotencia y concurrencia |
-| S18-12 | Proteger las transacciones frente a operaciones no autorizadas o parciales y comprobar las invariantes resultantes. | PENDING | Pruebas de transacciones y autorización |
-| S18-13 | Rechazar cambios de estado que llegan desde un origen sin autoridad sobre ese estado. | PENDING | Pruebas defensivas de replicación |
-| S18-14 | Establecer, renovar e invalidar sesiones con controles verificables de identidad y expiración. | PENDING | Pruebas del ciclo seguro de sesiones |
+| S18-09 | Validar movimientos respecto a la posición, el tiempo y las reglas del servidor. | VERIFIED | [Movimiento autoritativo](VERIFICATION_REPORT.md#s18-09) |
+| S18-10 | Validar que cada acción respeta sus precondiciones autoritativas. | VERIFIED | [Precondiciones de acciones](VERIFICATION_REPORT.md#s18-10) |
+| S18-11 | Prevenir la duplicación de entidades al repetir o superponer solicitudes legítimas. | VERIFIED | [Unicidad de entidades](VERIFICATION_REPORT.md#s18-11) |
+| S18-12 | Proteger las transacciones frente a operaciones no autorizadas o parciales y comprobar las invariantes resultantes. | VERIFIED | [Autorización y atomicidad de operaciones](VERIFICATION_REPORT.md#s18-12) |
+| S18-13 | Rechazar cambios de estado que llegan desde un origen sin autoridad sobre ese estado. | VERIFIED | [Origen autoritativo de la réplica](VERIFICATION_REPORT.md#s18-13) |
+| S18-14 | Establecer, renovar e invalidar sesiones con controles verificables de identidad y expiración. | VERIFIED | [Renovación e invalidación de sesiones](VERIFICATION_REPORT.md#s18-14) |
 | S18-15 | Persistir y aplicar baneos conforme al ámbito y la duración configurados. | PENDING | Pruebas de moderación y persistencia |
 | S18-16 | Aplicar y revertir sanciones conforme a los permisos y reglas de operación. | PENDING | Pruebas de sanciones administrativas |
 | S18-17 | Registrar los eventos de seguridad necesarios para investigar incidentes. | PENDING | Pruebas de registro de seguridad |
