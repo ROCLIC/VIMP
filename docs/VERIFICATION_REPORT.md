@@ -790,10 +790,87 @@ La primera revisión de `fba15e2` reabrió S18-20, S19-13 y S19-14. El cambio ma
 
 El mismo control se extendió al acceso del launcher. Cambiar de cuenta o de directorio descarta la contraseña escrita antes de cualquier solicitud. Se verificaron dos recorridos de `vimp-launcher-account` en 12,66 s con cero sesiones creadas durante ambas ediciones y acceso normal al reintroducir la contraseña correcta.
 
+### Cierre 04 G04
+
+**Compilaciones de cierre**
+
+Revisión `b6599c0`. En Windows x64 Release se reconstruyeron los objetivos con `cmake --build --preset windows-mingw --parallel 4` y se confirmó el árbol al día antes de repetir la batería. La [matriz de compilación](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) comprobó también MSVC en Windows y GCC en Ubuntu. Los [contratos SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767) compilaron las variantes de almacenamiento con clientes del sistema.
+
+### Cierre 04 G05
+
+**Baterías locales y remotas**
+
+La primera pasada de Windows MinGW terminó en 303,03 s mientras se corregía el launcher. Se repitieron todas las pruebas sobre el código fijo. [Resultado de cierre](validation/block04-windows.json) de 32/32 en 326,66 s con 399 casos nativos, 65 de protocolo, 15 de almacenamiento y 319 generales, sin omisiones. Se cotejaron [Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50902086835/job/157124866152), [Linux](https://github.com/ROCLIC/VIMP/actions/runs/50902086835/job/157124865641) y [PostgreSQL, MariaDB y MySQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767) sobre el mismo código.
+
+### Cierre 04 G06
+
+**Integración y estabilidad**
+
+Se verificaron la instalación temporal de Windows en una ruta con espacios, el arranque del cliente y dedicado, la conexión por invitación, los favoritos y el contrato del directorio contra los servicios instalados. La matriz de Linux cubrió el paquete instalado. CTest comprobó 108 órdenes de roleplay con reinicios, sustitución del conjunto, vehículos, Lua, interfaces, gestión, carga y los cuatro recorridos de launcher. En una comprobación adicional de arranque con un escritorio de Windows aislado, el punto de entrada sin opciones abrió las series firmadas 1 y 2, mantuvo la 2 ante una firma inválida y recuperó la 1 al detectar el cliente alterado. El primer intento del ensayo adicional no pudo localizar la ventana en el escritorio previsto. Se corrigió el arnés local para crearlo y comprobar el ejecutable de destino con las API de Windows.
+
+### Cierre 04 G07
+
+**Revisión defensiva final**
+
+La [revisión de importaciones](validation/block04-inventory.json) cotejó 389 símbolos del launcher, 460 del cliente, 471 del dedicado, 312 del firmador y 359 de la herramienta de recursos. Sin SYS ni INF propios ni importaciones directas de lectura, escritura o creación de hilos en procesos ajenos en estos ejecutables. Se verificaron las correcciones de credenciales, la separación de tokens del directorio, el rechazo de versiones no verificables, el aislamiento de recursos y los casos generados de S18-24 a S18-27. Las tres baterías nativas de Linux se ejecutaron con sanitizadores de direcciones y comportamiento indefinido. Estos controles cubren los escenarios ensayados.
+
+### Cierre 04 G08
+
+**Mediciones de cierre**
+
+[Datos de la revisión auditada](validation/block04-performance.json) y [procedimiento](VALIDATION.md#rendimiento-en-la-revisión-de-cierre). Las tres rondas de 500 sesiones en mundo vacío acumularon 600 ticks y 1.147 escrituras. La de 30 s en el mundo de demostración completó 1.008 ticks, 1.999 escrituras y 500 salidas confirmadas sin vencimientos. El catálogo se mostró antes que en la referencia de VIMP. El arranque, el coste de filtrar y la memoria residente fueron mayores. Se conserva el pico de 1,99 s observado en una de las cinco tandas HTTP.
+
+### Cierre 04 G09
+
+**Contratos revisados**
+
+Se cotejaron [almacenamiento](RESOURCES.md), [recursos de referencia](../examples/roleplay/README.md), [seguridad](SECURITY.md), [panel](PANEL.md), [launcher](LAUNCHER.md), [directorio](DIRECTORY.md), [invitaciones](INVITATIONS.md), [validación](VALIDATION.md) y [avisos de distribución](../THIRD_PARTY_NOTICES.md). La serie de actualización firmada es independiente de la etiqueta de la versión del paquete. El canal automático requiere un origen y una clave pública de confianza instalados localmente.
+
+### Cierre 04 G10
+
+**Trazabilidad de los 126 criterios**
+
+La [lista del bloque 4](BLOCK_04_CHECKLIST.md) contiene 29, 20, 28, 29 y 20 identificadores consecutivos de S16 a S20. Se verificó que cada criterio tiene su propio apartado de evidencia y que los 46 commits hasta el código auditado tienen autor ROCLIC. El [inventario](validation/block04-inventory.json) enumera hashes completos, títulos y archivos. `afb71a8` añade los tres informes de evidencia y el procedimiento. El acta y los estados posteriores solo modifican documentación.
+
+### Cierre 04 G11
+
+**Auditoría independiente**
+
+[Dictamen y alcance de la segunda revisión](#auditoría-independiente-del-bloque-04). La comparación de Git excluyendo documentación debe coincidir con el código aprobado.
+
+### Cierre 04 G12
+
+**Acta de cierre**
+
+[Acta consolidada](#acta-de-cierre-del-bloque-04). Se cotejaron la suma por secciones, los controles, la evidencia por identificador y la coincidencia del código con el SHA auditado.
+
 ## Auditoría independiente del bloque 04
 
-Pendiente de la revisión de cierre.
+**Auditoría independiente bloque 04** `APPROVED` `b6599c03fe6e78c2722e02e8b729b4230bcb97b1`
 
+El revisor independiente cotejó en modo de solo lectura los 126 requisitos de S16 a S20 con la directiva, el código y las evidencias. Detectó en `fba15e2` que una invitación podía conservarse para otro destino. Revisó la [corrección y sus regresiones](#corrección-de-invitaciones-durante-la-auditoría) en `3794f7a` y la protección adicional al cambiar de directorio o cuenta en `b6599c0`. Aprobó esa revisión en el alcance del adaptador simulado sin otros impedimentos. Las ejecuciones de cierre se registran por separado. El ejemplo de roleplay emplea órdenes del anfitrión, los perfiles de rendimiento comparan versiones de VIMP y las pruebas de carga se hicieron en red local.
+
+
+## Acta de cierre del bloque 04
+
+21 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
+
+| Apartado | Requisitos originales | Verificados | Pendientes | Bloqueados |
+|---|---:|---:|---:|---:|
+| S16 · Base de datos y persistencia | 29 | 29 | 0 | 0 |
+| S17 · Roleplay modular | 20 | 20 | 0 | 0 |
+| S18 · Autoridad y seguridad | 28 | 28 | 0 | 0 |
+| S19 · Launcher de Windows | 29 | 29 | 0 | 0 |
+| S20 · Directorio y servicios centrales | 20 | 20 | 0 | 0 |
+| **Total** | **126** | **126** | **0** | **0** |
+
+Se completaron los 12 controles de la [lista de comprobación](BLOCK_04_CHECKLIST.md). El [dictamen independiente](#auditoría-independiente-del-bloque-04) aprobó [b6599c0](https://github.com/ROCLIC/VIMP/commit/b6599c03fe6e78c2722e02e8b729b4230bcb97b1). La comprobación final es `python scripts/check_blocks.py --close 4`. El bloque activo permanece en 4. El bloque 5 sigue sin iniciar.
+
+Se añadieron los adaptadores SQL, las copias y la recuperación de recursos, los registros persistentes para Lua y el conjunto de roleplay sustituible. Se ampliaron la autoridad del servidor, las sanciones, la auditoría y los controles de sesión. El launcher incorporó cuentas, perfiles, filtros, destinos rápidos, ping, accesibilidad y actualizaciones firmadas con recuperación. El directorio incorpora metadatos, búsqueda paginada, descubrimiento privado, límites, caché y salud. La revisión corrigió la conservación de credenciales al cambiar de identidad o destino, el arranque de versiones inválidas y las precondiciones de los ensayos modulares.
+
+El [inventario](validation/block04-inventory.json) enumera los 46 commits de ROCLIC desde el cierre anterior hasta el código aprobado y sus 75 archivos nuevos y 48 modificados. El [commit documental afb71a8](https://github.com/ROCLIC/VIMP/commit/afb71a81f4c971993f318c447ce3d3b3a7adf01a) añade los informes block04-inventory.json, block04-performance.json y block04-windows.json en docs/validation. Con el acta, el diferencial completo suma 78 archivos añadidos, 48 modificados y cero eliminados. Los cambios posteriores al SHA aprobado se limitan a docs. Se revisaron las [dependencias y licencias](#cierre-04-g03) sin incorporar fuentes de terceros al bloque.
+
+Pasaron [las compilaciones y pruebas de Windows y Linux](#cierre-04-g04), [las baterías de almacenamiento y de integración](#cierre-04-g05), [la prueba instalada](#cierre-04-g06) y [los controles defensivos](#cierre-04-g07). Se repitieron [las mediciones con 500 sesiones y 500 anuncios](#cierre-04-g08). El alcance se limita a VIMP, su adaptador simulado, recursos de referencia, pruebas locales y entornos de integración aislados. Las mediciones no acreditan capacidad de producción ni integración comercial. La publicación aquí corresponde al repositorio de código y a sus evidencias.
 
 ## Entrada del bloque 03
 

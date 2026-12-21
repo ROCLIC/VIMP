@@ -2,9 +2,10 @@
 
 **Bloque activo** 4
 
-**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
 
-El bloque 4 acumula 126 de 126 requisitos verificados y 3 de 12 controles.
+El bloque 4 cerró con 126 de 126 requisitos verificados y 12 de 12 controles.
+[Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) · Código aprobado `b6599c0`. El bloque 5 sigue sin iniciar.
 [Lista activa](BLOCK_04_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04).
 
 **Cierre archivado del bloque 03** `9b7d484ff8c29c6ee88caa7933d564db4159a697`

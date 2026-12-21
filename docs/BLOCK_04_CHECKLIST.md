@@ -160,12 +160,12 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04) |
 | G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario de archivos y dependencias](VERIFICATION_REPORT.md#cierre-04-g02) |
 | G03 | Comprobar licencias y procedencia | VERIFIED | [Procedencia y distribución](VERIFICATION_REPORT.md#cierre-04-g03) |
-| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión final de S16 a S20 |
-| G05 | Pasar todas las pruebas aplicables de S16 a S20 | PENDING | Revisión final de S16 a S20 |
-| G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión final de S16 a S20 |
-| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión final de S16 a S20 |
-| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión final de S16 a S20 |
-| G09 | Actualizar documentación y contratos | PENDING | Revisión final de S16 a S20 |
-| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Revisión final de S16 a S20 |
-| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión final de S16 a S20 |
-| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión final de S16 a S20 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | VERIFIED | [Compilaciones de cierre](VERIFICATION_REPORT.md#cierre-04-g04) |
+| G05 | Pasar todas las pruebas aplicables de S16 a S20 | VERIFIED | [Baterías locales y remotas](VERIFICATION_REPORT.md#cierre-04-g05) |
+| G06 | Verificar integración, estabilidad y regresiones | VERIFIED | [Integración y estabilidad](VERIFICATION_REPORT.md#cierre-04-g06) |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | VERIFIED | [Revisión defensiva final](VERIFICATION_REPORT.md#cierre-04-g07) |
+| G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Mediciones de cierre](VERIFICATION_REPORT.md#cierre-04-g08) |
+| G09 | Actualizar documentación y contratos | VERIFIED | [Contratos revisados](VERIFICATION_REPORT.md#cierre-04-g09) |
+| G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Trazabilidad de los 126 criterios](VERIFICATION_REPORT.md#cierre-04-g10) |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-04) `b6599c03fe6e78c2722e02e8b729b4230bcb97b1` |
+| G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) |
