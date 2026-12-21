@@ -263,3 +263,9 @@ Desde la raíz en Windows, ejecuta `python sdk/nui_preview.py --tool build/windo
 Usa `vimp-resource init recursos nombre [world|client|paired]`. La plantilla predeterminada `world` genera un objeto animado por el servidor. La variante `client` comprueba que el mundo del servidor no esté expuesto y anuncia su primer tick en el registro del cliente. `paired` incluye ambos scripts. Ejecuta `check recursos` para servidor y `check-client recursos` para cliente. Cada comprobación realiza diez ticks e identifica los recursos que pasaron. Una carpeta existente se conserva.
 
 La ayuda `--help` enumera operaciones y parámetros. El proceso termina con 0 al completar la operación, 1 ante parámetros inválidos o fallos de ejecución y 2 cuando el análisis requiere adaptación manual. Los errores indican el recurso, el lado y la línea para sintaxis Lua o el manifiesto y causa para errores de configuración.
+
+## Depurador de línea
+
+Ejecuta `vimp-resource debug recursos piloto 3` o `debug-client` con raíz, nombre de recurso y línea del script principal del lado seleccionado. La línea se detiene una vez, antes de ejecutarla. En la consola escribe `locals` para ver hasta 32 variables locales del marco actual, `step` para avanzar a la siguiente línea o `continue` para reanudar. Se muestran hasta 128 bytes de cada texto. Evita depurar datos sensibles en terminales compartidas.
+
+El recurso ejecuta el arranque y diez ticks de comprobación con el adaptador simulado. Una línea que nunca se alcanza devuelve error. La herramienta excluye la pausa de inspección del presupuesto de tiempo y mantiene el límite de instrucciones. La sonda se instala solo en el recurso elegido por la CLI.

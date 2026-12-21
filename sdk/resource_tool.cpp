@@ -3,6 +3,7 @@
 #include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/natives/registry.hpp"
+#include "sdk/debugger.hpp"
 #include "sdk/nui_host.hpp"
 #include "sdk/packages.hpp"
 #include "sdk/manifest_audit.hpp"
@@ -252,6 +253,7 @@ int main(int argc, char **argv) {
                          "vimp-resource check <root> [--world-capacity 1.."
                       << vimp::max_simulated_entities
                       << "]\n"
+                         "vimp-resource debug[-client] <root> <name> <line>\n"
                          "vimp-resource check-client <root>\n"
                          "vimp-resource profile <root> [--ticks 1..300]\n"
                          "vimp-resource profile-client <root> [--ticks 1..300]\n"
@@ -301,6 +303,19 @@ int main(int argc, char **argv) {
         if (operation == "check" && argc == 5 && std::string_view(argv[3]) == "--world-capacity")
             return check_server(argv[2], read_count(argv[4], vimp::max_simulated_entities,
                                                    "a world capacity"));
+        if ((operation == "debug" || operation == "debug-client") && argc == 5) {
+            if (!vimp::valid_resource_name(argv[3]))
+                throw std::invalid_argument("Expected resource name");
+            vimp::sdk::Debugger debugger(static_cast<int>(read_count(argv[4], 65536, "a line")));
+            vimp::MockGameAdapter world(true, vimp::protocol::max_snapshot_entities);
+            world.initialize();
+            vimp::ResourceManager resources(operation == "debug" ? &world : nullptr);
+            resources.set_line_probe(argv[3], [&](auto *vm, auto *location) { debugger.visit(vm, location); });
+            const int result = check(resources, argv[2]);
+            if (!result && !debugger.hit())
+                throw std::invalid_argument("Breakpoint not reached");
+            return result;
+        }
         if (operation == "profile" || operation == "profile-client") {
             if (argc == 3)
                 return profile(argv[2], 10, operation == "profile");

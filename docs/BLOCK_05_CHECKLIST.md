@@ -37,7 +37,7 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S22-03 | El generador crea un recurso con archivos y manifiesto que VIMP puede cargar | VERIFIED | [Generación y carga](VERIFICATION_REPORT.md#s22-03) |
 | S22-04 | Las plantillas cubren escenarios publicados y cada recurso generado ejecuta el ejemplo correspondiente | VERIFIED | [Plantillas de servidor, cliente y ambas partes](VERIFICATION_REPORT.md#s22-04) |
 | S22-05 | Los validadores aceptan recursos válidos y señalan la ubicación y causa de los errores de recursos inválidos | VERIFIED | [Errores localizados](VERIFICATION_REPORT.md#s22-05) |
-| S22-06 | El depurador Lua permite inspeccionar la ejecución de un recurso, pausarla y reanudarla | PENDING | Sesión de depuración con un script de ejemplo |
+| S22-06 | El depurador Lua permite inspeccionar la ejecución de un recurso, pausarla y reanudarla | VERIFIED | [Pausa e inspección Lua](VERIFICATION_REPORT.md#s22-06) |
 | S22-07 | El autocompletado propone símbolos de la API de VIMP en un editor compatible | PENDING | Prueba con un proyecto de recurso abierto en el editor |
 | S22-08 | Las definiciones de tipos describen los símbolos y las firmas públicas correspondientes a la versión del SDK | PENDING | Verificación de tipos frente a las firmas publicadas |
 | S22-09 | La documentación de APIs cubre las operaciones, parámetros, retornos y ejemplos del SDK | PENDING | Inventario de APIs públicas y revisión de ejemplos |

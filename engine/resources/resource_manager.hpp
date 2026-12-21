@@ -71,6 +71,10 @@ class ResourceManager {
     std::vector<std::string> active_resources() const;
     void enable_tick_profiling() { profileTicks_ = true; }
     std::vector<ResourceMetrics> resource_metrics() const;
+    void set_line_probe(std::string name, ScriptRuntime::LineProbe probe) {
+        probeName_ = std::move(name);
+        probe_ = std::move(probe);
+    }
     void set_permissions(std::string name, ScriptPermissions limit);
     void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
     void set_storage(ResourceStorage &storage) { storage_ = &storage; }
@@ -103,6 +107,8 @@ class ResourceManager {
     void activate(std::size_t index);
     std::uint64_t stageFirstGeneration_ = 0;
     IGameAdapter *world_;
+    std::string probeName_;
+    ScriptRuntime::LineProbe probe_;
     LogSink log_;
     std::map<std::string, ScriptPermissions, std::less<>> limits_;
     ResourceProfiles profiles_;

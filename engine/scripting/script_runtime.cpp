@@ -420,8 +420,19 @@ struct ScriptRuntime::Context {
         return resized;
     }
 
-    static void execution_hook(lua_State *lua, lua_Debug *) {
+    LineProbe probe;
+    static void execution_hook(lua_State *lua, lua_Debug *location) {
         auto &context = **static_cast<Context **>(lua_getextraspace(lua));
+        if (location->event == LUA_HOOKLINE && context.probe) {
+            const auto start = ScriptClock::now();
+            try {
+                context.probe(lua, location);
+            } catch (...) {
+                context.probe = {};
+            }
+            context.deadline += ScriptClock::now() - start;
+            return;
+        }
         if (++context.hookCalls >= max_hook_calls || ScriptClock::now() >= context.deadline)
             luaL_error(lua, "Script execution budget exceeded");
     }
@@ -435,7 +446,7 @@ struct ScriptRuntime::Context {
     }
 
     void call(int arguments, int results = 0) {
-        lua_sethook(vm.get(), execution_hook, LUA_MASKCOUNT, hook_spacing);
+        lua_sethook(vm.get(), execution_hook, LUA_MASKCOUNT | (probe ? LUA_MASKLINE : 0), hook_spacing);
         const int status = lua_pcall(vm.get(), arguments, results, 0);
         lua_sethook(vm.get(), nullptr, 0, 0);
         if (status != LUA_OK)
@@ -921,7 +932,7 @@ struct ScriptRuntime::Context {
                 continue;
             ++resumed;
             auto *thread = task.thread;
-            lua_sethook(thread, execution_hook, LUA_MASKCOUNT, hook_spacing);
+            lua_sethook(thread, execution_hook, LUA_MASKCOUNT | (probe ? LUA_MASKLINE : 0), hook_spacing);
             int results = 0;
             const int status = lua_resume(thread, nullptr, 0, &results);
             lua_sethook(thread, nullptr, 0, 0);
@@ -1046,6 +1057,7 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
     auto staging =
         std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings),
                                   std::move(assets));
+    staging->probe = probe_;
     staging->nativeAccess = {permissions.world && world_,
                              world_ ? natives::Side::Server : natives::Side::Client};
     if (!world_ && !uiOwner.empty())

@@ -524,6 +524,21 @@ def main():
             (group / "sample/resource.json").write_text('{"name":"sample"}', encoding="utf-8")
             message = run(args.tool, "check", group, expected_code=1)
             assert "sample/resource.json" in message and "script" in message, message
+    with tempfile.TemporaryDirectory(prefix="vimp-debug-") as root:
+        run(args.tool, "init", root, "pilot", "paired")
+        for command, file in (("debug", "main.lua"), ("debug-client", "client.lua")):
+            path = pathlib.Path(root) / "pilot" / file
+            path.write_text("function on_start()\n local n = 41\n n = n + 1\n n = n + 2\nend\n")
+            proc = subprocess.run([args.tool, command, root, "pilot", "3"], text=True, timeout=5,
+                                  input="locals\nstep\nlocals\ncontinue\n", capture_output=True)
+            assert proc.returncode == 0, proc.stderr
+            assert 'Paused at 3' in proc.stdout and '{"n":41}' in proc.stdout, proc.stdout
+            assert 'Paused at 4' in proc.stdout and '{"n":42}' in proc.stdout, proc.stdout
+            assert 'Passed pilot' in proc.stdout
+            assert "not reached" in run(args.tool, command, root, "pilot", "51", expected_code=1)
+            path.write_text("function on_start()\n while true do end\nend\n")
+            assert "execution budget" in run(args.tool, command, root, "pilot", "51", expected_code=1)
+            path.write_text("function on_start() end\n")
     with tempfile.TemporaryDirectory(prefix="vimp-sdk-") as directory:
         root = pathlib.Path(directory) / "resources"
         run(args.tool, "init", root, "Orbit", success=False)

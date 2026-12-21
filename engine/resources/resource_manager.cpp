@@ -368,6 +368,8 @@ void ResourceManager::activate(std::size_t index) {
     resource.runtime = std::make_unique<ScriptRuntime>(
         world_, std::move(output), ScriptRuntime::EventSink{}, std::move(sendNet),
         std::move(store), std::move(send));
+    if (name == probeName_)
+        resource.runtime->set_line_probe(probe_);
     try {
         const auto profile = profiles_.find(name);
         resource.runtime->start(manifest.source,

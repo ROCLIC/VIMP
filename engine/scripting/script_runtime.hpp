@@ -13,6 +13,9 @@
 #include <string>
 #include <string_view>
 
+struct lua_State;
+struct lua_Debug;
+
 namespace vimp {
 inline constexpr std::size_t max_script_bytes = 64 * 1024;
 
@@ -49,6 +52,8 @@ struct ScriptEvent {
 // ROCLIC
 class ScriptRuntime {
   public:
+    using LineProbe = std::function<void(lua_State *, lua_Debug *)>;
+    void set_line_probe(LineProbe probe) { probe_ = std::move(probe); }
     using LogSink = std::function<void(std::string_view)>;
     using EventSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
                                          std::optional<ResourceSetting>)>;
@@ -79,6 +84,7 @@ class ScriptRuntime {
   private:
     struct Context;
     IGameAdapter *world_;
+    LineProbe probe_;
     LogSink log_;
     RequestSink send_;
     NetworkSink sendNetwork_;

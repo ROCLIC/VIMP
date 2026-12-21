@@ -172,6 +172,12 @@ Las pruebas ejecutaron las entradas de world, client y paired en sus lados corre
 
 Se introdujo un error de sintaxis en línea 2 de cada entrada de las tres plantillas y un manifiesto sin entrada. La prueba exige causa y referencia al recurso, lado y línea o ruta resource.json. Tras recompilar, `vimp-tests` y `vimp-sdk-smoke` pasaron en 68,43 s.
 
+### S22-06
+
+**Pausa e inspección Lua**
+
+`vimp-sdk-smoke` ejecutó debug y debug-client sobre un recurso generado, detuvo la línea 3 con n igual a 41 y avanzó a la línea 4 con n igual a 42. Tras continue comprobó la finalización. Los casos de línea inalcanzable y bucle infinito fallaron de forma controlada. La suite del SDK pasó en 2,93 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.
