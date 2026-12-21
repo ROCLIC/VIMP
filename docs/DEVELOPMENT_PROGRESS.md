@@ -80,6 +80,12 @@
 
 [S17-10 · Flujo de atención médica](VERIFICATION_REPORT.md#s17-10).
 
+[S17-11 · Organizaciones y miembros](VERIFICATION_REPORT.md#s17-11).
+
+[S17-12 · Bandas y bajas voluntarias](VERIFICATION_REPORT.md#s17-12).
+
+[S17-13 · Propiedades y cambio de titular](VERIFICATION_REPORT.md#s17-13).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

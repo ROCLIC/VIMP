@@ -248,6 +248,24 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-roleplay-smoke` con reinicio del dedicado entre comandos. `--modules jobs medical` pasó 17 comandos. Comprobó admisión, tratamiento, consulta y alta con el mismo sanitario. Se rechazó el acceso policial, el tratamiento sin admisión y el alta prematura.
 
+### S17-11
+
+**Organizaciones y miembros**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Ocho comandos de `organizations` comprobaron dirección, alta sin duplicados, consulta interna, traspaso con intercambio de plaza, retirada y denegación de lectura tras la baja.
+
+### S17-12
+
+**Bandas y bajas voluntarias**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Dieciséis comandos de `organizations gangs` verificaron que el mismo identificador 5 conserva dos registros independientes, la baja voluntaria y el rechazo de invitación sin autoridad y de abandono por la dirección.
+
+### S17-13
+
+**Propiedades y cambio de titular**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Seis comandos verificaron alta única, apertura, cambio de titular, cierre automático y pérdida de acceso del titular anterior.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

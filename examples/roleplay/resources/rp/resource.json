@@ -13,6 +13,9 @@
     "bank",
     "jobs",
     "police",
-    "medical"
+    "medical",
+    "organizations",
+    "gangs",
+    "properties"
   ]
 }

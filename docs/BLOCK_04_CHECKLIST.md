@@ -50,9 +50,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S17-08 | Ofrecer un recurso separado que asigne trabajos y gestione sus acciones. | VERIFIED | [Empleos y turnos](VERIFICATION_REPORT.md#s17-08) |
 | S17-09 | Ofrecer un recurso separado de policía y sus flujos autorizados. | VERIFIED | [Intervenciones policiales autorizadas](VERIFICATION_REPORT.md#s17-09) |
 | S17-10 | Ofrecer un recurso separado de servicios médicos y sus flujos de atención. | VERIFIED | [Flujo de atención médica](VERIFICATION_REPORT.md#s17-10) |
-| S17-11 | Ofrecer un recurso separado que gestione organizaciones y miembros. | PENDING | Pruebas del recurso de organizaciones |
-| S17-12 | Ofrecer un recurso separado que gestione bandas y sus miembros. | PENDING | Pruebas del recurso de bandas |
-| S17-13 | Ofrecer un recurso separado que gestione propiedades y titularidad. | PENDING | Pruebas del recurso de propiedades |
+| S17-11 | Ofrecer un recurso separado que gestione organizaciones y miembros. | VERIFIED | [Organizaciones y miembros](VERIFICATION_REPORT.md#s17-11) |
+| S17-12 | Ofrecer un recurso separado que gestione bandas y sus miembros. | VERIFIED | [Bandas y bajas voluntarias](VERIFICATION_REPORT.md#s17-12) |
+| S17-13 | Ofrecer un recurso separado que gestione propiedades y titularidad. | VERIFIED | [Propiedades y cambio de titular](VERIFICATION_REPORT.md#s17-13) |
 | S17-14 | Ofrecer un recurso separado que registre, almacene y recupere vehículos de un garaje. | PENDING | Pruebas del recurso de garajes |
 | S17-15 | Ofrecer un recurso separado de gestión de vehículos y sus relaciones de propiedad. | PENDING | Pruebas del recurso de vehículos |
 | S17-16 | Ofrecer un recurso separado de tiendas con compras y modificaciones de inventario verificables. | PENDING | Pruebas del recurso de tiendas |

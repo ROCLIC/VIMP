@@ -35,3 +35,9 @@ Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--r
 - `police 3 hold 1 theft` registra la retención del personaje 3 por el agente 1 y su motivo. `police 3 get 1` consulta y `police 3 release 1` libera. Se requiere policía de turno con identificador distinto al objetivo. El anfitrión identifica al agente.
 
 - `medical 3 admit 2`, `medical 3 treat 2` y `medical 3 discharge 2` registran admisión, atención y alta. `medical 3 get 2` consulta. Solo un sanitario de turno puede actuar y quien admita al paciente debe completar su atención.
+
+- `organizations 5 create 1 Port` crea la organización 5 con responsable 1. `invite 1 2`, `transfer 1 2` y `remove 2 1` incorporan, traspasan dirección y retiran miembros. `get 2` consulta como miembro. Hay tres plazas más la dirección.
+
+- `gangs 5 create 3 South` crea una banda independiente. Admite las operaciones de organizaciones y `leave 2` para la salida voluntaria de un miembro. La dirección debe transferirse antes de salir.
+
+- `properties 8 register 1` asigna la propiedad 8 al titular 1. Usa `unlock 1`, `lock 1`, `get 1` y `transfer 1 2`. Un traspaso cierra la propiedad.
