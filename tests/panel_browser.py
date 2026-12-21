@@ -81,6 +81,22 @@ def journey(page, origin, password, screenshot, binary, port):
         finally:
             if client.poll() is None:
                 client.terminate()
+    resources = page.locator("#resource-list")
+    expect(resources).to_contain_text("Activo")
+    pid = page.locator("#runtime-pid").inner_text()
+    for verb, expected in (("Detener", "Detenido"), ("Iniciar", "Activo"), ("Reiniciar", "Activo")):
+        page.get_by_role("button", name=verb + " recurso harbor").click()
+        page.click("#confirm-action")
+        expect(resources).to_contain_text(expected)
+        expect(page.locator("#notice")).to_contain_text("confirmada")
+        assert page.locator("#runtime-pid").inner_text() == pid
+    page.fill('#command-form [name="name"]', "harbor:echo")
+    page.fill('#command-form [name="argument"]', "hello")
+    page.click("#command-form button")
+    expect(page.locator("#runtime-log")).to_contain_text("received hello", timeout=4000)
+    for name, expected in (("harbor:unknown", 409), ("bad", 400)):
+        assert post(api, "managed/command", {"name": name, "generation": state["generation"],
+                                             "argument": ""}, csrf).status == expected
     page.click("#stop-server")
     page.click("#confirm-action")
     expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
@@ -108,7 +124,17 @@ def main():
         OperatorAuth(store).set_password("operator", password)
         OperatorAuth(store).set_password("reader", password, role="viewer")
         store.enroll("puerto", "Puerto", "127.0.0.1", port)
-        with ManagedServer(args.bin_dir, config, store=store, entry="puerto") as managed:
+        assets = root / "resources"
+        resource = assets / "harbor"
+        resource.mkdir(parents=True)
+        (resource / "resource.json").write_text(json.dumps({"name": "harbor", "script": "main.lua"}))
+        (resource / "main.lua").write_text("""
+function on_start() commands.listen("echo") console.info("harbor ready") end
+function on_command(name, value)
+    if name == "echo" then console.info("received " .. value) end
+end
+""")
+        with ManagedServer(args.bin_dir, config, assets, store=store, entry="puerto") as managed:
             with DirectoryHTTPServer(("127.0.0.1", 0), store) as service:
                 origin = f"http://127.0.0.1:{service.server_port}"
                 service.panel = PanelRoutes(origin, store, managed)

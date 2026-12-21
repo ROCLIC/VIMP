@@ -91,3 +91,7 @@ El resumen de la instancia muestra el estado supervisado del dedicado, el tiempo
 El supervisor habilita `--panel-control 1` con su arrendamiento en un directorio temporal de uso exclusivo. La comunicación se limita a una orden pendiente de hasta 1024 bytes y un informe de estado. Un trabajador publica la plantilla de jugadores cada medio segundo. Las acciones se aplican en el hilo del motor. Aísla el directorio temporal bajo la cuenta del servicio y evita compartirlo con otros usuarios.
 
 La lista privada de jugadores permite expulsar a una sesión sin suspender la cuenta. La petición incluye la generación del proceso y la sesión, y requiere confirmación del dedicado. Una generación obsoleta o una sesión inexistente devuelve 409. Los operadores creados con `operator lector --role viewer` pueden consultar la lista. El servidor rechaza sus operaciones de escritura.
+
+## Recursos y consola
+
+El panel presenta los recursos cargados del dedicado y su estado. Iniciar y reiniciar usan la activación del gestor de recursos de VIMP. Al detener un módulo se detienen también sus dependientes activos. Se pide confirmación antes de cada cambio. La consola admite únicamente comandos de recursos registrados con el formato `nombre:comando` y un argumento imprimible de hasta 128 bytes UTF-8. La respuesta confirma la entrega a la cola del motor. La salida se actualiza cada segundo mientras la ventana esté visible. La auditoría del comando registra su nombre y omite el argumento.

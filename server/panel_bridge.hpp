@@ -1,6 +1,7 @@
 // ROCLIC
 #pragma once
 #include "server/server.hpp"
+#include "engine/resources/resource_manager.hpp"
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -17,6 +18,7 @@ class PanelBridge {
     using Time = std::chrono::steady_clock;
     struct Frame {
         std::vector<PlayerSession> roster;
+        std::vector<ResourceMetrics> resources;
         std::uint64_t sequence{};
         bool accepted{};
     };
@@ -37,11 +39,17 @@ class PanelBridge {
                 row["ping_ms"] = *player.pingMs;
             players.push_back(std::move(row));
         }
+        Json resources = Json::array();
+        for (const auto &item : frame.resources) {
+            resources.push_back({{"name", item.name}, {"active", item.active},
+                                 {"version", item.version}, {"dependencies", item.dependencies},
+                                 {"heap_bytes", item.heap.bytes}, {"failed", !item.failure.empty()}});
+        }
         auto staging = directory_ / "panel.pending";
         std::ofstream out(staging, std::ios::binary | std::ios::trunc);
         out.exceptions(std::ios::failbit | std::ios::badbit);
         out << Json{{"sequence", frame.sequence}, {"accepted", frame.accepted},
-                    {"roster", std::move(players)}}.dump();
+                    {"resources", std::move(resources)}, {"roster", std::move(players)}}.dump();
         out.close();
         std::filesystem::rename(staging, directory_ / "panel.json");
     }
@@ -94,7 +102,7 @@ class PanelBridge {
     explicit PanelBridge(std::filesystem::path directory)
         : directory_(std::move(directory)), worker_([this](std::stop_token stop) { exchange(stop); }) {}
 
-    void poll(Server &server) {
+    void poll(Server &server, ResourceManager &resources) {
         std::optional<Json> message;
         {
             const std::lock_guard guard(lock_);
@@ -110,10 +118,33 @@ class PanelBridge {
                         command.at("action") == "kick" && command.contains("session") &&
                         command.at("session").is_number_unsigned() &&
                         server.dismiss(command.at("session").get<std::uint64_t>());
+            if (command.size() == 4 && command.contains("action") && command.at("action") == "command" &&
+                command.contains("name") && command.at("name").is_string() &&
+                command.contains("argument") && command.at("argument").is_string()) {
+                accepted_ = resources.queue_command(command.at("name").get<std::string>(),
+                                                     command.at("argument").get<std::string>());
+            }
+            if (command.size() == 3 && command.contains("resource") &&
+                command.at("resource").is_string() && command.contains("action")) {
+                const auto name = command.at("resource").get<std::string>();
+                const auto &action = command.at("action");
+                const auto active = resources.active_resources();
+                const bool running = std::ranges::find(active, name) != active.end();
+                try {
+                    if (action == "stop")
+                        accepted_ = resources.stop_resource(name);
+                    else if ((action == "restart" && running) || (action == "start" && !running)) {
+                        resources.restart_resource(name);
+                        accepted_ = true;
+                    }
+                } catch (const std::exception &) {
+                    accepted_ = false;
+                }
+            }
         }
         next_ = now + std::chrono::milliseconds(500);
         const auto roster = server.player_roster().sessions;
-        Frame sample{{roster.begin(), roster.end()}, sequence_, accepted_};
+        Frame sample{{roster.begin(), roster.end()}, resources.resource_metrics(), sequence_, accepted_};
         const std::lock_guard guard(lock_);
         frame_ = std::move(sample);
     }

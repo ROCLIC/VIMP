@@ -111,6 +111,26 @@ class PanelRoutes:
         if self.auth.role(session["name"]) != "admin":
             self.store.record(session["name"], "denied", handler.path[:80])
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if self.managed and handler.path == "/v1/admin/managed/command":
+            if (set(body) != {"generation", "name", "argument"} or not isinstance(body["name"], str)
+                    or not isinstance(body["argument"], str) or len(body["argument"].encode("utf-8")) > 128
+                    or (body["argument"] and not body["argument"].isprintable())):
+                raise ValueError("Invalid resource command")
+            parts = body["name"].split(":")
+            if len(parts) != 2:
+                raise ValueError("Expected resource:command")
+            for item in parts:
+                self.store.validate_id(item)
+            number = self.managed.control(action="command", **body)
+            self.store.record(session["name"], "command_queued", body["name"])
+            return handler.reply(HTTPStatus.OK, {"sequence": number})
+        if self.managed and handler.path == "/v1/admin/managed/resource":
+            if set(body) != {"generation", "resource", "action"} or body["action"] not in ("start", "stop", "restart"):
+                raise ValueError("Invalid resource request")
+            self.store.validate_id(body["resource"])
+            self.managed.control(**body)
+            self.store.record(session["name"], "resource_" + body["action"], body["resource"])
+            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot()})
         if self.managed and handler.path == "/v1/admin/managed/kick":
             if set(body) != {"generation", "session"} or type(body["session"]) is not int or body["session"] < 1:
                 raise ValueError("Invalid session")

@@ -93,6 +93,7 @@ class ManagedServer:
     def snapshot(self):
         with self.lock:
             status = self.status
+            frame = self._frame() if self.state == "running" else {}
             return {
                 "state": self.state, "run": self.run, "started_at": self.started_at,
                 "pid": self.process.pid if self.process else None, "config": self.config.name, "world": self.world,
@@ -106,7 +107,8 @@ class ManagedServer:
                 "invitations": self.join_key is not None,
                 "entry": self.entry,
                 "generation": self.generation,
-                "roster": self._frame().get("roster", []) if self.state == "running" else [],
+                "roster": frame.get("roster", []),
+                "resources": frame.get("resources", []),
                 "announcement_failed": self.announcement_failed,
                 "uptime_seconds": max(0, int(time.monotonic() - self.started_clock)) if self.process else 0,
                 "restart_pending": self.restart_pending, "logs": list(self.logs),

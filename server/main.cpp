@@ -403,7 +403,7 @@ int main(int argc, char **argv) {
                     server.update_bans(moderation->snapshot());
                 server.poll(measure ? &phaseSample.poll : nullptr);
                 if (panel)
-                    panel->poll(server);
+                    panel->poll(server, resources);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
                     nextVehicleCheckpoint = now + std::chrono::seconds(1);
                     vehicleDatabase->submit(scenario->fleet_positions(), scenario->fleet_states());

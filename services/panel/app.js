@@ -182,6 +182,41 @@ function summary(server, available) {
     "Sin comunicación con el panel. Actualiza para comprobar el estado.";
 }
 
+function renderResources(server) {
+  const list = get("resource-list");
+  const signature = JSON.stringify([server.generation, operatorRole,
+    server.resources.map(({name, active, failed, version}) => [name, active, failed, version])]);
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.replaceChildren(...server.resources.map((item) => {
+    const row = document.createElement("p");
+    row.className = "section-title";
+    row.textContent = item.name + (item.version ? " · " + item.version : "") + " · " +
+      (item.active ? "Activo" : item.failed ? "Con error" : "Detenido");
+    const controls = document.createElement("span");
+    controls.className = "actions";
+    if (operatorRole === "admin") {
+      for (const verb of item.active ? ["restart", "stop"] : ["start"]) {
+        const label = {start: "Iniciar", stop: "Detener", restart: "Reiniciar"}[verb];
+        controls.append(button(label, label + " recurso " + item.name, async (event) => {
+          const control = event.currentTarget;
+          if (!await confirmAction(label + " " + item.name,
+            "La acción puede afectar a los recursos que dependen de este módulo.", label)) return;
+          await run(control, async () => {
+            const result = await request("managed/resource",
+              {generation: server.generation, action: verb, resource: item.name});
+            renderManaged(result.managed);
+            message("Operación confirmada para " + item.name + ".");
+          });
+        }));
+      }
+    }
+    row.append(controls);
+    return row;
+  }));
+  if (!server.resources.length) list.textContent = "Sin recursos cargados.";
+}
+
 function renderManaged(server) {
   lastRuntime = server;
   summary(server, true);
@@ -208,6 +243,8 @@ function renderManaged(server) {
   get("moderation").hidden = !server.invitations || !server.entry;
   get("invite-form").hidden = !server.invitations;
   get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
+  get("command-form").hidden = operatorRole !== "admin" || server.state !== "running";
+  renderResources(server);
   const roster = get("roster");
   const signature = JSON.stringify([server.generation, server.roster, operatorRole]);
   if (roster.dataset.signature !== signature) {
@@ -230,8 +267,12 @@ function renderManaged(server) {
     }));
     if (!server.roster.length) roster.textContent = "Sin jugadores en la instancia.";
   }
+  renderLog(server.logs);
+}
+
+function renderLog(lines) {
   const log = get("runtime-log");
-  const output = server.logs.join("\n") || "Todavía no hay mensajes del proceso.";
+  const output = lines.join("\n") || "Todavía no hay mensajes del proceso.";
   if (log.textContent !== output) {
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 18;
     log.textContent = output;
@@ -403,6 +444,33 @@ for (const action of ["ban", "unban"]) {
     });
   };
 }
+
+get("command-form").onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = Object.fromEntries(new FormData(form));
+  data.generation = lastRuntime.generation;
+  run(form.querySelector("button"), async () => {
+    const result = await request("managed/command", data);
+    form.elements.argument.value = "";
+    message("Orden " + result.sequence + " en cola. Comprueba el resultado en el registro.");
+  });
+};
+
+let readingLog = false;
+setInterval(async () => {
+  if (document.hidden || !csrf || readingLog || lastRuntime?.state !== "running") return;
+  const session = csrf;
+  readingLog = true;
+  try {
+    const {managed} = await request("managed");
+    if (session === csrf && managed && managed.generation === lastRuntime?.generation) renderLog(managed.logs);
+  } catch {
+    if (session === csrf) summary(lastRuntime, false);
+  } finally {
+    readingLog = false;
+  }
+}, 1000);
 
 get("invite-form").onsubmit = (event) => {
   event.preventDefault();

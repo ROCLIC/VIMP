@@ -28,6 +28,18 @@ El orden de ejecución comienza por S21-01. Los casos de integración utilizan e
 
 `tests/panel_browser.py` conectó un cliente al dedicado, mostró su sesión, permitió lectura a un segundo operador y rechazó su expulsión con 403. Se rechazó la generación obsoleta con 409. El operador autorizado expulsó desde la interfaz, el cliente recibió el motivo y un segundo intento devolvió 409. `vimp-panel-smoke` y `vimp-managed-smoke` pasaron en 13,34 s.
 
+### S21-03
+
+**Control de recursos Lua**
+
+En Windows `tests/panel_browser.py` cargó un recurso funcional, consultó el estado activo, detuvo el módulo y comprobó el estado detenido. El operador lo inició y reinició desde el panel con confirmación del motor y el mismo PID del dedicado.
+
+### S21-04
+
+**Consola operativa del dedicado**
+
+El navegador envió `harbor:echo` con argumento `hello` y verificó `received hello` en la salida del proceso en menos de cuatro segundos. Una orden no registrada devolvió 409 y una mal formada 400. Se confirmó la entrega a la cola, con resultado de ejecución visible por separado.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

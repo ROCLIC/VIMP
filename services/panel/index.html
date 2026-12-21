@@ -110,6 +110,8 @@
             <div><dt>Jugadores</dt><dd id="runtime-players"></dd></div>
           </dl>
           <p id="runtime-failure" class="failure" hidden></p>
+          <h3>Recursos Lua</h3>
+          <div id="resource-list"></div>
           <h3>Jugadores de la instancia</h3>
           <div id="roster" aria-live="polite"></div>
           <form id="invite-form" class="inline-form" hidden>
@@ -129,6 +131,12 @@
               <button type="submit" class="secondary">Restituir acceso</button>
             </form>
           </div>
+          <h3>Consola de recursos</h3>
+          <form id="command-form" class="inline-form" hidden>
+            <label>Comando<input name="name" placeholder="recurso:comando" required maxlength="65" autocomplete="off"></label>
+            <label>Argumento<input name="argument" maxlength="128" autocomplete="off"></label>
+            <button type="submit">Enviar al servidor</button>
+          </form>
           <h3>Registro del proceso</h3>
           <pre id="runtime-log" tabindex="0" aria-label="Registro del proceso del servidor"></pre>
         </div>
