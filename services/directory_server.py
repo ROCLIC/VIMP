@@ -213,6 +213,10 @@ def main():
     remove = operations.add_parser("remove")
     remove.add_argument("id")
     operations.add_parser("list")
+    metadata = operations.add_parser("metadata")
+    metadata.add_argument("id")
+    metadata.add_argument("region")
+    metadata.add_argument("tags", nargs="*")
     category = operations.add_parser("category")
     category.add_argument("id")
     category.add_argument("code", choices=("rp", "racing", "sandbox"))
@@ -237,6 +241,8 @@ def main():
         elif args.operation == "remove":
             if not store.remove(args.id):
                 raise ValueError("Server not enrolled")
+        elif args.operation == "metadata":
+            store.set_metadata(args.id, args.region, args.tags)
         elif args.operation == "category":
             store.set_category(args.id, args.code)
         elif args.operation == "language":

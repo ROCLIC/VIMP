@@ -132,14 +132,14 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S20-01 | Registrar un servidor válido y comprobar su aparición conforme a las reglas de publicación. | PENDING | DIRECTORY.md y tests/directory_smoke.py |
-| S20-02 | Actualizar presencia mediante heartbeats autenticados. | PENDING | Pruebas del agente de presencia |
-| S20-03 | Detectar y publicar transiciones online y offline según vigencia del heartbeat. | PENDING | Pruebas de presencia y expiración |
-| S20-04 | Validar y publicar la información de jugadores definida por el servicio. | PENDING | Pruebas de datos de jugadores y ocupación |
-| S20-05 | Validar y exponer los metadatos de cada servidor. | PENDING | Pruebas de esquema del directorio |
-| S20-06 | Publicar y consultar las etiquetas asignadas a servidores. | PENDING | Pruebas de metadatos y etiquetas |
-| S20-07 | Publicar y consultar los idiomas anunciados por los servidores. | PENDING | Pruebas de metadatos e idiomas |
-| S20-08 | Publicar y consultar regiones de servidores. | PENDING | Pruebas de metadatos y regiones |
+| S20-01 | Registrar un servidor válido y comprobar su aparición conforme a las reglas de publicación. | VERIFIED | [Registro y visibilidad inicial](VERIFICATION_REPORT.md#s20-01) |
+| S20-02 | Actualizar presencia mediante heartbeats autenticados. | VERIFIED | [Renovación autenticada](VERIFICATION_REPORT.md#s20-02) |
+| S20-03 | Detectar y publicar transiciones online y offline según vigencia del heartbeat. | VERIFIED | [Vigencia del anuncio](VERIFICATION_REPORT.md#s20-03) |
+| S20-04 | Validar y publicar la información de jugadores definida por el servicio. | VERIFIED | [Ocupación y privacidad del jugador](VERIFICATION_REPORT.md#s20-04) |
+| S20-05 | Validar y exponer los metadatos de cada servidor. | VERIFIED | [Metadatos persistentes del anuncio](VERIFICATION_REPORT.md#s20-05) |
+| S20-06 | Publicar y consultar las etiquetas asignadas a servidores. | VERIFIED | [Etiquetas públicas](VERIFICATION_REPORT.md#s20-06) |
+| S20-07 | Publicar y consultar los idiomas anunciados por los servidores. | VERIFIED | [Idiomas publicados](VERIFICATION_REPORT.md#s20-07) |
+| S20-08 | Publicar y consultar regiones de servidores. | VERIFIED | [Regiones del directorio](VERIFICATION_REPORT.md#s20-08) |
 | S20-09 | Buscar servidores mediante términos y verificar resultados esperados. | PENDING | Pruebas de búsqueda del directorio |
 | S20-10 | Paginar los resultados con orden estable y límites comprobados. | PENDING | Pruebas de paginación |
 | S20-11 | Aplicar filtros y verificar sus combinaciones válidas. | PENDING | Pruebas de filtros del directorio |

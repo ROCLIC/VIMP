@@ -214,6 +214,22 @@
 
 [S19-29 · Tráfico de actualizaciones parciales](VERIFICATION_REPORT.md#s19-29).
 
+[S20-01 · Registro y visibilidad inicial](VERIFICATION_REPORT.md#s20-01).
+
+[S20-02 · Renovación autenticada](VERIFICATION_REPORT.md#s20-02).
+
+[S20-03 · Vigencia del anuncio](VERIFICATION_REPORT.md#s20-03).
+
+[S20-04 · Ocupación y privacidad del jugador](VERIFICATION_REPORT.md#s20-04).
+
+[S20-05 · Metadatos persistentes del anuncio](VERIFICATION_REPORT.md#s20-05).
+
+[S20-06 · Etiquetas públicas](VERIFICATION_REPORT.md#s20-06).
+
+[S20-07 · Idiomas publicados](VERIFICATION_REPORT.md#s20-07).
+
+[S20-08 · Regiones del directorio](VERIFICATION_REPORT.md#s20-08).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

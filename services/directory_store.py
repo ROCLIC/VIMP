@@ -3,6 +3,7 @@
 from contextlib import closing
 import hashlib
 import ipaddress
+import json
 import pathlib
 import os
 from private_file import create_private
@@ -71,6 +72,8 @@ class DirectoryStore:
                 ("listed", "INTEGER NOT NULL DEFAULT 1"),
                 ("language", "TEXT"),
                 ("category", "TEXT"),
+                ("tags", "TEXT"),
+                ("region", "TEXT"),
                 ("last_seen", "INTEGER NOT NULL DEFAULT 0"),
                 ("revision", "INTEGER NOT NULL DEFAULT 0"),
             ):
@@ -163,15 +166,30 @@ class DirectoryStore:
                 raise ValueError("Unknown entry")
             self._record(db, "cli", "category", server_id)
 
+    def set_metadata(self, server_id, region, tags):
+        self.validate_id(server_id)
+        if not isinstance(region, str) or not re.fullmatch(r"[A-Z]{2}", region):
+            raise ValueError("Expected a two-letter region")
+        if (not isinstance(tags, list) or len(tags) > 8 or
+                any(not isinstance(tag, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}", tag)
+                    for tag in tags) or len(tags) != len(set(tags))):
+            raise ValueError("Expected up to eight unique tags")
+        with closing(self.connect()) as db, db:
+            if not db.execute("UPDATE servers SET region=?,tags=? WHERE id=?",
+                              (region, json.dumps(tags), server_id)).rowcount:
+                raise ValueError("Unknown entry")
+            self._record(db, "cli", "metadata", server_id)
+
     def list_servers(self, *, include_offline=False):
         current = int(time.time())
         with closing(self.connect()) as database:
             rows = database.execute(
-                """SELECT id, name, host, port, players, capacity, language, category, expires > ? AS online
+                """SELECT id, name, host, port, players, capacity, language, category, region, tags, expires > ? AS online
                    FROM servers WHERE ? OR (listed = 1 AND expires > ?) ORDER BY id""",
                 (current, include_offline, current),
             )
-            return [{key: value for key, value in dict(row, online=bool(row["online"])).items()
+            return [{key: json.loads(value) if key == "tags" else value
+                     for key, value in dict(row, online=bool(row["online"])).items()
                      if value is not None} for row in rows]
 
     def overview(self):

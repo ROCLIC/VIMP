@@ -77,7 +77,7 @@ std::string download(const std::wstring &address, const wchar_t *path = L"/v1/se
         code != 200)
         throw std::runtime_error("Directory returned an error");
 
-    constexpr std::size_t max_bytes = 256 * 1024;
+    constexpr std::size_t max_bytes = 768 * 1024;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     std::string body;
     std::array<char, 4096> buffer{};

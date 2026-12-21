@@ -650,6 +650,54 @@ El firmador nativo y `vimp-launcher-update` probaron claves efímeras Ed25519, r
 
 En Windows MinGW el manifiesto midió 325 bytes. Con cambios aislados se descargaron 13977105 bytes de cliente y cero de launcher, luego 7696917 bytes de launcher y cero de cliente. Repetir la serie no pidió binarios. Se midieron cuerpos HTTP locales, sin cabeceras ni sobrecarga de transporte. Las cuatro pruebas `vimp-launcher-*` pasaron en 25,90 s.
 
+### S20-01
+
+**Registro y visibilidad inicial**
+
+`vimp-directory-smoke` pasó en 4,85 s con un dedicado local y el agente de presencia. `tests/directory_contract.py` comprobó que el alta no publica antes del primer anuncio y que el mismo destino no admite otro registro.
+
+### S20-02
+
+**Renovación autenticada**
+
+La prueba de contrato HTTP rechazó la solicitud sin portador y con clave incorrecta (401). El portador propio obtuvo 204 y renovó la presencia a los 39 segundos. El agente de presencia también publicó el cierre.
+
+### S20-03
+
+**Vigencia del anuncio**
+
+Con reloj controlado en el servicio, la presencia seguía vigente 39 segundos después de renovar y dejó de publicarse a los 40. La vista de operación reflejó la desconexión. El cierre explícito retiró el anuncio de inmediato.
+
+### S20-04
+
+**Ocupación y privacidad del jugador**
+
+La prueba de contrato rechazó ocho registros incorrectos, incluidos booleanos numéricos, exceso de ocupación y una lista de nombres. Aceptó 1024 de 1024 plazas y verificó el conjunto exacto de campos públicos. El ensayo con dedicado verificó un jugador conectado.
+
+### S20-05
+
+**Metadatos persistentes del anuncio**
+
+`vimp-directory-contract` pasó en 0,93 s. Verificó la categoría y la igualdad del catálogo al reabrir la base. Se mantienen registros previos sin metadatos opcionales. El lector Windows admite hasta 768 KiB para 500 entradas enriquecidas.
+
+### S20-06
+
+**Etiquetas públicas**
+
+El contrato HTTP recuperó las dos etiquetas en el orden registrado y rechazó duplicados, caracteres inválidos y nueve etiquetas. El operador controla su escritura.
+
+### S20-07
+
+**Idiomas publicados**
+
+El contrato leyó los cinco idiomas admitidos tras cada cambio del operador y rechazó un idioma ajeno a la lista. S19-18 verifica también su selección en Windows.
+
+### S20-08
+
+**Regiones del directorio**
+
+Se publicó ES, se recuperó por HTTP y tras reabrir SQLite. Se rechazaron códigos fuera del formato de dos letras mayúsculas.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

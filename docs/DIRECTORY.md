@@ -49,3 +49,7 @@ alcanzable desde los clientes que usarán el listado.
 El token autoriza la presencia de un único servidor. Guárdalo junto a ese agente y protege
 la base de datos y el directorio del archivo de estado con permisos del sistema operativo.
 La conexión directa al servidor conserva el mismo protocolo de juego.
+
+## Metadatos públicos
+
+Tras `python services/directory_server.py --database directory.sqlite` usa las operaciones `category local rp`, `language local es` o `metadata local ES costas urbano`. Se aceptan categorías rp, racing y sandbox e idiomas es, en, pt, fr y de. La región tiene dos letras mayúsculas. Se pueden asignar hasta ocho etiquetas distintas de 1 a 20 caracteres alfanuméricos ASCII en minúsculas, con guiones interiores o finales. Sin etiquetas se guarda la lista vacía. Los campos opcionales sin configurar se omiten. El servidor solo anuncia online y los contadores de plazas, sin nombres de jugadores.
