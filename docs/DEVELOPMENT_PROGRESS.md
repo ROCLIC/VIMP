@@ -184,6 +184,12 @@
 
 [S19-14 · Admisión a servidor privado](VERIFICATION_REPORT.md#s19-14).
 
+[S19-15 · Presencia y transición a desconectado](VERIFICATION_REPORT.md#s19-15).
+
+[S19-16 · Ping observado de la sesión activa](VERIFICATION_REPORT.md#s19-16).
+
+[S19-17 · Ocupación actualizada](VERIFICATION_REPORT.md#s19-17).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

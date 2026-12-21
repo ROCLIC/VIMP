@@ -60,12 +60,16 @@ def run(binary, quick):
                                           stdout=output, stderr=subprocess.STDOUT, cwd=root,
                                           creationflags=subprocess.CREATE_NO_WINDOW)
             eventually(lambda: "Waiting for connections" in log.read_text(encoding="utf-8"))
+            assert text(field(121)) == "Ping sin muestra"
             click(120 if quick else 1)
             assert text(field(102)) == str(port)
             assert not user32.IsWindowEnabled(field(1))
             eventually(lambda: "[PLAYER] Client 1 connected" in log.read_text(encoding="utf-8"))
+            eventually(lambda: text(field(121)).endswith(" ms"), timeout=3)
+            print(text(field(121)))
             assert server.wait(timeout=6) == 0
             eventually(lambda: user32.IsWindowEnabled(field(1)))
+            assert text(field(121)) == "Ping sin muestra"
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             assert launcher.wait(timeout=5) == 0
         finally:

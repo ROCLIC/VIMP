@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/core/config.hpp"
+#include "engine/core/windows_latency.hpp"
 #include "engine/protocol/protocol.hpp"
 #include "launcher/windows_bookmarks.hpp"
 #include "launcher/windows_directory.hpp"
@@ -43,8 +44,13 @@ struct Launcher {
     bool signingOut = false;
     std::future<std::vector<vimp::DirectoryEntry>> pending{};
     std::vector<vimp::DirectoryEntry> entries{};
+    std::wstring pendingOrigin{}, loadedOrigin{};
+    std::chrono::steady_clock::time_point nextRefresh{};
     vimp::WindowsBookmarks bookmarks{};
     HANDLE client{};
+    HWND ping{};
+    vimp::WindowsLatency latency{};
+    LONG lastSample = 0;
     HFONT normal{}, title{}, heading{};
     HBRUSH navy = CreateSolidBrush(RGB(14, 32, 55));
     HBRUSH mist = CreateSolidBrush(RGB(235, 241, 247));
@@ -208,6 +214,7 @@ void launch_client(Launcher &launcher) {
         command += L" --interactive walk";
     if (mode == 2)
         command += L" --interactive drive";
+    command += L" --launcher-rtt " + launcher.latency.create();
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
@@ -251,10 +258,11 @@ void refresh_directory(Launcher &launcher) {
         filter_servers(launcher, nullptr);
     }
     auto url = field_text(launcher.directory);
+    launcher.pendingOrigin = url;
     launcher.pending = std::async(std::launch::async, vimp::fetch_directory, std::move(url));
     SetTimer(launcher.window, client_timer, 16, nullptr);
     EnableWindow(launcher.refresh, FALSE);
-    SetWindowTextW(launcher.status, L"Consultando el directorioâ€¦");
+    SetWindowTextW(launcher.status, L"Consultando el directorio…");
 }
 
 const vimp::DirectoryEntry *selected_server(const Launcher &launcher) {
@@ -295,6 +303,7 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     SendMessageW(launcher.servers, CB_INITSTORAGE, entries.size(),
                  static_cast<LPARAM>(entries.size() * 96 * sizeof(wchar_t)));
     LRESULT selectedRow = CB_ERR;
+    bool selectedOnline = true;
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto &entry = entries[i];
         if (population > 0 && (!entry.online || !entry.capacity ||
@@ -303,8 +312,15 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
             continue;
         if (!matches_query(entry.label, query))
             continue;
+        std::wstring prefix;
+        if (browsing) {
+            prefix = entry.online ? L"En línea   " : L"Sin conexión   ";
+            if (entry.online && entry.capacity)
+                prefix += std::to_wstring(entry.players) + L"/" + std::to_wstring(entry.capacity) + L"   ";
+        }
+        const auto caption = prefix + entry.label;
         const auto row = SendMessageW(launcher.servers, CB_ADDSTRING, 0,
-                                      reinterpret_cast<LPARAM>(entry.label.c_str()));
+                                      reinterpret_cast<LPARAM>(caption.c_str()));
         if (row < 0)
             continue;
         const auto rowIndex = static_cast<WPARAM>(row);
@@ -314,8 +330,10 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
             continue;
         }
         if (selected && selectedRow == CB_ERR && entry.host == selected->host &&
-            entry.port == selected->port)
+            entry.port == selected->port) {
             selectedRow = row;
+            selectedOnline = entry.online;
+        }
     }
     if (selectedRow != CB_ERR)
         SendMessageW(launcher.servers, CB_SETCURSEL, static_cast<WPARAM>(selectedRow), 0);
@@ -325,7 +343,8 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     RedrawWindow(launcher.servers, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
     if (!launcher.client && !launcher.pending.valid()) {
         if (selectedRow != CB_ERR)
-            SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
+            SetWindowTextW(launcher.status, !selectedOnline
+                ? L"El servidor ya no aparece en el directorio." : L"Servidor seleccionado. Puedes conectar.");
         else if (matched)
             SetWindowTextW(launcher.status, L"Selecciona un servidor de la lista.");
         else if (!entries.empty())
@@ -345,12 +364,28 @@ void finish_refresh(Launcher &launcher) {
     EnableWindow(launcher.refresh, TRUE);
     try {
         auto entries = launcher.pending.get();
+        if (launcher.loadedOrigin == launcher.pendingOrigin) {
+            for (const auto &old : launcher.entries) {
+                if (entries.size() == 500)
+                    break;
+                if (old.online && std::ranges::none_of(entries, [&](const auto &live) {
+                        return live.host == old.host && live.port == old.port;
+                    })) {
+                    auto absent = old;
+                    absent.online = false;
+                    entries.push_back(std::move(absent));
+                }
+            }
+        }
+        launcher.loadedOrigin = launcher.pendingOrigin;
+        launcher.nextRefresh = std::chrono::steady_clock::now() + std::chrono::seconds(15);
         std::optional<vimp::DirectoryEntry> previous;
         if (const auto *selected = selected_server(launcher))
             previous = *selected;
         launcher.entries = std::move(entries);
         filter_servers(launcher, previous ? &*previous : nullptr);
     } catch (const std::exception &) {
+        launcher.loadedOrigin.clear();
         launcher.entries.clear();
         if (server_view(launcher) == 0) {
             SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
@@ -365,7 +400,8 @@ void select_server(const Launcher &launcher) {
         SetWindowTextW(launcher.host, selected->host.c_str());
         SetWindowTextW(launcher.port, selected->port.c_str());
         if (!launcher.client && !launcher.pending.valid())
-            SetWindowTextW(launcher.status, L"Servidor seleccionado. Puedes conectar.");
+            SetWindowTextW(launcher.status, selected->online ? L"Servidor seleccionado. Puedes conectar."
+                                                            : L"El servidor ya no aparece en el directorio.");
     }
 }
 
@@ -413,7 +449,8 @@ void initialize_controls(Launcher &launcher) {
     const auto version = vimp::version;
     const auto heading = add_control(launcher, L"STATIC", L"VIMP", 0, 42, 17, 90, 44, 201);
     SendMessageW(heading, WM_SETFONT, reinterpret_cast<WPARAM>(launcher.title), FALSE);
-    label(std::wstring(version.begin(), version.end()).c_str(), 139, 27, 200, 202);
+    label(std::wstring(version.begin(), version.end()).c_str(), 139, 13, 160, 202);
+    launcher.ping = label(L"Ping sin muestra", 139, 39, 166, 121);
     label(L"Cuenta de jugador", 310, 6, 210, 204);
     launcher.account = edit(L"", 310, 32, 180, 113, 32);
     label(L"Contraseña", 504, 6, 200, 205);
@@ -605,7 +642,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case WM_CTLCOLORSTATIC: {
         auto dc = reinterpret_cast<HDC>(wparam);
         const int id = GetDlgCtrlID(reinterpret_cast<HWND>(lparam));
-        const bool header = id == 201 || id == 202 || id == 204 || id == 205;
+        const bool header = id == 201 || id == 202 || id == 204 || id == 205 || id == 121;
         SetTextColor(dc, header ? (id == 201 ? RGB(255,255,255) : RGB(141,239,222))
                                 : (id == 105 ? RGB(22,50,77) : GetSysColor(COLOR_WINDOWTEXT)));
         SetBkMode(dc, TRANSPARENT);
@@ -754,14 +791,37 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         break;
     case WM_TIMER:
         poll_session(*launcher);
-        if (wparam == client_timer)
+        if (wparam == client_timer) {
             finish_refresh(*launcher);
+            if (!launcher->pending.valid() && !launcher->loadedOrigin.empty() &&
+                std::chrono::steady_clock::now() >= launcher->nextRefresh && server_view(*launcher) == 0) {
+                try {
+                    if (launcher->loadedOrigin == field_text(launcher->directory))
+                        refresh_directory(*launcher);
+                } catch (const std::exception &) {
+                    launcher->loadedOrigin.clear();
+                }
+            }
+        }
+        if (wparam == client_timer && launcher->client) {
+            const LONG sample = launcher->latency.sample();
+            if (sample != launcher->lastSample) {
+                launcher->lastSample = sample;
+                wchar_t label[48]{};
+                if (sample > 0 && sample <= 600001)
+                    swprintf_s(label, 48, L"Ping %ld,%ld ms", (sample - 1) / 10, (sample - 1) % 10);
+                SetWindowTextW(launcher->ping, label[0] ? label : L"Ping sin muestra");
+            }
+        }
         if (wparam == client_timer && launcher->client &&
             WaitForSingleObject(launcher->client, 0) == WAIT_OBJECT_0) {
             DWORD code = 0;
             GetExitCodeProcess(launcher->client, &code);
             CloseHandle(launcher->client);
             launcher->client = nullptr;
+            launcher->latency.reset();
+            launcher->lastSample = 0;
+            SetWindowTextW(launcher->ping, L"Ping sin muestra");
             EnableWindow(launcher->connect, TRUE);
             EnableWindow(launcher->quick, launcher->bookmarks.quick().has_value());
             SetWindowTextW(launcher->status, code ? L"El cliente terminó con un error de conexión."

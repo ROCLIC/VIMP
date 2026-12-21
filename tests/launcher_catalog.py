@@ -37,6 +37,22 @@ def check_catalog(window, control, text, store):
         assert ports() == expected
     set_text(control(110), "")
     assert ports() == [31003, 31004]
+    # Restore every endpoint before checking offline transitions.
     choose(window, 118, 0)
     assert ports() == [31001, 31002, 31003, 31004]
+    assert "En línea" in text(control(108))
+    assert "12/16" in text(control(108))
+    assert store.heartbeat(tokens[-1], 14, 16, True)
+    refresh()
+    assert "14/16" in text(control(108))
+    assert store.heartbeat(tokens[-1], 0, 16, False)
+    refresh()
+    assert "Sin conexión" in text(control(108)) and "14/16" not in text(control(108))
+    assert "ya no aparece" in text(control(105))
+    refresh()
+    assert ports() == [31001, 31002, 31003]
+    assert store.heartbeat(tokens[-1], 5, 16, True)
+    refresh()
+    assert ports() == [31001, 31002, 31003, 31004]
+    assert "En línea" in text(control(108)) and "5/16" in text(control(108))
 # ROCLIC

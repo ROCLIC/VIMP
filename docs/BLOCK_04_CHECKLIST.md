@@ -112,9 +112,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S19-12 | Conectar directamente mediante un host y un puerto válidos. | VERIFIED | [Conexión directa al dedicado](VERIFICATION_REPORT.md#s19-12) |
 | S19-13 | Aceptar una invitación válida y tramitar la conexión al destino indicado. | VERIFIED | [Invitación al destino seleccionado](VERIFICATION_REPORT.md#s19-13) |
 | S19-14 | Conectar a servidores privados conforme a su requisito de acceso. | VERIFIED | [Admisión a servidor privado](VERIFICATION_REPORT.md#s19-14) |
-| S19-15 | Mostrar el estado actualizado de cada servidor y su transición offline. | PENDING | Pruebas de presencia mostrada |
-| S19-16 | Mostrar ping o latencia observada y distinguir muestras no disponibles. | PENDING | Pruebas de ping del launcher |
-| S19-17 | Mostrar la cantidad de jugadores y comprobar su actualización. | PENDING | Pruebas de datos de ocupación |
+| S19-15 | Mostrar el estado actualizado de cada servidor y su transición offline. | VERIFIED | [Presencia y transición a desconectado](VERIFICATION_REPORT.md#s19-15) |
+| S19-16 | Mostrar ping o latencia observada y distinguir muestras no disponibles. | VERIFIED | [Ping observado de la sesión activa](VERIFICATION_REPORT.md#s19-16) |
+| S19-17 | Mostrar la cantidad de jugadores y comprobar su actualización. | VERIFIED | [Ocupación actualizada](VERIFICATION_REPORT.md#s19-17) |
 | S19-18 | Verificar la selección de los idiomas ofrecidos por el launcher y su efecto en la interfaz o en los servidores presentados según el control utilizado. | PENDING | Pruebas de idiomas del launcher |
 | S19-19 | Mostrar y usar las categorías de servidores para navegar. | PENDING | Pruebas de categorías |
 | S19-20 | Detectar y aplicar actualizaciones automáticamente según la política configurada. | PENDING | Pruebas del flujo de actualización |

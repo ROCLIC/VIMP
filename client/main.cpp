@@ -4,6 +4,9 @@
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/voice/device.hpp"
+#ifdef _WIN32
+#include "engine/core/windows_latency.hpp"
+#endif
 #include <array>
 #include <atomic>
 #include <cctype>
@@ -63,6 +66,9 @@ int main(int argc, char **argv) {
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
                               "--drive", "--interactive", "--resources", "--command",
                               "--command-arg", "--reconnect-attempts", "--network-stats-ms",
+#ifdef _WIN32
+                              "--launcher-rtt",
+#endif
                               "--voice-input", "--voice-output", "--voice-list"});
         if (args.has("--help")) {
             std::cout
@@ -195,6 +201,11 @@ int main(int argc, char **argv) {
         vimp::Clock::time_point nextMove{};
         vimp::Clock::time_point lastResourceTick{};
         std::uint64_t loggedSnapshot = 0;
+#ifdef _WIN32
+        vimp::WindowsLatency latency;
+        if (args.has("--launcher-rtt"))
+            latency.connect(args.get("--launcher-rtt", ""));
+#endif
         bool wasActive = false;
         engine.run(
             200,
@@ -223,6 +234,9 @@ int main(int argc, char **argv) {
                     for (int n = 0; n < 3 && microphone->capture(samples); ++n)
                         client.send_voice(samples);
                 }
+#ifdef _WIN32
+                latency.publish(active ? client.rtt_ms() : std::nullopt);
+#endif
                 wasActive = active;
                 if (active && networkStatsMs && now >= nextNetworkStats) {
                     if (const auto stats = client.network_statistics()) {

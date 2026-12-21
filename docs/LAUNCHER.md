@@ -60,3 +60,9 @@ En el directorio, **Ocupación** permite exigir plazas libres, jugadores present
 ## Conexión rápida
 
 Elige el servidor o escribe su dirección y puerto. **Fijar destino** guarda ese par en la configuración de Windows. **Conexión rápida** lo recupera y abre el cliente con el nombre y modo elegidos. Si el destino cambia y hay una invitación escrita, el launcher la descarta y espera a que compruebes el nuevo destino. Puedes seguir usando **Conectar** para la dirección actual.
+
+## Presencia y latencia
+
+Al consultar el directorio se muestra el estado y la ocupación conocida. La vista vuelve a consultar el mismo origen cada 15 segundos. Una dirección que desaparece se muestra una consulta como **Sin conexión** si queda espacio en el catálogo. También puede deberse a que el operador retiró el anuncio.
+
+**Ping** indica la última medición de ida y vuelta de la sesión de juego abierta desde el launcher. El cliente de Windows comparte el dato en memoria local, en décimas de milisegundo. Antes de recibir la medición y al salir se muestra **Ping sin muestra**. Este indicador es informativo.

@@ -560,6 +560,24 @@ En las mismas dos ejecuciones, tras abrir el cliente con invitación se cotejó 
 
 `vimp-invite-smoke` y `vimp-launcher-smoke` pasaron 2 de 2 en 20,80 s. Se comprobaron las negativas por falta de invitación, nombre o servidor distintos, caducidad y segundo uso. El recorrido positivo desde la interfaz obtuvo una sesión verificada en el dedicado privado.
 
+### S19-15
+
+**Presencia y transición a desconectado**
+
+`vimp-launcher-account` pasó en 7,32 s. Con un servidor seleccionado se comprobó el estado en línea, la transición a sin conexión tras el cierre anunciado, la retirada en la consulta siguiente y su vuelta al reanunciarlo. El catálogo consultado se actualiza cada 15 s mientras la vista y el origen siguen activos.
+
+### S19-16
+
+**Ping observado de la sesión activa**
+
+El cliente comparte solo su medición de ida y vuelta con la ventana de Windows en una región local de cuatro bytes. `vimp-launcher-connect` registró 34,7 y 34,9 ms en bucle local, con ausencia explícita de muestra antes y después de conectar. CTest pasó en 7,25 s. No se extrapola la medición a otros servidores.
+
+### S19-17
+
+**Ocupación actualizada**
+
+`vimp-launcher-account` pasó en 12,12 s. Se comprobó en el texto del control nativo el cambio de 12/16 a 14/16, la ausencia del valor obsoleto al desconectar y el retorno con 5/16 tras un nuevo anuncio.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
