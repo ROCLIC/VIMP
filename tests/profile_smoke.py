@@ -18,6 +18,14 @@ def check_profiles(folder, run):
     cases = [
         ('user', 7, '"María", 1700000000'),
         ('user', 8, '"Jo\\0sé", 1700000001'),
+        ('character', 101, '7, "Luz", 73, 4'),
+        ('character', 102, '7, "Río", 100, 1'),
+        ('character', 103, '8, "Sol", 0, 999'),
+        ('item', 11, '101, "radio", 1'),
+        ('item', 12, '101, "water", 17'),
+        ('item', 13, '102, "water", 3'),
+        ('vehicle', 41, '101, "VIMP01", 100, 740, 1'),
+        ('vehicle', 42, '102, "VIMP02", 25, 999, 0'),
     ]
     # ROCLIC
     for phase in ("save", "load"):
@@ -43,6 +51,9 @@ function on_start()
     index = 0
     if records.unpack("2s\1x") or records.unpack("1s\4xx") or records.pack(false)
         or records.pack(1.5) or profiles.load("user", -1)
+        or profiles.save("character", 104, 0, "Ada", 10, 2)
+        or profiles.save("item", 14, 101, "water", 0)
+        or profiles.save("vehicle", 43, 101, "VIMP03", 101, 900, 1)
         or profiles.save("user", 3, 123, 0)
         or profiles.decode("user", 1, records.pack("user", 2, "A", 1))
         or profiles.decode("user", 1, records.pack("user", 1, "A", -1)) then

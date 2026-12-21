@@ -259,3 +259,11 @@ Copia [profiles.lua](../examples/persistence/profiles.lua) en un recurso de serv
 `profiles.save("user", 7, "María", 1700000000)` y `profiles.load("user", 7)` devuelven el identificador de solicitud. Espera a `stored` antes de reconocer una escritura. Al obtener `ok`, usa `local name, created = profiles.decode("user", 7, value)` y comprueba que el primer campo exista. Un resultado ausente de envío indica rechazo local. Un registro inválido no se transforma en una cuenta nueva.
 
 `records.pack(...)` y `records.unpack(bytes)` admiten de 1 a 24 campos y hasta 128 bytes en conjunto. Tras el byte ASCII 1, cada campo lleva una etiqueta ASCII s para bytes o i para entero decimal canónico con signo, un byte de longitud y el contenido. Un error devuelve cero resultados. El módulo añade el tipo y el identificador al comienzo de cada registro.
+
+Los siguientes tipos de `profiles` usan un identificador por registro. Los campos aparecen en orden después de ese identificador. Las referencias son identificadores positivos. El recurso responsable debe comprobar existencia y autorización antes de usarlas.
+
+- `character` guarda cuenta, nombre, salud de 0 a 100 y nivel de 1 a 999.
+
+- `item` representa una pila con personaje, código de artículo y cantidad de 1 a 1000000.
+
+- `vehicle` guarda titular, matrícula, combustible de 0 a 100, integridad de 0 a 1000 y estado de garaje 0 o 1.

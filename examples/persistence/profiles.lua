@@ -2,7 +2,10 @@
 -- Server-side module. One writer per resource. IDs come from the authority.
 profiles = {}
 local schemas = {
-    user = {"text", 2147483647}
+    user = {"text", {0, 2147483647}},
+    character = {{1, 2147483647}, "text", {0, 100}, {1, 999}},
+    item = {{1, 2147483647}, "text", {1, 1000000}},
+    vehicle = {{1, 2147483647}, "text", {0, 100}, {0, 1000}, {0, 1}},
 }
 
 local function valid(kind, id, fields)
@@ -16,7 +19,7 @@ local function valid(kind, id, fields)
         if not field or not records.pack(field) then return false end
         if schema[i] == "text" then
             if math.type(field) or #field < 1 or #field > 32 then return false end
-        elseif math.type(field) ~= "integer" or field < 0 or field > schema[i] then
+        elseif math.type(field) ~= "integer" or field < schema[i][1] or field > schema[i][2] then
             return false
         end
     end

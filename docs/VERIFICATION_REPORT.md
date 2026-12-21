@@ -116,6 +116,24 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `tests/profile_smoke.py` mediante `vimp-resource-storage-smoke` escribió dos cuentas, cerró el dedicado y verificó ambos nombres y fechas en un proceso nuevo. Tres pasadas y otra tras ajustar la validación de tipos (3,88 s). Incluye acentos, byte nulo, rechazo de versión desconocida, truncamiento, tipo erróneo e identidad cruzada.
 
+### S16-18
+
+**Personajes por cuenta**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 4,00 s se comprobaron tres personajes con sus nombres, salud y nivel. Dos conservan la cuenta 7 y el tercero la 8. Una cuenta cero se rechazó antes de enviar.
+
+### S16-19
+
+**Artículos por personaje**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 4,17 s se recuperaron tres pilas. El artículo water mantuvo 17 unidades para el personaje 101 y tres para el 102. La radio conservó una unidad y se rechazó la cantidad cero.
+
+### S16-20
+
+**Estado de vehículos**
+
+`vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. Las dos matrículas, propietarios, combustible, integridad y estado de garaje se recuperaron en 4,21 s. Se rechazó combustible 101. CTest de flota y asientos pasó 2 de 2 en 16,20 s.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

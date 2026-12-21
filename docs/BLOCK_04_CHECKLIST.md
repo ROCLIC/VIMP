@@ -23,9 +23,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-15 | Clasificar errores de almacenamiento y devolver resultados diagnósticos al recurso consumidor. | VERIFIED | [Diagnósticos de almacenamiento para Lua](VERIFICATION_REPORT.md#s16-15) |
 | S16-16 | Identificar la versión del esquema y controlar la apertura de versiones incompatibles. | VERIFIED | [Control de versión del esquema](VERIFICATION_REPORT.md#s16-16) |
 | S16-17 | Persistir usuarios y verificar su recuperación posterior. | VERIFIED | [Usuarios entre procesos](VERIFICATION_REPORT.md#s16-17) |
-| S16-18 | Persistir personajes y restaurar sus atributos y asociaciones. | PENDING | Pruebas de persistencia de personajes |
-| S16-19 | Persistir inventarios y comprobar la recuperación de artículos y cantidades. | PENDING | Pruebas de persistencia de inventarios |
-| S16-20 | Persistir vehículos y restaurar el estado asociado a cada identificador. | PENDING | Pruebas de flota y almacenamiento |
+| S16-18 | Persistir personajes y restaurar sus atributos y asociaciones. | VERIFIED | [Personajes por cuenta](VERIFICATION_REPORT.md#s16-18) |
+| S16-19 | Persistir inventarios y comprobar la recuperación de artículos y cantidades. | VERIFIED | [Artículos por personaje](VERIFICATION_REPORT.md#s16-19) |
+| S16-20 | Persistir vehículos y restaurar el estado asociado a cada identificador. | VERIFIED | [Estado de vehículos](VERIFICATION_REPORT.md#s16-20) |
 | S16-21 | Persistir economía y verificar saldos y registros de operaciones. | PENDING | Pruebas de persistencia de economía |
 | S16-22 | Persistir propiedades y restaurar sus relaciones de titularidad. | PENDING | Pruebas de persistencia de propiedades |
 | S16-23 | Persistir organizaciones y comprobar sus miembros y datos asociados. | PENDING | Pruebas de persistencia de organizaciones |

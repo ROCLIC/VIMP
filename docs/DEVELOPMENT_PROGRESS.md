@@ -36,6 +36,12 @@
 
 [S16-17 · Usuarios entre procesos](VERIFICATION_REPORT.md#s16-17).
 
+[S16-18 · Personajes por cuenta](VERIFICATION_REPORT.md#s16-18).
+
+[S16-19 · Artículos por personaje](VERIFICATION_REPORT.md#s16-19).
+
+[S16-20 · Estado de vehículos](VERIFICATION_REPORT.md#s16-20).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con
