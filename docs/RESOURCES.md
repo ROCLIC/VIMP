@@ -251,3 +251,11 @@ Para un motor remoto selecciona una base nueva con la configuración del cliente
 `on_storage_result(id, status, value, diagnostic)` conserva los tres argumentos originales. En una operación normal, el diagnóstico es nulo. Se entregan códigos fijos sin consultas, rutas, claves de conexión ni texto del motor. `busy` indica contención o falta de plaza, `quota` un límite de datos, `unavailable` un error de apertura, `schema` un esquema rechazado, `invalid_data` un valor inesperado, `io` un fallo de E/S y `query` un fallo de ejecución. `uncertain` indica que no se puede confirmar el resultado de una escritura. Comprueba su efecto antes de volver a solicitarla.
 
 Los cuatro motores mantienen la versión 1 del módulo `resources` en `vimp_storage_schema`. Una versión diferente impide abrir el adaptador. Las copias lógicas remotas se validan y restauran como versión 1. Una restauración requiere un destino nuevo sin tablas de recursos ni metadatos.
+
+### Registros Lua de servidor
+
+Copia [profiles.lua](../examples/persistence/profiles.lua) en un recurso de servidor, decláralo como `sharedScript` sin cliente y concede `storage`. El módulo utiliza la cola y las cuotas de ese recurso. Asigna identificadores enteros positivos de hasta 2147483647 desde el servidor. Usa un único escritor por recurso. La cuenta conserva un nombre de 1 a 32 bytes y la fecha de alta en segundos. Mantén las credenciales fuera de este registro.
+
+`profiles.save("user", 7, "María", 1700000000)` y `profiles.load("user", 7)` devuelven el identificador de solicitud. Espera a `stored` antes de reconocer una escritura. Al obtener `ok`, usa `local name, created = profiles.decode("user", 7, value)` y comprueba que el primer campo exista. Un resultado ausente de envío indica rechazo local. Un registro inválido no se transforma en una cuenta nueva.
+
+`records.pack(...)` y `records.unpack(bytes)` admiten de 1 a 24 campos y hasta 128 bytes en conjunto. Tras el byte ASCII 1, cada campo lleva una etiqueta ASCII s para bytes o i para entero decimal canónico con signo, un byte de longitud y el contenido. Un error devuelve cero resultados. El módulo añade el tipo y el identificador al comienzo de cada registro.

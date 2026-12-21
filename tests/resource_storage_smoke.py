@@ -13,6 +13,7 @@ import tempfile
 import time
 
 from load_smoke import stop
+from profile_smoke import check_profiles
 
 
 def write_resource(root, name, lua_value, expected):
@@ -198,6 +199,7 @@ def main():
             assert connection.execute(
                 "SELECT value FROM resource_values WHERE resource = 'contention' AND key = 'balance'"
             ).fetchone() == (7,), contended
+        check_profiles(folder, run)
     print("SQLite persisted and restored isolated Lua resource values after a restart")
     print("Dedicated ticks continued while a separate process held the SQLite write lock")
 

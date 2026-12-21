@@ -2,6 +2,7 @@
 #include "engine/scripting/script_runtime.hpp"
 #include "engine/natives/registry.hpp"
 #include "engine/core/resource_event.hpp"
+#include "engine/scripting/record_codec.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -112,6 +113,12 @@ struct ScriptRuntime::Context {
         lua_pushcfunction(vm.get(), native_call);
         lua_setfield(vm.get(), -2, "call");
         lua_setglobal(vm.get(), "native");
+        lua_newtable(vm.get());
+        lua_pushcfunction(vm.get(), records::pack);
+        lua_setfield(vm.get(), -2, "pack");
+        lua_pushcfunction(vm.get(), records::unpack);
+        lua_setfield(vm.get(), -2, "unpack");
+        lua_setglobal(vm.get(), "records");
         auto roster = lua.create_named_table("players");
         roster.set_function("count", [this] { return sessions.size(); });
         roster.set_function(

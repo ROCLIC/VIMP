@@ -104,6 +104,18 @@ En [57eb05c](https://github.com/ROCLIC/VIMP/actions/runs/50758395964) se configu
 
 El trabajador clasifica fallos mediante `StorageFault` y el gestor entrega un cuarto argumento opcional a `on_storage_result`. Tres rondas de CTest con almacenamiento y dedicado pasaron en 19,06 s. Las pruebas nativas comprobaron apertura fallida, cuota y contención. El recurso Lua recibió `busy` y valor nulo en cuatro escrituras bloqueadas por ronda y ningún diagnóstico en la lectura válida. Se mantienen los argumentos anteriores.
 
+### S16-16
+
+**Control de versión del esquema**
+
+SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indicador de versión. Cinco rondas con migración y reapertura y seis ejecuciones en CTest pasaron (18,85 s para CTest). [CI de 15f2bba](https://github.com/ROCLIC/VIMP/actions/runs/50758990344) estableció la versión futura en las bases desechables de cada motor. El adaptador y la cola rechazaron la escritura con `schema`. Se comprobó la versión intacta y se cotejó una nueva exportación con la anterior una vez restituida la versión de prueba.
+
+### S16-17
+
+**Usuarios entre procesos**
+
+`tests/profile_smoke.py` mediante `vimp-resource-storage-smoke` escribió dos cuentas, cerró el dedicado y verificó ambos nombres y fechas en un proceso nuevo. Tres pasadas y otra tras ajustar la validación de tipos (3,88 s). Incluye acentos, byte nulo, rechazo de versión desconocida, truncamiento, tipo erróneo e identidad cruzada.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
