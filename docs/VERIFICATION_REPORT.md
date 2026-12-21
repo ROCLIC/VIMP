@@ -788,6 +788,8 @@ Se revisaron [procedencia](../THIRD_PARTY.md) y [avisos](../THIRD_PARTY_NOTICES.
 
 La primera revisión de `fba15e2` reabrió S18-20, S19-13 y S19-14. El cambio manual de destino o identidad y la selección del catálogo podían conservar un código anterior. Se vacía al cambiar IP, puerto o nombre y se comprueba el cambio de destino rápido antes de editar los campos. `vimp-launcher-connect`, `vimp-launcher-account` y `vimp-launcher-smoke` pasaron en 21,84 s. Cubren edición manual, selección en el directorio, destino rápido sin autoconexión con un código previo y una conexión privada válida.
 
+El mismo control se extendió al acceso del launcher. Cambiar de cuenta o de directorio descarta la contraseña escrita antes de cualquier solicitud. Se verificaron dos recorridos de `vimp-launcher-account` en 12,66 s con cero sesiones creadas durante ambas ediciones y acceso normal al reintroducir la contraseña correcta.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

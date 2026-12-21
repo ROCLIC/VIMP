@@ -751,6 +751,13 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (HIWORD(wparam) == EN_CHANGE && launcher->password &&
+            (LOWORD(wparam) == 107 || LOWORD(wparam) == 113) &&
+            GetWindowTextLengthW(launcher->password)) {
+            SetWindowTextW(launcher->password, L"");
+            SetWindowTextW(launcher->status, L"Directorio o cuenta cambiados. Introduce la contraseña de nuevo.");
+            return 0;
+        }
         if (HIWORD(wparam) == EN_CHANGE && launcher->invitation &&
             (LOWORD(wparam) == 101 || LOWORD(wparam) == 102 || LOWORD(wparam) == 103) &&
             GetWindowTextLengthW(launcher->invitation)) {

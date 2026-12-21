@@ -87,3 +87,5 @@ Ejecuta el launcher original con `--update-only` para aplicar la política sin a
 ## Preferencias y accesibilidad
 
 Los desplegables de modo, ocupación, idioma y categoría se guardan con los destinos locales en `launcher-servers.json` bajo LOCALAPPDATA/VIMP. Las instalaciones anteriores parten de los primeros valores. No se persisten claves, invitaciones ni contraseñas en ese archivo. Usa Tab y Mayús+Tab para desplazarte, flechas para seleccionar y Espacio para activar un botón con foco. Las etiquetas explícitas se publican a Windows UI Automation. Los diagnósticos del canal distinguen fallos de firma, descarga, integridad y arranque.
+
+Introduce primero la URL del directorio y el nombre de cuenta. Al editar esos campos VIMP vacía la contraseña para evitar que se envíe a otro servicio o con otra identidad.

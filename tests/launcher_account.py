@@ -62,6 +62,12 @@ def main():
 
                 set_text(control(107), origin)
                 set_text(control(113), "visitor")
+                for field, value in ((107, "http://127.0.0.1:1"), (113, "other")):
+                    set_text(control(114), password)
+                    set_text(control(field), value)
+                    assert send(control(114), 0x000E) == 0 and sessions() == 0
+                set_text(control(107), origin)
+                set_text(control(113), "visitor")
                 set_text(control(114), password + "x")
                 submit()
                 assert sessions() == 0 and "No se pudo" in text(control(105))
