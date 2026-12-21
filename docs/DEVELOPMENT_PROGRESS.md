@@ -32,6 +32,16 @@
 
 [S21-16 · Diagnóstico comprobable](VERIFICATION_REPORT.md#s21-16).
 
+[S21-17 · Instancias independientes](VERIFICATION_REPORT.md#s21-17).
+
+[S21-18 · Aislamiento de sesiones](VERIFICATION_REPORT.md#s21-18).
+
+[S21-19 · Auditoría de resultados](VERIFICATION_REPORT.md#s21-19).
+
+[S21-20 · Recorrido operativo por interfaz](VERIFICATION_REPORT.md#s21-20).
+
+[S21-21 · Matriz de permisos y revalidación](VERIFICATION_REPORT.md#s21-21).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

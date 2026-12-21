@@ -36,6 +36,7 @@
         <a href="#activity-section">Actividad</a>
       </nav>
 
+      <label id="instance-picker" hidden>Instancia de destino<select id="instance"></select></label>
       <section id="summary" aria-labelledby="summary-title">
         <div class="section-title">
           <div>
@@ -195,6 +196,11 @@
       <section class="surface" id="activity-section" aria-labelledby="activity-heading">
         <h2 id="activity-heading">Actividad reciente</h2>
         <p id="activity-empty" class="empty">Todavía no hay cambios registrados.</p>
+        <details>
+          <summary>Auditoría de acceso y operaciones</summary>
+          <p class="muted">HTTP 202 indica solicitud aceptada. Comprueba el estado final en el resumen. Los registros sin respuesta quedan como pendientes.</p>
+          <ol id="audit" class="activity"></ol>
+        </details>
         <ol id="activity" class="activity"></ol>
       </section>
     </div>

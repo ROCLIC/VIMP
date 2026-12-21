@@ -253,6 +253,17 @@ if(VIMP_BUILD_TESTS)
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-directory-smoke PROPERTIES TIMEOUT 30)
+  option(VIMP_PANEL_BROWSER_TEST "Run the Playwright operator journey" OFF)
+  if(VIMP_PANEL_BROWSER_TEST)
+    set(VIMP_PANEL_BROWSER "" CACHE FILEPATH "Optional Chromium executable for Playwright")
+    set(panel_browser_options)
+    if(VIMP_PANEL_BROWSER)
+      list(APPEND panel_browser_options --browser "${VIMP_PANEL_BROWSER}")
+    endif()
+    add_test(NAME vimp-panel-browser COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/panel_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
+    set_tests_properties(vimp-panel-browser PROPERTIES TIMEOUT 180)
+  endif()
   add_test(NAME vimp-panel-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/panel_smoke.py"
     --services "${PROJECT_SOURCE_DIR}/services")
   set_tests_properties(vimp-panel-smoke PROPERTIES TIMEOUT 20)

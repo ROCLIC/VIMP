@@ -77,6 +77,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def reply(self, status, data=None, headers=()):
+        if getattr(self, "audit_id", None) is not None:
+            seq, self.audit_id = self.audit_id, None
+            self.server.store.finish_audit(seq, status, getattr(self, "audit_detail", ""))
         body = json.dumps(data, ensure_ascii=True).encode("ascii") if data is not None else b""
         self.send_body(status, body, "application/json", headers)
 
@@ -218,7 +221,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid status record")
             managed = self.server.panel.managed if self.server.panel else None
             accepted = self.server.store.heartbeat(headers[0][7:], **data,
-                                                   managed_id=managed.entry if managed else None)
+                                                   managed_id=tuple(managed) if isinstance(managed, dict) else
+                                                   managed.entry if managed else None)
         except (ValueError, RecursionError, socket.timeout):
             self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_status"})
             return
@@ -229,6 +233,37 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
             return
         self.reply(HTTPStatus.NO_CONTENT)
+
+
+def load_instances(path, bin_dir, store, stack):
+    path = pathlib.Path(path).resolve()
+    with path.open("rb") as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("Instance file too large")
+    specs = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_object)
+    if not isinstance(specs, list) or not 1 <= len(specs) <= 16:
+        raise ValueError("Expected 1..16 instances")
+    instances, paths = {}, set()
+    files = {"config", "resources", "join_key", "vehicle_db"}
+    for spec in specs:
+        if (not isinstance(spec, dict) or not {"entry", "config"} <= set(spec)
+                or set(spec) - files - {"entry", "world", "world_capacity", "demo_vehicles"}
+                or spec.get("world", "demo") not in ("demo", "empty")):
+            raise ValueError("Invalid instance")
+        store.validate_id(spec["entry"])
+        if spec["entry"] in instances:
+            raise ValueError("Duplicate instance")
+        for field in files.intersection(spec):
+            if not isinstance(spec[field], str) or not spec[field]:
+                raise ValueError("Invalid file")
+            spec[field] = (path.parent / spec[field]).resolve()
+            if field in ("config", "vehicle_db"):
+                if spec[field] in paths:
+                    raise ValueError("Shared mutable file")
+                paths.add(spec[field])
+        instances[spec["entry"]] = stack.enter_context(ManagedServer(bin_dir, store=store, **spec))
+    return instances
 
 
 def main():
@@ -242,6 +277,7 @@ def main():
     serve.add_argument("--tls-key")
     serve.add_argument("--admin-origin")
     serve.add_argument("--manage-config")
+    serve.add_argument("--manage-instances", type=pathlib.Path)
     serve.add_argument("--manage-bin", type=pathlib.Path,
                        default=pathlib.Path(__file__).resolve().parent.parent / "bin")
     serve.add_argument("--manage-resources")
@@ -318,7 +354,9 @@ def main():
                 tls.load_cert_chain(args.tls_cert, args.tls_key)
             if not args.host.is_loopback and tls is None:
                 raise ValueError("A non-loopback directory listener requires TLS")
-            if args.manage_config and not args.admin_origin:
+            if args.manage_config and args.manage_instances:
+                raise ValueError("Select a single server or an instance list")
+            if (args.manage_config or args.manage_instances) and not args.admin_origin:
                 raise ValueError("Management requires an authenticated panel")
             if not args.manage_config and (
                 args.manage_resources or args.manage_join_key or args.manage_entry or args.manage_world != "demo"
@@ -328,6 +366,8 @@ def main():
                 raise ValueError("Management options require a managed configuration")
             with ExitStack() as stack:
                 managed = None
+                if args.manage_instances:
+                    managed = load_instances(args.manage_instances, args.manage_bin, store, stack)
                 if args.manage_config:
                     managed = stack.enter_context(ManagedServer(
                         args.manage_bin, args.manage_config, args.manage_resources, args.manage_join_key,
@@ -343,7 +383,7 @@ def main():
                 server.serve_forever()
     except KeyboardInterrupt:
         return 0
-    except (ValueError, sqlite3.Error, OSError, EOFError) as error:
+    except (ValueError, RecursionError, sqlite3.Error, OSError, EOFError) as error:
         parser.exit(1, f"{error}\n")
     return 0
 

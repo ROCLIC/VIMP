@@ -1,5 +1,6 @@
 # ROCLIC
 """Authenticated routes for managing directory enrollments."""
+from copy import copy
 import hmac
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
@@ -67,6 +68,25 @@ class PanelRoutes:
         return ("Set-Cookie", value + ("; Secure" if self.secure else ""))
 
     # ROCLIC
+    def select(self, handler):
+        routes = copy(self)
+        routes.instances = list(self.managed) if isinstance(self.managed, dict) else []
+        headers = handler.headers.get_all("X-VIMP-Instance") or []
+        if routes.instances:
+            if not headers and handler.path == "/v1/admin/managed":
+                headers = routes.instances[:1]
+            routes.managed = self.managed.get(headers[0]) if len(headers) == 1 else None
+        elif headers and (not self.managed or headers != [self.managed.entry]):
+            routes.managed = None
+        return routes
+
+    def start_audit(self, handler, actor, operation):
+        managed = operation.startswith("managed")
+        target = (self.managed.entry or "@local") if managed and self.managed else (
+            "@unknown" if managed else "@directory")
+        handler.audit_id = self.store.begin_audit(actor, operation, target)
+        handler.audit_detail = ""
+
     def get(self, handler):
         if not self.check_host(handler):
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "invalid_host"})
@@ -82,8 +102,11 @@ class PanelRoutes:
         if handler.path == "/v1/admin/session":
             return handler.reply(HTTPStatus.OK, {"name": session["name"], "csrf": session["csrf"]})
         identity = self.access.rights(session["name"])
+        self = self.select(handler)
         reads = {"/v1/admin/security": "audit", "/v1/admin/permissions": "roles",
                  "/v1/admin/managed/config": "config"}
+        if handler.path in reads:
+            self.start_audit(handler, session["name"], handler.path.removeprefix("/v1/admin/") + "/read")
         if handler.path in reads and reads[handler.path] not in identity["rights"]:
             self.store.record(session["name"], "denied", handler.path)
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
@@ -97,6 +120,8 @@ class PanelRoutes:
             overview = self.store.overview()
             if "audit" not in identity["rights"]:
                 overview["activity"] = []
+            else:
+                overview["audit"] = self.store.recent_audit()
             return handler.reply(HTTPStatus.OK, overview)
         if self.managed and handler.path == "/v1/admin/managed/config":
             try:
@@ -104,7 +129,7 @@ class PanelRoutes:
             except (ValueError, RecursionError):
                 return handler.reply(HTTPStatus.CONFLICT, {"error": "invalid_configuration"})
         if handler.path == "/v1/admin/managed":
-            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity), **identity})
+            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity), "instances": self.instances, **identity})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
 
     def snapshot(self, identity):
@@ -130,6 +155,10 @@ class PanelRoutes:
         session = self.auth.session(token)
         if not session:
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
+        operation = handler.path.removeprefix("/v1/admin/")
+        self = self.select(handler)
+        if operation in WRITES or operation == "logout":
+            self.start_audit(handler, session["name"], operation)
         csrf = handler.headers.get_all("X-VIMP-CSRF") or []
         if len(csrf) != 1 or not csrf[0].isascii() or not hmac.compare_digest(csrf[0], session["csrf"]):
             self.store.security_event("csrf_denied", session["name"])
@@ -142,7 +171,9 @@ class PanelRoutes:
         if not isinstance(body, dict):
             raise ValueError("Invalid panel record")
         identity = self.access.rights(session["name"])
-        permission = WRITES.get(handler.path.removeprefix("/v1/admin/"))
+        permission = WRITES.get(operation)
+        if body.get("action") in ("start", "restart", "stop", "ban", "unban", "restore", "create"):
+            handler.audit_detail = body["action"]
         if not permission:
             return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
         if permission not in identity["rights"]:
@@ -174,7 +205,17 @@ class PanelRoutes:
             if set(body) != {"generation", "seconds"}:
                 raise ValueError("Invalid restart request")
             name, scope = session["name"], self.managed.entry or "dedicated"
-            self.managed.schedule(**body, audit=lambda action: self.store.record(name, action, scope))
+            def dispatch(action):
+                if action == "scheduled_restart":
+                    event = self.store.begin_audit(name, "managed/dispatch", scope)
+                    if "process" not in self.access.rights(name)["rights"]:
+                        self.store.finish_audit(event, HTTPStatus.FORBIDDEN, "restart")
+                        raise PermissionError("Restart permission revoked")
+                    self.store.record(name, action, scope)
+                    self.store.finish_audit(event, HTTPStatus.ACCEPTED, "restart")
+                else:
+                    self.store.record(name, action, scope)
+            self.managed.schedule(**body, audit=dispatch)
             return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity)})
         if self.managed and handler.path == "/v1/admin/managed/command":
             if (set(body) != {"generation", "name", "argument"} or not isinstance(body["name"], str)
@@ -218,7 +259,7 @@ class PanelRoutes:
             if set(body) != {"action"} or body["action"] not in ("start", "stop", "restart"):
                 raise ValueError("Invalid managed action")
             verb = body["action"]
-            self.store.record(session["name"], f"{verb}_requested", "dedicated")
+            self.store.record(session["name"], f"{verb}_requested", self.managed.entry or "dedicated")
             self.managed.action(verb)
             return handler.reply(HTTPStatus.ACCEPTED, {"managed": self.snapshot(identity)})
         if self.managed and handler.path == "/v1/admin/managed/moderate":
@@ -237,7 +278,7 @@ class PanelRoutes:
             if set(body) != {"name", "seconds"}:
                 raise ValueError("Invalid invitation request")
             token = self.managed.invite(**body)
-            self.store.record(session["name"], "invite", "dedicated")
+            self.store.record(session["name"], "invite", self.managed.entry or "dedicated")
             return handler.reply(HTTPStatus.CREATED, {"token": token})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
 

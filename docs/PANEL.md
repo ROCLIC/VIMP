@@ -107,3 +107,30 @@ Con el dedicado detenido, abre **Configuración de la instancia**. Ajusta nombre
 El alta local `operator nombre --role viewer` concede consulta. El rol moderator incorpora expulsión, baneos e invitaciones. El rol operator incorpora control de procesos, recursos y registros. El rol admin incluye gestión de cuentas y el resto de permisos del panel. Los operadores anteriores conservan su acceso administrativo. Al renovar una contraseña sin indicar rol se conservan sus permisos.
 
 En **Roles y permisos** un administrador asigna roles a otras cuentas y puede conceder o revocar capacidades individuales. La administración de roles está reservada a admin. Asignar un rol sustituye las excepciones particulares. El servicio consulta los permisos en cada solicitud, incluso si la sesión ya estaba iniciada.
+
+## Varias instancias
+
+Con el panel autenticado cambia `--manage-config` por `--manage-instances instancias.json`. Admite entre 1 y 16 entradas ya inscritas en el directorio. Las rutas relativas parten del archivo de instancias. Usa puertos distintos que coincidan con las inscripciones y separa archivos de configuración y persistencia. Ejemplo de dos instancias locales con recursos compartidos de solo lectura.
+
+```json
+[
+  {"entry":"puerto","config":"puerto.json","resources":"resources","join_key":"puerto.key"},
+  {"entry":"sierra","config":"sierra.json","resources":"resources","world":"empty"}
+]
+```
+
+El selector recarga la interfaz para descartar formularios y órdenes de la instancia previa. El encabezado `X-VIMP-Instance` designa el destino de cada escritura supervisada en este modo. La consulta inicial de `managed` devuelve el listado y, por defecto, la primera instancia. Los roles abarcan todas las instancias del mismo panel. Usa directorios separados cuando los responsables tengan que ser distintos.
+
+## Qué se mide y qué se guarda
+
+- El resumen calcula mensajes recibidos por segundo y bytes de fragmentos del mundo encolados por segundo, con el intervalo de muestreo real, y suma la memoria Lua de los recursos en KiB. La alerta de ocupación se evalúa con el estado vivo de cada instancia y se apaga por debajo del umbral. El valor inicial es 90 %.
+- En el servidor privado, Moderación muestra los nombres de invitación suspendidos y su vencimiento para esa instancia. La lista excluye suspensiones vencidas. La autorización sigue dependiendo de la invitación.
+- La consola permite filtrar hasta 120 líneas por texto o por número de orden, por ejemplo `#12`. El registro puede incluir texto emitido por recursos. Evita imprimir claves, invitaciones o datos sensibles.
+- Actividad muestra 40 operaciones recientes de un historial de 1000. Auditoría conserva hasta 10000 entradas y muestra 80. Guarda operador, destino, acción, hora y resultado HTTP sin cuerpos ni tokens. El código 202 indica aceptación y el resultado del proceso se comprueba en el resumen. Una operación interrumpida antes de registrar el resultado queda pendiente.
+- El permiso de configuración cubre el umbral y las copias. Detén la instancia y abre **Configuración de la instancia** para crear o restaurar una copia del JSON completo. VIMP conserva hasta 64 contenidos distintos por archivo en una carpeta privada contigua con sufijo `.backups`. Al restaurar comprueba la huella, la revisión y la validación del dedicado. Protege la carpeta bajo la cuenta del supervisor. La copia excluye las bases de datos, las claves externas y los recursos.
+
+## Prueba web automatizada
+
+Configura CMake con `-DVIMP_PANEL_BROWSER_TEST=ON`. El entorno de integración instala `playwright==1.59.0` y ejecuta `python -m playwright install chromium --only-shell`. En local puedes indicar el ejecutable con `-DVIMP_PANEL_BROWSER:FILEPATH=ruta`. CTest registra `vimp-panel-browser` y levanta servicios temporales exclusivamente en la interfaz local.
+
+La autorización de un reinicio pendiente se vuelve a evaluar al vencer el plazo. Si se revoca el permiso de procesos, el supervisor cancela el reinicio y registra la denegación.

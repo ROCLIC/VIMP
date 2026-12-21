@@ -303,6 +303,9 @@ class ManagedServer:
         if self.scheduled and self.schedule_clock() >= self.scheduled["deadline"]:
             try:
                 self.scheduled["audit"]()
+            except PermissionError:
+                self.logs.append("[PANEL] Scheduled restart denied after permission change")
+                self.scheduled = None
             except sqlite3.Error:
                 self.logs.append("[PANEL] Scheduled restart skipped because audit is unavailable")
                 self.scheduled = None

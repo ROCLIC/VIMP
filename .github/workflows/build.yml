@@ -61,12 +61,16 @@ jobs:
       - name: Bootstrap vcpkg (Linux)
         if: runner.os == 'Linux'
         run: '"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics'
+      - name: Prepare isolated panel test
+        run: |
+          python -m pip install playwright==1.59.0
+          python -m playwright install chromium --only-shell
       - name: Configure
         if: runner.os == 'Windows'
-        run: cmake --preset windows-msvc
+        run: cmake --preset windows-msvc -DVIMP_PANEL_BROWSER_TEST=ON
       - name: Configure Linux release
         if: runner.os == 'Linux'
-        run: cmake --preset linux -DCMAKE_BUILD_TYPE=Release
+        run: cmake --preset linux -DCMAKE_BUILD_TYPE=Release -DVIMP_PANEL_BROWSER_TEST=ON
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
       - name: Test

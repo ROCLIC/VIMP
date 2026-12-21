@@ -1,6 +1,7 @@
 # ROCLIC
 """End-to-end operations on a disposable VIMP instance through the web panel."""
 import argparse
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services"))
-from directory_server import DirectoryHTTPServer
+from directory_server import DirectoryHTTPServer, load_instances
 from directory_store import DirectoryStore
 from managed_server import ManagedServer
 from operator_auth import OperatorAuth
@@ -181,6 +182,26 @@ def journey(page, origin, password, screenshot, binary, port, config):
     page.click("#configuration summary")
     save = page.locator("#configuration-form button")
     expect(save).to_be_enabled()
+    page.click("#add-server")
+    for field, value in {"id": "demo", "name": "Demo", "host": "127.0.0.2", "port": "30121"}.items():
+        page.fill(f'#server-form [name="{field}"]', value)
+    page.click("#save-server")
+    expect(page.locator("#secret-dialog")).to_be_visible()
+    token = page.input_value("#secret-value")
+    assert len(token) == 43
+    page.keyboard.press("Escape")
+    page.click('[aria-label="Editar demo"]')
+    page.fill('#server-form [name="name"]', "Laguna")
+    page.click("#save-server")
+    expect(page.locator("#servers")).to_contain_text("Laguna")
+    page.click('[aria-label="Renovar token de demo"]')
+    page.click("#confirm-action")
+    expect(page.locator("#secret-dialog")).to_be_visible()
+    assert page.input_value("#secret-value") != token
+    page.keyboard.press("Escape")
+    page.click('[aria-label="Retirar demo"]')
+    page.click("#confirm-action")
+    expect(page.locator("#servers")).not_to_contain_text("Laguna")
     original = config.read_bytes()
     page.click("#backup-create")
     expect(page.locator("#notice")).to_contain_text("Copia verificada")
@@ -203,6 +224,8 @@ def journey(page, origin, password, screenshot, binary, port, config):
     page.click("#stop-server")
     page.click("#confirm-action")
     expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
+    expect(page.locator("#audit")).to_contain_text("reader · puerto · managed/kick  · HTTP 403")
+    assert ticket not in page.locator("#audit").text_content()
     copy = config.with_name(config.name + ".backups") / saved
     assert copy.read_bytes() == original
     changed = config.read_bytes()
@@ -216,16 +239,71 @@ def journey(page, origin, password, screenshot, binary, port, config):
             copy.write_bytes(original)
     assert config.read_bytes() == original
     expect(page.locator('#configuration-form [name="maxPlayers"]')).to_have_value("32")
-    page.click("#logout")
+    with page.expect_navigation():
+        page.click("#logout")
+    assert api.get(origin + "/v1/admin/session").status == 401
+    expect(page.locator("#runtime-log")).to_be_empty()
+    expect(page.locator("#activity")).to_be_empty()
     expect(page.locator("#login")).to_be_visible()
     assert not errors, errors
+
+
+def fleet_journey(page, origin, password, service, config, binary, port):
+    store = service.store
+    other = free_port()
+    while other == port:
+        other = free_port()
+    store.enroll("sierra", "Sierra", "127.0.0.1", other)
+    config.with_name("other.json").write_text(json.dumps({"host": "127.0.0.1", "port": other}))
+    listing = config.with_name("instances.json")
+    listing.write_text(json.dumps([{"entry": "puerto", "config": config.name},
+                                   {"entry": "sierra", "config": "other.json"}]))
+    with ExitStack() as stack:
+        fleet = load_instances(listing, binary, store, stack)
+        service.panel = PanelRoutes(origin, store, fleet)
+        page.fill('#login-form [name="name"]', "operator")
+        page.fill('#login-form [name="password"]', password)
+        page.click('#login-form button')
+        expect(page.locator("#instance")).to_have_value("puerto")
+        api = page.context.request
+        csrf = api.get(origin + "/v1/admin/session").json()["csrf"]
+        for instance in (None, "invalid"):
+            headers = {"Origin": origin, "X-VIMP-CSRF": csrf}
+            if instance:
+                headers["X-VIMP-Instance"] = instance
+            assert api.post(origin + "/v1/admin/managed/action", data={"action": "start"},
+                            headers=headers).status == 404
+        def select(entry):
+            with page.expect_navigation():
+                page.select_option("#instance", entry)
+            expect(page.locator("#summary-title")).to_have_text(entry)
+        for entry in ("puerto", "sierra"):
+            if entry == "sierra":
+                select(entry)
+            expect(page.locator("#summary-state")).to_have_text("Detenido")
+            page.click("#start-server")
+            expect(page.locator("#summary-state")).to_have_text("En ejecución", timeout=15000)
+        first, second = [item.snapshot()["pid"] for item in fleet.values()]
+        assert first and second and first != second
+        select("puerto")
+        page.click("#stop-server")
+        page.click("#confirm-action")
+        expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
+        assert fleet["sierra"].snapshot()["pid"] == second
+        select("sierra")
+        expect(page.locator("#summary-state")).to_have_text("En ejecución")
+        page.click("#stop-server")
+        page.click("#confirm-action")
+        expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
+        page.click("#logout")
+        expect(page.locator("#login")).to_be_visible()
 
 
 # ROCLIC
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
-    parser.add_argument("--browser", type=Path, required=True)
+    parser.add_argument("--browser", type=Path)
     parser.add_argument("--screenshot", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="vimp-panel-") as temp, sync_playwright() as runtime:
@@ -261,6 +339,7 @@ end
                     try:
                         page = browser.new_page(viewport={"width": 1360, "height": 900})
                         journey(page, origin, password, args.screenshot, args.bin_dir.resolve(), port, config)
+                        fleet_journey(page, origin, password, service, config, args.bin_dir, port)
                     finally:
                         browser.close()
                 finally:

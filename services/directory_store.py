@@ -59,6 +59,11 @@ class DirectoryStore:
                     BEGIN UPDATE catalog_revision SET generation=generation+1; END;
                 CREATE TRIGGER IF NOT EXISTS catalog_remove AFTER DELETE ON servers
                     BEGIN UPDATE catalog_revision SET generation=generation+1; END;
+                CREATE TABLE IF NOT EXISTS panel_audit (
+                    seq INTEGER PRIMARY KEY, recorded_at INTEGER NOT NULL, operator TEXT NOT NULL,
+                    action TEXT NOT NULL, scope TEXT NOT NULL, result INTEGER NOT NULL,
+                    detail TEXT NOT NULL DEFAULT ''
+                );
                 CREATE TABLE IF NOT EXISTS panel_thresholds (
                     scope TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 100)
                 );
@@ -150,10 +155,12 @@ class DirectoryStore:
         observed = int(time.time())
         expiry = observed + PRESENCE_TTL if online else 0
         with closing(self.connect()) as database, database:
+            protected = managed_id if isinstance(managed_id, tuple) else (managed_id or "",)
+            marks = ",".join("?" for _ in protected)
             result = database.execute(
-                """UPDATE servers SET players = ?, capacity = ?, expires = ?, last_seen = ?
-                   WHERE token_digest = ? AND id != coalesce(?, '')""",
-                (players, capacity, expiry, observed, self.digest(token), managed_id),
+                f"""UPDATE servers SET players = ?, capacity = ?, expires = ?, last_seen = ?
+                   WHERE token_digest = ? AND id NOT IN ({marks})""",
+                (players, capacity, expiry, observed, self.digest(token), *protected),
             )
             return result.rowcount == 1
 
@@ -317,6 +324,23 @@ class DirectoryStore:
         if not isinstance(name, str) or not re.fullmatch(r"[ -~]{1,32}", name) or not name.strip():
             raise ValueError("Invalid player name")
         return name.strip().lower()
+
+    def begin_audit(self, actor, action, scope):
+        with closing(self.connect()) as db, db:
+            seq = db.execute("INSERT INTO panel_audit(recorded_at,operator,action,scope,result) "
+                             "VALUES (?,?,?,?,0)", (int(time.time()), actor, action, scope)).lastrowid
+            db.execute("DELETE FROM panel_audit WHERE seq<=?", (seq - 10000,))
+            return seq
+
+    def finish_audit(self, seq, status, detail=""):
+        with closing(self.connect()) as db, db:
+            db.execute("UPDATE panel_audit SET result=?,detail=? WHERE seq=?", (int(status), detail, seq))
+
+    def recent_audit(self):
+        with closing(self.connect()) as db:
+            return [dict(zip(("id", "recorded_at", "operator", "action", "scope", "result", "detail"), row))
+                    for row in db.execute("SELECT seq,recorded_at,operator,action,scope,result,detail "
+                                          "FROM panel_audit ORDER BY seq DESC LIMIT 80")]
 
     def threshold(self, scope, value=None):
         with closing(self.connect()) as db, db:

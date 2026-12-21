@@ -22,11 +22,11 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S21-14 | El panel permite crear y restaurar una copia de respaldo verificando su contenido | VERIFIED | [Respaldo verificado de configuración](VERIFICATION_REPORT.md#s21-14) |
 | S21-15 | El panel genera alertas para condiciones operativas configuradas | VERIFIED | [Umbral de ocupación](VERIFICATION_REPORT.md#s21-15) |
 | S21-16 | Las operaciones fallidas producen diagnósticos accesibles al operador y muestran su resultado real | VERIFIED | [Diagnóstico comprobable](VERIFICATION_REPORT.md#s21-16) |
-| S21-17 | El operador puede gestionar varias instancias e identificar en cuál se aplica cada acción | PENDING | Recorrido con dos instancias independientes |
-| S21-18 | La autenticación protege el acceso al panel, rechaza credenciales inválidas y controla sesiones vencidas o cerradas | PENDING | Pruebas de autenticación y ciclo de sesión |
-| S21-19 | El registro de auditoría permite rastrear el operador, la acción, el momento y el resultado | PENDING | Revisión de registros producidos por operaciones conocidas |
-| S21-20 | Las tareas operativas cubiertas por el panel se ejecutan de extremo a extremo desde su interfaz con los archivos internos gestionados por VIMP | PENDING | Recorrido de administración que reproduce todas las tareas operativas previstas |
-| S21-21 | Cada acción sensible exige un permiso explícito y genera un registro de auditoría, incluida la denegación | PENDING | Matriz de acciones sensibles y pruebas con operadores autorizados y denegados |
+| S21-17 | El operador puede gestionar varias instancias e identificar en cuál se aplica cada acción | VERIFIED | [Instancias independientes](VERIFICATION_REPORT.md#s21-17) |
+| S21-18 | La autenticación protege el acceso al panel, rechaza credenciales inválidas y controla sesiones vencidas o cerradas | VERIFIED | [Aislamiento de sesiones](VERIFICATION_REPORT.md#s21-18) |
+| S21-19 | El registro de auditoría permite rastrear el operador, la acción, el momento y el resultado | VERIFIED | [Auditoría de resultados](VERIFICATION_REPORT.md#s21-19) |
+| S21-20 | Las tareas operativas cubiertas por el panel se ejecutan de extremo a extremo desde su interfaz con los archivos internos gestionados por VIMP | VERIFIED | [Recorrido operativo por interfaz](VERIFICATION_REPORT.md#s21-20) |
+| S21-21 | Cada acción sensible exige un permiso explícito y genera un registro de auditoría, incluida la denegación | VERIFIED | [Matriz de permisos y revalidación](VERIFICATION_REPORT.md#s21-21) |
 
 ## 22. SDK oficial para desarrolladores
 

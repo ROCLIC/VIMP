@@ -122,5 +122,9 @@ summary { cursor: pointer; font-weight: 650; color: #234c80; }
 .service-grid dt, #summary-health { color: #c7dfef; font-size: .87rem; }
 .service-grid dd { font-size: 1.22rem; font-weight: 650; margin: .3rem 0 0; font-variant-numeric: tabular-nums; }
 #summary-health { border-top: 1px solid #547087; padding-top: .85rem; }
+#occupancy-alert { color: #ffdc9f; font-weight: 700; }
+#instance-picker { max-width: 24rem; margin: 0 0 1rem; }
+#active-bans, #audit { max-height: 20rem; overflow: auto; overflow-wrap: anywhere; }
+#audit li { display: block; font-variant-numeric: tabular-nums; }
 #summary[data-health="warning"] #summary-health { color: #ffd394; }
 /* ROCLIC */

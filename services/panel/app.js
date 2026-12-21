@@ -35,6 +35,11 @@ const runtimeErrors = {
   lease_failed: "No se pudo renovar el permiso temporal del proceso.",
 };
 const dateTime = new Intl.DateTimeFormat("es", { dateStyle: "short", timeStyle: "medium" });
+let selectedInstance = sessionStorage.getItem("vimp-instance") || "";
+get("instance").onchange = event => {
+  sessionStorage.setItem("vimp-instance", event.currentTarget.value);
+  location.reload();
+};
 let csrf = "";
 let servers = [];
 let editing = null;
@@ -57,14 +62,19 @@ function message(text = "", failure = false) {
 }
 
 async function request(path, data) {
+  const startingSession = csrf;
   const options = { cache: "no-store", signal: AbortSignal.timeout(8000) };
   if (data !== undefined) {
     options.method = "POST";
     options.headers = { "Content-Type": "application/json", "X-VIMP-CSRF": csrf };
     options.body = JSON.stringify(data);
   }
+  if (path.startsWith("managed") && selectedInstance) {
+    options.headers = {...options.headers, "X-VIMP-Instance": selectedInstance};
+  }
   const response = await fetch("/v1/admin/" + path, options);
   const result = response.status === 204 ? {} : await response.json();
+  if (startingSession !== csrf) throw new Error("La sesión ha cambiado.");
   if (!response.ok) {
     if (response.status === 401 && path !== "login") showLogin();
     throw new Error(errors[result.error] || "La operación no se pudo completar.");
@@ -73,6 +83,7 @@ async function request(path, data) {
 }
 
 function showLogin() {
+  const reset = Boolean(csrf);
   csrf = "";
   rights = [];
   accessLoaded = false;
@@ -83,6 +94,10 @@ function showLogin() {
     if (get(id).open) get(id).close();
   }
   get("secret-value").value = "";
+  if (reset) {
+    sessionStorage.removeItem("vimp-instance");
+    location.reload();
+  }
 }
 
 async function showDashboard(session) {
@@ -335,12 +350,33 @@ function refresh() {
     get("online-count").textContent = servers.filter((server) => server.online).length;
     get("players-count").textContent = servers.reduce((sum, server) => sum + (server.online ? server.players : 0), 0);
     get("directory-status").textContent = "Actualizado a las " + new Date().toLocaleTimeString("es");
+    const choices = runtime.instances;
+    if (!runtime.managed && selectedInstance) {
+      selectedInstance = "";
+      sessionStorage.removeItem("vimp-instance");
+      location.reload();
+      return;
+    }
+    if (choices.length) {
+      selectedInstance = runtime.managed.entry;
+      const selector = get("instance");
+      if (!selector.options.length) selector.replaceChildren(...choices.map(key => new Option(key, key)));
+      selector.value = selectedInstance;
+    }
+    get("instance-picker").hidden = choices.length <= 1;
     rights = runtime.rights;
     get("permissions").hidden = !can("roles");
     get("activity-section").hidden = !can("audit");
     get("add-server").hidden = !can("directory");
     if (can("roles") && !accessLoaded) loadAccess().catch((error) => message(error.message, true));
     renderServers();
+    get("audit").replaceChildren(...(overview.audit || []).map(event => {
+      const row = document.createElement("li");
+      const result = event.result ? "HTTP " + event.result : "Pendiente";
+      row.textContent = formatTime(event.recorded_at) + " · " + event.operator + " · " +
+        event.scope + " · " + event.action + " " + event.detail + " · " + result;
+      return row;
+    }));
     renderActivity(overview.activity);
     renderManaged(runtime.managed);
   }).catch((error) => {
@@ -375,6 +411,7 @@ function confirmAction(title, description, label) {
   get("confirm-description").textContent = description;
   get("confirm-action").textContent = label;
   dialog.returnValue = "cancel";
+  if (selectedInstance) get("confirm-description").textContent += " Instancia · " + selectedInstance;
   dialog.showModal();
   return new Promise((resolve) =>
     dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true }));

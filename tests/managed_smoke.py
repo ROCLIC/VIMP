@@ -27,6 +27,7 @@ def main():
     from directory_server import DirectoryHTTPServer
     from directory_store import DirectoryStore
     from managed_server import ManagedServer
+    from panel_roles import WRITES
     from operator_auth import OperatorAuth
     from panel_api import PanelRoutes
 
@@ -44,6 +45,7 @@ def main():
         subprocess.run([sys.executable, args.services / "game_invite.py", "keygen", key], check=True, timeout=4)
         store = DirectoryStore(root / "directory.sqlite")
         OperatorAuth(store).set_password("operator", password)
+        OperatorAuth(store).set_password("helper", password, role="viewer")
         presence_token = store.enroll("local", "Managed", "127.0.0.1", port)
         with ManagedServer(args.bin_dir, config, join_key=key, world="empty", store=store,
                            entry="local", world_capacity=1024) as managed:
@@ -142,6 +144,27 @@ def main():
                     managed.schedule_clock = lambda: clock[0]
                     def schedule(delay):
                         return request("managed/schedule", {"generation": initial["generation"], "seconds": delay})
+                    admin = headers.copy()
+                    headers = {"Content-Type": "application/json", "Origin": origin}
+                    helper, cookie = request("login", {"name": "helper", "password": password})
+                    headers.update({"Cookie": cookie["Set-Cookie"].split(";", 1)[0], "X-VIMP-CSRF": helper["csrf"]})
+                    for route in WRITES:
+                        request(route, {}, status=403)
+                    for route in ("permissions", "security", "managed/config"):
+                        request(route, status=403)
+                    denied = {a["action"] for a in store.recent_audit()
+                              if a["operator"] == "helper" and a["result"] == 403}
+                    assert denied == set(WRITES) | {"permissions/read", "security/read", "managed/config/read"}
+                    assert not state()["logs"] and "bans" not in state()
+                    service.panel.access.assign("operator", {"name": "helper", "role": "operator"})
+                    schedule(5)
+                    service.panel.access.assign("operator", {"name": "helper", "role": "viewer"})
+                    clock[0] = 105.
+                    until(lambda: not state()["restart_at"])
+                    assert state()["pid"] == initial["pid"]
+                    assert any(a["action"] == "managed/dispatch" and a["result"] == 403 and
+                               a["operator"] == "helper" for a in store.recent_audit())
+                    headers = admin
                     schedule(12)
                     schedule(30)
                     clock[0] = 115.
@@ -156,6 +179,8 @@ def main():
                     current = until(lambda: (value := state())["state"] == "running" and value["run"] == 2 and value)
                     request("managed/invite", {"name": "Visitor", "seconds": 60}, status=409)
                     actions = [entry["action"] for entry in store.overview()["activity"]]
+                    assert any(a["action"] == "managed/dispatch" and a["result"] == 202 and
+                               a["operator"] == "operator" for a in store.recent_audit())
                     assert actions.count("scheduled_restart") == 1 and "reschedule" in actions and "cancel" in actions
                     assert {b["player"] for b in current["bans"]} == {"visitor", "live"}
                     lift = {"action": "unban", "name": "Visitor"}

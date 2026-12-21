@@ -130,6 +130,13 @@ def main():
             assert entry["name"] == "Updated" and entry["revision"] == 2 and entry["last_seen"]
             assert not entry["listed"] and entry["online"]
             assert [event["action"] for event in overview["activity"][:3]] == ["rotate", "edit", "enroll"]
+            audit = overview["audit"]
+            assert {(a["action"], a["result"]) for a in audit} >= {
+                ("edit", 204), ("edit", 409), ("enroll", 201), ("enroll", 403), ("enroll", 400)}
+            assert all(a["recorded_at"] > 0 and a["operator"] == "operator" for a in audit)
+            assert [a["id"] for a in audit] == sorted({a["id"] for a in audit}, reverse=True)
+            for secret in (password, token, replacement, csrf, cookie):
+                assert secret.encode() not in raw
             assert replacement.encode("ascii") not in raw
             get("/v1/admin/remove", request, method="POST", data={"id": "rp", "revision": 2}, status=204)
             assert not store.heartbeat(replacement, 3, 16, True)

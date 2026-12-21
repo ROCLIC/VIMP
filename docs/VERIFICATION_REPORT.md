@@ -112,6 +112,36 @@ Un cliente en 32 plazas activó el umbral del 3 % establecido desde la interfaz.
 
 El navegador envió un comando desconocido y observó el rechazo en el aviso y en la línea de registro con número de operación. También distinguió la copia dañada, el error de validación de configuración y la falta de conexión. El acuse de consola solo confirma encolado. Recorrido completo y ambas pruebas CTest de panel y supervisor correctos en Windows.
 
+### S21-17
+
+**Instancias independientes**
+
+`vimp-panel-browser` cargó el inventario con dos configuraciones relativas, inició Puerto y Sierra a la vez, confirmó PID distintos, detuvo Puerto y comprobó la continuidad de Sierra antes de detenerla. En modo múltiple se rechazó el arranque sin selección y con destino inexistente. El directorio reserva los anuncios de todas las instancias supervisadas.
+
+### S21-18
+
+**Aislamiento de sesiones**
+
+`vimp-panel-smoke` verificó fallo de credenciales, rotación de cookie y CSRF, expiración, cierre y revocación por contraseña. El navegador cerró sesión y verificó HTTP 401, historial vacío y consola limpia en la página recargada.
+
+### S21-19
+
+**Auditoría de resultados**
+
+`vimp-panel-smoke` comparó orden, hora, cuenta, acción y códigos 201, 204, 400, 403 y 409 sobre SQLite. Se comprobó la ausencia de los secretos de la prueba. El navegador localizó la denegación de expulsión de la cuenta reader con destino puerto. La auditoría diferencia aceptación, respuesta completada y petición sin resultado.
+
+### S21-20
+
+**Recorrido operativo por interfaz**
+
+Windows MinGW ejecutó `vimp-directory-smoke`, `vimp-panel-browser`, `vimp-panel-smoke` y `vimp-managed-smoke` en 78,25 s, todos correctos. En 57,50 s el navegador recorrió alta, edición, rotación, retirada, arranque, invitación, moderación, expulsión, permisos, recursos, consola, alertas, configuración, copias, reinicios programados y parada sobre instancias temporales. La corrupción de la copia y los fallos de transporte se inyectan solo desde el laboratorio. CTest incorpora este recorrido en los dos trabajos de integración.
+
+### S21-21
+
+**Matriz de permisos y revalidación**
+
+`vimp-managed-smoke` pasó en 13,45 s tras recorrer todas las rutas de escritura de WRITES y las tres lecturas restringidas. Cada denegación del perfil de consulta devolvió 403 y se cotejó con la auditoría. Registros y suspensiones se ocultaron. El supervisor volvió a consultar los permisos antes del reinicio programado. Con revocación conservó el PID y registró 403, con autorización cambió el PID y registró 202.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.
