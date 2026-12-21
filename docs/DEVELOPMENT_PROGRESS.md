@@ -100,6 +100,22 @@
 
 [S17-20 · Recorrido integrado de roleplay](VERIFICATION_REPORT.md#s17-20).
 
+[S18-01 · Autoridad por frontera](VERIFICATION_REPORT.md#s18-01).
+
+[S18-02 · Validación del protocolo](VERIFICATION_REPORT.md#s18-02).
+
+[S18-03 · Accesos privados y operador](VERIFICATION_REPORT.md#s18-03).
+
+[S18-04 · Uso único de credenciales y mensajes](VERIFICATION_REPORT.md#s18-04).
+
+[S18-05 · Origen y autorización de eventos](VERIFICATION_REPORT.md#s18-05).
+
+[S18-06 · Cuotas y recuperación](VERIFICATION_REPORT.md#s18-06).
+
+[S18-07 · Límites de mensajes y colas](VERIFICATION_REPORT.md#s18-07).
+
+[S18-08 · Rechazos por rol y contexto](VERIFICATION_REPORT.md#s18-08).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

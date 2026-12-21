@@ -308,6 +308,54 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-roleplay-smoke` completó 103 comandos en 58,36 s. El escenario utilizó los 18 recursos en servidor simulado mediante manifiestos, comandos del anfitrión, callbacks, exports y almacenamiento público. Reinició el proceso para cada acción con una misma base, verificó las salidas exactas y un evento por comando. Incluye selección de personaje, fondos e inventario, servicios, grupos, traspasos, suspensión y restitución. No acredita autenticación de personajes remotos ni integración gráfica.
 
+### S18-01
+
+**Autoridad por frontera**
+
+[Matriz de autoridad](SECURITY.md#fronteras-de-autoridad-de-vimp). Las siete pruebas nativas indicadas pasaron tres veces (21 de 21) en el adaptador simulado y red de bucle local. Los 103 comandos de S17-20 verifican la ruta del anfitrión. Las credenciales del operador y del publicador se contrastan además en S18-03.
+
+### S18-02
+
+**Validación del protocolo**
+
+`vimp-protocol-tests` ejecutó 63 pruebas por ronda, 189 de 189 en tres rondas (30, 22 y 23 ms). Incluye `RejectsEveryTruncatedPrefix`, `RejectsCorruptHeaderAndPayload`, `RejectsInvalidStringsAndSemanticValues` y `ValidatesCapabilityRequirements`.
+
+### S18-03
+
+**Accesos privados y operador**
+
+CTest local `vimp-(invite|directory|panel)-smoke` pasó 3 de 3 en 22,02 s. Se ejercitaron invitaciones privadas, identidad del operador con cookie y credencial de publicación por servidor. El modo de desarrollo abierto admite invitados y la conexión IP directa no verifica certificados de identidad del servidor.
+
+### S18-04
+
+**Uso único de credenciales y mensajes**
+
+Dos rondas de `RejectsDuplicateHandshake`, `ResumeRejectsWrongAndReplayedCredentialsAndExpiresReservations` y `DoesNotReuseSessionIdentifiersAfterDisconnect` pasaron 6 de 6 (16,21 s). `vimp-invite-smoke` también acepta el primer uso válido y rechaza el segundo en el mismo servidor.
+
+### S18-05
+
+**Origen y autorización de eventos**
+
+Dos rondas, 10 de 10 en 241 ms. `RejectsWrongSessionAndDirection`, `ExchangesResourceEventsOnlyWithNegotiatedSessions`, `LuaNetworkRoundTripIdentifiesSenderAndOnlyRepliesToRequester`, `LoadsOnlyTheLocalSideAndLimitsNetworkTopics` y `RoutesTypedEventsOnlyToDirectDependencies`. El formato acotado se comprobó en S18-02.
+
+### S18-06
+
+**Cuotas y recuperación**
+
+Seis ejecuciones correctas en 2549 ms. `EnforcesTrafficLimit` y `EnforcesByteLimitIndependentlyOfMessageLimit` verifican las cuotas duras de mensajes y bytes. `VoiceQuotaContainsBurstsAndRecovers` comprueba que la voz vuelve a circular tras agotar la cuota temporal.
+
+### S18-07
+
+**Límites de mensajes y colas**
+
+Tres rondas de `Protocol.*Bound*` comprobaron seis casos de protocolo por ronda. `DefersIncomingEventsAndBoundsQueueAndDispatch`, `BoundsAndSanitizesConsoleMessages` y `LoadsOnlyTheLocalSideAndLimitsNetworkTopics` comprobaron tres de recursos por ronda. Total 27 de 27 en 65 ms.
+
+### S18-08
+
+**Rechazos por rol y contexto**
+
+`tests/roleplay_smoke.py --modules admin properties` pasó 15 comandos. El registro de actividad distinguió `denied` de `stored` y `read` en cada caso. Incluye operador incorrecto, suspensión activa y pérdida del permiso del titular anterior.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
@@ -2857,3 +2905,5 @@ y las pruebas de regresión en `46300da` y aprobó esa revisión sin otros
 impedimentos en el alcance simulado. La auditoría fue estática y documental.
 La compilación, ejecución y comprobación de resultados se registran por
 separado en G04–G08. La aprobación se limita al código de ese SHA.
+
+La [repetición de los contratos SQL en 1114679](https://github.com/ROCLIC/VIMP/actions/runs/50763292885) pasó PostgreSQL, MariaDB y MySQL tras limitar los índices de instalación a Ubuntu. El [fallo previo](https://github.com/ROCLIC/VIMP/actions/runs/50760994283) ocurrió al descargar metadatos de otro proveedor antes de ejecutar MySQL.

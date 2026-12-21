@@ -79,3 +79,16 @@ Linux ejecuta la suite nativa con AddressSanitizer y UndefinedBehaviorSanitizer.
 
 Cualquier adaptador de videojuegos debe utilizar interfaces y materiales autorizados. Este
 repositorio no contiene código filtrado, archivos de Rockstar ni ports de juegos.
+
+## Fronteras de autoridad de VIMP
+
+| Entrada | Decisión del servidor | Comprobación local |
+|---|---|---|
+| Cliente de juego | Control del jugador y asiento actual, simulación y publicación de posiciones | ClientCannotPublishWorldPositions, ActorActionsRequireAnAssignedPlayerOnTheServer, DriverLightsRequireCurrentSeatAndRejectPreviousOwner |
+| Voz y estado privado | Permisos de voz revocables y selección de destinatario | VoiceRightsAreIndependentAndRevocable, ReplicatesBagOnlyToAuthorizedSession |
+| Lua de cliente o recurso vecino | El gestor limita capacidades y comprueba la dependencia antes de la entrega | ClientScriptRunsCommandsWithNoWorldOrPrivateStorage, RoutesTypedEventsOnlyToDirectDependencies |
+| Roleplay de referencia | Comandos reservados al anfitrión, comprobaciones de titularidad, suspensión y turno | vimp-roleplay-smoke |
+| Operador web | Sesión del panel y comprobaciones de origen y CSRF en mutaciones | vimp-panel-smoke |
+| Publicador de directorio | Credencial emitida para su propio servidor | vimp-directory-smoke |
+
+El modo de juego abierto en loopback admite invitados. Para comprobar la identidad de acceso al juego se usa el modo privado. La configuración de prueba del anfitrión nunca debe exponerse como entrada de red.

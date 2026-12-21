@@ -65,14 +65,14 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
-| S18-01 | Mantener la autoridad sobre estados y acciones en el servidor y verificar su aplicación en cada frontera de confianza. | PENDING | SECURITY.md y pruebas de autoridad |
-| S18-02 | Validar estrictamente los paquetes antes de procesarlos y comprobar el rechazo seguro de datos inválidos. | PENDING | Pruebas defensivas del protocolo de VIMP |
-| S18-03 | Autenticar clientes y operadores mediante el mecanismo previsto para cada frontera. | PENDING | Pruebas de autenticación de VIMP |
-| S18-04 | Comprobar que la repetición de mensajes que requieren unicidad no produce un efecto adicional. | PENDING | Pruebas defensivas de protección contra replay |
-| S18-05 | Validar esquema, origen y autorización de eventos antes de entregarlos. | PENDING | Pruebas defensivas de eventos de VIMP |
-| S18-06 | Aplicar límites de tasa y verificar la recuperación al terminar el exceso. | PENDING | Pruebas defensivas de rate limiting |
-| S18-07 | Aplicar límites de tamaño o cantidad de mensajes según el contrato del canal. | PENDING | Pruebas de límites del protocolo |
-| S18-08 | Controlar permisos y registrar rechazos de operaciones no autorizadas. | PENDING | Pruebas de autorización por rol y contexto |
+| S18-01 | Mantener la autoridad sobre estados y acciones en el servidor y verificar su aplicación en cada frontera de confianza. | VERIFIED | [Autoridad por frontera](VERIFICATION_REPORT.md#s18-01) |
+| S18-02 | Validar estrictamente los paquetes antes de procesarlos y comprobar el rechazo seguro de datos inválidos. | VERIFIED | [Validación del protocolo](VERIFICATION_REPORT.md#s18-02) |
+| S18-03 | Autenticar clientes y operadores mediante el mecanismo previsto para cada frontera. | VERIFIED | [Accesos privados y operador](VERIFICATION_REPORT.md#s18-03) |
+| S18-04 | Comprobar que la repetición de mensajes que requieren unicidad no produce un efecto adicional. | VERIFIED | [Uso único de credenciales y mensajes](VERIFICATION_REPORT.md#s18-04) |
+| S18-05 | Validar esquema, origen y autorización de eventos antes de entregarlos. | VERIFIED | [Origen y autorización de eventos](VERIFICATION_REPORT.md#s18-05) |
+| S18-06 | Aplicar límites de tasa y verificar la recuperación al terminar el exceso. | VERIFIED | [Cuotas y recuperación](VERIFICATION_REPORT.md#s18-06) |
+| S18-07 | Aplicar límites de tamaño o cantidad de mensajes según el contrato del canal. | VERIFIED | [Límites de mensajes y colas](VERIFICATION_REPORT.md#s18-07) |
+| S18-08 | Controlar permisos y registrar rechazos de operaciones no autorizadas. | VERIFIED | [Rechazos por rol y contexto](VERIFICATION_REPORT.md#s18-08) |
 | S18-09 | Validar movimientos respecto a la posición, el tiempo y las reglas del servidor. | PENDING | Pruebas defensivas de movimiento propio |
 | S18-10 | Validar que cada acción respeta sus precondiciones autoritativas. | PENDING | Pruebas defensivas de acciones de VIMP |
 | S18-11 | Prevenir la duplicación de entidades al repetir o superponer solicitudes legítimas. | PENDING | Pruebas defensivas de idempotencia y concurrencia |
