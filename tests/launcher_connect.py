@@ -41,7 +41,10 @@ def run(binary, quick):
             if quick:
                 check_access(window, field)
             assert "update.pub" in text(field(105))
-            set_text(field(102), "0")
+            for identifier, value in [(101, "127.0.0.2"), (102, "0"), (103, "Guest")]:
+                set_text(field(109), "previous")
+                set_text(field(identifier), value)
+                assert send(field(109), 0x000E) == 0 and user32.IsWindowEnabled(field(1))
             click(1)
             assert "65535" in text(field(105))
             set_text(field(107), "http://invalid/")

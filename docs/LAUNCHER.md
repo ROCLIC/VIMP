@@ -37,8 +37,9 @@ filtra un directorio real, verifica la selección al volver a consultarlo y cone
 cliente incluido. Comprueba también que el botón vuelve a habilitarse al terminar
 el servidor de prueba y recupera favoritos e historial al volver a abrir el launcher.
 
-Si el servidor es privado, pega el código recibido en **Código de invitación** y
-escribe el nombre exacto para el que se emitió. El campo se borra al abrir el cliente.
+Para un servidor privado selecciona primero el destino y escribe el nombre exacto del jugador.
+Después pega el código en **Invitación para servidor privado**. El launcher lo vacía al cambiar
+la dirección, el puerto o el jugador y al iniciar el cliente. Si cambias de servidor, usa su propia invitación.
 Consulta [Invitaciones de acceso](INVITATIONS.md) para emitir un código.
 
 ## Búsqueda y tiempo de respuesta

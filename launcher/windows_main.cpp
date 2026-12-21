@@ -751,6 +751,13 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (HIWORD(wparam) == EN_CHANGE && launcher->invitation &&
+            (LOWORD(wparam) == 101 || LOWORD(wparam) == 102 || LOWORD(wparam) == 103) &&
+            GetWindowTextLengthW(launcher->invitation)) {
+            SetWindowTextW(launcher->invitation, L"");
+            SetWindowTextW(launcher->status, L"Destino o jugador cambiado. Introduce de nuevo la invitación.");
+            return 0;
+        }
         if (HIWORD(wparam) == CBN_SELCHANGE && (LOWORD(wparam) == 104 || LOWORD(wparam) == 118 ||
                 LOWORD(wparam) == 122 || LOWORD(wparam) == 123)) {
             try {
@@ -786,9 +793,12 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             try {
                 const bool changed = field_text(launcher->host) != target->host ||
                                      field_text(launcher->port) != target->port;
-                SetWindowTextW(launcher->host, target->host.c_str());
-                SetWindowTextW(launcher->port, target->port.c_str());
-                if (changed && GetWindowTextLengthW(launcher->invitation)) {
+                const bool requireTicket = changed && GetWindowTextLengthW(launcher->invitation);
+                if (changed) {
+                    SetWindowTextW(launcher->host, target->host.c_str());
+                    SetWindowTextW(launcher->port, target->port.c_str());
+                }
+                if (requireTicket) {
                     SetWindowTextW(launcher->invitation, L"");
                     SetWindowTextW(launcher->status, L"Destino cambiado. Introduce su invitación antes de conectar.");
                     return 0;

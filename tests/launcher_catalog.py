@@ -31,6 +31,9 @@ def check_catalog(window, control, text, store):
 
     refresh()
     assert ports() == [31001, 31002, 31003, 31004]
+    set_text(control(109), "previous")
+    choose(window, 108, 0)
+    assert send(control(109), 0x000E) == 0 and user32.IsWindowEnabled(control(1))
     set_text(control(110), "puerto")
     for index, expected in [(1, [31001, 31003]), (2, [31002, 31003]), (3, [31003])]:
         choose(window, 118, index)
