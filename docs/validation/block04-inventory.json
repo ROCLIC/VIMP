@@ -1,0 +1,819 @@
+{
+  "base": "9b7d484ff8c29c6ee88caa7933d564db4159a697",
+  "reviewed": "b6599c03fe6e78c2722e02e8b729b4230bcb97b1",
+  "author": "ROCLIC",
+  "commits": [
+    {
+      "sha": "6a6539b800c1514c3974aa14481fecc923d022df",
+      "subject": "VIMP abre el bloque 4 y registra la revisión de entrada de S16 a S20"
+    },
+    {
+      "sha": "b804d16802a9aca957a57b783fc360700748341d",
+      "subject": "VIMP S16-01 separa el adaptador SQLite y verifica el contrato de almacenamiento"
+    },
+    {
+      "sha": "74c36943c0ed4edebf2f1737fe3eecf42f7c0141",
+      "subject": "VIMP S16-02 incorpora PostgreSQL opcional y una prueba con una base aislada"
+    },
+    {
+      "sha": "29901ab4a3ef0a999f405490813bdd29c0b811de",
+      "subject": "VIMP verifica PostgreSQL y añade el adaptador MySQL en pruebas S16-03"
+    },
+    {
+      "sha": "a3dfeecab602add6d783e82bc054a697591088b5",
+      "subject": "VIMP valida MySQL y prueba el adaptador MariaDB en una instancia independiente"
+    },
+    {
+      "sha": "b3bd803ee490339829491743c0521f3b9116c5c5",
+      "subject": "VIMP S16-04 a S16-06 verifica MariaDB y acota la reutilización de conexiones asíncronas"
+    },
+    {
+      "sha": "f1692effffc0cd2c3798421f3e010e010bb8f26a",
+      "subject": "VIMP S16-07 ejecuta lotes transaccionales en la cola de recursos"
+    },
+    {
+      "sha": "6375e7d4731de0ca507a7f3aa374258efb86b7f7",
+      "subject": "VIMP valida transacciones y reutiliza consultas preparadas por conexión S16-08"
+    },
+    {
+      "sha": "5795207bc9f78d00d7c9f8f25a5c1a88a38a7b69",
+      "subject": "VIMP S16-08 a S16-11 verifica preparación, migración, índices y caché coherente"
+    },
+    {
+      "sha": "1b80745bf66e4d1cee7068bfc8992d76ef350172",
+      "subject": "VIMP S16-12 comprueba copias de recursos sin sobrescribir destinos"
+    },
+    {
+      "sha": "a3a816787d356cdce232328f8a1e095c8be17666",
+      "subject": "VIMP S16-13 restaura y coteja datos sin reemplazar bases existentes"
+    },
+    {
+      "sha": "57eb05c178bfd55421631fe8bc164774076a4ce5",
+      "subject": "VIMP S16-14 comprueba reconexión y preserva solicitudes pendientes sin repetir escrituras"
+    },
+    {
+      "sha": "15f2bbac76210d81513ea6e6cbd7bc4cd5a48285",
+      "subject": "VIMP S16-14 a S16-16 protege la reconexión y entrega diagnósticos de esquema a Lua"
+    },
+    {
+      "sha": "f473b81416716ba2cfb10144254352300b9ba19a",
+      "subject": "VIMP S16-16 y S16-17 verifica esquemas y recupera usuarios desde Lua"
+    },
+    {
+      "sha": "9d2484c8f32bd232be07e6a090b6c425ee012a11",
+      "subject": "VIMP S16-18 a S16-20 conserva personajes inventarios y vehículos al reiniciar"
+    },
+    {
+      "sha": "fbefce2ff55ad7a4a28166ee6b5e4e84ceca398e",
+      "subject": "VIMP S16-21 a S16-25 recupera economía relaciones preferencias y mundo"
+    },
+    {
+      "sha": "4b8c4d246cd592acfda0cff45803b3f0bc2c779a",
+      "subject": "VIMP S16-26 y S16-27 mide 500 sesiones con SQLite y verifica el cierre ordenado"
+    },
+    {
+      "sha": "f93d41a4d76deacc0fdfdbd08de4e94e052d7e88",
+      "subject": "VIMP S16-28 y S16-29 comprueba desconexión y recuperación tras interrupción"
+    },
+    {
+      "sha": "75940c70581652187910ca3f7f45a717bb2de58d",
+      "subject": "VIMP S17-01 distribuye el conjunto modular de roleplay e identidad"
+    },
+    {
+      "sha": "b1e89c1e064b4531f15236a26afa534cedea6ea9",
+      "subject": "VIMP S17-02 a S17-04 verifica sustitución y añade selección de personajes"
+    },
+    {
+      "sha": "f7ec8652538c1bb7d8ee44275b5181dcc97b52af",
+      "subject": "VIMP S17-05 a S17-07 integra inventario efectivo y banco por personaje"
+    },
+    {
+      "sha": "444ee6a61b00fdaecf92780fe3bf98ebd588af2c",
+      "subject": "VIMP S17-08 a S17-10 valida turnos y actuaciones policiales y médicas"
+    },
+    {
+      "sha": "ce358019a1ca36204c993ca24bdf2e38c4690752",
+      "subject": "VIMP S17-11 a S17-13 gestiona organizaciones bandas y propiedades"
+    },
+    {
+      "sha": "1a62bbb8f270d0d2cf234c9de973f61c2fa0728c",
+      "subject": "VIMP S17-14 a S17-16 conecta garaje titularidad y compras con persistencia"
+    },
+    {
+      "sha": "111467959d9042168a5f8ff4c574753e0f871f43",
+      "subject": "VIMP S17-17 a S17-20 integra permisos administración y actividad y acota fuentes de CI"
+    },
+    {
+      "sha": "56bf9b179076310e8a3d5cbb53114388b838cbed",
+      "subject": "VIMP S18-01 a S18-08 verifica autoridad acceso y límites de comunicación"
+    },
+    {
+      "sha": "cd5772fedb7d92955989e7d856412eb491b4870b",
+      "subject": "VIMP S18-09 a S18-14 protege operaciones y renueva sesiones de operador"
+    },
+    {
+      "sha": "acf9cca19e46a3a42589d7b49073cfc261a22df9",
+      "subject": "VIMP S18-15 y S18-16 aplica sanciones privadas persistentes desde el panel"
+    },
+    {
+      "sha": "5b5a42db752aad68df6d357bfa9ea5adb0105117",
+      "subject": "VIMP S18-17 a S18-22 registra eventos y restringe archivos de credenciales"
+    },
+    {
+      "sha": "6d352f258d03874cfc4de8cf98ba8f892ca3ef12",
+      "subject": "VIMP S18-23 a S18-28 verifica contratos generados y privacidad en Windows"
+    },
+    {
+      "sha": "835f9b1e4bbc30cb6460ff02eb2067469825c7d2",
+      "subject": "VIMP S19-01 acelera la consulta del launcher y combina términos de búsqueda"
+    },
+    {
+      "sha": "49f8af2228706b0bbf9f0cdca216f7e07acc72bf",
+      "subject": "VIMP S19-02 y S19-03 separa exploración y conexión y mide la interfaz Windows"
+    },
+    {
+      "sha": "6062ee64e75d1dbe57521d04382390f93b467109",
+      "subject": "VIMP S19-04 incorpora sesiones de jugador separadas de administración en Windows"
+    },
+    {
+      "sha": "7e24f4c5d34e193529c9a15fb050aa90507d928b",
+      "subject": "VIMP S19-05 a S19-07 guarda perfiles por cuenta y valida catálogo y búsqueda"
+    },
+    {
+      "sha": "cb05ec7f919a0b67fbd8526bc0de1bb8eba8325c",
+      "subject": "VIMP S19-08 a S19-10 combina filtros de población y comprueba las listas locales"
+    },
+    {
+      "sha": "c311c76d90f65205456785323552c8741f798c42",
+      "subject": "VIMP S19-11 a S19-14 añade destino rápido y prueba las conexiones directas y privadas"
+    },
+    {
+      "sha": "0f2d242c4842da2b7b7ccb16f79839e8eec27f55",
+      "subject": "VIMP S19-15 a S19-17 muestra presencia ocupación y ping de sesión en Windows"
+    },
+    {
+      "sha": "c64fb45c3c3705e81f99f6bb10b1ee792cd62da8",
+      "subject": "VIMP S19-18 y S19-19 filtra comunidades por idioma y categoría"
+    },
+    {
+      "sha": "3e0cc57687b03efec064c51b8d53df46d4cc807e",
+      "subject": "VIMP S19-20 a S19-24 actualiza versiones firmadas y recupera la última válida"
+    },
+    {
+      "sha": "c6c6858b6d4cd44e267983b53a7564edeb9e2647",
+      "subject": "VIMP S19-25 a S19-29 verifica preferencias accesibilidad y tráfico del launcher"
+    },
+    {
+      "sha": "ef439f69c0ac5f20a6cf5c9dfbf4e04d19b28532",
+      "subject": "VIMP S20-01 a S20-08 valida presencia y metadatos del directorio"
+    },
+    {
+      "sha": "731765608a2aa07029c6098f16fff903ecd959ca",
+      "subject": "VIMP S20-09 a S20-14 incorpora consultas paginadas y descubrimiento privado"
+    },
+    {
+      "sha": "46f8a456a10bad990328defb4fe00eb9d5eb5e2d",
+      "subject": "VIMP S20-15 a S20-20 comprueba autoridad caché métricas y capacidad"
+    },
+    {
+      "sha": "fba15e24ab8de32f98e5155e79fa9cd5df19033a",
+      "subject": "VIMP revisa dependencias y reproduce las precondiciones del ensayo modular"
+    },
+    {
+      "sha": "3794f7ad870c2db8ac1052b070aed64b88cd4d21",
+      "subject": "VIMP protege la invitación al cambiar de servidor o identidad"
+    },
+    {
+      "sha": "b6599c03fe6e78c2722e02e8b729b4230bcb97b1",
+      "subject": "VIMP descarta la contraseña al cambiar la cuenta o el directorio"
+    }
+  ],
+  "changes": [
+    {
+      "status": "A",
+      "path": ".github/workflows/storage.yml"
+    },
+    {
+      "status": "M",
+      "path": "CMakeLists.txt"
+    },
+    {
+      "status": "M",
+      "path": "THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "status": "M",
+      "path": "client/main.cpp"
+    },
+    {
+      "status": "M",
+      "path": "docs/BLOCK_04_CHECKLIST.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/BLOCK_STATUS.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/DEVELOPMENT_PROGRESS.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/DIRECTORY.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/LAUNCHER.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/NEXT_ACTIONS.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/PANEL.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/RESOURCES.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/SECURITY.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/VALIDATION.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/VERIFICATION_REPORT.md"
+    },
+    {
+      "status": "A",
+      "path": "docs/validation/block04-storage-load.json"
+    },
+    {
+      "status": "A",
+      "path": "docs/validation/directory-S20-20.json"
+    },
+    {
+      "status": "A",
+      "path": "docs/validation/launcher-S19-02.png"
+    },
+    {
+      "status": "A",
+      "path": "docs/validation/launcher-S19-03.json"
+    },
+    {
+      "status": "A",
+      "path": "docs/validation/launcher-S19-19.png"
+    },
+    {
+      "status": "A",
+      "path": "docs/validation/launcher-s19.json"
+    },
+    {
+      "status": "M",
+      "path": "engine/core/resource_storage.hpp"
+    },
+    {
+      "status": "A",
+      "path": "engine/core/windows_latency.hpp"
+    },
+    {
+      "status": "A",
+      "path": "engine/resources/mysql_storage.cpp"
+    },
+    {
+      "status": "A",
+      "path": "engine/resources/postgres_storage.cpp"
+    },
+    {
+      "status": "M",
+      "path": "engine/resources/resource_database.cpp"
+    },
+    {
+      "status": "M",
+      "path": "engine/resources/resource_database.hpp"
+    },
+    {
+      "status": "M",
+      "path": "engine/resources/resource_manager.cpp"
+    },
+    {
+      "status": "A",
+      "path": "engine/resources/sqlite_schema.hpp"
+    },
+    {
+      "status": "A",
+      "path": "engine/resources/storage_codec.hpp"
+    },
+    {
+      "status": "A",
+      "path": "engine/scripting/record_codec.hpp"
+    },
+    {
+      "status": "M",
+      "path": "engine/scripting/script_runtime.cpp"
+    },
+    {
+      "status": "M",
+      "path": "engine/scripting/script_runtime.hpp"
+    },
+    {
+      "status": "A",
+      "path": "examples/persistence/profiles.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/README.md"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/activity/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/activity/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/admin/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/admin/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/bank/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/bank/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/characters/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/characters/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/economy/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/economy/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/gangs/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/gangs/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/garage/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/garage/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/identity/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/identity/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/inventory/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/inventory/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/jobs/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/jobs/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/medical/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/medical/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/organizations/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/organizations/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/permissions/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/permissions/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/police/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/police/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/properties/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/properties/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/rp/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/rp/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/shops/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/shops/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/vehicles/main.lua"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/resources/vehicles/resource.json"
+    },
+    {
+      "status": "A",
+      "path": "examples/roleplay/server.json"
+    },
+    {
+      "status": "A",
+      "path": "launcher/release.hpp"
+    },
+    {
+      "status": "A",
+      "path": "launcher/windows_access.hpp"
+    },
+    {
+      "status": "M",
+      "path": "launcher/windows_bookmarks.cpp"
+    },
+    {
+      "status": "M",
+      "path": "launcher/windows_bookmarks.hpp"
+    },
+    {
+      "status": "M",
+      "path": "launcher/windows_directory.cpp"
+    },
+    {
+      "status": "M",
+      "path": "launcher/windows_directory.hpp"
+    },
+    {
+      "status": "M",
+      "path": "launcher/windows_main.cpp"
+    },
+    {
+      "status": "A",
+      "path": "launcher/windows_update.cpp"
+    },
+    {
+      "status": "A",
+      "path": "launcher/windows_update.hpp"
+    },
+    {
+      "status": "A",
+      "path": "scripts/resource_backup.py"
+    },
+    {
+      "status": "A",
+      "path": "sdk/release_sign.cpp"
+    },
+    {
+      "status": "A",
+      "path": "server/ban_reader.hpp"
+    },
+    {
+      "status": "M",
+      "path": "server/join_tickets.cpp"
+    },
+    {
+      "status": "M",
+      "path": "server/main.cpp"
+    },
+    {
+      "status": "M",
+      "path": "server/server.cpp"
+    },
+    {
+      "status": "M",
+      "path": "server/server.hpp"
+    },
+    {
+      "status": "A",
+      "path": "services/directory_limits.py"
+    },
+    {
+      "status": "A",
+      "path": "services/directory_query.py"
+    },
+    {
+      "status": "M",
+      "path": "services/directory_server.py"
+    },
+    {
+      "status": "M",
+      "path": "services/directory_store.py"
+    },
+    {
+      "status": "M",
+      "path": "services/game_invite.py"
+    },
+    {
+      "status": "M",
+      "path": "services/managed_server.py"
+    },
+    {
+      "status": "M",
+      "path": "services/operator_auth.py"
+    },
+    {
+      "status": "M",
+      "path": "services/panel/app.js"
+    },
+    {
+      "status": "M",
+      "path": "services/panel/index.html"
+    },
+    {
+      "status": "M",
+      "path": "services/panel_api.py"
+    },
+    {
+      "status": "A",
+      "path": "services/player_auth.py"
+    },
+    {
+      "status": "A",
+      "path": "services/private_file.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/core_tests.cpp"
+    },
+    {
+      "status": "A",
+      "path": "tests/directory_capacity.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/directory_contract.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/invite_smoke.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/launcher_access.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/launcher_account.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/launcher_catalog.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/launcher_connect.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/launcher_profile.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/launcher_smoke.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/launcher_update.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/load_dedicated.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/managed_smoke.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/panel_smoke.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/profile_smoke.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/protocol_tests.cpp"
+    },
+    {
+      "status": "M",
+      "path": "tests/resource_database_tests.cpp"
+    },
+    {
+      "status": "M",
+      "path": "tests/resource_storage_smoke.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/resource_tests.cpp"
+    },
+    {
+      "status": "A",
+      "path": "tests/roleplay_smoke.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/storage_disconnect.py"
+    },
+    {
+      "status": "A",
+      "path": "tests/storage_recovery.py"
+    },
+    {
+      "status": "M",
+      "path": "tests/world_assembly_tests.cpp"
+    }
+  ],
+  "windows_mingw": {
+    "vimp-launcher.exe": {
+      "sha256": "3a1ba69144a0ed089acbe85145873c9bef6e8869603648a8b287bb40ae62a6d9",
+      "imports": 389,
+      "libraries": [
+        "ADVAPI32.dll",
+        "COMCTL32.dll",
+        "CRYPT32.dll",
+        "GDI32.dll",
+        "KERNEL32.dll",
+        "OLEAUT32.dll",
+        "UIAutomationCore.DLL",
+        "USER32.dll",
+        "WINHTTP.dll",
+        "WS2_32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-multibyte-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "ole32.dll"
+      ]
+    },
+    "vimp-client.exe": {
+      "sha256": "5b525a7a39818b5a0f6eaaf781ca9429e21400a6585c3963eb0d5d1a965c80cf",
+      "imports": 460,
+      "libraries": [
+        "ADVAPI32.dll",
+        "CRYPT32.dll",
+        "IPHLPAPI.DLL",
+        "KERNEL32.dll",
+        "USER32.dll",
+        "WINMM.dll",
+        "WS2_32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-multibyte-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "dbghelp.dll"
+      ]
+    },
+    "vimp-server.exe": {
+      "sha256": "209309012abed309ac5f06bb602ea4f8f033dc8129a76bc2d4774ab72058be1d",
+      "imports": 471,
+      "libraries": [
+        "ADVAPI32.dll",
+        "CRYPT32.dll",
+        "IPHLPAPI.DLL",
+        "KERNEL32.dll",
+        "USER32.dll",
+        "WINMM.dll",
+        "WS2_32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-multibyte-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "dbghelp.dll"
+      ]
+    },
+    "vimp-release.exe": {
+      "sha256": "c3a9c9167601759d1f19168d74141f3f50a79ab5f9f8bd486131fc1fa6fa8cb9",
+      "imports": 312,
+      "libraries": [
+        "ADVAPI32.dll",
+        "CRYPT32.dll",
+        "KERNEL32.dll",
+        "USER32.dll",
+        "WS2_32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-multibyte-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll"
+      ]
+    },
+    "vimp-resource.exe": {
+      "sha256": "949cc6ed3a088d8d6903e4dc62432c31330906babe3d77bef87ca3dde7ece94e",
+      "imports": 359,
+      "libraries": [
+        "ADVAPI32.dll",
+        "CRYPT32.dll",
+        "KERNEL32.dll",
+        "USER32.dll",
+        "WS2_32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-multibyte-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll"
+      ]
+    }
+  }
+}

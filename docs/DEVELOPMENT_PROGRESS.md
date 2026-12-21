@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**21 de diciembre de 2026 · Verificación del bloque 4.** El código de `b6599c0` incorpora los ajustes de credenciales detectados durante la revisión independiente. En Windows MinGW pasaron 32 pruebas de CTest, con 399 casos nativos. Se repitieron las mediciones de 500 sesiones y las de directorio y launcher. [Método y límites](VALIDATION.md#repetición-completa-del-bloque-4).
+
 **20 de diciembre de 2026 · Entrada del bloque 4.** Se cotejaron 126 requisitos y se verificó el cierre del bloque anterior. [Base y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-04).
 
 [S16-01 · Conformidad de SQLite](VERIFICATION_REPORT.md#s16-01).

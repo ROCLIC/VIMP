@@ -209,3 +209,39 @@ Las pruebas se ejecutan con binarios propios de VIMP, el adaptador simulado, ser
 ### Generación reproducible en memoria
 
 Filtra en GoogleTest `Config.Generated*` de vimp-tests, `Protocol.Generated*:WorldAssembly.Generated*:Protocol.RandomInputsStayBounded` de vimp-protocol-tests y `StorageCodec.*` de vimp-storage-tests. Las semillas 18024 a 18027 generan configuraciones, contenidos de eventos, órdenes de entrega y valores persistidos. Se comprueba la salida prevista por clase de entrada. El recuento de clases no es cobertura de código ni una evaluación exhaustiva.
+
+## Repetición completa del bloque 4
+
+La referencia de código es [b6599c0](https://github.com/ROCLIC/VIMP/commit/b6599c03fe6e78c2722e02e8b729b4230bcb97b1). Se utilizó Windows x64, Release y LLVM-MinGW. Configura las dependencias del preset y el navegador de pruebas antes de iniciar la batería.
+
+```powershell
+cmake --build --preset windows-mingw --parallel 4
+ctest --preset windows-mingw --output-on-failure --output-junit block04-final.xml
+python -m unittest discover -s tests -p block_gate_test.py
+python scripts/check_source_marks.py
+python scripts/check_blocks.py
+```
+
+La [tabla de ejecución](validation/block04-windows.json) resume CTest y los XML nativos sin rutas locales ni registros de sesión. El [inventario](validation/block04-inventory.json) cubre el código aprobado desde el cierre de la etapa anterior, sus commits, archivos, hashes y bibliotecas importadas en Windows. Para cotejar las importaciones se utilizó `llvm-readobj --coff-imports`. En una instalación temporal aparte se comprobaron el arranque del cliente y del dedicado con `--version`, `tests/launcher_smoke.py` y `tests/directory_contract.py` contra los componentes instalados.
+
+### Rendimiento en la revisión de cierre
+
+Los [resultados completos](validation/block04-performance.json) contienen las muestras por escenario. Para el launcher usa como primer argumento un launcher de VIMP compilado por separado en la revisión `6d352f2`. Las dos versiones se midieron en el mismo equipo. El directorio del ensayo de interfaz es local y contiene 500 anuncios sintéticos. La prueba de capacidad del servicio usa un catálogo SQLite temporal con 500 registros. Las pruebas de carga de juego son independientes y emplean bots de VIMP en loopback.
+
+```powershell
+$bin = "build/windows-mingw/bin"
+$base = @("--server", "$bin/vimp-server.exe", "--bots-tool", "$bin/vimp-load-bots.exe", "--config", "configs/server.json", "--bots", "500", "--disconnect", "paced", "--storage-load")
+1..3 | ForEach-Object { python tests/load_dedicated.py @base --hold-ms 3000 }
+python tests/load_dedicated.py @base --hold-ms 30000 --world demo --publish-status
+1..5 | ForEach-Object { python tests/directory_capacity.py --services services }
+python tests/launcher_profile.py "ruta/al/launcher-6d352f2.exe" "$bin/vimp-launcher.exe"
+```
+
+| Medición | Resultado y alcance |
+|---|---|
+| Tres rondas de 3 s en mundo vacío | 600 ticks y 1.147 escrituras. Máximo de trabajo de 12,0695 ms, sin vencimientos. Se verificó la integridad de SQLite en cada ronda. |
+| Una ronda de 30 s con mundo de demostración y publicación de estado | 500 salidas confirmadas, 1.008 ticks, 1.999 escrituras y 32 publicaciones. Trabajo p99 de 2,5892 ms y máximo de 3,6038 ms a 30 Hz. RTT p95 de 30,026 ms, sin vencimientos de tick. |
+| Cinco tandas del directorio | Cada tanda incluyó 80 páginas HTTP y 20 anuncios con cuatro trabajadores. Sin errores ni saturación. Mediana de los cinco p95 de 64,543 ms. La primera tanda tuvo un p95 de 285,002 ms y un máximo de 1.987,863 ms. En las otras cuatro el máximo quedó entre 65,282 y 80,288 ms. No se aisló la causa de ese pico. |
+| Cinco pares del launcher | La mediana de disponibilidad del catálogo pasó de 206,18 a 27,83 ms. El arranque pasó de 29,58 a 39,18 ms, la mediana del p95 del filtro de 1,57 a 3,39 ms y la memoria residente mediana de 10,67 a 12,26 MiB. Se contabiliza el coste de las funciones incorporadas desde la referencia. |
+
+Las pruebas acotan comportamiento y coste de estas versiones. No predicen la capacidad con latencia de Internet, sesiones de larga duración ni integración con un juego comercial.
