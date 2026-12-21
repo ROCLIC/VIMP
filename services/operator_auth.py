@@ -49,6 +49,10 @@ class OperatorAuth:
                     salt BLOB NOT NULL,
                     verifier BLOB NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS operator_roles (
+                    name TEXT PRIMARY KEY REFERENCES operators(name) ON DELETE CASCADE,
+                    role TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS operator_sessions (
                     digest BLOB PRIMARY KEY,
                     name TEXT NOT NULL REFERENCES operators(name) ON DELETE CASCADE,
@@ -58,7 +62,16 @@ class OperatorAuth:
                 CREATE INDEX IF NOT EXISTS operator_sessions_expiry ON operator_sessions(expires);
             """)
 
-    def set_password(self, name, password):
+            database.execute("INSERT OR IGNORE INTO operator_roles SELECT name,'admin' FROM operators")
+
+    def role(self, name):
+        with closing(self.store.connect()) as db:
+            row = db.execute("SELECT role FROM operator_roles WHERE name=?", (name,)).fetchone()
+            return row[0] if row else "viewer"
+
+    def set_password(self, name, password, *, role=None):
+        if role not in (None, "viewer", "admin"):
+            raise ValueError("Invalid role")
         if not isinstance(name, str) or not OPERATOR_NAME.fullmatch(name):
             raise ValueError("Invalid operator name")
         if not isinstance(password, str) or not 12 <= len(password) <= 128:
@@ -71,6 +84,10 @@ class OperatorAuth:
                    ON CONFLICT(name) DO UPDATE SET salt = excluded.salt, verifier = excluded.verifier""",
                 (name, salt, verifier),
             )
+            if role is not None:
+                database.execute("INSERT OR REPLACE INTO operator_roles VALUES(?,?)", (name, role))
+            else:
+                database.execute("INSERT OR IGNORE INTO operator_roles VALUES(?,?)", (name, "admin"))
             database.execute("DELETE FROM operator_sessions WHERE name = ?", (name,))
 
     # ROCLIC

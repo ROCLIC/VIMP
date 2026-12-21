@@ -7,7 +7,7 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
 | S21-01 | El dashboard muestra un resumen operativo del servidor y el estado de sus servicios | VERIFIED | [Resumen operativo en navegador](VERIFICATION_REPORT.md#s21-01) |
-| S21-02 | El panel permite consultar jugadores conectados y ejecutar sobre ellos las acciones de administración autorizadas | PENDING | Prueba con sesiones de clientes y operadores con diferentes permisos |
+| S21-02 | El panel permite consultar jugadores conectados y ejecutar sobre ellos las acciones de administración autorizadas | VERIFIED | [Jugadores y expulsión por sesión](VERIFICATION_REPORT.md#s21-02) |
 | S21-03 | El panel lista los recursos y permite gestionar su ciclo de vida y consultar su estado | PENDING | Prueba de inicio y detención de un recurso de VIMP |
 | S21-04 | La consola del panel recibe salida del servidor en tiempo real y acepta las operaciones autorizadas | PENDING | Prueba de consola con mensajes y comandos durante una sesión |
 | S21-05 | El operador programa, modifica y cancela reinicios y el panel ejecuta el reinicio en la ventana programada | PENDING | Prueba con reloj controlado y registro del reinicio |

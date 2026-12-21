@@ -10,6 +10,7 @@
 #include "engine/core/resource_names.hpp"
 #include "server/server.hpp"
 #include "server/status_file.hpp"
+#include "server/panel_bridge.hpp"
 #include "server/vehicle_position_store.hpp"
 #include "server/world_checkpoint.hpp"
 #include <algorithm>
@@ -138,13 +139,13 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
-                              "--moderation-db", "--ban-scope",
+                              "--moderation-db", "--ban-scope", "--panel-control",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
                               "--command-arg", "--resource-adapter", "--resource-db", "--tick-profile", "--restore-world", "--voice-radius"});
         if (args.has("--help")) {
             std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
-                         "[--status-file status.json [--join-key path]] [--supervisor-lease path] "
+                         "[--status-file status.json [--join-key path]] [--supervisor-lease path [--panel-control 1]] "
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
                          "            [--voice-radius 1..1000]\n"
                          "            [--demo-vehicles 1..32] [--vehicle-db path.sqlite] [--restore-world path.sqlite]\n"
@@ -320,6 +321,12 @@ int main(int argc, char **argv) {
                                                     event.value);
                 });
         }
+        std::optional<vimp::PanelBridge> panel;
+        if (args.has("--panel-control")) {
+            if (supervisorLease.empty() || args.get("--panel-control", "") != "1")
+                throw std::invalid_argument("Panel control requires a supervisor lease");
+            panel.emplace(supervisorLease.parent_path());
+        }
         std::optional<vimp::StatusFile> status;
         if (args.has("--status-file"))
             status.emplace(args.get("--status-file", ""), tickets ? tickets->epoch() : "");
@@ -395,6 +402,8 @@ int main(int argc, char **argv) {
                 if (moderation)
                     server.update_bans(moderation->snapshot());
                 server.poll(measure ? &phaseSample.poll : nullptr);
+                if (panel)
+                    panel->poll(server);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
                     nextVehicleCheckpoint = now + std::chrono::seconds(1);
                     vehicleDatabase->submit(scenario->fleet_positions(), scenario->fleet_states());

@@ -191,6 +191,18 @@ bool Server::blocked(std::string name) const {
     return bans_->contains(name);
 }
 
+bool Server::dismiss(std::uint64_t session) {
+    if (session == 0)
+        return false;
+    for (const auto &[connection, peer] : peers_) {
+        if (peer.session == session) {
+            drop(connection, p::ErrorCode::AuthenticationFailed, "Removed by operator");
+            return true;
+        }
+    }
+    return false;
+}
+
 void Server::update_bans(std::shared_ptr<const std::set<std::string>> names) {
     if (!names && !moderationUnavailable_)
         logger_->warn("[AUTH] Moderation unavailable, admission paused");

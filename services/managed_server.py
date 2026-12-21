@@ -4,6 +4,7 @@ from collections import deque
 import json
 import os
 import pathlib
+import secrets
 import sqlite3
 import subprocess
 import tempfile
@@ -52,6 +53,9 @@ class ManagedServer:
             read_key(self.join_key)
 
         self.lock = threading.Lock()
+        self.control_lock = threading.Lock()
+        self.generation = None
+        self.sequence = 0
         self.process = None
         self.worker = None
         self.directory = None
@@ -101,10 +105,53 @@ class ManagedServer:
                 "exit_code": self.exit_code, "error": self.error,
                 "invitations": self.join_key is not None,
                 "entry": self.entry,
+                "generation": self.generation,
+                "roster": self._frame().get("roster", []) if self.state == "running" else [],
                 "announcement_failed": self.announcement_failed,
                 "uptime_seconds": max(0, int(time.monotonic() - self.started_clock)) if self.process else 0,
                 "restart_pending": self.restart_pending, "logs": list(self.logs),
             }
+
+    def _frame(self):
+        if not self.directory:
+            return {}
+        try:
+            with (pathlib.Path(self.directory.name) / "panel.json").open("rb") as stream:
+                raw = stream.read(1048577)
+            if len(raw) <= 1048576:
+                frame = json.loads(raw)
+                if isinstance(frame, dict):
+                    return frame
+        except (OSError, ValueError, RecursionError):
+            pass
+        return {}
+
+    def control(self, generation, **command):
+        with self.control_lock:
+            with self.lock:
+                if self.state != "running" or self.generation != generation:
+                    raise DirectoryConflict("Instance changed")
+                self.sequence += 1
+                sequence = self.sequence
+                root = pathlib.Path(self.directory.name)
+                data = json.dumps(dict(command, sequence=sequence)).encode("ascii")
+                if len(data) > 1024:
+                    raise ValueError("Request too large")
+                temp = root / "command.pending"
+                temp.write_bytes(data)
+                temp.replace(root / "request.json")
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                time.sleep(0.05)
+                with self.lock:
+                    if self.generation != generation or self.state != "running":
+                        break
+                    frame = self._frame()
+                    if frame.get("sequence") == sequence:
+                        if frame.get("accepted") is not True:
+                            raise DirectoryConflict("Action rejected")
+                        return sequence
+            raise DirectoryConflict("Missing acknowledgement")
 
     def invite(self, name, seconds):
         if type(seconds) is not int or not 1 <= seconds <= 300:
@@ -123,6 +170,8 @@ class ManagedServer:
         lease = root / "lease"
         status = root / "status.json"
         self.run += 1
+        self.generation = secrets.token_hex(12)
+        self.sequence = 0
         self.started_at = int(time.time())
         self.started_clock = time.monotonic()
         self.status = None
@@ -134,7 +183,7 @@ class ManagedServer:
         try:
             lease.touch(exist_ok=False)
             command = [self.executable, "--config", self.config, "--world", self.world, "--status-file", status,
-                       "--supervisor-lease", lease]
+                       "--supervisor-lease", lease, "--panel-control", "1"]
             if self.world_capacity is not None:
                 command += ["--world-capacity", str(self.world_capacity)]
             if self.demo_vehicles is not None:

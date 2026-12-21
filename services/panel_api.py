@@ -84,7 +84,8 @@ class PanelRoutes:
         if handler.path == "/v1/admin/overview":
             return handler.reply(HTTPStatus.OK, self.store.overview())
         if handler.path == "/v1/admin/managed":
-            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot() if self.managed else None})
+            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot() if self.managed else None,
+                                                 "role": self.auth.role(session["name"])})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
 
     def post(self, handler):
@@ -107,6 +108,15 @@ class PanelRoutes:
         body = handler.read_json()
         if not isinstance(body, dict):
             raise ValueError("Invalid panel record")
+        if self.auth.role(session["name"]) != "admin":
+            self.store.record(session["name"], "denied", handler.path[:80])
+            return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if self.managed and handler.path == "/v1/admin/managed/kick":
+            if set(body) != {"generation", "session"} or type(body["session"]) is not int or body["session"] < 1:
+                raise ValueError("Invalid session")
+            self.managed.control(body["generation"], action="kick", session=body["session"])
+            self.store.record(session["name"], "kick", str(body["session"]))
+            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot()})
         if handler.path == "/v1/admin/enroll":
             if set(body) != {"id", "name", "host", "port"}:
                 raise ValueError("Invalid enrollment data")

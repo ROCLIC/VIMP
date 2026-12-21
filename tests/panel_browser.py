@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import secrets
+import subprocess
 import socket
 import sys
 import tempfile
@@ -26,7 +27,7 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def journey(page, origin, password, screenshot):
+def journey(page, origin, password, screenshot, binary, port):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/panel")
@@ -46,6 +47,40 @@ def journey(page, origin, password, screenshot):
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1360, "height": 900})
+    suffix = ".exe" if sys.platform == "win32" else ""
+    with subprocess.Popen([binary / ("vimp-client" + suffix), "--port", str(port),
+                           "--name", "Harbor", "--run-for-ms", "22000"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          encoding="utf-8") as client:
+        try:
+            page.click("#refresh")
+            expect(page.locator("#roster")).to_contain_text("Harbor", timeout=12000)
+            api = page.context.request
+            state = api.get(origin + "/v1/admin/managed").json()["managed"]
+            body = {"session": state["roster"][0]["session"], "generation": state["generation"]}
+            def post(api, route, data, csrf=""):
+                return api.post(origin + "/v1/admin/" + route, data=data,
+                                headers={"Origin": origin, "X-VIMP-CSRF": csrf})
+            viewer = page.context.browser.new_context()
+            try:
+                login = post(viewer.request, "login", {"name": "reader", "password": password})
+                assert login.ok
+                assert viewer.request.get(origin + "/v1/admin/managed").json()["managed"]["roster"]
+                assert post(viewer.request, "managed/kick", body, login.json()["csrf"]).status == 403
+            finally:
+                viewer.close()
+            csrf = api.get(origin + "/v1/admin/session").json()["csrf"]
+            assert post(api, "managed/kick", dict(body, generation="stale"), csrf).status == 409
+            assert client.poll() is None
+            page.click("#roster button")
+            page.click("#confirm-action")
+            output, _ = client.communicate(timeout=6)
+            assert client.returncode != 0 and "Removed by operator" in output, output
+            expect(page.locator("#roster")).not_to_contain_text("Harbor")
+            assert post(api, "managed/kick", body, csrf).status == 409
+        finally:
+            if client.poll() is None:
+                client.terminate()
     page.click("#stop-server")
     page.click("#confirm-action")
     expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
@@ -71,6 +106,7 @@ def main():
         store = DirectoryStore(root / "directory.sqlite")
         password = secrets.token_urlsafe(24)
         OperatorAuth(store).set_password("operator", password)
+        OperatorAuth(store).set_password("reader", password, role="viewer")
         store.enroll("puerto", "Puerto", "127.0.0.1", port)
         with ManagedServer(args.bin_dir, config, store=store, entry="puerto") as managed:
             with DirectoryHTTPServer(("127.0.0.1", 0), store) as service:
@@ -82,7 +118,7 @@ def main():
                     browser = runtime.chromium.launch(executable_path=args.browser, headless=True)
                     try:
                         page = browser.new_page(viewport={"width": 1360, "height": 900})
-                        journey(page, origin, password, args.screenshot)
+                        journey(page, origin, password, args.screenshot, args.bin_dir.resolve(), port)
                     finally:
                         browser.close()
                 finally:

@@ -1,0 +1,122 @@
+// ROCLIC
+#pragma once
+#include "server/server.hpp"
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <nlohmann/json.hpp>
+#include <optional>
+#include <thread>
+
+namespace vimp {
+// Only available under a supervisor lease. The worker owns filesystem I/O,
+// and only the engine thread can observe or change application state.
+class PanelBridge {
+    using Json = nlohmann::json;
+    using Time = std::chrono::steady_clock;
+    struct Frame {
+        std::vector<PlayerSession> roster;
+        std::uint64_t sequence{};
+        bool accepted{};
+    };
+    std::filesystem::path directory_;
+    std::mutex lock_;
+    std::optional<Json> request_;
+    std::optional<Frame> frame_;
+    Time::time_point next_{};
+    std::uint64_t sequence_{};
+    bool accepted_{};
+    std::jthread worker_;
+
+    void publish(const Frame &frame) const {
+        Json players = Json::array();
+        for (const auto &player : frame.roster) {
+            Json row{{"session", player.id}, {"name", player.name}};
+            if (player.pingMs)
+                row["ping_ms"] = *player.pingMs;
+            players.push_back(std::move(row));
+        }
+        auto staging = directory_ / "panel.pending";
+        std::ofstream out(staging, std::ios::binary | std::ios::trunc);
+        out.exceptions(std::ios::failbit | std::ios::badbit);
+        out << Json{{"sequence", frame.sequence}, {"accepted", frame.accepted},
+                    {"roster", std::move(players)}}.dump();
+        out.close();
+        std::filesystem::rename(staging, directory_ / "panel.json");
+    }
+
+    void exchange(std::stop_token stop) {
+        std::uint64_t latest = 0;
+        const auto path = directory_ / "request.json";
+        while (!stop.stop_requested()) {
+            std::optional<Frame> frame;
+            {
+                const std::lock_guard guard(lock_);
+                frame = std::exchange(frame_, {});
+            }
+            if (frame) {
+                try {
+                    publish(*frame);
+                } catch (const std::exception &) {
+                    // The next sample retries publication including the last acknowledgement.
+                }
+            }
+            // ROCLIC
+            try {
+                if (std::filesystem::is_regular_file(std::filesystem::symlink_status(path)) &&
+                    std::filesystem::file_size(path) <= 1024) {
+                    std::ifstream in(path, std::ios::binary);
+                    std::string data(1025, '\0');
+                    in.read(data.data(), static_cast<std::streamsize>(data.size()));
+                    if (in.eof() && in.gcount() > 0) {
+                        data.resize(static_cast<std::size_t>(in.gcount()));
+                        auto message = Json::parse(data, nullptr, false);
+                        if (message.is_object() && message.contains("sequence") &&
+                            message.at("sequence").is_number_unsigned()) {
+                            auto seq = message.at("sequence").get<std::uint64_t>();
+                            const std::lock_guard guard(lock_);
+                            if (seq > latest && !request_) {
+                                latest = seq;
+                                request_ = std::move(message);
+                            }
+                        }
+                    }
+                }
+            } catch (const std::exception &) {
+                // The supervisor may be replacing its bounded request file.
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+    }
+
+  public:
+    explicit PanelBridge(std::filesystem::path directory)
+        : directory_(std::move(directory)), worker_([this](std::stop_token stop) { exchange(stop); }) {}
+
+    void poll(Server &server) {
+        std::optional<Json> message;
+        {
+            const std::lock_guard guard(lock_);
+            message = std::exchange(request_, {});
+        }
+        const auto now = Time::now();
+        if (!message && now < next_)
+            return;
+        if (message) {
+            const auto &command = *message;
+            sequence_ = command.at("sequence").get<std::uint64_t>();
+            accepted_ = command.size() == 3 && command.contains("action") &&
+                        command.at("action") == "kick" && command.contains("session") &&
+                        command.at("session").is_number_unsigned() &&
+                        server.dismiss(command.at("session").get<std::uint64_t>());
+        }
+        next_ = now + std::chrono::milliseconds(500);
+        const auto roster = server.player_roster().sessions;
+        Frame sample{{roster.begin(), roster.end()}, sequence_, accepted_};
+        const std::lock_guard guard(lock_);
+        frame_ = std::move(sample);
+    }
+};
+} // namespace vimp
+// ROCLIC

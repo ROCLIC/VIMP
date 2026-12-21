@@ -3,6 +3,7 @@
 
 const get = (id) => document.getElementById(id);
 const errors = {
+  permission_denied: "Tu cuenta no tiene permiso para esta acción.",
   invalid_credentials: "Las credenciales no son válidas.",
   login_required: "Tu sesión terminó. Vuelve a iniciar sesión.",
   invalid_data: "Revisa los valores del formulario.",
@@ -37,6 +38,7 @@ let lastRows = "";
 let lastActivity = "";
 let runtimeBusy = false;
 let lastRuntime = null;
+let operatorRole = "viewer";
 
 function formatTime(value) {
   return value ? dateTime.format(new Date(value * 1000)) : "—";
@@ -206,6 +208,28 @@ function renderManaged(server) {
   get("moderation").hidden = !server.invitations || !server.entry;
   get("invite-form").hidden = !server.invitations;
   get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
+  const roster = get("roster");
+  const signature = JSON.stringify([server.generation, server.roster, operatorRole]);
+  if (roster.dataset.signature !== signature) {
+    roster.dataset.signature = signature;
+    roster.replaceChildren(...server.roster.map((player) => {
+      const row = document.createElement("p");
+      row.className = "section-title";
+      row.textContent = player.name + " · Sesión " + player.session;
+      if (operatorRole === "admin") {
+        row.append(button("Expulsar", "Expulsar a " + player.name, async (event) => {
+          const control = event.currentTarget;
+          if (!await confirmAction("Expulsar jugador", "Cerrar la sesión de " + player.name + ".", "Expulsar")) return;
+          await run(control, async () => {
+            await request("managed/kick", {generation: server.generation, session: player.session});
+            await refresh();
+          });
+        }));
+      }
+      return row;
+    }));
+    if (!server.roster.length) roster.textContent = "Sin jugadores en la instancia.";
+  }
   const log = get("runtime-log");
   const output = server.logs.join("\n") || "Todavía no hay mensajes del proceso.";
   if (log.textContent !== output) {
@@ -228,6 +252,7 @@ function refresh() {
     get("directory-status").textContent = "Actualizado a las " + new Date().toLocaleTimeString("es");
     renderServers();
     renderActivity(overview.activity);
+    operatorRole = runtime.role;
     renderManaged(runtime.managed);
   }).catch((error) => {
     if (session === csrf) summary(lastRuntime, false);

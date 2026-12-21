@@ -273,6 +273,7 @@ def main():
     language.add_argument("code", choices=("es", "en", "pt", "fr", "de"))
     operator = operations.add_parser("operator")
     operator.add_argument("name")
+    operator.add_argument("--role", choices=("admin", "viewer"))
     operations.add_parser("player").add_argument("name")
     args = parser.parse_args()
     try:
@@ -303,7 +304,10 @@ def main():
             password = getpass("Password: ")
             if password != getpass("Repeat password: "):
                 raise ValueError("Passwords do not match")
-            (PlayerAuth if args.operation == "player" else OperatorAuth)(store).set_password(args.name, password)
+            if args.operation == "player":
+                PlayerAuth(store).set_password(args.name, password)
+            else:
+                OperatorAuth(store).set_password(args.name, password, role=args.role)
         else:
             if not 0 <= args.port <= 65535 or bool(args.tls_cert) != bool(args.tls_key):
                 raise ValueError("Invalid port or TLS certificate/key pair")

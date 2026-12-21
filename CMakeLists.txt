@@ -97,7 +97,7 @@ add_library(vimp_client client/client.cpp)
 target_link_libraries(vimp_client PUBLIC vimp_audio vimp_networking vimp_synchronization)
 add_executable(vimp-server server/main.cpp server/status_file.cpp)
 target_link_libraries(vimp-server PRIVATE unofficial::sqlite3::sqlite3 vimp_server vimp_mock_adapter vimp_resources
-  vimp_resource_database vimp_vehicle_store vimp_world_checkpoint)
+  vimp_resource_database vimp_vehicle_store vimp_world_checkpoint nlohmann_json::nlohmann_json)
 add_executable(vimp-client client/main.cpp client/console_input.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)
 add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)

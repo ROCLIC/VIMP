@@ -4,7 +4,7 @@
 
 **Resultado del bloque activo** `BLOCK INCOMPLETE`.
 
-El bloque 5 acumula 1 de 105 requisitos verificados y 1 de 12 controles.
+El bloque 5 acumula 2 de 105 requisitos verificados y 1 de 12 controles.
 [Lista activa](BLOCK_05_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05).
 
 **Cierre archivado del bloque 04** `c6804153b53a210765740f85b648de6a46766eae`

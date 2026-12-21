@@ -22,6 +22,12 @@ El orden de ejecución comienza por S21-01. Los casos de integración utilizan e
 
 [Panel comprobado](validation/panel-S21-01.png) y [recorrido automatizado](../tests/panel_browser.py) con Chromium en Windows. Al iniciar desde detenido, el servidor anunció 0/32 plazas en el directorio, con muestra, tiempo activo y disponibilidad de la base de datos. Al detenerlo, el listado volvió a cero en línea y el panel dejó de presentar ocupación. Se comprobó el ancho de 390 píxeles, cierre de sesión y ausencia de errores JavaScript. [Reproducción](PANEL.md#resumen-operativo).
 
+### S21-02
+
+**Jugadores y expulsión por sesión**
+
+`tests/panel_browser.py` conectó un cliente al dedicado, mostró su sesión, permitió lectura a un segundo operador y rechazó su expulsión con 403. Se rechazó la generación obsoleta con 409. El operador autorizado expulsó desde la interfaz, el cliente recibió el motivo y un segundo intento devolvió 409. `vimp-panel-smoke` y `vimp-managed-smoke` pasaron en 13,34 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

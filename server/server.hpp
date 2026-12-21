@@ -45,6 +45,7 @@ class Server {
     bool set_voice_channel(std::uint64_t session, voice::Channel channel);
     bool set_voice_permissions(std::uint64_t session, voice::Permissions permissions);
     bool manage_voice_channel(std::uint64_t actor, std::uint64_t target, voice::Channel channel);
+    bool dismiss(std::uint64_t session);
     void update_bans(std::shared_ptr<const std::set<std::string>> names);
     void enable_voice(double radius);
     void start();

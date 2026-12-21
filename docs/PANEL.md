@@ -85,3 +85,9 @@ Se usa el nombre ASCII firmado en la invitación, ignorando mayúsculas y espaci
 ## Resumen operativo
 
 El resumen de la instancia muestra el estado supervisado del dedicado, el tiempo activo medido con reloj monotónico, la ocupación, el anuncio de presencia y la última muestra. Al perder la conexión con el panel se marca el resumen sin datos. Las consultas autenticadas se actualizan cada cinco segundos mientras la página está visible. Para repetir el recorrido completo instala Playwright para Python en un entorno de pruebas y ejecuta `python tests/panel_browser.py --bin-dir build/windows-mingw/bin --browser RUTA_DE_CHROMIUM` con un navegador de pruebas. Usa puertos locales temporales y una cuenta efímera.
+
+## Sesiones del servidor
+
+El supervisor habilita `--panel-control 1` con su arrendamiento en un directorio temporal de uso exclusivo. La comunicación se limita a una orden pendiente de hasta 1024 bytes y un informe de estado. Un trabajador publica la plantilla de jugadores cada medio segundo. Las acciones se aplican en el hilo del motor. Aísla el directorio temporal bajo la cuenta del servicio y evita compartirlo con otros usuarios.
+
+La lista privada de jugadores permite expulsar a una sesión sin suspender la cuenta. La petición incluye la generación del proceso y la sesión, y requiere confirmación del dedicado. Una generación obsoleta o una sesión inexistente devuelve 409. Los operadores creados con `operator lector --role viewer` pueden consultar la lista. El servidor rechaza sus operaciones de escritura.
