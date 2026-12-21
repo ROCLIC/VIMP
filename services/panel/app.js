@@ -38,7 +38,8 @@ let lastRows = "";
 let lastActivity = "";
 let runtimeBusy = false;
 let lastRuntime = null;
-let operatorRole = "viewer";
+let rights = [];
+const can = (key) => rights.includes(key);
 
 function formatTime(value) {
   return value ? dateTime.format(new Date(value * 1000)) : "—";
@@ -68,6 +69,8 @@ async function request(path, data) {
 
 function showLogin() {
   csrf = "";
+  rights = [];
+  accessLoaded = false;
   get("dashboard").hidden = true;
   get("account").hidden = true;
   get("login").hidden = false;
@@ -103,7 +106,7 @@ function renderServers() {
     (filter === "all" || filter === "online" && server.online ||
      filter === "offline" && !server.online || filter === "hidden" && !server.listed) &&
     [server.id, server.name, server.host, String(server.port)].some((text) => text.toLocaleLowerCase().includes(query)));
-  const signature = JSON.stringify([servers.length, results]);
+  const signature = JSON.stringify([can("directory"), servers.length, results]);
   if (signature === lastRows) return;
   lastRows = signature;
   const focused = document.activeElement?.getAttribute("aria-label");
@@ -135,7 +138,7 @@ function renderServers() {
     const remove = button("Retirar", "Retirar " + server.id, () => removeServer(server, remove));
     for (const control of [edit, rotate, remove]) controls.set(control.getAttribute("aria-label"), control);
     container.append(edit, rotate, remove);
-    cell.append(container);
+    if (can("directory")) cell.append(container);
     return row;
   });
   get("servers").replaceChildren(...rows);
@@ -184,7 +187,7 @@ function summary(server, available) {
 
 function renderResources(server) {
   const list = get("resource-list");
-  const signature = JSON.stringify([server.generation, operatorRole,
+  const signature = JSON.stringify([server.generation, rights,
     server.resources.map(({name, active, failed, version}) => [name, active, failed, version])]);
   if (list.dataset.signature === signature) return;
   list.dataset.signature = signature;
@@ -195,7 +198,7 @@ function renderResources(server) {
       (item.active ? "Activo" : item.failed ? "Con error" : "Detenido");
     const controls = document.createElement("span");
     controls.className = "actions";
-    if (operatorRole === "admin") {
+    if (can("resources")) {
       for (const verb of item.active ? ["restart", "stop"] : ["start"]) {
         const label = {start: "Iniciar", stop: "Detener", restart: "Reiniciar"}[verb];
         controls.append(button(label, label + " recurso " + item.name, async (event) => {
@@ -221,7 +224,7 @@ function renderManaged(server) {
   lastRuntime = server;
   summary(server, true);
   get("runtime-details").hidden = !server;
-  get("runtime-actions").hidden = !server;
+  get("runtime-actions").hidden = !server || !can("process");
   if (!server) {
     get("runtime-state").textContent = "El panel gestiona el directorio. Activa una configuración supervisada para controlar el proceso local.";
     return;
@@ -240,26 +243,27 @@ function renderManaged(server) {
   get("start-server").disabled = runtimeBusy || !["stopped", "failed"].includes(server.state);
   get("restart-server").disabled = runtimeBusy || server.state !== "running";
   get("stop-server").disabled = runtimeBusy || !["starting", "running"].includes(server.state);
-  get("moderation").hidden = !server.invitations || !server.entry;
-  get("invite-form").hidden = !server.invitations;
+  get("moderation").hidden = !server.invitations || !server.entry || !can("moderate");
+  get("invite-form").hidden = !server.invitations || !can("invite");
   get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
-  get("command-form").hidden = operatorRole !== "admin" || server.state !== "running";
+  get("command-form").hidden = !can("console") || server.state !== "running";
   get("configuration-form").querySelector("button").disabled = !configurationRevision ||
-    operatorRole !== "admin" || !["failed", "stopped"].includes(server.state);
-  get("schedule").hidden = operatorRole !== "admin" || server.state !== "running";
+    !can("config") || !["failed", "stopped"].includes(server.state);
+  get("configuration").hidden = !can("config");
+  get("schedule").hidden = !can("process") || server.state !== "running";
   get("restart-at").textContent = server.restart_at ? "Reinicio previsto el " + formatTime(server.restart_at) : "Sin reinicio previsto.";
   get("schedule-cancel").hidden = !server.restart_at;
   get("schedule-save").textContent = server.restart_at ? "Modificar hora" : "Programar";
   renderResources(server);
   const roster = get("roster");
-  const signature = JSON.stringify([server.generation, server.roster, operatorRole]);
+  const signature = JSON.stringify([server.generation, server.roster, rights]);
   if (roster.dataset.signature !== signature) {
     roster.dataset.signature = signature;
     roster.replaceChildren(...server.roster.map((player) => {
       const row = document.createElement("p");
       row.className = "section-title";
       row.textContent = player.name + " · Sesión " + player.session;
-      if (operatorRole === "admin") {
+      if (can("kick")) {
         row.append(button("Expulsar", "Expulsar a " + player.name, async (event) => {
           const control = event.currentTarget;
           if (!await confirmAction("Expulsar jugador", "Cerrar la sesión de " + player.name + ".", "Expulsar")) return;
@@ -297,9 +301,13 @@ function refresh() {
     get("online-count").textContent = servers.filter((server) => server.online).length;
     get("players-count").textContent = servers.reduce((sum, server) => sum + (server.online ? server.players : 0), 0);
     get("directory-status").textContent = "Actualizado a las " + new Date().toLocaleTimeString("es");
+    rights = runtime.rights;
+    get("permissions").hidden = !can("roles");
+    get("activity-section").hidden = !can("audit");
+    get("add-server").hidden = !can("directory");
+    if (can("roles") && !accessLoaded) loadAccess().catch((error) => message(error.message, true));
     renderServers();
     renderActivity(overview.activity);
-    operatorRole = runtime.role;
     renderManaged(runtime.managed);
   }).catch((error) => {
     if (session === csrf) summary(lastRuntime, false);
@@ -449,6 +457,51 @@ for (const action of ["ban", "unban"]) {
         "Acceso restituido.");
     });
   };
+}
+
+let accessLoaded = false;
+const labels = {
+  viewer: "Consulta", moderator: "Moderación", operator: "Operación", admin: "Administración",
+  process: "Procesos y reinicios", resources: "Recursos", directory: "Directorio", logs: "Registro",
+  config: "Configuración", audit: "Auditoría", console: "Consola", kick: "Expulsiones",
+  invite: "Invitaciones", moderate: "Baneos",
+};
+async function loadAccess() {
+  const session = csrf;
+  const data = await request("permissions");
+  if (session !== csrf || !can("roles")) return;
+  accessLoaded = true;
+  const select = get("access-name");
+  const previous = select.value;
+  const people = data.operators.filter((op) => op.name !== get("operator").textContent);
+  select.replaceChildren(...people.map((op) => new Option(op.name, op.name)));
+  if (people.some((op) => op.name === previous)) select.value = previous;
+  get("access-role").replaceChildren(...data.roles.map((role) => new Option(labels[role], role)));
+  get("assign-role").disabled = !people.length;
+  function change(control, values) {
+    run(control, async () => {
+      await request("permissions", {name: select.value, ...values});
+      await loadAccess();
+      message("Permisos actualizados.");
+    });
+  }
+  get("assign-role").onclick = (event) => change(event.currentTarget, {role: get("access-role").value});
+  select.onchange = () => {
+    const person = people.find((op) => op.name === select.value);
+    if (!person) {
+      get("access-rules").textContent = "No hay otros operadores.";
+      return;
+    }
+    get("access-role").value = person.role;
+    get("access-rules").replaceChildren(...data.capabilities.map((capability) => {
+      const enabled = person.rights.includes(capability);
+      const name = (enabled ? "Revocar " : "Conceder ") + labels[capability];
+      const control = button(name, name, () => change(control, {capability, allowed: !enabled}));
+      control.dataset.grant = capability;
+      return control;
+    }));
+  };
+  select.onchange();
 }
 
 let configurationRevision = "";

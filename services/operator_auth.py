@@ -70,7 +70,7 @@ class OperatorAuth:
             return row[0] if row else "viewer"
 
     def set_password(self, name, password, *, role=None):
-        if role not in (None, "viewer", "admin"):
+        if role not in (None, "viewer", "admin", "operator", "moderator"):
             raise ValueError("Invalid role")
         if not isinstance(name, str) or not OPERATOR_NAME.fullmatch(name):
             raise ValueError("Invalid operator name")
@@ -86,6 +86,8 @@ class OperatorAuth:
             )
             if role is not None:
                 database.execute("INSERT OR REPLACE INTO operator_roles VALUES(?,?)", (name, role))
+                if database.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='operator_rules'").fetchone():
+                    database.execute("DELETE FROM operator_rules WHERE name=?", (name,))
             else:
                 database.execute("INSERT OR IGNORE INTO operator_roles VALUES(?,?)", (name, "admin"))
             database.execute("DELETE FROM operator_sessions WHERE name = ?", (name,))

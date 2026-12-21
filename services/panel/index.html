@@ -166,6 +166,17 @@
         </div>
       </section>
 
+      <section class="surface" id="permissions" hidden>
+        <h2>Roles y permisos</h2>
+        <p class="muted">Cambiar de rol restablece las excepciones personales. Los permisos se aplican en la siguiente petición.</p>
+        <div class="settings-grid">
+          <label>Operador<select id="access-name"></select></label>
+          <label>Rol<select id="access-role"></select></label>
+          <button id="assign-role" type="button">Aplicar rol</button>
+        </div>
+        <div id="access-rules" class="settings-grid"></div>
+      </section>
+
       <section class="surface" id="activity-section" aria-labelledby="activity-heading">
         <h2 id="activity-heading">Actividad reciente</h2>
         <p id="activity-empty" class="empty">Todavía no hay cambios registrados.</p>

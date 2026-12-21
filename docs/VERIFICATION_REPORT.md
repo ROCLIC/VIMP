@@ -52,6 +52,18 @@ La prueba en navegador programó, modificó y canceló un reinicio. Con reloj mo
 
 La prueba de navegador leyó los valores, rechazó 20 instantáneas por segundo con 10 Hz de simulación, comprobó que se conservó la revisión, guardó 24 plazas, obtuvo 409 al intentar sobrescribir con la revisión anterior y confirmó 0/24 tras arrancar. El formulario se bloqueó durante la ejecución.
 
+### S21-07
+
+**Permisos individuales efectivos**
+
+El operador concedió y retiró la facultad de expulsar en la interfaz. Con la misma sesión de consulta la orden de generación anterior pasó de 403 a la verificación de generación (409) y de nuevo a 403. El dedicado siguió conectado durante la prueba y la expulsión autorizada se comprobó por separado.
+
+### S21-08
+
+**Roles administrativos diferenciados**
+
+`tests/panel_browser.py` alternó moderación, operación y consulta. Se cotejaron autorización de expulsión, control de proceso y rechazo de autoasignación de administrador y de consulta de permisos sin autorización. Las dos pruebas CTest de panel y supervisor pasaron en 14,12 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

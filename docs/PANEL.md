@@ -101,3 +101,9 @@ El panel presenta los recursos cargados del dedicado y su estado. Iniciar y rein
 Se puede programar, modificar o cancelar un reinicio del proceso en curso con un retraso de 1 a 604800 segundos. El supervisor calcula el plazo con reloj monotónico, muestra la hora prevista y registra la ejecución. La programación pertenece a ese arranque y se descarta al terminar el proceso.
 
 Con el dedicado detenido, abre **Configuración de la instancia**. Ajusta nombre, plazas, frecuencia, instantáneas por segundo o nivel de registro. El panel conserva los demás campos y valida el archivo provisional mediante `vimp-server --config ruta --validate-config 1` antes de reemplazar la configuración. Una revisión antigua requiere volver a abrir el formulario. Los valores se aplican en el siguiente arranque.
+
+## Roles y permisos
+
+El alta local `operator nombre --role viewer` concede consulta. El rol moderator incorpora expulsión, baneos e invitaciones. El rol operator incorpora control de procesos, recursos y registros. El rol admin incluye gestión de cuentas y el resto de permisos del panel. Los operadores anteriores conservan su acceso administrativo. Al renovar una contraseña sin indicar rol se conservan sus permisos.
+
+En **Roles y permisos** un administrador asigna roles a otras cuentas y puede conceder o revocar capacidades individuales. La administración de roles está reservada a admin. Asignar un rol sustituye las excepciones particulares. El servicio consulta los permisos en cada solicitud, incluso si la sesión ya estaba iniciada.

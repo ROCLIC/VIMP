@@ -273,7 +273,7 @@ def main():
     language.add_argument("code", choices=("es", "en", "pt", "fr", "de"))
     operator = operations.add_parser("operator")
     operator.add_argument("name")
-    operator.add_argument("--role", choices=("admin", "viewer"))
+    operator.add_argument("--role", choices=("admin", "viewer", "operator", "moderator"))
     operations.add_parser("player").add_argument("name")
     args = parser.parse_args()
     try:

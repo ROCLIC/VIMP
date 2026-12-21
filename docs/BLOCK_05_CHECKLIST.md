@@ -12,8 +12,8 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S21-04 | La consola del panel recibe salida del servidor en tiempo real y acepta las operaciones autorizadas | VERIFIED | [Consola operativa del dedicado](VERIFICATION_REPORT.md#s21-04) |
 | S21-05 | El operador programa, modifica y cancela reinicios y el panel ejecuta el reinicio en la ventana programada | VERIFIED | [Programación de reinicios](VERIFICATION_REPORT.md#s21-05) |
 | S21-06 | El panel permite consultar, editar y validar la configuración del servidor | VERIFIED | [Edición validada por el dedicado](VERIFICATION_REPORT.md#s21-06) |
-| S21-07 | El panel permite asignar y revocar permisos y aplica dichos cambios a las operaciones correspondientes | PENDING | Matriz de permisos y pruebas de autorización |
-| S21-08 | Se pueden asignar roles administrativos con permisos diferenciados y comprobar el alcance de cada rol | PENDING | Pruebas con roles y conjuntos de permisos distintos |
+| S21-07 | El panel permite asignar y revocar permisos y aplica dichos cambios a las operaciones correspondientes | VERIFIED | [Permisos individuales efectivos](VERIFICATION_REPORT.md#s21-07) |
+| S21-08 | Se pueden asignar roles administrativos con permisos diferenciados y comprobar el alcance de cada rol | VERIFIED | [Roles administrativos diferenciados](VERIFICATION_REPORT.md#s21-08) |
 | S21-09 | El operador puede aplicar, consultar y levantar baneos, y el servidor aplica su estado vigente al conectar | PENDING | Prueba de moderación con reconexión de un jugador |
 | S21-10 | El historial conserva operaciones previas y permite al operador consultar su secuencia | PENDING | Prueba de consulta del historial después de reiniciar el panel |
 | S21-11 | El panel permite consultar logs del servidor y localizar los registros asociados con una operación | PENDING | Prueba con logs de nivel y origen conocidos |

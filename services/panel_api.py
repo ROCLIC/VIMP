@@ -7,6 +7,7 @@ import ipaddress
 import pathlib
 from urllib.parse import urlsplit
 
+from panel_roles import Access, WRITES
 from panel_config import settings, save_settings
 from operator_auth import OperatorAuth, SESSION_SECONDS
 
@@ -37,6 +38,7 @@ class PanelRoutes:
         self.secure = url.scheme == "https"
         self.cookie_name = "__Host-vimp-admin" if self.secure else "vimp_admin"
         self.auth = OperatorAuth(store)
+        self.access = Access(store)
         self.store = store
         self.managed = managed
         self.files = pathlib.Path(__file__).with_name("panel")
@@ -78,21 +80,39 @@ class PanelRoutes:
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
         if handler.path == "/v1/admin/session":
             return handler.reply(HTTPStatus.OK, {"name": session["name"], "csrf": session["csrf"]})
+        identity = self.access.rights(session["name"])
+        reads = {"/v1/admin/security": "audit", "/v1/admin/permissions": "roles",
+                 "/v1/admin/managed/config": "config"}
+        if handler.path in reads and reads[handler.path] not in identity["rights"]:
+            self.store.record(session["name"], "denied", handler.path)
+            return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if handler.path == "/v1/admin/permissions":
+            return handler.reply(HTTPStatus.OK, self.access.operators())
         if handler.path == "/v1/admin/security":
             return handler.reply(HTTPStatus.OK, {"events": self.store.security_history()})
         if handler.path == "/v1/admin/servers":
             return handler.reply(HTTPStatus.OK, {"servers": self.store.list_servers(include_offline=True)})
         if handler.path == "/v1/admin/overview":
-            return handler.reply(HTTPStatus.OK, self.store.overview())
+            overview = self.store.overview()
+            if "audit" not in identity["rights"]:
+                overview["activity"] = []
+            return handler.reply(HTTPStatus.OK, overview)
         if self.managed and handler.path == "/v1/admin/managed/config":
             try:
                 return handler.reply(HTTPStatus.OK, settings(self.managed))
             except (ValueError, RecursionError):
                 return handler.reply(HTTPStatus.CONFLICT, {"error": "invalid_configuration"})
         if handler.path == "/v1/admin/managed":
-            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot() if self.managed else None,
-                                                 "role": self.auth.role(session["name"])})
+            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity), **identity})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+
+    def snapshot(self, identity):
+        if not self.managed:
+            return None
+        state = self.managed.snapshot()
+        if "logs" not in identity["rights"]:
+            state["logs"] = []
+        return state
 
     def post(self, handler):
         if not self.check_host(handler) or handler.headers.get_all("Origin") != [self.origin]:
@@ -114,9 +134,15 @@ class PanelRoutes:
         body = handler.read_json()
         if not isinstance(body, dict):
             raise ValueError("Invalid panel record")
-        if self.auth.role(session["name"]) != "admin":
-            self.store.record(session["name"], "denied", handler.path[:80])
+        identity = self.access.rights(session["name"])
+        permission = WRITES.get(handler.path.removeprefix("/v1/admin/"))
+        if not permission:
+            return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+        if permission not in identity["rights"]:
+            self.store.record(session["name"], "denied", handler.path)
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if handler.path == "/v1/admin/permissions":
+            return handler.reply(HTTPStatus.OK, self.access.assign(session["name"], body))
         if self.managed and handler.path == "/v1/admin/managed/config":
             saved = save_settings(self.managed, body)
             self.store.record(session["name"], "configure", self.managed.entry or "dedicated")
@@ -126,7 +152,7 @@ class PanelRoutes:
                 raise ValueError("Invalid restart request")
             name, scope = session["name"], self.managed.entry or "dedicated"
             self.managed.schedule(**body, audit=lambda action: self.store.record(name, action, scope))
-            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot()})
+            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity)})
         if self.managed and handler.path == "/v1/admin/managed/command":
             if (set(body) != {"generation", "name", "argument"} or not isinstance(body["name"], str)
                     or not isinstance(body["argument"], str) or len(body["argument"].encode("utf-8")) > 128
@@ -146,13 +172,13 @@ class PanelRoutes:
             self.store.validate_id(body["resource"])
             self.managed.control(**body)
             self.store.record(session["name"], "resource_" + body["action"], body["resource"])
-            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot()})
+            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity)})
         if self.managed and handler.path == "/v1/admin/managed/kick":
             if set(body) != {"generation", "session"} or type(body["session"]) is not int or body["session"] < 1:
                 raise ValueError("Invalid session")
             self.managed.control(body["generation"], action="kick", session=body["session"])
             self.store.record(session["name"], "kick", str(body["session"]))
-            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot()})
+            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity)})
         if handler.path == "/v1/admin/enroll":
             if set(body) != {"id", "name", "host", "port"}:
                 raise ValueError("Invalid enrollment data")
@@ -167,7 +193,7 @@ class PanelRoutes:
             verb = body["action"]
             self.store.record(session["name"], f"{verb}_requested", "dedicated")
             self.managed.action(verb)
-            return handler.reply(HTTPStatus.ACCEPTED, {"managed": self.managed.snapshot()})
+            return handler.reply(HTTPStatus.ACCEPTED, {"managed": self.snapshot(identity)})
         if self.managed and handler.path == "/v1/admin/managed/moderate":
             scope = self.managed.entry
             if not scope or not self.managed.join_key:

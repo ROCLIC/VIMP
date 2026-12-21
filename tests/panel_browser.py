@@ -49,7 +49,7 @@ def journey(page, origin, password, screenshot, binary, port):
     page.set_viewport_size({"width": 1360, "height": 900})
     suffix = ".exe" if sys.platform == "win32" else ""
     with subprocess.Popen([binary / ("vimp-client" + suffix), "--port", str(port),
-                           "--name", "Harbor", "--run-for-ms", "22000"],
+                           "--name", "Harbor", "--run-for-ms", "40000"],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           encoding="utf-8") as client:
         try:
@@ -66,7 +66,29 @@ def journey(page, origin, password, screenshot, binary, port):
                 login = post(viewer.request, "login", {"name": "reader", "password": password})
                 assert login.ok
                 assert viewer.request.get(origin + "/v1/admin/managed").json()["managed"]["roster"]
-                assert post(viewer.request, "managed/kick", body, login.json()["csrf"]).status == 403
+                reader = login.json()["csrf"]
+                def attempt():
+                    return post(viewer.request, "managed/kick", dict(body, generation="old"), reader).status
+                assert post(viewer.request, "managed/kick", body, reader).status == 403
+                grant = page.locator('[data-grant="kick"]')
+                grant.click()
+                expect(grant).to_contain_text("Revocar")
+                assert attempt() == 409
+                grant.click()
+                expect(grant).to_contain_text("Conceder")
+                assert attempt() == 403
+                for role, expected in (("moderator", 409), ("operator", 403), ("viewer", 403)):
+                    page.select_option("#access-role", role)
+                    with page.expect_response(lambda r: r.url.endswith("/permissions") and
+                                              r.request.method == "POST") as changed:
+                        page.click("#assign-role")
+                    assert changed.value.json()["role"] == role
+                    assert attempt() == expected
+                    assert viewer.request.get(origin + "/v1/admin/permissions").status == 403
+                    assert post(viewer.request, "managed/action", {"action": "start"}, reader).status == (
+                        409 if role == "operator" else 403)
+                    assert post(viewer.request, "permissions", {"name": "reader", "role": "admin"},
+                                reader).status == 403
             finally:
                 viewer.close()
             csrf = api.get(origin + "/v1/admin/session").json()["csrf"]
