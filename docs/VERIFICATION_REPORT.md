@@ -164,6 +164,18 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-resource-storage-smoke` con dos procesos dedicados y SQLite. En 5,19 s se restauraron dos registros completos a ambos lados de medianoche. Se rechazó el minuto 1440. Tres rondas de `*Checkpoint*:*Persistent*:*WorldRestore*` en vimp-tests pasaron 9 de 9, incluyendo salud, reasignación de entidades, estado de red y rechazo de datos inválidos.
 
+### S16-26
+
+**Tick bajo carga de escritura**
+
+[Tres rondas completas](validation/block04-storage-load.json) de `tests/load_dedicated.py --bots 500 --hold-ms 3000 --disconnect paced --storage-load` con los ejecutables Windows MinGW, `configs/server.json`, mundo vacío y red local. Cuatro recursos con una escritura pendiente cada uno, 1200 escrituras en 600 ticks a 30 Hz, integridad comprobada tras cada cierre. P99 del trabajo completo de 3,4643 a 4,2973 ms, máximo 5,0527 ms frente a 33,3333 ms. Cero vencimientos y cero excesos de trabajo. El ensayo separado de contención en `resource_storage_smoke.py` exige progreso del hilo aun con la base bloqueada. Estos datos describen esta máquina y esta duración.
+
+### S16-27
+
+**Cierre con transacciones pendientes**
+
+`OrderedShutdownDrainsTransactionsBeforeReopen` cerró la cola sin consumir las respuestas en tres ciclos de ocho transacciones. Comprobó todos los asientos y los dos saldos opuestos al reabrir. Cinco pasadas junto al cierre por excepción, 10 de 10. En tres rondas de `vimp-resource-storage-smoke` (15,55 s), el dedicado recuperó los registros de Lua en procesos nuevos.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

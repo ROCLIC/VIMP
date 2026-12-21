@@ -1,0 +1,299 @@
+[
+  {
+    "benchmark": "loopback_dedicated",
+    "bots": 500,
+    "hold_requested_ms": 3000,
+    "hold_elapsed_ms": 3001.159,
+    "connect_elapsed_ms": 1948.518,
+    "disconnect_elapsed_ms": 1436.009,
+    "disconnect_submit_ms": 2.059,
+    "disconnect_pattern": "paced",
+    "graceful_disconnects": 500,
+    "client_pongs": 1498,
+    "rtt_ms": {
+      "samples": 500,
+      "median": 19.996,
+      "p95": 29.409,
+      "p99": 30.194,
+      "max": 30.205
+    },
+    "process_cpu_ms": 171.875,
+    "process_peak_resident_bytes": 19447808,
+    "server_accepted_disconnects": 500,
+    "server_tick_profile": {
+      "tick_rate_hz": 30,
+      "period_ns": 33333333,
+      "total_ticks": 200,
+      "sample_ticks": 200,
+      "deadline_misses": 0,
+      "work_overruns": 0,
+      "status_writes": 0,
+      "idle_tick_rate_hz": 0,
+      "idle_ticks": 0,
+      "rate_changes": 0,
+      "first_rate_hz": 30,
+      "last_rate_hz": 30,
+      "mean_idle_interval_ns": 0,
+      "mean_active_interval_ns": 33339245,
+      "work_ns": {
+        "p50": 338300,
+        "p95": 2661800,
+        "p99": 3464300,
+        "max": 3762600
+      },
+      "start_delay_ns": {
+        "p50": 1077410,
+        "p95": 1748758,
+        "p99": 1869141,
+        "max": 1909784
+      },
+      "finish_delay_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "simulation_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "lua_ns": {
+        "p50": 35600,
+        "p95": 53100,
+        "p99": 107500,
+        "max": 155500
+      },
+      "receive_ns": {
+        "p50": 225600,
+        "p95": 2487500,
+        "p99": 3354000,
+        "max": 3721500
+      },
+      "sessions_ns": {
+        "p50": 47000,
+        "p95": 126300,
+        "p99": 156500,
+        "max": 244000
+      },
+      "replication_ns": {
+        "p50": 5400,
+        "p95": 9700,
+        "p99": 11600,
+        "max": 29500
+      },
+      "status_write_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    },
+    "server_published_status": false,
+    "storage_commits": {
+      "writer0": 100.0,
+      "writer1": 100.0,
+      "writer2": 100.0,
+      "writer3": 100.0
+    }
+  },
+  {
+    "benchmark": "loopback_dedicated",
+    "bots": 500,
+    "hold_requested_ms": 3000,
+    "hold_elapsed_ms": 3003.287,
+    "connect_elapsed_ms": 1885.68,
+    "disconnect_elapsed_ms": 1463.521,
+    "disconnect_submit_ms": 2.381,
+    "disconnect_pattern": "paced",
+    "graceful_disconnects": 500,
+    "client_pongs": 1493,
+    "rtt_ms": {
+      "samples": 500,
+      "median": 24.192,
+      "p95": 29.915,
+      "p99": 30.966,
+      "max": 30.98
+    },
+    "process_cpu_ms": 140.625,
+    "process_peak_resident_bytes": 19456000,
+    "server_accepted_disconnects": 500,
+    "server_tick_profile": {
+      "tick_rate_hz": 30,
+      "period_ns": 33333333,
+      "total_ticks": 200,
+      "sample_ticks": 200,
+      "deadline_misses": 0,
+      "work_overruns": 0,
+      "status_writes": 0,
+      "idle_tick_rate_hz": 0,
+      "idle_ticks": 0,
+      "rate_changes": 0,
+      "first_rate_hz": 30,
+      "last_rate_hz": 30,
+      "mean_idle_interval_ns": 0,
+      "mean_active_interval_ns": 33339059,
+      "work_ns": {
+        "p50": 341900,
+        "p95": 2896700,
+        "p99": 3840600,
+        "max": 4904700
+      },
+      "start_delay_ns": {
+        "p50": 1087962,
+        "p95": 1741539,
+        "p99": 1792727,
+        "max": 1876130
+      },
+      "finish_delay_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "simulation_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "lua_ns": {
+        "p50": 32200,
+        "p95": 48600,
+        "p99": 68400,
+        "max": 342900
+      },
+      "receive_ns": {
+        "p50": 178200,
+        "p95": 2808800,
+        "p99": 3793200,
+        "max": 4864400
+      },
+      "sessions_ns": {
+        "p50": 45400,
+        "p95": 138700,
+        "p99": 328100,
+        "max": 339000
+      },
+      "replication_ns": {
+        "p50": 4800,
+        "p95": 8500,
+        "p99": 10100,
+        "max": 47300
+      },
+      "status_write_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    },
+    "server_published_status": false,
+    "storage_commits": {
+      "writer0": 100.0,
+      "writer1": 100.0,
+      "writer2": 100.0,
+      "writer3": 100.0
+    }
+  },
+  {
+    "benchmark": "loopback_dedicated",
+    "bots": 500,
+    "hold_requested_ms": 3000,
+    "hold_elapsed_ms": 3000.94,
+    "connect_elapsed_ms": 1952.147,
+    "disconnect_elapsed_ms": 1432.746,
+    "disconnect_submit_ms": 2.016,
+    "disconnect_pattern": "paced",
+    "graceful_disconnects": 500,
+    "client_pongs": 1497,
+    "rtt_ms": {
+      "samples": 500,
+      "median": 20.039,
+      "p95": 30.37,
+      "p99": 35.166,
+      "max": 35.169
+    },
+    "process_cpu_ms": 171.875,
+    "process_peak_resident_bytes": 19406848,
+    "server_accepted_disconnects": 500,
+    "server_tick_profile": {
+      "tick_rate_hz": 30,
+      "period_ns": 33333333,
+      "total_ticks": 200,
+      "sample_ticks": 200,
+      "deadline_misses": 0,
+      "work_overruns": 0,
+      "status_writes": 0,
+      "idle_tick_rate_hz": 0,
+      "idle_ticks": 0,
+      "rate_changes": 0,
+      "first_rate_hz": 30,
+      "last_rate_hz": 30,
+      "mean_idle_interval_ns": 0,
+      "mean_active_interval_ns": 33340900,
+      "work_ns": {
+        "p50": 362800,
+        "p95": 3041100,
+        "p99": 4297300,
+        "max": 5052700
+      },
+      "start_delay_ns": {
+        "p50": 1108638,
+        "p95": 1770049,
+        "p99": 1898289,
+        "max": 1972565
+      },
+      "finish_delay_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "simulation_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "lua_ns": {
+        "p50": 32200,
+        "p95": 52000,
+        "p99": 120800,
+        "max": 138500
+      },
+      "receive_ns": {
+        "p50": 178200,
+        "p95": 2915400,
+        "p99": 4240000,
+        "max": 5000500
+      },
+      "sessions_ns": {
+        "p50": 44300,
+        "p95": 119100,
+        "p99": 154900,
+        "max": 384300
+      },
+      "replication_ns": {
+        "p50": 4800,
+        "p95": 6800,
+        "p99": 9000,
+        "max": 9400
+      },
+      "status_write_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    },
+    "server_published_status": false,
+    "storage_commits": {
+      "writer0": 100.0,
+      "writer1": 100.0,
+      "writer2": 100.0,
+      "writer3": 100.0
+    }
+  }
+]

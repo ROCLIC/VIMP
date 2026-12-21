@@ -3,6 +3,8 @@ import argparse
 import json
 import re
 import socket
+import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -91,6 +93,34 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
         server_command.extend(["--status-file", status])
     if args.resources is not None:
         server_command.extend(["--resources", args.resources.resolve()])
+    if args.storage_load:
+        resources = folder / "writers"
+        database = folder / "load.sqlite"
+        for index in range(4):
+            name = f"writer{index}"
+            directory = resources / name
+            directory.mkdir(parents=True)
+            (directory / "resource.json").write_text(json.dumps({
+                "name": name, "script": "main.lua", "serverPermissions": ["storage"]
+            }), encoding="utf-8")
+            (directory / "main.lua").write_text("""
+local sequence = 0
+local pending
+function on_tick()
+    if not pending then
+        pending = storage.put("sequence", sequence + 1)
+    end
+end
+function on_storage_result(id, status)
+    if id == pending and status == "stored" then
+        sequence = sequence + 1
+        pending = nil
+    else
+        console.info("write failed")
+    end
+end
+""", encoding="utf-8")
+        server_command.extend(["--resources", resources, "--resource-db", database])
     bots_command = [
         args.bots_tool, "--dedicated-port", str(port), "--bots", str(args.bots),
         "--hold-ms", str(args.hold_ms), "--disconnect", args.disconnect, "--format", "json",
@@ -170,6 +200,17 @@ def run_benchmark(args, folder, server_log, bots_stdout, bots_stderr):
         if args.world == "demo" and result["server_tick_profile"]["simulation_ns"]["max"] <= 0:
             raise RuntimeError("Tick profile did not measure the demo simulation")
         result["server_published_status"] = args.publish_status
+    if args.storage_load:
+        with closing(sqlite3.connect(database)) as db:
+            counts = dict(db.execute("SELECT resource,value FROM resource_values WHERE key='sequence'"))
+            integrity = db.execute("PRAGMA integrity_check").fetchall()
+        if (integrity != [("ok",)] or "write failed" in server_output or
+                any(counts.get(f"writer{i}", 0) < 10 for i in range(4))):
+            raise RuntimeError(f"Incomplete storage run {counts} {integrity}")
+        result["storage_commits"] = counts
+        profile = result["server_tick_profile"]
+        if profile["work_ns"]["p99"] >= profile["period_ns"]:
+            raise RuntimeError(f"Storage p99 exceeded tick budget {profile}")
     return result
 
 
@@ -186,7 +227,12 @@ def main():
     parser.add_argument("--publish-status", action="store_true", help="Publish status during the benchmark")
     parser.add_argument("--resources", type=Path, help="Load server Lua resources during the benchmark")
     parser.add_argument("--world", choices=("empty", "demo"), default="empty")
+    parser.add_argument("--storage-load", action="store_true", help="Profile four SQLite writers")
     args = parser.parse_args()
+    if args.storage_load:
+        if args.resources:
+            parser.error("--storage-load provides its own resources")
+        args.tick_profile = True
     if not 4 <= args.bots <= 1000:
         parser.error("--bots must be in 4..1000")
     if not 2000 <= args.hold_ms <= 30000:

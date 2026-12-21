@@ -671,5 +671,31 @@ TEST_F(ResourceDatabaseTest, FutureSchemaRefusesWritesWithoutMigrating) {
     }
 }
 
+TEST_F(ResourceDatabaseTest, OrderedShutdownDrainsTransactionsBeforeReopen) {
+    for (int epoch = 1; epoch <= 3; ++epoch) {
+        {
+            ResourceDatabase database(path);
+            for (int n = 1; n <= 8; ++n) {
+                const double amount = epoch * 100 + n;
+                const vimp::StorageChange changes[] = {
+                    {"balance", amount}, {"counterpart", -amount},
+                    {"entry_" + std::to_string(n), amount}};
+                ASSERT_TRUE(database.submit_transaction(1, "ledger", changes));
+            }
+        }
+        auto reopened = vimp::sqlite_storage(path)();
+        const auto check = [&](const std::string &key, double expected) {
+            StorageResult result{1, 1, "ledger", "error", {}};
+            reopened->execute(StorageOperation::Get, key, {}, result);
+            EXPECT_EQ(result.status, "ok");
+            EXPECT_EQ(result.value, ResourceSetting{expected});
+        };
+        check("balance", epoch * 100 + 8);
+        check("counterpart", -(epoch * 100 + 8));
+        for (int n = 1; n <= 8; ++n)
+            check("entry_" + std::to_string(n), epoch * 100 + n);
+    }
+}
+
 } // namespace
 // ROCLIC
