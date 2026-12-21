@@ -86,6 +86,12 @@ Cinco ejecuciones de `StorageIndex.CompositeKeyAvoidsScansForResourceLookups` co
 
 [CI de 1b80745](https://github.com/ROCLIC/VIMP/actions/runs/50599919810) confirmó 129 registros en cada exportación PostgreSQL, MySQL y MariaDB. En SQLite, `resource_storage_smoke.py` mantuvo una escritura sin confirmar durante la copia y recuperó exactamente las dos filas comprometidas, incluido un texto binario. Rechazó el destino ocupado sin cambiar sus bytes. Dos intentos locales excedieron el tiempo de inicio anterior a la copia. Pasaron tres repeticiones sin cambios de tiempos en 11,85 s y [la batería remota](https://github.com/ROCLIC/VIMP/actions/runs/50599919673).
 
+### S16-13
+
+**Restaurar y volver a leer**
+
+En `a3a8167` los [tres motores remotos](https://github.com/ROCLIC/VIMP/actions/runs/50757844711) restauraron sus 129 filas en otra base, rechazaron una segunda restauración sobre la tabla ocupada y produjeron archivos idénticos al volver a exportar. El dedicado recuperó saldo y cadena binaria desde otra base SQLite. La copia truncada se rechazó sin publicar el destino y pasó la comprobación de integridad sobre la válida. Tres rondas locales en 10,47 s.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

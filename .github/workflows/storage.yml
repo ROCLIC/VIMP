@@ -28,7 +28,7 @@ jobs:
           VIMP_DISPOSABLE_DATABASE: postgresql
         run: |
           psql -X -c 'select version()'
-          "$RUNNER_TEMP/contract"
+          PGOPTIONS="-c idle_session_timeout=1000" VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract"
           test "$(psql -XAtc 'SELECT count(*) FROM public.vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
           sudo -u postgres createdb -O "$USER" vimp_restored
@@ -67,7 +67,8 @@ jobs:
           g++-14 -std=c++23 -Wall -Wextra -I. $(mariadb_config --include) -DVIMP_MYSQL \
             tests/resource_database_tests.cpp engine/resources/{resource_database,mysql_storage}.cpp \
             -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
-          "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
+          printf 'init-command=SET SESSION wait_timeout=1\n' >> "$VIMP_MYSQL_FILE"
+          VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
           test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
           umask 077
@@ -104,7 +105,8 @@ jobs:
             tests/resource_database_tests.cpp engine/resources/{resource_database,mysql_storage}.cpp \
             -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
           mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT VERSION()'
-          "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
+          printf 'init-command=SET SESSION wait_timeout=1\n' >> "$VIMP_MARIADB_FILE"
+          VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
           test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
           docker exec -i vimp-maria sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot' <<SQL

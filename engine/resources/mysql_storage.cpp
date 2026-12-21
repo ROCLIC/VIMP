@@ -79,9 +79,11 @@ class MysqlAdapter final : public TransactionalAdapter {
     explicit MysqlAdapter(bool maria) {
         const char *file = std::getenv(maria ? "VIMP_MARIADB_FILE" : "VIMP_MYSQL_FILE");
         constexpr unsigned timeout = 3;
+        const my_bool reconnect = 0;
         require_sql(db_ && file && std::filesystem::path(file).is_absolute() &&
                     std::filesystem::is_regular_file(file) &&
                     !mysql_options(db_.get(), MYSQL_READ_DEFAULT_FILE, file) &&
+                    !mysql_options(db_.get(), MYSQL_OPT_RECONNECT, &reconnect) &&
                     !mysql_options(db_.get(), MYSQL_OPT_CONNECT_TIMEOUT, &timeout) &&
                     !mysql_options(db_.get(), MYSQL_OPT_READ_TIMEOUT, &timeout) &&
                     !mysql_options(db_.get(), MYSQL_OPT_WRITE_TIMEOUT, &timeout));

@@ -18,8 +18,8 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S16-10 | Comprobar los índices requeridos y su efecto en consultas representativas. | VERIFIED | [Índice compuesto y coste de búsqueda](VERIFICATION_REPORT.md#s16-10) |
 | S16-11 | Verificar la lectura, invalidación y consistencia de la caché de datos. | VERIFIED | [Coherencia de caché entre conexiones](VERIFICATION_REPORT.md#s16-11) |
 | S16-12 | Generar copias de seguridad consistentes durante la operación prevista. | VERIFIED | [Copias consistentes sin sobrescritura](VERIFICATION_REPORT.md#s16-12) |
-| S16-13 | Restaurar una copia y comprobar la integridad y disponibilidad de los datos. | TESTING | Pruebas de recuperación y restauración |
-| S16-14 | Reconectar el adaptador tras la pérdida de la conexión y validar el tratamiento de operaciones pendientes. | PENDING | Pruebas de interrupción y reconexión |
+| S16-13 | Restaurar una copia y comprobar la integridad y disponibilidad de los datos. | VERIFIED | [Restaurar y volver a leer](VERIFICATION_REPORT.md#s16-13) |
+| S16-14 | Reconectar el adaptador tras la pérdida de la conexión y validar el tratamiento de operaciones pendientes. | TESTING | Pruebas de interrupción y reconexión |
 | S16-15 | Clasificar errores de almacenamiento y devolver resultados diagnósticos al recurso consumidor. | PENDING | Pruebas de errores e interfaces de persistencia |
 | S16-16 | Identificar la versión del esquema y controlar la apertura de versiones incompatibles. | PENDING | Pruebas de metadatos y compatibilidad |
 | S16-17 | Persistir usuarios y verificar su recuperación posterior. | PENDING | Pruebas de persistencia de usuarios |

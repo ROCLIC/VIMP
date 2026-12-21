@@ -151,6 +151,42 @@ class ResourceDatabaseTest : public ::testing::Test {
         }
     }
 
+    void check_idle_disconnect(vimp::StorageFactory factory) {
+        std::atomic<unsigned> opens{0};
+        ResourceDatabase database([&] {
+            ++opens;
+            return factory();
+        });
+        using Op = StorageOperation;
+        const auto initial = database.submit(50, "two", Op::Put, "key", false);
+        ASSERT_TRUE(initial);
+        std::vector<StorageResult> results;
+        const auto collect = [&](std::size_t count) {
+            return until([&] {
+                database.deliver([&](const auto &row) {
+                    results.push_back(row);
+                    return true;
+                });
+                return results.size() == count;
+            });
+        };
+        ASSERT_TRUE(collect(1));
+        ASSERT_EQ(results[0].status, "stored");
+        // The disposable server closes idle sessions after one second.
+        std::this_thread::sleep_for(2200ms);
+        const auto interrupted = database.submit(51, "two", Op::Put, "key", true);
+        const auto read = database.submit(52, "two", Op::Get, "key", {});
+        ASSERT_TRUE(interrupted && read);
+        ASSERT_TRUE(collect(3));
+        EXPECT_EQ(results[1].id, *interrupted);
+        EXPECT_EQ(results[1].status, "error");
+        EXPECT_EQ(results[2].id, *read);
+        EXPECT_EQ(results[2].generation, 52u);
+        EXPECT_EQ(results[2].status, "ok");
+        EXPECT_EQ(results[2].value, ResourceSetting{false});
+        EXPECT_EQ(opens.load(), 2u);
+    }
+
     std::filesystem::path path;
 
   private:
@@ -175,6 +211,8 @@ TEST_F(ResourceDatabaseTest, PostgreSQLStorageContract) {
     if (!test || std::string_view(test) != "postgresql")
         GTEST_SKIP() << "Requires a new, empty PostgreSQL test database";
     check_contract(vimp::postgres_storage());
+    if (std::getenv("VIMP_TEST_IDLE_CLOSE"))
+        check_idle_disconnect(vimp::postgres_storage());
 }
 #endif
 
@@ -184,12 +222,16 @@ TEST_F(ResourceDatabaseTest, MysqlStorageContract) {
     if (!test || std::string_view(test) != "mysql")
         GTEST_SKIP() << "Requires a new, empty MySQL test database";
     check_contract(vimp::mysql_storage());
+    if (std::getenv("VIMP_TEST_IDLE_CLOSE"))
+        check_idle_disconnect(vimp::mysql_storage());
 }
 TEST_F(ResourceDatabaseTest, MariaDBStorageContract) {
     const char *test = std::getenv("VIMP_DISPOSABLE_DATABASE");
     if (!test || std::string_view(test) != "mariadb")
         GTEST_SKIP() << "Requires a new, empty MariaDB test database";
     check_contract(vimp::mariadb_storage());
+    if (std::getenv("VIMP_TEST_IDLE_CLOSE"))
+        check_idle_disconnect(vimp::mariadb_storage());
 }
 #endif
 
@@ -500,8 +542,9 @@ TEST_F(ResourceDatabaseTest, CacheTracksCommittedRevisionsAcrossConnections) {
         StorageResult result{1, 1, "harbor", "error", {}};
         db.execute(op, "amount", op == StorageOperation::Put ? value : std::nullopt, result);
         EXPECT_EQ(result.status, status);
-        if (op == StorageOperation::Get)
+        if (op == StorageOperation::Get) {
             EXPECT_EQ(result.value, value);
+        }
     };
     using Op = StorageOperation;
     check(*first, Op::Put, 25.0, "stored");
@@ -525,6 +568,45 @@ TEST_F(ResourceDatabaseTest, CacheTracksCommittedRevisionsAcrossConnections) {
     check(*second, Op::Put, true, "stored");
     check(*first, Op::Get, true, "ok");
     EXPECT_EQ(first->cache_hits(), 2u);
+}
+
+TEST_F(ResourceDatabaseTest, ReopensAfterLockedWriteWithoutReplayingIt) {
+    std::atomic<unsigned> opens{0};
+    ResourceDatabase db([&, open = vimp::sqlite_storage(path)] {
+        ++opens;
+        return open();
+    });
+    std::vector<StorageResult> replies;
+    const auto wait_for = [&](std::size_t size) {
+        return until([&] {
+            db.deliver([&](const StorageResult &row) {
+                replies.push_back(row);
+                return true;
+            });
+            return replies.size() == size;
+        });
+    };
+    using Op = StorageOperation;
+    ASSERT_TRUE(db.submit(1, "one", Op::Put, "price", 23.0));
+    ASSERT_TRUE(wait_for(1));
+    ASSERT_EQ(replies[0].status, "stored");
+    sqlite3 *raw = nullptr;
+    ASSERT_EQ(sqlite3_open(path.string().c_str(), &raw), SQLITE_OK);
+    std::unique_ptr<sqlite3, decltype(&sqlite3_close)> lock(raw, sqlite3_close);
+    ASSERT_EQ(sqlite3_exec(raw, "BEGIN IMMEDIATE", nullptr, nullptr, nullptr), SQLITE_OK);
+    const auto failed = db.submit(1, "one", Op::Put, "price", 0.0);
+    const auto next = db.submit(2, "one", Op::Get, "price", {});
+    ASSERT_TRUE(failed && next);
+    ASSERT_TRUE(wait_for(3));
+    EXPECT_EQ(replies[1].status, "error");
+    EXPECT_EQ(replies[1].id, *failed);
+    EXPECT_EQ(replies[2].id, *next);
+    EXPECT_EQ(replies[2].value, ResourceSetting{23.0});
+    ASSERT_EQ(sqlite3_exec(raw, "ROLLBACK", nullptr, nullptr, nullptr), SQLITE_OK);
+    EXPECT_TRUE(db.submit(2, "one", Op::Put, "price", 42.0));
+    ASSERT_TRUE(wait_for(4));
+    EXPECT_EQ(replies[3].status, "stored");
+    EXPECT_EQ(opens.load(), 2u);
 }
 
 } // namespace
