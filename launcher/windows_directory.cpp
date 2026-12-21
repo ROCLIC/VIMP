@@ -173,7 +173,18 @@ std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
         auto address = std::wstring(host.begin(), host.end());
         auto portText = std::to_wstring(port.get<unsigned>());
         auto label = wide(entry.at("name").get<std::string>()) + L"  " + address + L":" + portText;
-        result.push_back({std::move(label), std::move(address), std::move(portText)});
+        DirectoryEntry item{std::move(label), std::move(address), std::move(portText)};
+        if (entry.contains("players") || entry.contains("capacity")) {
+            const auto &players = entry.at("players");
+            const auto &capacity = entry.at("capacity");
+            if (!players.is_number_unsigned() || !capacity.is_number_unsigned() ||
+                players > capacity || capacity > 65535)
+                throw std::invalid_argument("Invalid directory occupancy");
+            item.players = players.get<unsigned>();
+            item.capacity = capacity.get<unsigned>();
+        }
+        item.online = entry.value("online", true);
+        result.push_back(std::move(item));
     }
     return result;
 }

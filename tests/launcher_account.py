@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 
+from launcher_catalog import check_catalog
 from launcher_smoke import eventually, find_window, send, set_text, stop, user32
 
 
@@ -97,6 +98,7 @@ def main():
                     assert send(control(104), 0x0147) == mode
                 submit()
                 assert sessions() == 0
+                check_catalog(window, control, text, store)
                 assert user32.PostMessageW(window, 0x0010, 0, 0)
                 assert process.wait(timeout=5) == 0
             finally:

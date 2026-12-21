@@ -8,6 +8,8 @@ struct DirectoryEntry {
     std::wstring label;
     std::wstring host;
     std::wstring port;
+    unsigned players = 0, capacity = 0;
+    bool online = true;
 };
 
 struct PlayerProfile {

@@ -34,7 +34,7 @@ struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
-    HWND view{}, account{}, password{}, login{};
+    HWND occupancy{}, view{}, account{}, password{}, login{};
     HWND profiles{}, saveProfile{};
     std::future<vimp::PlayerProfiles> saving{};
     vimp::PlayerLogin session{};
@@ -285,6 +285,9 @@ bool matches_query(const std::wstring &label, std::wstring_view query) {
 
 void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *selected) {
     const auto query = field_text(launcher.filter);
+    const bool browsing = server_view(launcher) == 0;
+    EnableWindow(launcher.occupancy, browsing);
+    const auto population = browsing ? SendMessageW(launcher.occupancy, CB_GETCURSEL, 0, 0) : 0;
     const auto &entries = listed_servers(launcher);
     SendMessageW(launcher.servers, WM_SETREDRAW, FALSE, 0);
     SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
@@ -293,6 +296,10 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     LRESULT selectedRow = CB_ERR;
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto &entry = entries[i];
+        if (population > 0 && (!entry.online || !entry.capacity ||
+            ((population == 1 || population == 3) && entry.players >= entry.capacity) ||
+            ((population == 2 || population == 3) && entry.players == 0)))
+            continue;
         if (!matches_query(entry.label, query))
             continue;
         const auto row = SendMessageW(launcher.servers, CB_ADDSTRING, 0,
@@ -433,7 +440,12 @@ void initialize_controls(Launcher &launcher) {
     launcher.servers = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
                                    42, 396, 416, 190, directory_list_id);
     EnableWindow(launcher.servers, FALSE);
-    label(L"Combina términos con  +  para afinar la búsqueda.", 42, 470, 416, 203);
+    label(L"Ocupación", 42, 435, 130, 203);
+    launcher.occupancy = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
+                                     42, 461, 180, 180, 118);
+    for (const auto *text : {L"Todas", L"Plazas libres", L"Con jugadores", L"Con gente y sitio"})
+        SendMessageW(launcher.occupancy, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
+    SendMessageW(launcher.occupancy, CB_SETCURSEL, 0, 0);
     section(L"Conexión", 522, 310);
     label(L"Dirección IPv4", 522, 162, 220);
     launcher.host = edit(L"127.0.0.1", 522, 188, 220, 101, 15);
@@ -692,8 +704,8 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             }
             return 0;
         }
-        if (LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE &&
-            launcher->servers) {
+        if (((LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE) ||
+             (LOWORD(wparam) == 118 && HIWORD(wparam) == CBN_SELCHANGE)) && launcher->occupancy) {
             try {
                 filter_servers(*launcher, selected_server(*launcher));
             } catch (const std::exception &) {

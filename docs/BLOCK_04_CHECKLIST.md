@@ -105,9 +105,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S19-05 | Crear, elegir y recuperar perfiles de usuario. | VERIFIED | [Perfiles de jugador por cuenta](VERIFICATION_REPORT.md#s19-05) |
 | S19-06 | Consultar y mostrar un directorio de servidores utilizable desde el launcher. | VERIFIED | [Directorio de servidores utilizable](VERIFICATION_REPORT.md#s19-06) |
 | S19-07 | Buscar servidores mediante términos y comprobar coincidencias reproducibles. | VERIFIED | [Búsqueda reproducible](VERIFICATION_REPORT.md#s19-07) |
-| S19-08 | Combinar filtros avanzados y verificar el conjunto de resultados. | PENDING | Pruebas de filtros combinados |
-| S19-09 | Añadir, recuperar y retirar servidores favoritos. | PENDING | Pruebas de favoritos persistentes |
-| S19-10 | Consultar el historial de conexiones registradas. | PENDING | Pruebas de historial del launcher |
+| S19-08 | Combinar filtros avanzados y verificar el conjunto de resultados. | VERIFIED | [Filtros de ocupación y texto](VERIFICATION_REPORT.md#s19-08) |
+| S19-09 | Añadir, recuperar y retirar servidores favoritos. | VERIFIED | [Favoritos persistentes](VERIFICATION_REPORT.md#s19-09) |
+| S19-10 | Consultar el historial de conexiones registradas. | VERIFIED | [Historial local de conexiones](VERIFICATION_REPORT.md#s19-10) |
 | S19-11 | Conectar con Quick Join según la selección rápida configurada. | PENDING | Pruebas de conexión rápida |
 | S19-12 | Conectar directamente mediante un host y un puerto válidos. | PENDING | Pruebas de conexión directa |
 | S19-13 | Aceptar una invitación válida y tramitar la conexión al destino indicado. | PENDING | Pruebas de invitaciones del launcher |

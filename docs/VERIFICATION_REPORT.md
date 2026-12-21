@@ -518,6 +518,24 @@ Dos rondas de `vimp-launcher-account` pasaron en 11,19 s. La prueba guardó dos 
 
 La ronda del launcher de S19-06 comprobó ausencia de coincidencias, `ELITE` frente a un nombre acentuado, dirección y puerto, orden inverso separado por ` + ` y consulta vacía, con selección persistente. S19-03 verificó 300 consultas sobre 500 filas.
 
+### S19-08
+
+**Filtros de ocupación y texto**
+
+`tests/launcher_catalog.py` en `vimp-launcher-account` seleccionó cada fila y cotejó el puerto de destino. Con cuatro registros y el texto puerto, obtuvo dos con plazas, dos con jugadores y uno al exigir ambas condiciones. Sin texto se recuperaron dos con ambas condiciones y cuatro al restablecer todo. CTest pasó en 5,88 s.
+
+### S19-09
+
+**Favoritos persistentes**
+
+Dos rondas de `vimp-launcher-smoke` en 14,14 s. Se guardó la dirección seleccionada, se comprobó el JSON, se volvió a abrir el launcher y se retiró el favorito desde su vista. Se verificó la lista vacía sin perder el historial.
+
+### S19-10
+
+**Historial local de conexiones**
+
+En las mismas dos ejecuciones, tras abrir el cliente con invitación se cotejó el destino completo del historial con la dirección esperada. Al reiniciar se consultó la vista Recientes y se confirmó que quitar el favorito conservaba el destino. El historial indica lanzamientos de cliente.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
