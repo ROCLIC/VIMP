@@ -6,14 +6,14 @@ introduce los datos y tu nombre, elige el modo y pulsa **Conectar**. Para descub
 servidores, introduce la URL de un [directorio](DIRECTORY.md), pulsa **Consultar** y
 selecciona un servidor activo. El launcher rellena su dirección y su puerto.
 
-**Buscar servidor** filtra la última lista descargada por
+**Buscar por nombre, dirección o puerto** filtra la última lista descargada por
 nombre, IPv4 o puerto. La búsqueda admite mayúsculas y tildes. Borra el filtro para
 volver a ver todas las entradas. Si el servidor seleccionado sigue visible al cambiar
 el filtro o al consultar el directorio de nuevo, el launcher conserva la selección.
 Los campos de conexión directa siguen disponibles.
 
 En la rama principal, cambia la lista entre **Directorio**, **Favoritos** y **Recientes**.
-Tras elegir un servidor o introducir su dirección y puerto, pulsa **Alternar favorito**
+Tras elegir un servidor o introducir su dirección y puerto, pulsa **Guardar o quitar favorito**
 para guardarlo o quitarlo. **Recientes** recoge las últimas direcciones para las que
 el launcher abrió el cliente. Cada lista conserva hasta 20 direcciones.
 

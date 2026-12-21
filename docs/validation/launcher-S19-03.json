@@ -1,0 +1,47 @@
+[
+  [
+    {
+      "ready_ms": 36.8484,
+      "catalog_ms": 26.2459,
+      "median_ms": 0.6448,
+      "p95_ms": 1.5621,
+      "resident_bytes": 10956800
+    }
+  ],
+  [
+    {
+      "ready_ms": 38.0908,
+      "catalog_ms": 26.1772,
+      "median_ms": 0.60575,
+      "p95_ms": 1.5776,
+      "resident_bytes": 10997760
+    }
+  ],
+  [
+    {
+      "ready_ms": 37.7204,
+      "catalog_ms": 27.7566,
+      "median_ms": 0.6128,
+      "p95_ms": 1.6291,
+      "resident_bytes": 10977280
+    }
+  ],
+  [
+    {
+      "ready_ms": 36.2747,
+      "catalog_ms": 51.5051,
+      "median_ms": 0.6396,
+      "p95_ms": 1.7913,
+      "resident_bytes": 11059200
+    }
+  ],
+  [
+    {
+      "ready_ms": 37.675,
+      "catalog_ms": 52.4936,
+      "median_ms": 0.62605,
+      "p95_ms": 1.6619,
+      "resident_bytes": 10977280
+    }
+  ]
+]

@@ -99,8 +99,8 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | S19-01 | Comparar el alcance y el rendimiento del launcher de VIMP con referencias documentadas y mostrar mejoras medibles en recorridos de uso equivalentes. | VERIFIED | [Comparación reproducible del launcher](VERIFICATION_REPORT.md#s19-01) |
-| S19-02 | Validar una interfaz actual del launcher con recorridos claros de búsqueda, selección y conexión. | PENDING | Pruebas visuales y funcionales del launcher |
-| S19-03 | Medir inicio, respuesta y consumo del launcher con un directorio representativo. | PENDING | Banco reproducible del launcher |
+| S19-02 | Validar una interfaz actual del launcher con recorridos claros de búsqueda, selección y conexión. | VERIFIED | [Interfaz de exploración y conexión](VERIFICATION_REPORT.md#s19-02) |
+| S19-03 | Medir inicio, respuesta y consumo del launcher con un directorio representativo. | VERIFIED | [Perfil de rendimiento en Windows](VERIFICATION_REPORT.md#s19-03) |
 | S19-04 | Autenticar al usuario y verificar el estado de autenticación y cierre. | PENDING | Pruebas de autenticación del launcher |
 | S19-05 | Crear, elegir y recuperar perfiles de usuario. | PENDING | Pruebas de perfiles persistentes |
 | S19-06 | Consultar y mostrar un directorio de servidores utilizable desde el launcher. | PENDING | tests/launcher_smoke.py y DIRECTORY.md |

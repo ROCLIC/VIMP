@@ -482,6 +482,18 @@ Las claves de invitación y bases nuevas del directorio se crean con permisos de
 
 La revisión interna S19-01 de las funciones documentadas de búsqueda identificó coincidencias literales por campo o sobre texto unido. VIMP añadió intersección de fragmentos sin exigir orden y conservó la tolerancia a tildes. `vimp-launcher-smoke` probó puerto antes del nombre y conexión (7,11 s). [Cinco pares de medidas](validation/launcher-s19.json) comparan el ejecutable previo de VIMP en 6d352f2 con el cambio sobre el mismo recorrido. Mediana del catálogo 206,95 a 51,63 ms, arranque 39,91 a 39,94 ms, filtro mediano 0,582 a 0,592 ms y mediana del p95 1,702 a 1,582 ms. Se midieron únicamente binarios propios, sin atribuir velocidades a terceros.
 
+### S19-02
+
+**Interfaz de exploración y conexión**
+
+[Captura del launcher](validation/launcher-S19-02.png) con datos sintéticos en Windows y selección aplicada a los campos de conexión. Se revisaron ambas columnas y el estado de selección a 96 ppp. Dos rondas de `vimp-launcher-smoke` pasaron en 13,88 s e incluyeron filtro, selección conservada, favoritos, apertura privada, cierre y relectura del historial.
+
+### S19-03
+
+**Perfil de rendimiento en Windows**
+
+[Cinco ejecuciones](validation/launcher-S19-03.json) con `tests/launcher_profile.py`, 500 entradas y 60 filtros por proceso. Medianas de 37,675 ms hasta el primer control disponible, 27,757 ms para el catálogo en loopback, 0,626 ms por filtro, 1,629 ms para el p95 por ronda y 10977280 bytes residentes al terminar. El sondeo añade hasta 25 ms por observación. Ventana oculta y perfil temporal.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
