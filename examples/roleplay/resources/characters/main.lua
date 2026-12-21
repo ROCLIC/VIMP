@@ -1,0 +1,37 @@
+-- ROCLIC
+function on_start()
+    exports.provide("apply")
+end
+
+
+-- ROCLIC
+function on_export(sender, method, input)
+    if sender ~= "rp" or method ~= "apply" then return false end
+    local text, state = records.unpack(input)
+    local args = commands.arguments(text)
+    local action = args[3]
+    local selected, a, b, c = 0, "", "", ""
+    if state ~= "" then selected, a, b, c = records.unpack(state) end
+    local slots = {a, b, c}
+    if math.type(selected) ~= "integer" or selected < 0 or selected > 3 then return false end
+    for i = 1, 3 do
+        if not slots[i] or math.type(slots[i]) or #slots[i] > 16 then return false end
+    end
+    if selected > 0 and slots[selected] == "" then return false end
+    local slot = math.tointeger(args[4])
+    if action == "get" and #args == 3 then
+        return records.pack(selected, a, b, c)
+    end
+    if not slot or not slots[slot] then return false end
+    if action == "create" and #args == 5 and slots[slot] == "" and #args[5] <= 16 then
+        slots[slot] = args[5]
+    elseif action == "select" and #args == 4 and slots[slot] ~= "" then
+        selected = slot
+    elseif action == "rename" and #args == 5 and slots[slot] ~= "" and #args[5] <= 16 then
+        slots[slot] = args[5]
+    else
+        return false
+    end
+    return records.pack(selected, slots[1], slots[2], slots[3])
+end
+-- ROCLIC

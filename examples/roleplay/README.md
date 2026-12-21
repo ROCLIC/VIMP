@@ -15,3 +15,11 @@ El comando recibe módulo, identificador entero positivo, acción y hasta tres a
 Usa un único dedicado por base. El ejemplo admite hasta 128 claves en el coordinador y registros de 128 bytes, incluido el espacio que necesita el comando al comunicarse con las reglas. Comprueba el estado antes de reintentar una operación sin confirmación. Este ejemplo local utiliza cuentas de prueba y comandos del anfitrión.
 
 Ejecuta `python tests/roleplay_smoke.py --bin-dir build/windows-mingw/bin` para probar la distribución en un directorio temporal.
+
+## Sustitución por la comunidad
+
+Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--resources`. Para sustituir todo el conjunto, indica la carpeta de tus recursos mediante `--resources` y sus nombres de entrada en `startResources`. [La prueba de sustitución](../../tests/roleplay_smoke.py) crea un recurso independiente que atiende `community:run join` sin permisos adicionales.
+
+## Comandos del anfitrión
+
+- `characters 1 create 2 Rio` crea un personaje de la cuenta 1 en la ranura 2. Usa `rename 2 Sol`, `select 2` o `get`. La salida indica la ranura activa (0 sin selección) y los tres nombres. Un guion indica ranura vacía. Los nombres ocupan hasta 16 bytes.

@@ -2,6 +2,7 @@
 -- Trusted host commands only. One serialized read/modify/write at a time.
 local routes = {
     identity = "identity",
+    characters = "characters",
 } -- routes
 local current
 
@@ -9,7 +10,7 @@ local function finish(status, state)
     if state then
         local fields = {records.unpack(state)}
         if #fields == 0 then status = "invalid" end
-        for i = 1, #fields do status = status .. " " .. fields[i] end
+        for i = 1, #fields do status = status .. " " .. (fields[i] == "" and "-" or fields[i]) end
     end
     console.info("rp " .. status)
     current = nil

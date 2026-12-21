@@ -41,9 +41,9 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | S17-01 | Publicar un framework oficial de referencia como conjunto de recursos ejecutables de VIMP. | VERIFIED | [Distribución oficial de recursos de roleplay](VERIFICATION_REPORT.md#s17-01) |
-| S17-02 | Verificar que el framework es independiente del núcleo y que el servidor arranca sin sus recursos. | PENDING | Pruebas de dependencias y arranque del núcleo |
-| S17-03 | Demostrar que una comunidad puede sustituir el framework completo por recursos propios mediante APIs públicas. | PENDING | Escenario de reemplazo sin cambios del motor |
-| S17-04 | Ofrecer un recurso separado de selección y gestión de varios personajes por cuenta. | PENDING | Pruebas de múltiples personajes |
+| S17-02 | Verificar que el framework es independiente del núcleo y que el servidor arranca sin sus recursos. | VERIFIED | [Arranque independiente](VERIFICATION_REPORT.md#s17-02) |
+| S17-03 | Demostrar que una comunidad puede sustituir el framework completo por recursos propios mediante APIs públicas. | VERIFIED | [Sustitución completa por un recurso comunitario](VERIFICATION_REPORT.md#s17-03) |
+| S17-04 | Ofrecer un recurso separado de selección y gestión de varios personajes por cuenta. | VERIFIED | [Selección de personajes](VERIFICATION_REPORT.md#s17-04) |
 | S17-05 | Ofrecer un recurso separado que permita guardar, consultar y cambiar un inventario. | PENDING | Pruebas del recurso de inventario |
 | S17-06 | Ofrecer un recurso separado de economía con operaciones coherentes y verificables. | PENDING | Pruebas del recurso de economía |
 | S17-07 | Ofrecer un recurso separado de bancos con consulta y movimientos de cuenta. | PENDING | Pruebas del recurso bancario |

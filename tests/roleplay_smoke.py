@@ -15,7 +15,9 @@ REFERENCE = Path(__file__).resolve().parents[1] / "examples/roleplay"
 
 
 def launch(server, root, command, marker, resources=REFERENCE / "resources", entry="rp"):
-    config = json.loads((REFERENCE / "server.json").read_text(encoding="utf-8"))
+    config = {"host": "127.0.0.1", "logLevel": "info"}
+    if entry == "rp":
+        config = json.loads((REFERENCE / "server.json").read_text(encoding="utf-8"))
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1", 0))
         config["port"] = probe.getsockname()[1]
@@ -54,10 +56,34 @@ def main():
     server = args.bin_dir.resolve() / ("vimp-server.exe" if os.name == "nt" else "vimp-server")
     with tempfile.TemporaryDirectory(prefix="vimp-roleplay-") as folder:
         root = Path(folder)
+        plain = launch(server, root, None, "Waiting for connections...", resources=None, entry=None)
+        assert "[RESOURCE:" not in plain and not (root / "profiles.sqlite").exists()
+        community = root / "alternative" / "community"
+        community.mkdir(parents=True)
+        (community / "resource.json").write_text(json.dumps({
+            "name": "community", "script": "local.lua", "serverPermissions": []
+        }), encoding="utf-8")
+        (community / "local.lua").write_text("""
+function on_start() commands.listen("run") end
+function on_command(name, text)
+    if name == "run" and text == "join" then console.info("welcome guest") end
+end
+""", encoding="utf-8")
+        custom = launch(server, root, "join", "[RESOURCE:community] welcome guest",
+                        resources=community.parent, entry="community")
+        assert "[RESOURCE:rp]" not in custom and "[RESOURCE] Loaded identity" not in custom
         cases = [
             ("identity 1 register Luz", "stored Luz"),
             ("identity 1 register Other", "denied"),
             ("identity 1 get", "read Luz"),
+            ("characters 1 create 1 Luz", "stored 0 Luz - -"),
+            ("characters 1 create 2 Rio", "stored 0 Luz Rio -"),
+            ("characters 1 select 2", "stored 2 Luz Rio -"),
+            ("characters 1 select 3", "denied"),
+            ("characters 1 rename 1 Sol", "stored 2 Sol Rio -"),
+            ("characters 1 select 1", "stored 1 Sol Rio -"),
+            ("characters 1 get", "read 1 Sol Rio -"),
+            ("characters 2 select 1", "denied"),
         ]
         for command, expected in cases:
             launch(server, root, command, "[RESOURCE:rp] rp " + expected)

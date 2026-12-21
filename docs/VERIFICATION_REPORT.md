@@ -194,6 +194,24 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 [Guía de instalación](../examples/roleplay/README.md) y manifiestos en `examples/roleplay`. CTest pasó tres comandos en procesos separados (1,08 s). Tras compilar e instalar Release en un directorio nuevo, el binario instalado cargó `identity` y `rp` y confirmó `rp stored Luz`. Se mantienen ocho entradas de configuración y se admiten hasta 24 recursos resueltos por dependencias. 39 pruebas de recursos y configuración pasaron, incluida la negativa de 25 antes de activar scripts.
 
+### S17-02
+
+**Arranque independiente**
+
+`tests/roleplay_smoke.py` inició el mismo ejecutable desde un directorio temporal con configuración mínima sin manifiestos, módulos ni base de datos. Alcanzó `Waiting for connections...`, cerró correctamente sin crear la base y pasó luego los tres comandos del ejemplo. La búsqueda de referencias a la ruta del ejemplo y a su comando en `engine` y `server` no produjo coincidencias.
+
+### S17-03
+
+**Sustitución completa por un recurso comunitario**
+
+`vimp-roleplay-smoke` pasó tres rondas en 5,12 s. Un directorio distinto con un solo manifiesto `community`, sin permisos, atendió `community:run join` mediante la API pública. El mismo binario ejecutó la configuración vacía y la oficial en cada ronda. Se comprobó la ausencia de carga de los módulos originales en el caso comunitario.
+
+### S17-04
+
+**Selección de personajes**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. En 4,25 s pasó la suite con ocho casos de `characters`. Se crearon dos personajes, se cambió la selección y se renombró uno sin alterar el otro. Se rechazaron las ranuras vacías y una selección desde otra cuenta.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

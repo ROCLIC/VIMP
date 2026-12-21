@@ -4,7 +4,7 @@
 
 **Resultado del bloque activo** `BLOCK INCOMPLETE`.
 
-El bloque 4 acumula 30 de 126 requisitos verificados y 1 de 12 controles.
+El bloque 4 acumula 33 de 126 requisitos verificados y 1 de 12 controles.
 [Lista activa](BLOCK_04_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-04).
 
 **Cierre archivado del bloque 03** `9b7d484ff8c29c6ee88caa7933d564db4159a697`
