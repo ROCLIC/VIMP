@@ -112,6 +112,8 @@ class PanelRoutes:
         state = self.managed.snapshot()
         if "logs" not in identity["rights"]:
             state["logs"] = []
+        if "moderate" in identity["rights"] and self.managed.entry and self.managed.join_key:
+            state["bans"] = self.store.active_bans(self.managed.entry)
         return state
 
     def post(self, handler):

@@ -2,6 +2,7 @@
 """End-to-end operations on a disposable VIMP instance through the web panel."""
 import argparse
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -47,9 +48,24 @@ def journey(page, origin, password, screenshot, binary, port):
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1360, "height": 900})
+    for operation in ("ban", "unban"):
+        page.fill(f'#{operation}-form [name="name"]', "Harbor")
+        page.click(f"#{operation}-form button")
+        page.click("#confirm-action")
+        expect(page.locator("#ban-count")).to_contain_text("1" if operation == "ban" else "0")
+        if operation == "ban":
+            expect(page.locator("#active-bans")).to_contain_text("harbor")
+    history = page.locator("#activity").inner_text()
+    assert history.index("Restituyó") < history.index("Suspendió")
+    page.fill('#invite-form [name="name"]', "Harbor")
+    page.click("#invite-form button")
+    expect(page.locator("#secret-dialog")).to_be_visible()
+    ticket = page.input_value("#secret-value")
+    page.keyboard.press("Escape")
     suffix = ".exe" if sys.platform == "win32" else ""
     with subprocess.Popen([binary / ("vimp-client" + suffix), "--port", str(port),
                            "--name", "Harbor", "--run-for-ms", "40000"],
+                          env=dict(os.environ, VIMP_JOIN_TICKET=ticket),
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           encoding="utf-8") as client:
         try:
@@ -66,6 +82,8 @@ def journey(page, origin, password, screenshot, binary, port):
                 login = post(viewer.request, "login", {"name": "reader", "password": password})
                 assert login.ok
                 assert viewer.request.get(origin + "/v1/admin/managed").json()["managed"]["roster"]
+                assert "bans" not in viewer.request.get(origin + "/v1/admin/managed").json()["managed"]
+                assert not viewer.request.get(origin + "/v1/admin/overview").json()["activity"]
                 reader = login.json()["csrf"]
                 def attempt():
                     return post(viewer.request, "managed/kick", dict(body, generation="old"), reader).status
@@ -183,7 +201,9 @@ function on_command(name, value)
     if name == "echo" then console.info("received " .. value) end
 end
 """)
-        with ManagedServer(args.bin_dir, config, assets, store=store, entry="puerto") as managed:
+        key = root / "join.key"
+        subprocess.run([sys.executable, ROOT / "services/game_invite.py", "keygen", key], check=True)
+        with ManagedServer(args.bin_dir, config, assets, key, store=store, entry="puerto") as managed:
             with DirectoryHTTPServer(("127.0.0.1", 0), store) as service:
                 origin = f"http://127.0.0.1:{service.server_port}"
                 service.panel = PanelRoutes(origin, store, managed)

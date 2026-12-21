@@ -145,6 +145,8 @@
           </form>
           <div id="moderation" hidden>
             <h3>Acceso al servidor privado</h3>
+            <p id="ban-count" class="muted"></p>
+            <ul id="active-bans"></ul>
             <form id="ban-form" class="inline-form">
               <label>Nombre de la invitación<input name="name" maxlength="32" pattern="[ -~]{1,32}" required></label>
               <label>Duración en minutos<input name="minutes" type="number" min="1" max="525600" value="60" required></label>

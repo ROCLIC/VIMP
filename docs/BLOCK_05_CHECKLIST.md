@@ -14,8 +14,8 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S21-06 | El panel permite consultar, editar y validar la configuración del servidor | VERIFIED | [Edición validada por el dedicado](VERIFICATION_REPORT.md#s21-06) |
 | S21-07 | El panel permite asignar y revocar permisos y aplica dichos cambios a las operaciones correspondientes | VERIFIED | [Permisos individuales efectivos](VERIFICATION_REPORT.md#s21-07) |
 | S21-08 | Se pueden asignar roles administrativos con permisos diferenciados y comprobar el alcance de cada rol | VERIFIED | [Roles administrativos diferenciados](VERIFICATION_REPORT.md#s21-08) |
-| S21-09 | El operador puede aplicar, consultar y levantar baneos, y el servidor aplica su estado vigente al conectar | PENDING | Prueba de moderación con reconexión de un jugador |
-| S21-10 | El historial conserva operaciones previas y permite al operador consultar su secuencia | PENDING | Prueba de consulta del historial después de reiniciar el panel |
+| S21-09 | El operador puede aplicar, consultar y levantar baneos, y el servidor aplica su estado vigente al conectar | VERIFIED | [Suspensión y readmisión](VERIFICATION_REPORT.md#s21-09) |
+| S21-10 | El historial conserva operaciones previas y permite al operador consultar su secuencia | VERIFIED | [Secuencia persistente](VERIFICATION_REPORT.md#s21-10) |
 | S21-11 | El panel permite consultar logs del servidor y localizar los registros asociados con una operación | PENDING | Prueba con logs de nivel y origen conocidos |
 | S21-12 | El panel presenta estadísticas de operación con unidades e intervalos identificables | PENDING | Comparación con métricas generadas por el servidor |
 | S21-13 | La monitorización detecta cambios de salud e informa el estado de la instancia | PENDING | Prueba con una instancia activa, detenida y recuperada |

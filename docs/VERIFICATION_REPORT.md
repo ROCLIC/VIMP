@@ -64,6 +64,18 @@ El operador concedió y retiró la facultad de expulsar en la interfaz. Con la m
 
 `tests/panel_browser.py` alternó moderación, operación y consulta. Se cotejaron autorización de expulsión, control de proceso y rechazo de autoasignación de administrador y de consulta de permisos sin autorización. Las dos pruebas CTest de panel y supervisor pasaron en 14,12 s.
 
+### S21-09
+
+**Suspensión y readmisión**
+
+`tests/panel_browser.py` comprobó la lista privada, la fecha, el levantamiento y una invitación desde el panel. Consulta sin acceso a baneos. `vimp-managed-smoke` verificó rechazo al entrar, expulsión en vivo, vencimiento, aislamiento y persistencia entre procesos. Tras restituir a Visitor, el cliente con movimiento este entró y recibió una entidad. La primera comprobación sin movimiento recibió un mundo vacío válido. Repetición corregida en Windows en 13,10 s.
+
+### S21-10
+
+**Secuencia persistente**
+
+El navegador presentó primero la restitución y después la suspensión. El perfil de consulta recibió una lista vacía. `vimp-managed-smoke` reabrió la base y comparó íntegra la actividad comprobando orden, operador y hora. El directorio conserva las últimas 1000 operaciones y muestra las 40 recientes.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

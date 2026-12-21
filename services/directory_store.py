@@ -315,6 +315,13 @@ class DirectoryStore:
             raise ValueError("Invalid player name")
         return name.strip().lower()
 
+    def active_bans(self, scope):
+        self.validate_id(scope)
+        with closing(self.connect()) as db:
+            return [{"player": player, "expires": expires} for player, expires in db.execute(
+                "SELECT player,expires FROM player_bans WHERE scope=? AND expires>? "
+                "ORDER BY expires,player LIMIT 1024", (scope, int(time.time())))]
+
     def blocked(self, scope, name):
         self.validate_id(scope)
         player = self.player_key(name)

@@ -244,6 +244,13 @@ function renderManaged(server) {
   get("restart-server").disabled = runtimeBusy || server.state !== "running";
   get("stop-server").disabled = runtimeBusy || !["starting", "running"].includes(server.state);
   get("moderation").hidden = !server.invitations || !server.entry || !can("moderate");
+  const bans = server.bans || [];
+  get("ban-count").textContent = "Suspensiones vigentes · " + bans.length;
+  get("active-bans").replaceChildren(...bans.map(ban => {
+    const item = document.createElement("li");
+    item.textContent = ban.player + " · hasta " + formatTime(ban.expires);
+    return item;
+  }));
   get("invite-form").hidden = !server.invitations || !can("invite");
   get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
   get("command-form").hidden = !can("console") || server.state !== "running";

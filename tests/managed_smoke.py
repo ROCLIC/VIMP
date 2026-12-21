@@ -157,6 +157,7 @@ def main():
                     request("managed/invite", {"name": "Visitor", "seconds": 60}, status=409)
                     actions = [entry["action"] for entry in store.overview()["activity"]]
                     assert actions.count("scheduled_restart") == 1 and "reschedule" in actions and "cancel" in actions
+                    assert {b["player"] for b in current["bans"]} == {"visitor", "live"}
                     lift = {"action": "unban", "name": "Visitor"}
                     request("managed/moderate", dict(lift, scope="other"), status=400)
                     request("managed/moderate", lift)
@@ -168,7 +169,14 @@ def main():
                                initial_time <= item["recorded_at"] <= int(time.time()) for item in actions)
                     assert actions[0]["recorded_at"] >= actions[1]["recorded_at"]
                     assert DirectoryStore(store.database).overview()["activity"] == history["activity"]
-                    assert managed.invite("Visitor", 30)
+                    assert not any(b["player"] == "visitor" for b in state()["bans"])
+                    ticket = managed.invite("Visitor", 30)
+                    time.sleep(.6)
+                    admitted = subprocess.run(
+                        [exe, "--port", str(port), "--name", "Visitor", "--move", "east", "--run-for-ms", "1200"],
+                        env=dict(os.environ, VIMP_JOIN_TICKET=ticket), capture_output=True,
+                        text=True, encoding="utf-8", timeout=5)
+                    assert admitted.returncode == 0 and "(1 entities)" in admitted.stdout, admitted.stdout
                     assert current["pid"] != initial["pid"]
                     assert any("Lease ended" in line for line in current["logs"])
                     config.write_text('{"port": 0}', encoding="utf-8")
