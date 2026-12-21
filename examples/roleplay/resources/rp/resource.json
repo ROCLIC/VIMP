@@ -16,6 +16,9 @@
     "medical",
     "organizations",
     "gangs",
-    "properties"
+    "properties",
+    "garage",
+    "vehicles",
+    "shops"
   ]
 }

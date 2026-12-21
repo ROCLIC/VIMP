@@ -266,6 +266,24 @@ SQLite rechazó la versión 2 sin crear la tabla de valores ni cambiar el indica
 
 `vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Seis comandos verificaron alta única, apertura, cambio de titular, cierre automático y pérdida de acceso del titular anterior.
 
+### S17-14
+
+**Registro y recuperación en garaje**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Seis comandos de `garage` comprobaron alta, retirada, rechazo de otro titular y de una retirada duplicada, estacionamiento y consulta de la matrícula y el combustible.
+
+### S17-15
+
+**Titularidad compartida con garaje**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Doce comandos de `garage vehicles` comprobaron que el nuevo titular recoge el mismo vehículo con combustible 65, que el anterior pierde acceso y que el traspaso fuera del garaje se rechaza.
+
+### S17-16
+
+**Compra y cobro en una escritura**
+
+`vimp-roleplay-smoke` con reinicio del dedicado entre comandos. Veintitrés comandos de `inventory economy bank shops` comprobaron la compra de una radio por 2500, saldo final 900 y banco 1500. Se rechazaron falta de efectivo, cantidad negativa y producto desconocido. Banco e inventario leyeron el mismo estado.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

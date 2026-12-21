@@ -41,3 +41,9 @@ Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--r
 - `gangs 5 create 3 South` crea una banda independiente. Admite las operaciones de organizaciones y `leave 2` para la salida voluntaria de un miembro. La dirección debe transferirse antes de salir.
 
 - `properties 8 register 1` asigna la propiedad 8 al titular 1. Usa `unlock 1`, `lock 1`, `get 1` y `transfer 1 2`. Un traspaso cierra la propiedad.
+
+- `garage 9 register 1 PORT9` registra el vehículo 9 con titular 1, matrícula PORT9 y depósito lleno. `retrieve 1`, `park 1` y `get 1` cambian y consultan la ficha persistente. La ficha no crea una entidad gráfica.
+
+- `vehicles 9 fuel 1 65` actualiza el combustible y `vehicles 9 transfer 1 2` cede el vehículo estacionado. Consulta con `vehicles 9 get 2`.
+
+- `shops 1 buy radio 1` compra una radio con efectivo. El catálogo del servidor fija agua a 100, botiquín a 500 y radio a 2500 céntimos. La cantidad y el efectivo se confirman juntos.

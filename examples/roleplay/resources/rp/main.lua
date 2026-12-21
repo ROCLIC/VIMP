@@ -12,6 +12,9 @@ local routes = {
     organizations = "organizations",
     gangs = "gangs",
     properties = "properties",
+    garage = "fleet",
+    vehicles = "fleet",
+    shops = "wallet",
 } -- routes
 local requiredRole = {police="police", medical="medic"}
 local current
