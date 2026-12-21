@@ -1,5 +1,26 @@
 # Informe de verificación de VIMP
 
+## Entrada del bloque 05
+
+21 de diciembre de 2026. Base publicada [c680415](https://github.com/ROCLIC/VIMP/commit/c6804153b53a210765740f85b648de6a46766eae). Se confirmó la coincidencia de main con GitHub y el cierre del bloque 4 con `python scripts/check_blocks.py --close 4`. La compilación Windows MinGW estaba actualizada. Pasaron las cinco pruebas de referencia de SDK, bots, tick completo, panel y servidor gestionado en 24,42 s.
+
+Se cotejó el texto original de los apartados 21 a 25 con los 105 criterios del [inventario versionado](BLOCK_05_CHECKLIST.md). Las prestaciones heredadas requieren comprobación en sus recorridos antes de acreditarse.
+
+| Sección | Cantidad | Base y dependencias |
+|---|---:|---|
+| S21 · Administración | 21 | Panel web, autenticación, presencia, supervisor y baneos. Ampliar la vista operativa, el control del proceso en vivo, los permisos, el historial y la gestión de varias instancias con pruebas de interfaz. |
+| S22 · SDK | 19 | CLI de recursos, análisis Lua, esquema, firmas, migración y perfilado. Comprobar la instalación, añadir depuración, ejemplos, tipos y generación verificable de documentación. |
+| S23 · Distribución | 14 | Firma y lectura de paquetes existentes. Resolver versiones y dependencias, comprobar instalaciones bloqueadas, caché y reversión con un repositorio propio. |
+| S24 · Pruebas | 22 | Clientes sin interfaz, escenarios nativos, bots, pruebas de integración y CI. Instrumentar actividad, grabación, reproducción y diferencias. Documentar alcance y comparaciones equivalentes. |
+| S25 · Escalabilidad | 29 | El dedicado admite inicialmente 1.024 sesiones y el banco de bots 1.000. Revisar límites con evidencia, progresar desde 16 y separar sesiones, actividad y resultados experimentales de hasta 5.000 clientes. |
+
+El orden de ejecución comienza por S21-01. Los casos de integración utilizan el adaptador simulado de VIMP y servicios propios aislados.
+
+## Auditoría independiente del bloque 05
+
+Pendiente de la revisión de cierre.
+
+
 ## Entrada del bloque 04
 
 20 de diciembre de 2026. Base [9b7d484](https://github.com/ROCLIC/VIMP/commit/9b7d484ff8c29c6ee88caa7933d564db4159a697). El código aprobado es `53f5ee7`. Se confirmó la coincidencia de main y el cierre con `python scripts/check_blocks.py --close 3`. En Windows x64 se comprobó la compilación con `cmake --build --preset windows-mingw --parallel 4`. Pasaron 5/5 en 27,87 s mediante `ctest --preset windows-mingw -R 'storage-tests|resource-storage|directory-smoke|launcher-smoke|invite-smoke'`.

@@ -1,6 +1,6 @@
 # Bloque 05. Panel, SDK, distribución, pruebas y escalabilidad
 
-La auditoría de entrada del bloque está pendiente. La última columna indica la evidencia que se deberá reunir para comprobar cada criterio.
+Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05). La última columna indica la evidencia que se deberá reunir para comprobar cada criterio.
 
 ## 21. Panel de administración
 
@@ -131,3 +131,20 @@ La auditoría de entrada del bloque está pendiente. La última columna indica l
 | S25-27 | Los informes registran la estabilidad mediante fallos, desconexiones y evolución de métricas durante el ensayo | PENDING | Trazas de la ejecución y resumen de estabilidad |
 | S25-28 | El laboratorio ejecuta escenarios de carga prolongados cuando el entorno lo permite y documenta duración y perfil | PENDING | Informe de una ejecución sostenida y condiciones del entorno |
 | S25-29 | Los resultados distinguen sesiones conectadas, bots inactivos y jugadores con carga representativa, y reservan cualquier afirmación sobre 5.000 jugadores reales a evidencia de esa carga | PENDING | Informe con actividad por cliente, método de medición y alcance de las conclusiones |
+
+## Controles de cierre
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05) |
+| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Revisión de cierre de S21 a S25 |
+| G03 | Comprobar licencias y procedencia | PENDING | Revisión de cierre de S21 a S25 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión de cierre de S21 a S25 |
+| G05 | Pasar todas las pruebas aplicables de S16 a S20 | PENDING | Revisión de cierre de S21 a S25 |
+| G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión de cierre de S21 a S25 |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión de cierre de S21 a S25 |
+| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión de cierre de S21 a S25 |
+| G09 | Actualizar documentación y contratos | PENDING | Revisión de cierre de S21 a S25 |
+| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Revisión de cierre de S21 a S25 |
+| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión de cierre de S21 a S25 |
+| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión de cierre de S21 a S25 |

@@ -3,9 +3,13 @@
 **Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Bloque activo** 4. [Lista y dependencias](BLOCK_04_CHECKLIST.md).
+**Bloque activo** 5. [Lista y dependencias](BLOCK_05_CHECKLIST.md).
 
-**Bloque 4 cerrado** con 126/126 requisitos y 12/12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04). Mantener el bloque 5 sin iniciar.
+Primer requisito abierto del bloque 5 · `S21-01`. Mantener el bloque 6 sin iniciar.
+
+## Historial del bloque 4
+
+**Bloque 4 cerrado** con 126/126 requisitos y 12/12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04).
 
 ## Historial del bloque 3
 

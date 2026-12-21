@@ -2,6 +2,8 @@
 
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
+**21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).
+
 **21 de diciembre de 2026 · Verificación del bloque 4.** El código de `b6599c0` incorpora los ajustes de credenciales detectados durante la revisión independiente. En Windows MinGW pasaron 32 pruebas de CTest, con 399 casos nativos. Se repitieron las mediciones de 500 sesiones y las de directorio y launcher. [Método y límites](VALIDATION.md#repetición-completa-del-bloque-4).
 
 **20 de diciembre de 2026 · Entrada del bloque 4.** Se cotejaron 126 requisitos y se verificó el cierre del bloque anterior. [Base y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-04).
