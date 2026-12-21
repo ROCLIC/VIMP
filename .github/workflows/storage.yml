@@ -31,6 +31,12 @@ jobs:
           "$RUNNER_TEMP/contract"
           test "$(psql -XAtc 'SELECT count(*) FROM public.vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
+          sudo -u postgres createdb -O "$USER" vimp_restored
+          export PGDATABASE=vimp_restored
+          python3 scripts/resource_backup.py restore postgresql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP restore: 129 values"
+          if python3 scripts/resource_backup.py restore postgresql "$RUNNER_TEMP/data.vimp" 2>/dev/null; then exit 1; fi
+          python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/again.vimp"
+          cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/again.vimp"
   mysql:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -49,8 +55,10 @@ jobs:
           MYSQL_PWD=root mysql --defaults-file=/dev/null -uroot <<SQL
           SELECT VERSION();
           CREATE DATABASE vimp_test;
+          CREATE DATABASE vimp_restored;
           CREATE USER 'vimp'@'localhost' IDENTIFIED BY '$password';
           GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_test.* TO 'vimp'@'localhost';
+          GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_restored.* TO 'vimp'@'localhost';
           SQL
           printf '[client]\nhost=localhost\nuser=vimp\npassword=%s\ndatabase=vimp_test\n' "$password" > "$RUNNER_TEMP/client.cnf"
           echo "VIMP_MYSQL_FILE=$RUNNER_TEMP/client.cnf" >> "$GITHUB_ENV"
@@ -62,6 +70,13 @@ jobs:
           "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
           test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
+          umask 077
+          sed 's/^database=vimp_test$/database=vimp_restored/' "$RUNNER_TEMP/client.cnf" > "$RUNNER_TEMP/restored.cnf"
+          export VIMP_MYSQL_FILE="$RUNNER_TEMP/restored.cnf"
+          python3 scripts/resource_backup.py restore mysql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP restore: 129 values"
+          if python3 scripts/resource_backup.py restore mysql "$RUNNER_TEMP/data.vimp" 2>/dev/null; then exit 1; fi
+          python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/again.vimp"
+          cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/again.vimp"
   mariadb:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -92,4 +107,15 @@ jobs:
           "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
           test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
+          docker exec -i vimp-maria sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot' <<SQL
+          CREATE DATABASE vimp_restored;
+          GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_restored.* TO 'vimp'@'%';
+          SQL
+          umask 077
+          sed 's/^database=vimp_test$/database=vimp_restored/' "$RUNNER_TEMP/client.cnf" > "$RUNNER_TEMP/restored.cnf"
+          export VIMP_MARIADB_FILE="$RUNNER_TEMP/restored.cnf"
+          python3 scripts/resource_backup.py restore mariadb "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP restore: 129 values"
+          if python3 scripts/resource_backup.py restore mariadb "$RUNNER_TEMP/data.vimp" 2>/dev/null; then exit 1; fi
+          python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/again.vimp"
+          cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/again.vimp"
 # ROCLIC

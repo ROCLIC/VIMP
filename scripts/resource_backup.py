@@ -111,6 +111,48 @@ def remote_snapshot(engine, destination):
     return len(records)
 
 
+def load_snapshot(source):
+    with source.open("rb") as stream:
+        header = stream.readline(80)
+        body = stream.read(32 * 1024 * 1024 + 1)
+    if len(body) > 32 * 1024 * 1024 or header != (
+            b"VIMP1 " + hashlib.sha256(body).hexdigest().encode() + b"\n"):
+        raise ValueError("Invalid snapshot checksum or format")
+    records = json.loads(body)
+    if not isinstance(records, list) or not all(
+            isinstance(row, list) and len(row) == 3 and all(type(x) is str for x in row)
+            for row in records):
+        raise ValueError("Invalid record list")
+    validate_remote(records)
+    return records
+
+
+def restore_remote(engine, source):
+    records = load_snapshot(source)
+    postgres = engine == "postgresql"
+    table = ("public." if postgres else "") + "vimp_resource_values"
+    column = "varchar" if postgres else "VARBINARY"
+    schema = (f"CREATE TABLE {table}(resource {column}(32) NOT NULL, "
+              f"item {column}(32) NOT NULL, payload {column}(257) NOT NULL, "
+              "PRIMARY KEY(resource,item))" + ("" if postgres else " ENGINE=InnoDB") + ";")
+    # DDL is transactional on PostgreSQL. InnoDB starts its DML transaction after DDL.
+    statements = ["BEGIN;", schema] if postgres else [schema, "START TRANSACTION;"]
+    for index in range(0, len(records), 256):
+        # validate_remote allows only bounded ASCII identifiers and tagged hex data.
+        values = ",".join(f"('{name}','{key}','{payload}')"
+                          for name, key, payload in records[index:index + 256])
+        statements.append(f"INSERT INTO {table}(resource,item,payload) VALUES {values};")
+    statements.append("COMMIT;")
+    subprocess.run(remote_command(engine), input="\n".join(statements).encode("ascii"),
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=60)
+    with tempfile.TemporaryDirectory() as folder:
+        check = Path(folder) / "check.vimp"
+        remote_snapshot(engine, check)
+        if sorted(records) != sorted(load_snapshot(check)):
+            raise ValueError("Restored data differs from snapshot")
+    return len(records)
+
+
 def publish(destination, generate):
     if destination.exists() or destination.is_symlink():
         raise FileExistsError("Expected a new destination")
@@ -126,7 +168,7 @@ def publish(destination, generate):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["backup"])
+    parser.add_argument("action", choices=["backup", "restore"])
     parser.add_argument("engine", choices=["sqlite", "postgresql", "mysql", "mariadb"])
     parser.add_argument("path", type=Path)
     parser.add_argument("--database", type=Path)
@@ -134,7 +176,10 @@ def main():
     if bool(args.database) != (args.engine == "sqlite"):
         parser.error("Use --database only for SQLite, where it is required")
     if args.engine == "sqlite":
-        count = publish(args.path, lambda output: sqlite_copy(args.database, output))
+        src, dst = (args.database, args.path) if args.action == "backup" else (args.path, args.database)
+        count = publish(dst, lambda output: sqlite_copy(src, output))
+    elif args.action == "restore":
+        count = restore_remote(args.engine, args.path)
     else:
         count = publish(args.path, lambda output: remote_snapshot(args.engine, output))
     print(f"VIMP {args.action}: {count} values")

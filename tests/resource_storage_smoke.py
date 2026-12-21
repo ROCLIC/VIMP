@@ -159,6 +159,25 @@ def main():
         assert subprocess.run(backup, capture_output=True, timeout=8).returncode != 0
         assert snapshot.read_bytes() == original
 
+        restored = folder / "restored.sqlite"
+        restore = [sys.executable, tool, "restore", "sqlite", snapshot, "--database", restored]
+        subprocess.run(restore, check=True, timeout=8)
+        assert subprocess.run(restore, capture_output=True, timeout=8).returncode != 0
+        damaged = folder / "damaged.sqlite"
+        damaged.write_bytes(original[:100])
+        denied = folder / "denied.sqlite"
+        assert subprocess.run([sys.executable, tool, "restore", "sqlite", damaged,
+                               "--database", denied], capture_output=True, timeout=8).returncode != 0
+        assert not denied.exists()
+        live = database
+        database = restored
+        run([f"[RESOURCE:{name}] recovered" for name in ("ledger", "warehouse")])
+        with closing(sqlite3.connect(restored)) as checked:
+            assert checked.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert checked.execute("SELECT resource,key,value FROM resource_values "
+                                   "ORDER BY resource,key").fetchall() == rows
+        database = live
+
         probe_resources = folder / "probe-resources"
         probe_resources.mkdir()
         write_contention_probe(probe_resources)

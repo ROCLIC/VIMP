@@ -80,6 +80,12 @@ Cinco ejecuciones de `StorageIndex.CompositeKeyAvoidsScansForResourceLookups` co
 
 `CacheTracksCommittedRevisionsAcrossConnections` verifica aciertos, actualización propia y externa, rollback, eliminación y nueva alta con dos conexiones al mismo fichero SQLite. Las cinco rondas de caché, migración e índice pasaron. Otras seis ejecuciones de almacenamiento y Lua pasaron en 15,04 s. La comprobación de revisión sigue consultando SQLite. Los adaptadores remotos consultan directamente al motor.
 
+### S16-12
+
+**Copias consistentes sin sobrescritura**
+
+[CI de 1b80745](https://github.com/ROCLIC/VIMP/actions/runs/50599919810) confirmó 129 registros en cada exportación PostgreSQL, MySQL y MariaDB. En SQLite, `resource_storage_smoke.py` mantuvo una escritura sin confirmar durante la copia y recuperó exactamente las dos filas comprometidas, incluido un texto binario. Rechazó el destino ocupado sin cambiar sus bytes. Dos intentos locales excedieron el tiempo de inicio anterior a la copia. Pasaron tres repeticiones sin cambios de tiempos en 11,85 s y [la batería remota](https://github.com/ROCLIC/VIMP/actions/runs/50599919673).
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
