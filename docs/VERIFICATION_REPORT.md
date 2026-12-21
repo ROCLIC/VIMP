@@ -494,6 +494,12 @@ La revisión interna S19-01 de las funciones documentadas de búsqueda identific
 
 [Cinco ejecuciones](validation/launcher-S19-03.json) con `tests/launcher_profile.py`, 500 entradas y 60 filtros por proceso. Medianas de 37,675 ms hasta el primer control disponible, 27,757 ms para el catálogo en loopback, 0,626 ms por filtro, 1,629 ms para el p95 por ronda y 10977280 bytes residentes al terminar. El sondeo añade hasta 25 ms por observación. Ventana oculta y perfil temporal.
 
+### S19-04
+
+**Sesión de jugador en el launcher**
+
+`vimp-launcher-account` usó controles Win32 y directorio HTTP de bucle local. Comprobó credencial errónea, separación de roles, verificación de la sesión, limpieza del campo de contraseña, bloqueo del origen y revocación en SQLite. Junto al acceso como invitado, directorio y panel, 4 de 4 en 18,97 s. El usuario del directorio es independiente de las invitaciones privadas.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

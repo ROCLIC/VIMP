@@ -17,11 +17,13 @@ from directory_store import DirectoryConflict, DirectoryStore
 from managed_server import ManagedServer
 from operator_auth import OperatorAuth
 from panel_api import PanelRoutes
+from player_auth import PlayerAuth
 
 
 class DirectoryHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, store, tls=None, panel=None):
         self.store = store
+        self.players = PlayerAuth(store)
         self.tls = tls
         self.panel = panel
         self.slots = BoundedSemaphore(24)
@@ -115,7 +117,32 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.reply(HTTPStatus.OK, {"servers": servers})
 
+    def player_request(self):
+        try:
+            if not self.server.tls and not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                return self.reply(HTTPStatus.FORBIDDEN, {"error": "tls_required"})
+            body = self.read_json()
+            if self.path == "/v1/player/login" and isinstance(body, dict) and set(body) == {"name", "password"}:
+                result = self.server.players.login(self.client_address[0], **body)
+            elif self.path in ("/v1/player/session", "/v1/player/logout") and body == {}:
+                headers = self.headers.get_all("Authorization") or []
+                token = headers[0][7:] if len(headers) == 1 and headers[0].startswith("Bearer ") else ""
+                result = self.server.players.session(token, logout=self.path.endswith("/logout"))
+            else:
+                raise ValueError("Invalid account request")
+            if not result:
+                return self.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
+            self.reply(HTTPStatus.OK, result)
+        except PermissionError:
+            self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"})
+        except (ValueError, RecursionError, socket.timeout):
+            self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_data"})
+        except sqlite3.Error:
+            self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "service_unavailable"})
+
     def do_POST(self):
+        if self.path.startswith("/v1/player/"):
+            return self.player_request()
         if self.server.panel and self.server.panel.serves(self.path):
             try:
                 self.server.panel.post(self)
@@ -186,6 +213,7 @@ def main():
     operations.add_parser("list")
     operator = operations.add_parser("operator")
     operator.add_argument("name")
+    operations.add_parser("player").add_argument("name")
     args = parser.parse_args()
     try:
         if args.operation == "serve" and args.manage_vehicle_db is not None:
@@ -203,11 +231,11 @@ def main():
                 raise ValueError("Server not enrolled")
         elif args.operation == "list":
             print(json.dumps(store.list_servers(include_offline=True), indent=2))
-        elif args.operation == "operator":
-            password = getpass("Operator password: ")
+        elif args.operation in ("operator", "player"):
+            password = getpass("Password: ")
             if password != getpass("Repeat password: "):
                 raise ValueError("Passwords do not match")
-            OperatorAuth(store).set_password(args.name, password)
+            (PlayerAuth if args.operation == "player" else OperatorAuth)(store).set_password(args.name, password)
         else:
             if not 0 <= args.port <= 65535 or bool(args.tls_cert) != bool(args.tls_key):
                 raise ValueError("Invalid port or TLS certificate/key pair")

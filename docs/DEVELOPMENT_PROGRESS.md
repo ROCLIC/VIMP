@@ -162,6 +162,8 @@
 
 [S19-03 · Perfil de rendimiento en Windows](VERIFICATION_REPORT.md#s19-03).
 
+[S19-04 · Sesión de jugador en el launcher](VERIFICATION_REPORT.md#s19-04).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

@@ -46,3 +46,9 @@ Consulta [Invitaciones de acceso](INVITATIONS.md) para emitir un código.
 Combina fragmentos con un signo más rodeado de espacios, por ejemplo `30120 + elite`. El orden de los fragmentos no importa. Durante la consulta el launcher comprueba el resultado cada 16 ms y al terminar vuelve al intervalo de 200 ms.
 
 [Mediciones locales](validation/launcher-s19.json) de `python tests/launcher_profile.py anterior.exe nuevo.exe` en Windows. Cinco pares en el orden indicado, perfiles temporales, ventana oculta y catálogo HTTP local de 500 servidores. Cada ejecución comprobó 60 filtros. El tiempo de arranque llega hasta el primer control que responde y el de consulta incluye sondeo del observador cada 25 ms. El consumo es memoria residente al terminar los filtros. Estos tiempos no incluyen el renderizado visible ni la latencia de Internet.
+
+## Cuentas de jugador
+
+En el host de confianza ejecuta `python services/directory_server.py --database directory.sqlite player visitante` y proporciona la contraseña en las dos solicitudes ocultas. El identificador empieza con una letra minúscula y admite letras minúsculas, números, guiones y guiones bajos hasta 32 caracteres. La contraseña tiene de 12 a 128 caracteres. Volver a establecerla revoca las sesiones de la cuenta.
+
+En el launcher comprueba el origen del directorio antes de usar la cuenta. Solo se permite HTTP sin TLS en 127.0.0.1. Introduce los datos y pulsa **Iniciar sesión**. Al confirmar la sesión el launcher bloquea el origen. **Cerrar sesión** revoca el token en el directorio. Si se pierde la conexión al salir, la sesión remota caduca al cumplirse una hora desde el acceso. Los tokens se mantienen en memoria. Las cuentas de jugador están separadas de los operadores y de las invitaciones al dedicado. Se mantiene la conexión como invitado.

@@ -32,7 +32,8 @@ std::wstring wide(const std::string &text) {
     return result;
 }
 
-std::string download(const std::wstring &address) {
+std::string download(const std::wstring &address, const wchar_t *path = L"/v1/servers",
+                     std::string bodyData = {}, const std::string &token = {}) {
     URL_COMPONENTS url{};
     url.dwStructSize = sizeof(url);
     url.dwHostNameLength = url.dwUrlPathLength = url.dwExtraInfoLength = DWORD(-1);
@@ -50,15 +51,21 @@ std::string download(const std::wstring &address) {
     if (!WinHttpSetTimeouts(session.get(), 2000, 2000, 2000, 2000))
         throw std::runtime_error("Could not set HTTP timeouts");
     auto connection = checked(WinHttpConnect(session.get(), host.c_str(), url.nPort, 0));
-    auto request = checked(WinHttpOpenRequest(connection.get(), L"GET", L"/v1/servers", nullptr,
+    auto request = checked(WinHttpOpenRequest(connection.get(), bodyData.empty() ? L"GET" : L"POST", path, nullptr,
                                               WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                               secure ? WINHTTP_FLAG_SECURE : 0));
+    std::wstring headers;
+    if (!bodyData.empty())
+        headers = L"Content-Type: application/json\r\n";
+    if (!token.empty())
+        headers += L"Authorization: Bearer " + std::wstring(token.begin(), token.end()) + L"\r\n";
+    const auto size = static_cast<DWORD>(bodyData.size());
     DWORD features =
         WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
     if (!WinHttpSetOption(request.get(), WINHTTP_OPTION_DISABLE_FEATURE, &features,
                           sizeof(features)) ||
-        !WinHttpSendRequest(request.get(), WINHTTP_NO_ADDITIONAL_HEADERS, 0,
-                            WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
+        !WinHttpSendRequest(request.get(), headers.c_str(), static_cast<DWORD>(headers.size()),
+                            size ? bodyData.data() : nullptr, size, size, 0) ||
         !WinHttpReceiveResponse(request.get(), nullptr))
         throw std::runtime_error("Could not read the server directory");
     DWORD code = 0;
@@ -87,6 +94,39 @@ std::string download(const std::wstring &address) {
 } // namespace
 
 // ROCLIC
+PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password) {
+    if (account.empty() || account.size() > 32 || password.size() < 12 || password.size() > 128)
+        throw std::invalid_argument("Invalid login");
+    const auto utf8 = [](const std::wstring &value) {
+        std::string output(value.size() * 4, '\0');
+        const auto n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(),
+                                           static_cast<int>(value.size()), output.data(),
+                                           static_cast<int>(output.size()), nullptr, nullptr);
+        if (n < 1)
+            throw std::invalid_argument("Invalid text");
+        output.resize(static_cast<std::size_t>(n));
+        return output;
+    };
+    const auto name = utf8(account);
+    nlohmann::json data{{"name", name}, {"password", utf8(password)}};
+    SecureZeroMemory(password.data(), password.size() * sizeof(wchar_t));
+    const auto result = nlohmann::json::parse(download(origin, L"/v1/player/login", data.dump()));
+    const auto token = result.at("token").get<std::string>();
+    const auto duration = result.at("seconds").get<unsigned>();
+    if (token.size() != 43 || token.find_first_not_of(
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != token.npos ||
+        !duration || duration > 3600 || result.at("name") != name)
+        throw std::invalid_argument("Invalid session");
+    if (nlohmann::json::parse(download(origin, L"/v1/player/session", "{}", token)).at("name") != name)
+        throw std::invalid_argument("Invalid profile");
+    return {std::move(origin), std::move(account), token, duration};
+}
+
+PlayerLogin sign_out_player(PlayerLogin login) {
+    download(login.origin, L"/v1/player/logout", "{}", login.token);
+    return {};
+}
+
 std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
     const auto document = nlohmann::json::parse(download(url), [](int depth, auto, auto &) {
         if (depth > 5)

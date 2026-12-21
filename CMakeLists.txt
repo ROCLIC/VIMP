@@ -260,6 +260,9 @@ if(VIMP_BUILD_TESTS)
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-invite-smoke PROPERTIES TIMEOUT 25)
   if(WIN32)
+    add_test(NAME vimp-launcher-account COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_account.py"
+      --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>" --services "${PROJECT_SOURCE_DIR}/services")
+    set_tests_properties(vimp-launcher-account PROPERTIES TIMEOUT 35)
     add_test(NAME vimp-launcher-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_smoke.py"
       --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"
       --services "${PROJECT_SOURCE_DIR}/services")

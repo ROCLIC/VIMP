@@ -34,7 +34,11 @@ struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
-    HWND view{};
+    HWND view{}, account{}, password{}, login{};
+    vimp::PlayerLogin session{};
+    std::future<vimp::PlayerLogin> authenticating{};
+    std::chrono::steady_clock::time_point expiry{};
+    bool signingOut = false;
     std::future<std::vector<vimp::DirectoryEntry>> pending{};
     std::vector<vimp::DirectoryEntry> entries{};
     vimp::WindowsBookmarks bookmarks{};
@@ -162,7 +166,7 @@ void launch_client(Launcher &launcher) {
     if (!std::ranges::all_of(host,
                              [](wchar_t c) { return c == L'.' || (c >= L'0' && c <= L'9'); }) ||
         !vimp::is_ipv4(std::string(host.begin(), host.end()))) {
-        SetWindowTextW(launcher.status, L"Escribe una direcciÃ³n IPv4 vÃ¡lida, como 127.0.0.1.");
+        SetWindowTextW(launcher.status, L"Escribe una dirección IPv4 válida, como 127.0.0.1.");
         SetFocus(launcher.host);
         return;
     }
@@ -190,7 +194,7 @@ void launch_client(Launcher &launcher) {
     if (!invitation.empty() &&
         (!std::ranges::all_of(invitation, [](wchar_t c) { return c >= L'0' && c <= L'f'; }) ||
          !vimp::protocol::valid_join_ticket(std::string(invitation.begin(), invitation.end())))) {
-        SetWindowTextW(launcher.status, L"Comprueba el cÃ³digo de invitaciÃ³n.");
+        SetWindowTextW(launcher.status, L"Comprueba el código de invitación.");
         SetFocus(launcher.invitation);
         return;
     }
@@ -216,7 +220,7 @@ void launch_client(Launcher &launcher) {
     }
     if (errorCode) {
         const auto message =
-            L"No se pudo abrir vimp-client.exe. CÃ³digo " + std::to_wstring(errorCode) + L".";
+            L"No se pudo abrir vimp-client.exe. Código " + std::to_wstring(errorCode) + L".";
         SetWindowTextW(launcher.status, message.c_str());
         return;
     }
@@ -224,7 +228,7 @@ void launch_client(Launcher &launcher) {
     SetWindowTextW(launcher.invitation, L"");
     launcher.client = process.hProcess;
     EnableWindow(launcher.connect, FALSE);
-    SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexiÃ³n.");
+    SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexión.");
     try {
         if (const auto entry = vimp::bookmark_entry(host, port)) {
             launcher.bookmarks.remember(*entry);
@@ -358,7 +362,7 @@ void select_server(const Launcher &launcher) {
 void toggle_favorite(Launcher &launcher) {
     const auto entry = vimp::bookmark_entry(field_text(launcher.host), field_text(launcher.port));
     if (!entry) {
-        SetWindowTextW(launcher.status, L"Escribe una direcciÃ³n IPv4 y un puerto vÃ¡lidos.");
+        SetWindowTextW(launcher.status, L"Escribe una dirección IPv4 y un puerto válidos.");
         return;
     }
     launcher.bookmarks.toggle_favorite(*entry);
@@ -400,6 +404,11 @@ void initialize_controls(Launcher &launcher) {
     const auto heading = add_control(launcher, L"STATIC", L"VIMP", 0, 42, 17, 90, 44, 201);
     SendMessageW(heading, WM_SETFONT, reinterpret_cast<WPARAM>(launcher.title), FALSE);
     label(std::wstring(version.begin(), version.end()).c_str(), 139, 27, 200, 202);
+    label(L"Cuenta de jugador", 310, 6, 210, 204);
+    launcher.account = edit(L"", 310, 32, 180, 113, 32);
+    label(L"Contraseña", 504, 6, 200, 205);
+    launcher.password = edit(L"", 504, 32, 210, 114, 128, ES_PASSWORD | ES_AUTOHSCROLL);
+    launcher.login = button(L"Iniciar sesión", 728, 32, 150, 115);
     section(L"Explorar servidores", 42, 350);
     label(L"Directorio de servidores", 42, 162, 300);
     launcher.directory = edit(L"http://127.0.0.1:30201", 42, 188, 288, 107, 512);
@@ -447,6 +456,57 @@ void initialize_controls(Launcher &launcher) {
         throw std::runtime_error("Process timer unavailable");
 }
 
+void display_session(Launcher &launcher, const wchar_t *status) {
+    const bool signedIn = !launcher.session.token.empty();
+    SetWindowTextW(launcher.login, signedIn ? L"Cerrar sesión" : L"Iniciar sesión");
+    EnableWindow(launcher.login, TRUE);
+    EnableWindow(launcher.directory, !signedIn);
+    EnableWindow(launcher.account, !signedIn);
+    EnableWindow(launcher.password, !signedIn);
+    SetWindowTextW(launcher.status, status);
+}
+
+void authenticate(Launcher &launcher) {
+    if (launcher.authenticating.valid())
+        return;
+    launcher.signingOut = !launcher.session.token.empty();
+    if (launcher.signingOut) {
+        launcher.authenticating = std::async(std::launch::async, vimp::sign_out_player,
+                                             std::move(launcher.session));
+        launcher.session = {};
+    } else {
+        auto password = field_text(launcher.password);
+        SetWindowTextW(launcher.password, L"");
+        launcher.authenticating = std::async(std::launch::async, vimp::authenticate_player,
+            field_text(launcher.directory), field_text(launcher.account), std::move(password));
+    }
+    for (HWND field : {launcher.directory, launcher.account, launcher.password, launcher.login})
+        EnableWindow(field, FALSE);
+    SetWindowTextW(launcher.status, L"Comprobando la sesión con el directorio…");
+}
+
+void poll_session(Launcher &launcher) {
+    using Clock = std::chrono::steady_clock;
+    if (launcher.authenticating.valid() &&
+        launcher.authenticating.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        try {
+            launcher.session = launcher.authenticating.get();
+            launcher.expiry = Clock::now() + std::chrono::seconds(launcher.session.seconds);
+            display_session(launcher, launcher.signingOut ? L"Sesión de jugador cerrada."
+                                                        : L"Cuenta de jugador verificada.");
+        } catch (const std::exception &) {
+            launcher.session = {};
+            display_session(launcher, launcher.signingOut
+                ? L"Sesión local cerrada. No se pudo confirmar el cierre remoto."
+                : L"No se pudo iniciar sesión. Revisa la cuenta, contraseña y directorio.");
+        }
+    }
+    if (!launcher.session.token.empty() && Clock::now() >= launcher.expiry) {
+        launcher.session = {};
+        display_session(launcher, L"Tu sesión ha caducado. Vuelve a iniciar sesión.");
+    }
+}
+
 LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == WM_NCCREATE) {
         const auto &creation = *reinterpret_cast<CREATESTRUCTW *>(lparam);
@@ -482,7 +542,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case WM_CTLCOLORSTATIC: {
         auto dc = reinterpret_cast<HDC>(wparam);
         const int id = GetDlgCtrlID(reinterpret_cast<HWND>(lparam));
-        const bool header = id == 201 || id == 202;
+        const bool header = id == 201 || id == 202 || id == 204 || id == 205;
         SetTextColor(dc, header ? (id == 201 ? RGB(255,255,255) : RGB(141,239,222))
                                 : (id == 105 ? RGB(22,50,77) : GetSysColor(COLOR_WINDOWTEXT)));
         SetBkMode(dc, TRANSPARENT);
@@ -517,6 +577,14 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (LOWORD(wparam) == 115 && HIWORD(wparam) == BN_CLICKED) {
+            try {
+                authenticate(*launcher);
+            } catch (const std::exception &) {
+                display_session(*launcher, L"No se pudo procesar la sesión.");
+            }
+            return 0;
+        }
         if (LOWORD(wparam) == connect_button_id && HIWORD(wparam) == BN_CLICKED) {
             try {
                 launch_client(*launcher);
@@ -564,6 +632,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         }
         break;
     case WM_TIMER:
+        poll_session(*launcher);
         if (wparam == client_timer)
             finish_refresh(*launcher);
         if (wparam == client_timer && launcher->client &&
@@ -573,8 +642,8 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             CloseHandle(launcher->client);
             launcher->client = nullptr;
             EnableWindow(launcher->connect, TRUE);
-            SetWindowTextW(launcher->status, code ? L"El cliente terminÃ³ con un error de conexiÃ³n."
-                                                  : L"SesiÃ³n cerrada.");
+            SetWindowTextW(launcher->status, code ? L"El cliente terminó con un error de conexión."
+                                                  : L"Sesión cerrada.");
         }
         return 0;
     case WM_DESTROY:
