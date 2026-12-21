@@ -244,6 +244,12 @@ function renderManaged(server) {
   get("invite-form").hidden = !server.invitations;
   get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
   get("command-form").hidden = operatorRole !== "admin" || server.state !== "running";
+  get("configuration-form").querySelector("button").disabled = !configurationRevision ||
+    operatorRole !== "admin" || !["failed", "stopped"].includes(server.state);
+  get("schedule").hidden = operatorRole !== "admin" || server.state !== "running";
+  get("restart-at").textContent = server.restart_at ? "Reinicio previsto el " + formatTime(server.restart_at) : "Sin reinicio previsto.";
+  get("schedule-cancel").hidden = !server.restart_at;
+  get("schedule-save").textContent = server.restart_at ? "Modificar hora" : "Programar";
   renderResources(server);
   const roster = get("roster");
   const signature = JSON.stringify([server.generation, server.roster, operatorRole]);
@@ -444,6 +450,44 @@ for (const action of ["ban", "unban"]) {
     });
   };
 }
+
+let configurationRevision = "";
+async function readConfiguration() {
+  configurationRevision = "";
+  const form = get("configuration-form");
+  form.querySelector("button").disabled = true;
+  const data = await request("managed/config");
+  configurationRevision = data.revision;
+  for (const [key, value] of Object.entries(data.values)) form.elements[key].value = value;
+  renderManaged(lastRuntime);
+}
+get("configuration").ontoggle = (event) => {
+  if (event.currentTarget.open) readConfiguration().catch((error) => message(error.message, true));
+};
+get("configuration-form").onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  run(form.querySelector("button"), async () => {
+    const values = Object.fromEntries(new FormData(form));
+    for (const key of ["maxPlayers", "tickRate", "snapshotRateHz"]) values[key] = Number(values[key]);
+    const saved = await request("managed/config", {revision: configurationRevision, values});
+    configurationRevision = saved.revision;
+    message("Configuración validada y guardada.");
+  });
+};
+
+function scheduleRestart(control, seconds) {
+  run(control, async () => {
+    const result = await request("managed/schedule", {generation: lastRuntime.generation, seconds});
+    renderManaged(result.managed);
+    message(seconds ? "Reinicio programado." : "Programación cancelada.");
+  });
+}
+get("schedule-form").onsubmit = (event) => {
+  event.preventDefault();
+  scheduleRestart(get("schedule-save"), Number(event.currentTarget.elements.seconds.value));
+};
+get("schedule-cancel").onclick = (event) => scheduleRestart(event.currentTarget, 0);
 
 get("command-form").onsubmit = (event) => {
   event.preventDefault();

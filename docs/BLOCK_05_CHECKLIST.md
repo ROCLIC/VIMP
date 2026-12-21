@@ -10,8 +10,8 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S21-02 | El panel permite consultar jugadores conectados y ejecutar sobre ellos las acciones de administración autorizadas | VERIFIED | [Jugadores y expulsión por sesión](VERIFICATION_REPORT.md#s21-02) |
 | S21-03 | El panel lista los recursos y permite gestionar su ciclo de vida y consultar su estado | VERIFIED | [Control de recursos Lua](VERIFICATION_REPORT.md#s21-03) |
 | S21-04 | La consola del panel recibe salida del servidor en tiempo real y acepta las operaciones autorizadas | VERIFIED | [Consola operativa del dedicado](VERIFICATION_REPORT.md#s21-04) |
-| S21-05 | El operador programa, modifica y cancela reinicios y el panel ejecuta el reinicio en la ventana programada | PENDING | Prueba con reloj controlado y registro del reinicio |
-| S21-06 | El panel permite consultar, editar y validar la configuración del servidor | PENDING | Prueba de persistencia y validación de cambios de configuración |
+| S21-05 | El operador programa, modifica y cancela reinicios y el panel ejecuta el reinicio en la ventana programada | VERIFIED | [Programación de reinicios](VERIFICATION_REPORT.md#s21-05) |
+| S21-06 | El panel permite consultar, editar y validar la configuración del servidor | VERIFIED | [Edición validada por el dedicado](VERIFICATION_REPORT.md#s21-06) |
 | S21-07 | El panel permite asignar y revocar permisos y aplica dichos cambios a las operaciones correspondientes | PENDING | Matriz de permisos y pruebas de autorización |
 | S21-08 | Se pueden asignar roles administrativos con permisos diferenciados y comprobar el alcance de cada rol | PENDING | Pruebas con roles y conjuntos de permisos distintos |
 | S21-09 | El operador puede aplicar, consultar y levantar baneos, y el servidor aplica su estado vigente al conectar | PENDING | Prueba de moderación con reconexión de un jugador |

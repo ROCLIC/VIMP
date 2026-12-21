@@ -110,6 +110,30 @@
             <div><dt>Jugadores</dt><dd id="runtime-players"></dd></div>
           </dl>
           <p id="runtime-failure" class="failure" hidden></p>
+          <details id="configuration">
+            <summary>Configuración de la instancia</summary>
+            <p class="muted">Detén el servidor para guardar cambios. Se aplican al iniciar.</p>
+            <form id="configuration-form" class="settings-grid">
+              <label>Nombre del servidor<input name="serverName" maxlength="64" required></label>
+              <label>Plazas<input name="maxPlayers" type="number" required min="1" max="1024"></label>
+              <label>Frecuencia (Hz)<input name="tickRate" type="number" min="10" max="240" required></label>
+              <label>Instantáneas (Hz)<input name="snapshotRateHz" type="number" min="1" max="20" required></label>
+              <label>Nivel de registro<select name="logLevel">
+                <option>trace</option><option>debug</option><option>info</option><option>warn</option>
+                <option>error</option><option>critical</option><option>off</option>
+              </select></label>
+              <button type="submit" disabled>Validar y guardar</button>
+            </form>
+          </details>
+          <div id="schedule" hidden>
+            <h3>Reinicio programado</h3>
+            <p id="restart-at" class="muted"></p>
+            <form id="schedule-form" class="inline-form">
+              <label>Dentro de (segundos)<input name="seconds" type="number" min="1" max="604800" required value="300"></label>
+              <button id="schedule-save" type="submit">Programar</button>
+              <button id="schedule-cancel" type="button" class="secondary">Cancelar reinicio</button>
+            </form>
+          </div>
           <h3>Recursos Lua</h3>
           <div id="resource-list"></div>
           <h3>Jugadores de la instancia</h3>

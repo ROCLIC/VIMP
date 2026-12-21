@@ -95,3 +95,9 @@ La lista privada de jugadores permite expulsar a una sesión sin suspender la cu
 ## Recursos y consola
 
 El panel presenta los recursos cargados del dedicado y su estado. Iniciar y reiniciar usan la activación del gestor de recursos de VIMP. Al detener un módulo se detienen también sus dependientes activos. Se pide confirmación antes de cada cambio. La consola admite únicamente comandos de recursos registrados con el formato `nombre:comando` y un argumento imprimible de hasta 128 bytes UTF-8. La respuesta confirma la entrega a la cola del motor. La salida se actualiza cada segundo mientras la ventana esté visible. La auditoría del comando registra su nombre y omite el argumento.
+
+## Reinicio y configuración
+
+Se puede programar, modificar o cancelar un reinicio del proceso en curso con un retraso de 1 a 604800 segundos. El supervisor calcula el plazo con reloj monotónico, muestra la hora prevista y registra la ejecución. La programación pertenece a ese arranque y se descarta al terminar el proceso.
+
+Con el dedicado detenido, abre **Configuración de la instancia**. Ajusta nombre, plazas, frecuencia, instantáneas por segundo o nivel de registro. El panel conserva los demás campos y valida el archivo provisional mediante `vimp-server --config ruta --validate-config 1` antes de reemplazar la configuración. Una revisión antigua requiere volver a abrir el formulario. Los valores se aplican en el siguiente arranque.

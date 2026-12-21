@@ -97,11 +97,38 @@ def journey(page, origin, password, screenshot, binary, port):
     for name, expected in (("harbor:unknown", 409), ("bad", 400)):
         assert post(api, "managed/command", {"name": name, "generation": state["generation"],
                                              "argument": ""}, csrf).status == expected
+    page.click("#schedule-save")
+    expect(page.locator("#restart-at")).to_contain_text("Reinicio previsto")
+    page.fill('#schedule-form [name="seconds"]', "120")
+    page.click("#schedule-save")
+    expect(page.locator("#notice")).to_contain_text("programado")
+    page.click("#schedule-cancel")
+    expect(page.locator("#restart-at")).to_contain_text("Sin reinicio")
     page.click("#stop-server")
     page.click("#confirm-action")
     expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
     expect(page.locator("#summary-load")).to_have_text("—")
     expect(page.locator("#online-count")).to_have_text("0")
+    page.click("#configuration summary")
+    save = page.locator("#configuration-form button")
+    expect(save).to_be_enabled()
+    before = api.get(origin + "/v1/admin/managed/config").json()
+    page.fill('#configuration-form [name="tickRate"]', "10")
+    page.fill('#configuration-form [name="snapshotRateHz"]', "20")
+    save.click()
+    expect(page.locator("#notice")).to_contain_text("Revisa")
+    assert api.get(origin + "/v1/admin/managed/config").json() == before
+    page.fill('#configuration-form [name="tickRate"]', "30")
+    page.fill('#configuration-form [name="maxPlayers"]', "24")
+    save.click()
+    expect(page.locator("#notice")).to_contain_text("guardada")
+    assert post(api, "managed/config", before, csrf).status == 409
+    page.click("#start-server")
+    expect(page.locator("#summary-load")).to_have_text("0 / 24", timeout=15000)
+    expect(save).to_be_disabled()
+    page.click("#stop-server")
+    page.click("#confirm-action")
+    expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
     page.click("#logout")
     expect(page.locator("#login")).to_be_visible()
     assert not errors, errors

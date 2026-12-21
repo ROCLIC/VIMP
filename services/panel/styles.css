@@ -105,6 +105,9 @@ dialog::backdrop { background: #13233b88; }
   .top-content { align-items: flex-start; }
   .section-title { align-items: flex-start; }
 }
+details { border-block: 1px solid var(--line); padding: .9rem 0; margin: 1rem 0; }
+summary { cursor: pointer; font-weight: 650; color: #234c80; }
+.settings-grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit,minmax(min(12rem,100%),1fr)); align-items: end; }
 #summary {
   background: linear-gradient(108deg, #10243f, #143a54);
   color: #fff;

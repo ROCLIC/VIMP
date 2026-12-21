@@ -40,6 +40,18 @@ En Windows `tests/panel_browser.py` cargó un recurso funcional, consultó el es
 
 El navegador envió `harbor:echo` con argumento `hello` y verificó `received hello` en la salida del proceso en menos de cuatro segundos. Una orden no registrada devolvió 409 y una mal formada 400. Se confirmó la entrega a la cola, con resultado de ejecución visible por separado.
 
+### S21-05
+
+**Programación de reinicios**
+
+La prueba en navegador programó, modificó y canceló un reinicio. Con reloj monotónico controlado `vimp-managed-smoke` comprobó que los plazos reemplazado y cancelado no afectaron al proceso. Al cumplirse el nuevo plazo se ejecutó un solo reinicio auditado, cambió el PID y se invalidó la invitación anterior. Pasó en 11,10 s.
+
+### S21-06
+
+**Edición validada por el dedicado**
+
+La prueba de navegador leyó los valores, rechazó 20 instantáneas por segundo con 10 Hz de simulación, comprobó que se conservó la revisión, guardó 24 plazas, obtuvo 409 al intentar sobrescribir con la revisión anterior y confirmó 0/24 tras arrancar. El formulario se bloqueó durante la ejecución.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

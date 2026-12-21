@@ -54,6 +54,8 @@ class ManagedServer:
 
         self.lock = threading.Lock()
         self.control_lock = threading.Lock()
+        self.schedule_clock = time.monotonic
+        self.scheduled = None
         self.generation = None
         self.sequence = 0
         self.process = None
@@ -90,6 +92,18 @@ class ManagedServer:
             else:
                 raise DirectoryConflict("Operation unavailable for current server state")
 
+    def schedule(self, generation, seconds, audit):
+        if type(seconds) is not int or not 0 <= seconds <= 604800:
+            raise ValueError("Invalid restart delay")
+        with self.lock:
+            if self.state != "running" or generation != self.generation or self.closing:
+                raise DirectoryConflict("Instance changed")
+            if not seconds and not self.scheduled:
+                raise DirectoryConflict("No scheduled restart")
+            audit("reschedule" if self.scheduled and seconds else "schedule" if seconds else "cancel")
+            self.scheduled = {"deadline": self.schedule_clock() + seconds, "at": int(time.time()) + seconds,
+                              "audit": lambda: audit("scheduled_restart")} if seconds else None
+
     def snapshot(self):
         with self.lock:
             status = self.status
@@ -107,6 +121,7 @@ class ManagedServer:
                 "invitations": self.join_key is not None,
                 "entry": self.entry,
                 "generation": self.generation,
+                "restart_at": self.scheduled["at"] if self.scheduled else None,
                 "roster": frame.get("roster", []),
                 "resources": frame.get("resources", []),
                 "announcement_failed": self.announcement_failed,
@@ -171,6 +186,7 @@ class ManagedServer:
         root = pathlib.Path(directory.name)
         lease = root / "lease"
         status = root / "status.json"
+        self.scheduled = None
         self.run += 1
         self.generation = secrets.token_hex(12)
         self.sequence = 0
@@ -218,6 +234,7 @@ class ManagedServer:
         self.worker.start()
 
     def _stop(self):
+        self.scheduled = None
         self.state = "stopping"
         self.deadline = time.monotonic() + 6
         lease = pathlib.Path(self.directory.name) / "lease"
@@ -254,6 +271,7 @@ class ManagedServer:
                 pass
         reader.join()
         with self.lock:
+            self.scheduled = None
             self.exit_code = process.returncode
             expected = self.state == "stopping" and self.exit_code == 0 and self.error is None
             if not expected:
@@ -274,6 +292,17 @@ class ManagedServer:
                 self._start()
 
     def _observe(self, lease, status_file):
+        if self.scheduled and self.schedule_clock() >= self.scheduled["deadline"]:
+            try:
+                self.scheduled["audit"]()
+            except sqlite3.Error:
+                self.logs.append("[PANEL] Scheduled restart skipped because audit is unavailable")
+                self.scheduled = None
+            else:
+                self.logs.append("[PANEL] Scheduled restart triggered")
+                self.restart_pending = True
+                self._stop()
+                return
         try:
             os.utime(lease)
         except OSError:

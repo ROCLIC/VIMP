@@ -7,6 +7,7 @@ import ipaddress
 import pathlib
 from urllib.parse import urlsplit
 
+from panel_config import settings, save_settings
 from operator_auth import OperatorAuth, SESSION_SECONDS
 
 
@@ -83,6 +84,11 @@ class PanelRoutes:
             return handler.reply(HTTPStatus.OK, {"servers": self.store.list_servers(include_offline=True)})
         if handler.path == "/v1/admin/overview":
             return handler.reply(HTTPStatus.OK, self.store.overview())
+        if self.managed and handler.path == "/v1/admin/managed/config":
+            try:
+                return handler.reply(HTTPStatus.OK, settings(self.managed))
+            except (ValueError, RecursionError):
+                return handler.reply(HTTPStatus.CONFLICT, {"error": "invalid_configuration"})
         if handler.path == "/v1/admin/managed":
             return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot() if self.managed else None,
                                                  "role": self.auth.role(session["name"])})
@@ -111,6 +117,16 @@ class PanelRoutes:
         if self.auth.role(session["name"]) != "admin":
             self.store.record(session["name"], "denied", handler.path[:80])
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if self.managed and handler.path == "/v1/admin/managed/config":
+            saved = save_settings(self.managed, body)
+            self.store.record(session["name"], "configure", self.managed.entry or "dedicated")
+            return handler.reply(HTTPStatus.OK, saved)
+        if self.managed and handler.path == "/v1/admin/managed/schedule":
+            if set(body) != {"generation", "seconds"}:
+                raise ValueError("Invalid restart request")
+            name, scope = session["name"], self.managed.entry or "dedicated"
+            self.managed.schedule(**body, audit=lambda action: self.store.record(name, action, scope))
+            return handler.reply(HTTPStatus.OK, {"managed": self.managed.snapshot()})
         if self.managed and handler.path == "/v1/admin/managed/command":
             if (set(body) != {"generation", "name", "argument"} or not isinstance(body["name"], str)
                     or not isinstance(body["argument"], str) or len(body["argument"].encode("utf-8")) > 128

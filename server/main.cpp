@@ -139,11 +139,11 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
-                              "--moderation-db", "--ban-scope", "--panel-control",
+                              "--moderation-db", "--ban-scope", "--panel-control", "--validate-config",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
                               "--command-arg", "--resource-adapter", "--resource-db", "--tick-profile", "--restore-world", "--voice-radius"});
         if (args.has("--help")) {
-            std::cout << "vimp-server [--config configs/server.json] [--run-for-ms "
+            std::cout << "vimp-server [--config configs/server.json] [--validate-config 1] [--run-for-ms "
                          "0..86400000] [--script path.lua | --resources directory] "
                          "[--status-file status.json [--join-key path]] [--supervisor-lease path [--panel-control 1]] "
                          "[--world demo|empty] [--world-capacity 1..1024 with interestRadius]\n"
@@ -180,6 +180,12 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("resourceSettings requires --resources directory");
         if (config.resourceProfileIntervalMs && !args.has("--resources"))
             throw std::invalid_argument("resourceProfileIntervalMs requires --resources directory");
+        if (args.has("--validate-config")) {
+            if (args.get("--validate-config", "") != "1")
+                throw std::invalid_argument("Expected --validate-config 1");
+            std::cout << "Configuration valid\n";
+            return 0;
+        }
         const auto duration = args.number("--run-for-ms", 0, 86400000);
         const auto profileTicks = args.number("--tick-profile", 0, 1) == 1;
         const auto worldMode = args.get("--world", "demo");

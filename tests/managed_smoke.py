@@ -138,9 +138,25 @@ def main():
                     store.ban("local", "Live", 60, operator="operator")
                     output, _ = client.communicate(timeout=5)
                     assert client.returncode != 0 and "Access suspended" in output, output
-                    action("restart")
+                    clock = [100.]
+                    managed.schedule_clock = lambda: clock[0]
+                    def schedule(delay):
+                        return request("managed/schedule", {"generation": initial["generation"], "seconds": delay})
+                    schedule(12)
+                    schedule(30)
+                    clock[0] = 115.
+                    time.sleep(.45)
+                    assert state()["pid"] == initial["pid"]
+                    schedule(0)
+                    clock[0] = 140.
+                    time.sleep(.45)
+                    assert state()["pid"] == initial["pid"] and not state()["restart_at"]
+                    schedule(10)
+                    clock[0] = 150.
                     current = until(lambda: (value := state())["state"] == "running" and value["run"] == 2 and value)
                     request("managed/invite", {"name": "Visitor", "seconds": 60}, status=409)
+                    actions = [entry["action"] for entry in store.overview()["activity"]]
+                    assert actions.count("scheduled_restart") == 1 and "reschedule" in actions and "cancel" in actions
                     lift = {"action": "unban", "name": "Visitor"}
                     request("managed/moderate", dict(lift, scope="other"), status=400)
                     request("managed/moderate", lift)
