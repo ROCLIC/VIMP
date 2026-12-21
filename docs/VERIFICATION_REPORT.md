@@ -94,6 +94,24 @@ La compilación Windows y la prueba web verificaron un intervalo monotónico pos
 
 El navegador interrumpió la consulta de resumen, observó el aviso y la retirada de métricas, restituyó la conexión y verificó el proceso en marcha. `vimp-managed-smoke` provocó una salida fatal por puerto inválido y verificó recuperación, parada y baja del directorio. Las dos pruebas CTest pasaron en 16,25 s.
 
+### S21-14
+
+**Respaldo verificado de configuración**
+
+`tests/panel_browser.py` creó una copia, guardó 24 plazas, inició y detuvo el proceso, alteró la copia en el entorno temporal y constató el rechazo sin cambiar el archivo activo. Restauró los bytes originales y las 32 plazas desde el panel. Se valida la huella SHA-256, la revisión activa y el resultado del validador nativo antes del reemplazo. El respaldo incluye únicamente el JSON de la instancia.
+
+### S21-15
+
+**Umbral de ocupación**
+
+Un cliente en 32 plazas activó el umbral del 3 % establecido desde la interfaz. Al expulsarlo se retiró la alerta. El servidor rechazó 101 con HTTP 400. SQLite conserva el porcentaje por instancia y el valor inicial es 90.
+
+### S21-16
+
+**Diagnóstico comprobable**
+
+El navegador envió un comando desconocido y observó el rechazo en el aviso y en la línea de registro con número de operación. También distinguió la copia dañada, el error de validación de configuración y la falta de conexión. El acuse de consola solo confirma encolado. Recorrido completo y ambas pruebas CTest de panel y supervisor correctos en Windows.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

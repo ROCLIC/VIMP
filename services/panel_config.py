@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 
@@ -39,8 +40,8 @@ def settings(managed):
 
 
 # ROCLIC
-def replace_config(managed, revision, data):
-    raw = (json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n").encode()
+def replace_config(managed, revision, data, *, original=None):
+    raw = original if original is not None else (json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n").encode()
     if len(raw) > 16384:
         raise ValueError("Invalid configuration size")
     pending = managed.config.with_name(".vimp-" + secrets.token_hex(12) + ".pending")
@@ -65,6 +66,67 @@ def replace_config(managed, revision, data):
         os.replace(pending, managed.config)
     finally:
         pending.unlink(missing_ok=True)
+
+
+def backup_directory(managed):
+    root = managed.config.with_name(managed.config.name + ".backups")
+    if root.is_symlink() or (os.name == "nt" and root.is_junction()):
+        raise DirectoryConflict("Invalid backup directory")
+    return root
+
+
+def backups(managed):
+    root = backup_directory(managed)
+    if not root.exists():
+        return []
+    result = []
+    for path in root.iterdir():
+        if len(result) >= 64:
+            raise DirectoryConflict("Backup limit exceeded")
+        if re.fullmatch("[a-f0-9]{64}", path.name) and not path.is_symlink() and path.is_file():
+            result.append({"id": path.name, "time": int(path.stat().st_mtime)})
+    return sorted(result, key=lambda b: b["time"], reverse=True)
+
+
+def recover(managed, body):
+    with managed.lock:
+        if managed.process or managed.closing:
+            raise DirectoryConflict("Stop before changing backups")
+        current, data = load_config(managed.config)
+        if current != body.get("revision"):
+            raise DirectoryConflict("Configuration changed")
+        root = backup_directory(managed)
+        if set(body) == {"revision", "action"} and body["action"] == "create":
+            root.mkdir(mode=0o700, exist_ok=True)
+            with managed.config.open("rb") as stream:
+                raw = stream.read(16385)
+            key = hashlib.sha256(raw).hexdigest()
+            if key != current:
+                raise DirectoryConflict("Configuration changed")
+            path = root / key
+            if not path.exists():
+                if len(backups(managed)) >= 64:
+                    raise DirectoryConflict("Backup capacity reached")
+                with os.fdopen(create_private(path), "wb") as stream:
+                    stream.write(raw)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            if load_config(path)[0] != key:
+                raise ValueError("Damaged backup")
+        elif (set(body) == {"revision", "action", "id"} and body["action"] == "restore"
+              and isinstance(body["id"], str) and re.fullmatch("[a-f0-9]{64}", body["id"])):
+            key = body["id"]
+            digest, saved = load_config(root / key)
+            if digest != key:
+                raise ValueError("Damaged backup")
+            with (root / key).open("rb") as stream:
+                original = stream.read(16385)
+            if hashlib.sha256(original).hexdigest() != key:
+                raise DirectoryConflict("Backup changed")
+            replace_config(managed, current, saved, original=original)
+        else:
+            raise ValueError("Invalid backup request")
+        return key
 
 
 def save_settings(managed, body):

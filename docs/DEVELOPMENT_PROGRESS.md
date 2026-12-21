@@ -26,6 +26,12 @@
 
 [S21-13 · Pérdida y recuperación](VERIFICATION_REPORT.md#s21-13).
 
+[S21-14 · Respaldo verificado de configuración](VERIFICATION_REPORT.md#s21-14).
+
+[S21-15 · Umbral de ocupación](VERIFICATION_REPORT.md#s21-15).
+
+[S21-16 · Diagnóstico comprobable](VERIFICATION_REPORT.md#s21-16).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

@@ -28,7 +28,7 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def journey(page, origin, password, screenshot, binary, port):
+def journey(page, origin, password, screenshot, binary, port, config):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/panel")
@@ -80,6 +80,9 @@ def journey(page, origin, password, screenshot, binary, port):
         try:
             page.click("#refresh")
             expect(page.locator("#roster")).to_contain_text("Harbor", timeout=12000)
+            page.fill('#alert-form [name="percent"]', "3")
+            page.click("#alert-form button")
+            expect(page.locator("#occupancy-alert")).to_contain_text("3 %", timeout=12000)
             api = page.context.request
             state = api.get(origin + "/v1/admin/managed").json()["managed"]
             expect(page.locator("#summary-metrics")).to_contain_text("mensajes/s")
@@ -131,6 +134,8 @@ def journey(page, origin, password, screenshot, binary, port):
             output, _ = client.communicate(timeout=6)
             assert client.returncode != 0 and "Removed by operator" in output, output
             expect(page.locator("#roster")).not_to_contain_text("Harbor")
+            expect(page.locator("#occupancy-alert")).to_be_hidden(timeout=12000)
+            assert post(api, "managed/threshold", {"percent": 101}, csrf).status == 400
             assert post(api, "managed/kick", body, csrf).status == 409
         finally:
             if client.poll() is None:
@@ -154,6 +159,10 @@ def journey(page, origin, password, screenshot, binary, port):
     expect(page.locator("#runtime-log")).not_to_contain_text("hello")
     page.fill("#log-query", "")
     expect(page.locator("#runtime-log")).to_contain_text("received hello")
+    page.fill('#command-form [name="name"]', "harbor:unknown")
+    page.click("#command-form button")
+    expect(page.locator("#notice")).to_contain_text("rechazó la orden")
+    expect(page.locator("#runtime-log")).to_contain_text("harbor:unknown REJECTED")
     for name, expected in (("harbor:unknown", 409), ("bad", 400)):
         assert post(api, "managed/command", {"name": name, "generation": state["generation"],
                                              "argument": ""}, csrf).status == expected
@@ -172,6 +181,10 @@ def journey(page, origin, password, screenshot, binary, port):
     page.click("#configuration summary")
     save = page.locator("#configuration-form button")
     expect(save).to_be_enabled()
+    original = config.read_bytes()
+    page.click("#backup-create")
+    expect(page.locator("#notice")).to_contain_text("Copia verificada")
+    saved = page.input_value("#backup-list")
     before = api.get(origin + "/v1/admin/managed/config").json()
     page.fill('#configuration-form [name="tickRate"]', "10")
     page.fill('#configuration-form [name="snapshotRateHz"]', "20")
@@ -182,6 +195,7 @@ def journey(page, origin, password, screenshot, binary, port):
     page.fill('#configuration-form [name="maxPlayers"]', "24")
     save.click()
     expect(page.locator("#notice")).to_contain_text("guardada")
+    before.pop("backups")
     assert post(api, "managed/config", before, csrf).status == 409
     page.click("#start-server")
     expect(page.locator("#summary-load")).to_have_text("0 / 24", timeout=15000)
@@ -189,6 +203,19 @@ def journey(page, origin, password, screenshot, binary, port):
     page.click("#stop-server")
     page.click("#confirm-action")
     expect(page.locator("#summary-state")).to_have_text("Detenido", timeout=15000)
+    copy = config.with_name(config.name + ".backups") / saved
+    assert copy.read_bytes() == original
+    changed = config.read_bytes()
+    copy.write_bytes(b"{}")
+    for text in ("Revisa", "restaurada"):
+        page.click("#backup-restore")
+        page.click("#confirm-action")
+        expect(page.locator("#notice")).to_contain_text(text)
+        if text == "Revisa":
+            assert config.read_bytes() == changed
+            copy.write_bytes(original)
+    assert config.read_bytes() == original
+    expect(page.locator('#configuration-form [name="maxPlayers"]')).to_have_value("32")
     page.click("#logout")
     expect(page.locator("#login")).to_be_visible()
     assert not errors, errors
@@ -233,7 +260,7 @@ end
                     browser = runtime.chromium.launch(executable_path=args.browser, headless=True)
                     try:
                         page = browser.new_page(viewport={"width": 1360, "height": 900})
-                        journey(page, origin, password, args.screenshot, args.bin_dir.resolve(), port)
+                        journey(page, origin, password, args.screenshot, args.bin_dir.resolve(), port, config)
                     finally:
                         browser.close()
                 finally:

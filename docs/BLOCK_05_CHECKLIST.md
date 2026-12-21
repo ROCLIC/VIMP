@@ -19,9 +19,9 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S21-11 | El panel permite consultar logs del servidor y localizar los registros asociados con una operación | VERIFIED | [Registro por operación](VERIFICATION_REPORT.md#s21-11) |
 | S21-12 | El panel presenta estadísticas de operación con unidades e intervalos identificables | VERIFIED | [Muestras del proceso](VERIFICATION_REPORT.md#s21-12) |
 | S21-13 | La monitorización detecta cambios de salud e informa el estado de la instancia | VERIFIED | [Pérdida y recuperación](VERIFICATION_REPORT.md#s21-13) |
-| S21-14 | El panel permite crear y restaurar una copia de respaldo verificando su contenido | PENDING | Prueba de respaldo y restauración en una instancia de ensayo |
-| S21-15 | El panel genera alertas para condiciones operativas configuradas | PENDING | Prueba que activa y resuelve una condición de alerta |
-| S21-16 | Las operaciones fallidas producen diagnósticos accesibles al operador y muestran su resultado real | PENDING | Prueba de operación fallida y consulta de su diagnóstico |
+| S21-14 | El panel permite crear y restaurar una copia de respaldo verificando su contenido | VERIFIED | [Respaldo verificado de configuración](VERIFICATION_REPORT.md#s21-14) |
+| S21-15 | El panel genera alertas para condiciones operativas configuradas | VERIFIED | [Umbral de ocupación](VERIFICATION_REPORT.md#s21-15) |
+| S21-16 | Las operaciones fallidas producen diagnósticos accesibles al operador y muestran su resultado real | VERIFIED | [Diagnóstico comprobable](VERIFICATION_REPORT.md#s21-16) |
 | S21-17 | El operador puede gestionar varias instancias e identificar en cuál se aplica cada acción | PENDING | Recorrido con dos instancias independientes |
 | S21-18 | La autenticación protege el acceso al panel, rechaza credenciales inválidas y controla sesiones vencidas o cerradas | PENDING | Pruebas de autenticación y ciclo de sesión |
 | S21-19 | El registro de auditoría permite rastrear el operador, la acción, el momento y el resultado | PENDING | Revisión de registros producidos por operaciones conocidas |

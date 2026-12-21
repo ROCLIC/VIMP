@@ -7,8 +7,9 @@ import ipaddress
 import pathlib
 from urllib.parse import urlsplit
 
+from directory_store import DirectoryConflict
 from panel_roles import Access, WRITES
-from panel_config import settings, save_settings
+from panel_config import settings, save_settings, backups, recover
 from operator_auth import OperatorAuth, SESSION_SECONDS
 
 
@@ -99,7 +100,7 @@ class PanelRoutes:
             return handler.reply(HTTPStatus.OK, overview)
         if self.managed and handler.path == "/v1/admin/managed/config":
             try:
-                return handler.reply(HTTPStatus.OK, settings(self.managed))
+                return handler.reply(HTTPStatus.OK, dict(settings(self.managed), backups=backups(self.managed)))
             except (ValueError, RecursionError):
                 return handler.reply(HTTPStatus.CONFLICT, {"error": "invalid_configuration"})
         if handler.path == "/v1/admin/managed":
@@ -110,6 +111,10 @@ class PanelRoutes:
         if not self.managed:
             return None
         state = self.managed.snapshot()
+        limit = self.store.threshold(self.managed.entry or "@local")
+        state["threshold"] = limit
+        state["crowded"] = bool(state["state"] == "running" and state["capacity"]
+                                and state["players"] * 100 >= state["capacity"] * limit)
         if "logs" not in identity["rights"]:
             state["logs"] = []
         if "moderate" in identity["rights"] and self.managed.entry and self.managed.join_key:
@@ -143,6 +148,22 @@ class PanelRoutes:
         if permission not in identity["rights"]:
             self.store.record(session["name"], "denied", handler.path)
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if self.managed and handler.path == "/v1/admin/managed/threshold":
+            if set(body) != {"percent"} or type(body["percent"]) is not int or not 1 <= body["percent"] <= 100:
+                raise ValueError("Invalid percentage")
+            scope = self.managed.entry or "@local"
+            self.store.threshold(scope, body["percent"])
+            self.store.record(session["name"], "threshold", scope)
+            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity)})
+        if self.managed and handler.path == "/v1/admin/managed/backup":
+            try:
+                key = recover(self.managed, body)
+            except DirectoryConflict:
+                raise
+            except (ValueError, RecursionError):
+                return handler.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_backup"})
+            self.store.record(session["name"], "backup_" + body["action"], key[:16])
+            return handler.reply(HTTPStatus.OK, {"id": key})
         if handler.path == "/v1/admin/permissions":
             return handler.reply(HTTPStatus.OK, self.access.assign(session["name"], body))
         if self.managed and handler.path == "/v1/admin/managed/config":
@@ -165,7 +186,11 @@ class PanelRoutes:
                 raise ValueError("Expected resource:command")
             for item in parts:
                 self.store.validate_id(item)
-            number = self.managed.control(action="command", **body)
+            try:
+                number = self.managed.control(action="command", **body)
+            except DirectoryConflict as error:
+                code = {"Action rejected": "command_rejected", "Missing acknowledgement": "unconfirmed"}
+                return handler.reply(HTTPStatus.CONFLICT, {"error": code.get(str(error), "conflict")})
             self.store.record(session["name"], "command_queued", body["name"])
             return handler.reply(HTTPStatus.OK, {"sequence": number})
         if self.managed and handler.path == "/v1/admin/managed/resource":

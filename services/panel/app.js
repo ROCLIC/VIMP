@@ -3,6 +3,11 @@
 
 const get = (id) => document.getElementById(id);
 const errors = {
+  invalid_backup: "Revisa la copia. Falló la lectura, la huella o la validación del servidor.",
+  invalid_configuration: "No se pudo leer la configuración o su carpeta de copias.",
+  command_rejected: "El servidor rechazó la orden. Comprueba el recurso y el comando en el registro.",
+  unconfirmed: "Sin acuse del servidor. Revisa el registro antes de repetir la orden.",
+  panel_unavailable: "No se pudo confirmar la operación. Revisa el almacenamiento del supervisor.",
   permission_denied: "Tu cuenta no tiene permiso para esta acción.",
   invalid_credentials: "Las credenciales no son válidas.",
   login_required: "Tu sesión terminó. Vuelve a iniciar sesión.",
@@ -179,6 +184,9 @@ function summary(server, available) {
   get("summary-load").textContent = active ? server.players + " / " + server.capacity : "—";
   get("summary-presence").textContent = !available ? "Sin datos" : !server?.entry ? "Sin vincular" :
     server.announcement_failed ? "Error de anuncio" : active ? "Anunciada" : "Inactiva";
+  get("occupancy-alert").hidden = !available || !server?.crowded;
+  get("occupancy-alert").textContent = server?.crowded ?
+    "Ocupación alta · Se ha alcanzado el umbral del " + server.threshold + " %" : "";
   const stats = available && active && server.metrics;
   const seconds = stats?.interval_s;
   get("summary-metrics").textContent = seconds > 0 ?
@@ -263,6 +271,13 @@ function renderManaged(server) {
   get("command-form").hidden = !can("console") || server.state !== "running";
   get("configuration-form").querySelector("button").disabled = !configurationRevision ||
     !can("config") || !["failed", "stopped"].includes(server.state);
+  get("backup-create").disabled = get("configuration-form").querySelector("button").disabled;
+  get("backup-restore").disabled = get("backup-create").disabled || !get("backup-list").value;
+  const alertForm = get("alert-form");
+  alertForm.hidden = !can("config");
+  if (alertForm.dataset.threshold !== String(server.threshold)) {
+    alertForm.dataset.threshold = alertForm.elements.percent.value = String(server.threshold);
+  }
   get("configuration").hidden = !can("config");
   get("schedule").hidden = !can("process") || server.state !== "running";
   get("restart-at").textContent = server.restart_at ? "Reinicio previsto el " + formatTime(server.restart_at) : "Sin reinicio previsto.";
@@ -524,14 +539,39 @@ async function loadAccess() {
 }
 
 let configurationRevision = "";
+get("alert-form").onsubmit = event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  run(form.querySelector("button"), async () => {
+    const data = await request("managed/threshold", {percent: Number(form.elements.percent.value)});
+    renderManaged(data.managed);
+    message("Umbral guardado.");
+  });
+};
 async function readConfiguration() {
   configurationRevision = "";
   const form = get("configuration-form");
   form.querySelector("button").disabled = true;
   const data = await request("managed/config");
+  get("backup-list").replaceChildren(...data.backups.map(copy =>
+    new Option(formatTime(copy.time) + " · " + copy.id.slice(0, 12), copy.id)));
   configurationRevision = data.revision;
   for (const [key, value] of Object.entries(data.values)) form.elements[key].value = value;
   renderManaged(lastRuntime);
+}
+for (const action of ["create", "restore"]) {
+  get("backup-" + action).onclick = (event) => run(event.currentTarget, async () => {
+    const data = {action, revision: configurationRevision};
+    if (action === "restore") {
+      data.id = get("backup-list").value;
+      if (!await confirmAction("Restaurar configuración",
+        "Se aplicará la copia " + data.id.slice(0, 12) + " tras validar su contenido.", "Restaurar")) return;
+    }
+    const result = await request("managed/backup", data);
+    await readConfiguration();
+    get("backup-list").value = result.id;
+    message(action === "create" ? "Copia verificada." : "Configuración restaurada y validada.");
+  });
 }
 get("configuration").ontoggle = (event) => {
   if (event.currentTarget.open) readConfiguration().catch((error) => message(error.message, true));

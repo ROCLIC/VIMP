@@ -59,6 +59,9 @@ class DirectoryStore:
                     BEGIN UPDATE catalog_revision SET generation=generation+1; END;
                 CREATE TRIGGER IF NOT EXISTS catalog_remove AFTER DELETE ON servers
                     BEGIN UPDATE catalog_revision SET generation=generation+1; END;
+                CREATE TABLE IF NOT EXISTS panel_thresholds (
+                    scope TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 100)
+                );
                 CREATE TABLE IF NOT EXISTS player_bans (
                     scope TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
                     player TEXT NOT NULL, expires INTEGER NOT NULL,
@@ -314,6 +317,14 @@ class DirectoryStore:
         if not isinstance(name, str) or not re.fullmatch(r"[ -~]{1,32}", name) or not name.strip():
             raise ValueError("Invalid player name")
         return name.strip().lower()
+
+    def threshold(self, scope, value=None):
+        with closing(self.connect()) as db, db:
+            if value is not None:
+                db.execute("INSERT INTO panel_thresholds VALUES (?,?) ON CONFLICT(scope) "
+                           "DO UPDATE SET percent=excluded.percent", (scope, value))
+            row = db.execute("SELECT percent FROM panel_thresholds WHERE scope=?", (scope,)).fetchone()
+            return row[0] if row else 90
 
     def active_bans(self, scope):
         self.validate_id(scope)

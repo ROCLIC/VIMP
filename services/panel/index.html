@@ -50,6 +50,7 @@
           <div><dt>Ocupación</dt><dd id="summary-load">—</dd></div>
           <div><dt>Presencia</dt><dd id="summary-presence">—</dd></div>
         </dl>
+        <p id="occupancy-alert" role="alert" class="failure" hidden></p>
         <p id="summary-metrics"></p>
         <div id="summary-health" role="status">Comprobando los servicios…</div>
       </section>
@@ -111,6 +112,10 @@
             <div><dt>Jugadores</dt><dd id="runtime-players"></dd></div>
           </dl>
           <p id="runtime-failure" class="failure" hidden></p>
+          <form id="alert-form" class="inline-form" hidden>
+            <label>Alerta de ocupación (%)<input name="percent" type="number" min="1" max="100" required></label>
+            <button type="submit" class="secondary">Aplicar umbral</button>
+          </form>
           <details id="configuration">
             <summary>Configuración de la instancia</summary>
             <p class="muted">Detén el servidor para guardar cambios. Se aplican al iniciar.</p>
@@ -125,6 +130,12 @@
               </select></label>
               <button type="submit" disabled>Validar y guardar</button>
             </form>
+            <h3>Respaldo de configuración</h3>
+            <div class="inline-form">
+              <button id="backup-create" type="button" class="secondary">Crear copia</button>
+              <label>Fecha y huella SHA-256<select id="backup-list"></select></label>
+              <button id="backup-restore" type="button" class="secondary">Verificar y restaurar</button>
+            </div>
           </details>
           <div id="schedule" hidden>
             <h3>Reinicio programado</h3>

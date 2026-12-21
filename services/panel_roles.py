@@ -6,6 +6,7 @@ from directory_store import DirectoryConflict
 WRITES = {
     "enroll": "directory", "edit": "directory", "rotate": "directory", "remove": "directory",
     "managed/action": "process", "managed/schedule": "process", "managed/config": "config",
+    "managed/backup": "config", "managed/threshold": "config",
     "managed/resource": "resources", "managed/command": "console", "managed/kick": "kick",
     "managed/moderate": "moderate", "managed/invite": "invite", "permissions": "roles",
 }
