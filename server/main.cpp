@@ -6,6 +6,8 @@
 #include "engine/resources/resource_manager.hpp"
 #include "engine/scripting/script_runtime.hpp"
 #include "server/join_tickets.hpp"
+#include "server/ban_reader.hpp"
+#include "engine/core/resource_names.hpp"
 #include "server/server.hpp"
 #include "server/status_file.hpp"
 #include "server/vehicle_position_store.hpp"
@@ -36,7 +38,7 @@ std::filesystem::path separate_database_path(const vimp::Arguments &args, const 
         throw std::invalid_argument(option + " requires a file path");
     const auto resolved = std::filesystem::weakly_canonical(path);
     for (const auto name : {"--config", "--status-file", "--join-key", "--supervisor-lease",
-                            "--script", "--resource-db", "--vehicle-db", "--restore-world"}) {
+                            "--script", "--moderation-db", "--resource-db", "--vehicle-db", "--restore-world"}) {
         if (option == name)
             continue;
         const auto value =
@@ -136,6 +138,7 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--config", "--run-for-ms", "--script", "--resources",
                               "--status-file", "--join-key", "--supervisor-lease", "--world",
+                              "--moderation-db", "--ban-scope",
                               "--world-capacity", "--demo-vehicles", "--vehicle-db", "--command",
                               "--command-arg", "--resource-adapter", "--resource-db", "--tick-profile", "--restore-world", "--voice-radius"});
         if (args.has("--help")) {
@@ -291,6 +294,13 @@ int main(int argc, char **argv) {
                 std::filesystem::equivalent(keyPath, statusPath))
                 throw std::invalid_argument("The join key and the status file must differ");
         }
+        std::optional<vimp::BanReader> moderation;
+        if (args.has("--moderation-db") || args.has("--ban-scope")) {
+            const auto scope = args.get("--ban-scope", "");
+            if (!tickets || !vimp::valid_resource_name(scope))
+                throw std::invalid_argument("Moderation requires private access and a valid scope");
+            moderation.emplace(separate_database_path(args, "--moderation-db"), scope);
+        }
         vimp::Server server(network, config, logger, &adapter, {}, tickets ? &*tickets : nullptr);
         server.set_prop_handler([&adapter](vimp::EntityId actor, vimp::EntityId target, bool open) {
             return adapter.interact_prop(actor, target, open);
@@ -382,6 +392,8 @@ int main(int argc, char **argv) {
                 lastTick = now;
                 if (measure)
                     phaseSample.lua = vimp::Clock::now() - luaStarted;
+                if (moderation)
+                    server.update_bans(moderation->snapshot());
                 server.poll(measure ? &phaseSample.poll : nullptr);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
                     nextVehicleCheckpoint = now + std::chrono::seconds(1);

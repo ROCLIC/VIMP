@@ -75,3 +75,9 @@ autorizar cambios. Su cookie de sesión usa `HttpOnly`, `SameSite=Strict` y `Sec
 cuando el origen es HTTPS.
 
 Al volver a iniciar sesión con la misma cuenta y la cookie actual, el panel renueva la sesión en una transacción. Invalida la cookie anterior, entrega un nuevo valor CSRF y establece una nueva duración de una hora. Las credenciales se verifican antes de sustituir la sesión.
+
+## Suspensiones de acceso privado
+
+Con `--manage-entry` y `--manage-join-key` configurados, el panel muestra los controles de acceso. La acción requiere sesión de operador, origen y CSRF válidos. El servidor determina el ámbito desde la entrada administrada. `POST /v1/admin/managed/moderate` admite `{"action":"ban","name":"Visitante","seconds":3600}` o `{"action":"unban","name":"Visitante"}`. El límite es de 1024 sanciones activas por entrada y de un año por sanción. Se guardan en la base del directorio. Retirar definitivamente la entrada elimina sus sanciones.
+
+Se usa el nombre ASCII firmado en la invitación, ignorando mayúsculas y espacios extremos. El operador debe controlar la emisión de invitaciones y alias. La identidad no identifica un dispositivo ni vincula otras cuentas. El dedicado privado consulta la base local en solo lectura con `--moderation-db` y `--ban-scope`, que el gestor proporciona automáticamente. Protege el archivo y ejecuta ambos procesos en un entorno local de confianza. Cada 250 ms un trabajador actualiza la lista. La aplicación cierra sesiones afectadas y sus reservas al recibir la actualización. Las nuevas invitaciones consultan la base directamente. Si el lector pierde acceso se pausan admisión y reanudación hasta recuperar una lectura válida.

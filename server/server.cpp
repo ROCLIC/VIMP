@@ -178,6 +178,45 @@ Server::~Server() {
     } catch (...) {
     }
 }
+bool Server::blocked(std::string name) const {
+    if (!bans_)
+        return false;
+    const auto first = name.find_first_not_of(' ');
+    if (first == std::string::npos)
+        return true;
+    name = name.substr(first, name.find_last_not_of(' ') - first + 1);
+    for (char &c : name)
+        if (c >= 'A' && c <= 'Z')
+            c = static_cast<char>(c + ('a' - 'A'));
+    return bans_->contains(name);
+}
+
+void Server::update_bans(std::shared_ptr<const std::set<std::string>> names) {
+    if (!names && !moderationUnavailable_)
+        logger_->warn("[AUTH] Moderation unavailable, admission paused");
+    moderationUnavailable_ = !names;
+    if (!names || names == bans_)
+        return;
+    bans_ = std::move(names);
+    if (bans_->empty())
+        return;
+    std::set<std::uint64_t> denied;
+    for (const auto &session : sessions_)
+        if (blocked(session.name))
+            denied.insert(session.id);
+    if (denied.empty())
+        return;
+    for (auto it = peers_.begin(); it != peers_.end();) {
+        const auto &entry = *it++;
+        if (denied.contains(entry.second.session))
+            drop(entry.first, p::ErrorCode::AuthenticationFailed, "Access suspended");
+    }
+    for (auto &[id, saved] : suspended_)
+        if (denied.contains(id))
+            saved.expiry = Clock::time_point{};
+    expire_suspended(Clock::now());
+}
+
 void Server::start() {
     if (running())
         throw std::logic_error("Server already running");
@@ -345,7 +384,7 @@ void Server::resume(HSteamNetConnection connection, Peer &peer, const p::ClientR
             return;
         }
     }
-    if (found == suspended_.end() || now >= found->second.expiry ||
+    if (moderationUnavailable_ || found == suspended_.end() || now >= found->second.expiry ||
         (!matches_token(request.token, found->second.token) &&
          (!found->second.previousToken || !matches_token(request.token, *found->second.previousToken)))) {
         ++stats_.handshakeRejected;
@@ -582,7 +621,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
         }
-        if (tickets_ && !tickets_->accept(hello->name, hello->joinTicket)) {
+        if (tickets_ && (moderationUnavailable_ || blocked(hello->name) ||
+                         !tickets_->accept(hello->name, hello->joinTicket))) {
             ++stats_.handshakeRejected;
             drop(connection, p::ErrorCode::AuthenticationFailed, "A valid invitation is required");
             return;

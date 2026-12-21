@@ -79,8 +79,8 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S18-12 | Proteger las transacciones frente a operaciones no autorizadas o parciales y comprobar las invariantes resultantes. | VERIFIED | [Autorización y atomicidad de operaciones](VERIFICATION_REPORT.md#s18-12) |
 | S18-13 | Rechazar cambios de estado que llegan desde un origen sin autoridad sobre ese estado. | VERIFIED | [Origen autoritativo de la réplica](VERIFICATION_REPORT.md#s18-13) |
 | S18-14 | Establecer, renovar e invalidar sesiones con controles verificables de identidad y expiración. | VERIFIED | [Renovación e invalidación de sesiones](VERIFICATION_REPORT.md#s18-14) |
-| S18-15 | Persistir y aplicar baneos conforme al ámbito y la duración configurados. | PENDING | Pruebas de moderación y persistencia |
-| S18-16 | Aplicar y revertir sanciones conforme a los permisos y reglas de operación. | PENDING | Pruebas de sanciones administrativas |
+| S18-15 | Persistir y aplicar baneos conforme al ámbito y la duración configurados. | VERIFIED | [Baneos privados con ámbito y vencimiento](VERIFICATION_REPORT.md#s18-15) |
+| S18-16 | Aplicar y revertir sanciones conforme a los permisos y reglas de operación. | VERIFIED | [Aplicación y retirada de sanciones](VERIFICATION_REPORT.md#s18-16) |
 | S18-17 | Registrar los eventos de seguridad necesarios para investigar incidentes. | PENDING | Pruebas de registro de seguridad |
 | S18-18 | Registrar y consultar acciones administrativas con identidad, acción y momento verificables. | PENDING | Pruebas de auditoría del panel |
 | S18-19 | Aislar recursos y limitar su acceso a estados o funciones de otros recursos. | PENDING | Pruebas de aislamiento de recursos |

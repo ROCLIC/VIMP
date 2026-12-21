@@ -118,6 +118,18 @@ class PanelRoutes:
             self.store.record(session["name"], f"{verb}_requested", "dedicated")
             self.managed.action(verb)
             return handler.reply(HTTPStatus.ACCEPTED, {"managed": self.managed.snapshot()})
+        if self.managed and handler.path == "/v1/admin/managed/moderate":
+            scope = self.managed.entry
+            if not scope or not self.managed.join_key:
+                return handler.reply(HTTPStatus.FORBIDDEN, {"error": "private_entry_required"})
+            if body.get("action") == "ban" and set(body) == {"action", "name", "seconds"}:
+                expires = self.store.ban(scope, body["name"], body["seconds"], operator=session["name"])
+            elif body.get("action") == "unban" and set(body) == {"action", "name"}:
+                self.store.unban(scope, body["name"], operator=session["name"])
+                expires = None
+            else:
+                raise ValueError("Invalid moderation request")
+            return handler.reply(HTTPStatus.OK, {"expires": expires})
         if self.managed and handler.path == "/v1/admin/managed/invite":
             if set(body) != {"name", "seconds"}:
                 raise ValueError("Invalid invitation request")

@@ -37,6 +37,11 @@ class DirectoryStore:
                     expires INTEGER NOT NULL DEFAULT 0,
                     UNIQUE(host, port)
                 );
+                CREATE TABLE IF NOT EXISTS player_bans (
+                    scope TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+                    player TEXT NOT NULL, expires INTEGER NOT NULL,
+                    PRIMARY KEY(scope, player)
+                ) WITHOUT ROWID;
                 CREATE TABLE IF NOT EXISTS directory_activity (
                     seq INTEGER PRIMARY KEY,
                     recorded_at INTEGER NOT NULL,
@@ -193,6 +198,51 @@ class DirectoryStore:
             if removed:
                 self._record(database, operator, "remove", server_id)
             return removed
+
+    @staticmethod
+    def player_key(name):
+        if not isinstance(name, str) or not re.fullmatch(r"[ -~]{1,32}", name) or not name.strip():
+            raise ValueError("Invalid player name")
+        return name.strip().lower()
+
+    def blocked(self, scope, name):
+        self.validate_id(scope)
+        player = self.player_key(name)
+        with closing(self.connect()) as db:
+            return db.execute(
+                "SELECT 1 FROM player_bans WHERE scope=? AND player=? AND expires>?",
+                (scope, player, int(time.time())),
+            ).fetchone() is not None
+
+    def ban(self, scope, name, seconds, *, operator):
+        self.validate_id(scope)
+        player = self.player_key(name)
+        if type(seconds) is not int or not 1 <= seconds <= 31536000:
+            raise ValueError("Ban duration must be 1..31536000 seconds")
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
+            if not db.execute("SELECT 1 FROM servers WHERE id=?", (scope,)).fetchone():
+                raise DirectoryConflict("Unknown moderation scope")
+            db.execute("DELETE FROM player_bans WHERE scope=? AND expires<=?", (scope, now))
+            if db.execute("SELECT count(*) FROM player_bans WHERE scope=?", (scope,)).fetchone()[0] >= 1024:
+                raise DirectoryConflict("Ban limit reached")
+            expires = now + seconds
+            if not db.execute("INSERT OR IGNORE INTO player_bans VALUES (?, ?, ?)",
+                              (scope, player, expires)).rowcount:
+                raise DirectoryConflict("Already banned")
+            self._record(db, operator, "ban", scope + "/" + player)
+            return expires
+
+    def unban(self, scope, name, *, operator):
+        self.validate_id(scope)
+        player = self.player_key(name)
+        with closing(self.connect()) as db, db:
+            count = db.execute("DELETE FROM player_bans WHERE scope=? AND player=? AND expires>?",
+                               (scope, player, int(time.time()))).rowcount
+            if count != 1:
+                raise DirectoryConflict("No active ban")
+            self._record(db, operator, "unban", scope + "/" + player)
 
     def record(self, operator, action, target):
         with closing(self.connect()) as database, database:

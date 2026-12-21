@@ -110,6 +110,8 @@ class ManagedServer:
         with self.lock:
             if self.state != "running" or self.join_key is None:
                 raise DirectoryConflict("Invitations require a running private server")
+            if self.entry and self.store.blocked(self.entry, name):
+                raise DirectoryConflict("Access suspended")
             return issue(read_key(self.join_key), pathlib.Path(self.directory.name) / "status.json", name, seconds)
 
     # ROCLIC
@@ -140,6 +142,8 @@ class ManagedServer:
                 command += ["--resources", self.resources]
             if self.join_key is not None:
                 command += ["--join-key", self.join_key]
+                if self.entry:
+                    command += ["--moderation-db", self.store.database.resolve(), "--ban-scope", self.entry]
             environment = {name: value for name, value in os.environ.items()
                            if name.upper() not in {"VIMP_JOIN_TICKET", "VIMP_DIRECTORY_TOKEN"}}
             process = subprocess.Popen(

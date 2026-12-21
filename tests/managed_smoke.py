@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -78,6 +79,8 @@ def main():
                     login, response = request("login", {"name": "operator", "password": password})
                     headers["Cookie"] = response["Set-Cookie"].split(";", 1)[0]
                     request("managed/action", {"action": "start"}, status=403)
+                    request("managed/moderate", {"action": "ban", "name": "Visitor", "seconds": 60},
+                            status=403)
                     headers["X-VIMP-CSRF"] = login["csrf"]
                     action("start")
                     initial = until(lambda: (value := state())["state"] == "running" and value)
@@ -97,6 +100,26 @@ def main():
                     request("managed/action", {"action": "start"}, status=409)
                     invite, _ = request("managed/invite", {"name": "Fixture", "seconds": 60}, status=201)
                     exe = args.bin_dir / ("vimp-client.exe" if os.name == "nt" else "vimp-client")
+                    denied = managed.invite("Visitor", 60)
+                    ban = {"action": "ban", "name": " visitor ", "seconds": 60}
+                    request("managed/moderate", dict(ban, seconds=0), status=400)
+                    response, _ = request("managed/moderate", ban)
+                    assert response["expires"] > time.time()
+                    request("managed/moderate", ban, status=409)
+                    assert DirectoryStore(store.database).blocked("local", "VISITOR")
+                    assert not store.blocked("other", "Visitor")
+                    request("managed/invite", {"name": "Visitor", "seconds": 60}, status=409)
+                    store.ban("local", "Short", 2, operator="operator")
+                    assert store.blocked("local", "Short")
+                    time.sleep(0.6)
+                    refused = subprocess.run(
+                        [exe, "--port", str(port), "--name", "Visitor", "--run-for-ms", "700"],
+                        env=dict(os.environ, VIMP_JOIN_TICKET=denied), capture_output=True,
+                        text=True, encoding="utf-8", timeout=5)
+                    assert refused.returncode != 0 and "invitation is required" in (
+                        refused.stdout + refused.stderr), refused.stdout
+                    until(lambda: not store.blocked("local", "Short"))
+                    assert managed.invite("Short", 30)
                     client = subprocess.Popen(
                         [exe, "--port", str(port), "--name", "Fixture", "--move", "east", "--run-for-ms", "1800"],
                         env=dict(os.environ, VIMP_JOIN_TICKET=invite["token"]),
@@ -105,8 +128,23 @@ def main():
                     until(lambda: state()["players"] == 1)
                     output, _ = client.communicate(timeout=5)
                     assert client.returncode == 0 and "(1 entities)" in output, output
+                    live = managed.invite("Live", 30)
+                    client = subprocess.Popen(
+                        [exe, "--port", str(port), "--name", "Live", "--run-for-ms", "10000"],
+                        env=dict(os.environ, VIMP_JOIN_TICKET=live), stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+                    until(lambda: any("verified for Live" in line for line in state()["logs"]))
+                    store.ban("local", "Live", 60, operator="operator")
+                    output, _ = client.communicate(timeout=5)
+                    assert client.returncode != 0 and "Access suspended" in output, output
                     action("restart")
                     current = until(lambda: (value := state())["state"] == "running" and value["run"] == 2 and value)
+                    request("managed/invite", {"name": "Visitor", "seconds": 60}, status=409)
+                    lift = {"action": "unban", "name": "Visitor"}
+                    request("managed/moderate", dict(lift, scope="other"), status=400)
+                    request("managed/moderate", lift)
+                    request("managed/moderate", lift, status=409)
+                    assert managed.invite("Visitor", 30)
                     assert current["pid"] != initial["pid"]
                     assert any("Lease ended" in line for line in current["logs"])
                     config.write_text('{"port": 0}', encoding="utf-8")

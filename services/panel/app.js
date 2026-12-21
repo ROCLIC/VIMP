@@ -13,6 +13,7 @@ const errors = {
 const activityLabels = {
   enroll: "Registró", edit: "Editó", rotate: "Renovó el token de", remove: "Retiró",
   start_requested: "Solicitó iniciar", restart_requested: "Solicitó reiniciar",
+  ban: "Suspendió", unban: "Restituyó el acceso a",
   stop_requested: "Solicitó detener", invite: "Emitió una invitación para",
 };
 const stateLabels = {
@@ -183,6 +184,7 @@ function renderManaged(server) {
   get("start-server").disabled = runtimeBusy || !["stopped", "failed"].includes(server.state);
   get("restart-server").disabled = runtimeBusy || server.state !== "running";
   get("stop-server").disabled = runtimeBusy || !["starting", "running"].includes(server.state);
+  get("moderation").hidden = !server.invitations || !server.entry;
   get("invite-form").hidden = !server.invitations;
   get("invite-form").querySelector("button").disabled = runtimeBusy || server.state !== "running";
   const log = get("runtime-log");
@@ -333,6 +335,27 @@ get("server-form").onsubmit = async (event) => {
     save.disabled = false;
   }
 };
+
+for (const action of ["ban", "unban"]) {
+  get(action + "-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const data = { action, name: fields.get("name") };
+    const suspend = action === "ban";
+    if (suspend) data.seconds = Number(fields.get("minutes")) * 60;
+    const title = suspend ? "Suspender acceso" : "Restituir acceso";
+    const prompt = suspend ? "Se cerrará la sesión de " + data.name + " y se bloqueará su acceso durante " +
+      fields.get("minutes") + " minutos." : "Se permitirá emitir invitaciones para " + data.name + ".";
+    if (!await confirmAction(title, prompt, title)) return;
+    await run(form.querySelector("button"), async () => {
+      const { expires } = await request("managed/moderate", data);
+      await refresh();
+      message(expires ? "Acceso suspendido hasta " + new Date(expires * 1000).toLocaleString() :
+        "Acceso restituido.");
+    });
+  };
+}
 
 get("invite-form").onsubmit = (event) => {
   event.preventDefault();

@@ -97,6 +97,18 @@
             <label>Vigencia en segundos<input name="seconds" type="number" value="60" min="1" max="300" required></label>
             <button type="submit" class="secondary">Emitir invitación</button>
           </form>
+          <div id="moderation" hidden>
+            <h3>Acceso al servidor privado</h3>
+            <form id="ban-form" class="inline-form">
+              <label>Nombre de la invitación<input name="name" maxlength="32" pattern="[ -~]{1,32}" required></label>
+              <label>Duración en minutos<input name="minutes" type="number" min="1" max="525600" value="60" required></label>
+              <button type="submit" class="secondary">Suspender</button>
+            </form>
+            <form id="unban-form" class="inline-form">
+              <label>Nombre suspendido<input name="name" maxlength="32" pattern="[ -~]{1,32}" required></label>
+              <button type="submit" class="secondary">Restituir acceso</button>
+            </form>
+          </div>
           <h3>Registro del proceso</h3>
           <pre id="runtime-log" tabindex="0" aria-label="Registro del proceso del servidor"></pre>
         </div>

@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <set>
+#include <memory>
 #include <unordered_map>
 
 namespace vimp {
@@ -43,6 +45,7 @@ class Server {
     bool set_voice_channel(std::uint64_t session, voice::Channel channel);
     bool set_voice_permissions(std::uint64_t session, voice::Permissions permissions);
     bool manage_voice_channel(std::uint64_t actor, std::uint64_t target, voice::Channel channel);
+    void update_bans(std::shared_ptr<const std::set<std::string>> names);
     void enable_voice(double radius);
     void start();
     void poll(ServerPollTiming *timing = nullptr);
@@ -227,6 +230,9 @@ class Server {
     std::shared_ptr<spdlog::logger> logger_;
     IGameAdapter *world_;
     JoinTickets *tickets_;
+    std::shared_ptr<const std::set<std::string>> bans_;
+    bool moderationUnavailable_ = false;
+    bool blocked(std::string name) const;
     ResourceEventSink resourceEventSink_;
     std::vector<Vehicle> vehicles_;
     std::vector<protocol::CatalogEntity> catalog_;

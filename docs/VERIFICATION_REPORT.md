@@ -392,6 +392,18 @@ Doce de doce en 690 ms, tres rondas de `MovementOwnershipRejectsAnotherSessionsI
 
 El panel sustituye la sesión del mismo operador al volver a autenticarse en ese navegador. `vimp-panel-smoke` pasó tres rondas en 9,97 s, incluido rechazo de la cookie anterior y CSRF antiguo, caducidad forzada en la base temporal, cierre y cambio de contraseña. El juego verifica identidad, caducidad y rotación de la reanudación en S18-04.
 
+### S18-15
+
+**Baneos privados con ámbito y vencimiento**
+
+`vimp-managed-smoke` pasó en 15,46 s y en 10,87 s al ampliar el caso a una sesión activa. Con dos lecturas independientes de SQLite, comprobó nombre normalizado, separación por servidor, expiración, rechazo de una invitación anterior y persistencia al reiniciar. El cliente activo salió con `Access suspended`. El alcance es el nombre validado en ese servidor privado, sin identificación global ni de dispositivo.
+
+### S18-16
+
+**Aplicación y retirada de sanciones**
+
+`vimp-panel-smoke` y `vimp-managed-smoke` pasaron 2 de 2 en 18,37 s. La ruta privada denegó falta de CSRF, tiempo cero, ámbito adicional y cambios duplicados. Tras levantar la sanción se pudo emitir una invitación. `node --check` validó el código de la interfaz y se verificaron 59 identificadores HTML únicos. Prueba de la ruta HTTP y controles estáticos, sin simulación de clics.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.
