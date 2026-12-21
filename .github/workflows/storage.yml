@@ -31,6 +31,12 @@ jobs:
           PGOPTIONS="-c idle_session_timeout=1000" VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract"
           test "$(psql -XAtc 'SELECT count(*) FROM public.vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
+          psql -XAt -v ON_ERROR_STOP=1 -c "UPDATE vimp_storage_schema SET version=2 WHERE module='resources'"
+          VIMP_FUTURE_DATABASE=postgresql "$RUNNER_TEMP/contract" --gtest_filter=ResourceDatabaseTest.FutureSchemaRefusesWritesWithoutMigrating
+          test "$(psql -XAt -v ON_ERROR_STOP=1 -c "SELECT version FROM vimp_storage_schema WHERE module='resources'")" = 2
+          psql -XAt -v ON_ERROR_STOP=1 -c "UPDATE vimp_storage_schema SET version=1 WHERE module='resources'"
+          python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/post-rejection.vimp"
+          cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/post-rejection.vimp"
           sudo -u postgres createdb -O "$USER" vimp_restored
           export PGDATABASE=vimp_restored
           python3 scripts/resource_backup.py restore postgresql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP restore: 129 values"
@@ -71,6 +77,12 @@ jobs:
           VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
           test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
+          mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse "UPDATE vimp_storage_schema SET version=2 WHERE module='resources'"
+          VIMP_FUTURE_DATABASE=mysql "$RUNNER_TEMP/contract" --gtest_filter=ResourceDatabaseTest.FutureSchemaRefusesWritesWithoutMigrating
+          test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse "SELECT version FROM vimp_storage_schema WHERE module='resources'")" = 2
+          mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse "UPDATE vimp_storage_schema SET version=1 WHERE module='resources'"
+          python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/post-rejection.vimp"
+          cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/post-rejection.vimp"
           umask 077
           sed 's/^database=vimp_test$/database=vimp_restored/' "$RUNNER_TEMP/client.cnf" > "$RUNNER_TEMP/restored.cnf"
           export VIMP_MYSQL_FILE="$RUNNER_TEMP/restored.cnf"
@@ -109,6 +121,12 @@ jobs:
           VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
           test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT count(*) FROM vimp_resource_values')" = 129
           python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/data.vimp" | grep -Fx "VIMP backup: 129 values"
+          mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse "UPDATE vimp_storage_schema SET version=2 WHERE module='resources'"
+          VIMP_FUTURE_DATABASE=mariadb "$RUNNER_TEMP/contract" --gtest_filter=ResourceDatabaseTest.FutureSchemaRefusesWritesWithoutMigrating
+          test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse "SELECT version FROM vimp_storage_schema WHERE module='resources'")" = 2
+          mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse "UPDATE vimp_storage_schema SET version=1 WHERE module='resources'"
+          python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/post-rejection.vimp"
+          cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/post-rejection.vimp"
           docker exec -i vimp-maria sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot' <<SQL
           CREATE DATABASE vimp_restored;
           GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_restored.* TO 'vimp'@'%';

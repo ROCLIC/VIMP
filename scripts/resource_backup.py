@@ -97,6 +97,11 @@ def validate_remote(records):
 
 def remote_snapshot(engine, destination):
     table = ("public." if engine == "postgresql" else "") + "vimp_resource_values"
+    schema = ("public." if engine == "postgresql" else "") + "vimp_storage_schema"
+    version = subprocess.check_output(remote_command(engine), timeout=10, input=(
+        f"SELECT version FROM {schema} WHERE module='resources';").encode())
+    if version.strip() != b"1":
+        raise ValueError("Unsupported resource schema")
     query = f"SELECT resource,item,payload FROM {table} ORDER BY resource,item;"
     with tempfile.TemporaryFile() as output:
         subprocess.run(remote_command(engine), input=query.encode(), stdout=output, check=True, timeout=30)
@@ -136,7 +141,12 @@ def restore_remote(engine, source):
               f"item {column}(32) NOT NULL, payload {column}(257) NOT NULL, "
               "PRIMARY KEY(resource,item))" + ("" if postgres else " ENGINE=InnoDB") + ";")
     # DDL is transactional on PostgreSQL. InnoDB starts its DML transaction after DDL.
-    statements = ["BEGIN;", schema] if postgres else [schema, "START TRANSACTION;"]
+    metadata = ("public." if postgres else "") + "vimp_storage_schema"
+    create_metadata = (f"CREATE TABLE {metadata}(module {column}(32) PRIMARY KEY, version INTEGER NOT NULL)"
+                       + ("" if postgres else " ENGINE=InnoDB") + ";")
+    statements = (["BEGIN;", schema, create_metadata] if postgres
+                  else [schema, create_metadata, "START TRANSACTION;"])
+    statements.append(f"INSERT INTO {metadata} VALUES('resources',1);")
     for index in range(0, len(records), 256):
         # validate_remote allows only bounded ASCII identifiers and tagged hex data.
         values = ",".join(f"('{name}','{key}','{payload}')"

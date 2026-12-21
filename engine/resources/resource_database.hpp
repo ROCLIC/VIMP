@@ -11,9 +11,15 @@
 #include <mutex>
 #include <span>
 #include <vector>
+#include <stdexcept>
 #include <thread>
 
 namespace vimp {
+class StorageSchemaError final : public std::runtime_error {
+  public:
+    StorageSchemaError() : std::runtime_error("Unsupported resource storage schema") {}
+};
+
 struct StorageChange {
     std::string key;
     // A missing value requires an existing key to erase.

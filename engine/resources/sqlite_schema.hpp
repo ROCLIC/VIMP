@@ -23,10 +23,7 @@ inline bool ensure_schema(sqlite3 *db) {
             return -1;
         return 1;
     };
-    if (!run("PRAGMA trusted_schema=OFF; PRAGMA max_page_count=1024;"
-             "CREATE TABLE IF NOT EXISTS resource_values("
-             "resource TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL,"
-             "PRIMARY KEY(resource,key)) WITHOUT ROWID;"))
+    if (!run("PRAGMA trusted_schema=OFF; PRAGMA max_page_count=1024;"))
         return false;
     if (version() == 1)
         return run("SELECT resource,key,value FROM resource_values LIMIT 0;"
@@ -40,6 +37,10 @@ inline bool ensure_schema(sqlite3 *db) {
     const int current = valid ? version() : -1;
     if (current == 0) {
         valid = run(R"sql(
+            CREATE TABLE IF NOT EXISTS resource_values(
+                resource TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL,
+                PRIMARY KEY(resource,key)
+            ) WITHOUT ROWID;
             CREATE TABLE vimp_resource_revisions(
                 resource TEXT PRIMARY KEY, revision INTEGER NOT NULL CHECK(revision>=1)
             ) WITHOUT ROWID;

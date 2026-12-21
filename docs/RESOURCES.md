@@ -245,3 +245,9 @@ Para PostgreSQL, MySQL o MariaDB usa `python scripts/resource_backup.py backup p
 Ejecuta `python scripts/resource_backup.py restore sqlite copia.sqlite --database recuperada.sqlite`. La copia se valida antes de publicar la nueva base. Arranca el dedicado con la ruta recuperada y comprueba sus recursos. La herramienta nunca reemplaza la base anterior.
 
 Para un motor remoto selecciona una base nueva con la configuración del cliente y usa `python scripts/resource_backup.py restore postgresql copia.vimp`, sustituyendo el motor según corresponda. El destino debe carecer de la tabla de valores. Los datos se validan antes de crearla, se insertan dentro de una transacción y se vuelven a leer y comparar. En MySQL y MariaDB un fallo posterior a la creación puede dejar una tabla vacía. Conserva el destino fallido para diagnóstico y utiliza otro destino nuevo. Restaura solo archivos de procedencia confiable. Una suma de comprobación no autentica el origen.
+
+### Diagnósticos y versiones
+
+`on_storage_result(id, status, value, diagnostic)` conserva los tres argumentos originales. En una operación normal, el diagnóstico es nulo. Se entregan códigos fijos sin consultas, rutas, claves de conexión ni texto del motor. `busy` indica contención o falta de plaza, `quota` un límite de datos, `unavailable` un error de apertura, `schema` un esquema rechazado, `invalid_data` un valor inesperado, `io` un fallo de E/S y `query` un fallo de ejecución. `uncertain` indica que no se puede confirmar el resultado de una escritura. Comprueba su efecto antes de volver a solicitarla.
+
+Los cuatro motores mantienen la versión 1 del módulo `resources` en `vimp_storage_schema`. Una versión diferente impide abrir el adaptador. Las copias lógicas remotas se validan y restauran como versión 1. Una restauración requiere un destino nuevo sin tablas de recursos ni metadatos.

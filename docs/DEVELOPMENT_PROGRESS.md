@@ -28,6 +28,10 @@
 
 [S16-13 · Restaurar y volver a leer](VERIFICATION_REPORT.md#s16-13).
 
+[S16-14 · Reconexión con solicitudes pendientes](VERIFICATION_REPORT.md#s16-14).
+
+[S16-15 · Diagnósticos de almacenamiento para Lua](VERIFICATION_REPORT.md#s16-15).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

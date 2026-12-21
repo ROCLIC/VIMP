@@ -50,6 +50,12 @@ class PostgresAdapter final : public TransactionalAdapter {
             throw std::runtime_error("PostgreSQL connection failed");
         query("SET search_path = pg_catalog");
         query("SET statement_timeout = 3000");
+        query("CREATE TABLE IF NOT EXISTS public.vimp_storage_schema("
+              "module varchar(32) PRIMARY KEY, version integer NOT NULL)");
+        query("INSERT INTO public.vimp_storage_schema VALUES('resources',1) ON CONFLICT DO NOTHING");
+        auto version = query("SELECT version FROM public.vimp_storage_schema WHERE module='resources'");
+        if (PQntuples(version.get()) != 1 || std::string_view(PQgetvalue(version.get(), 0, 0)) != "1")
+            throw StorageSchemaError();
         query("CREATE TABLE IF NOT EXISTS public.vimp_resource_values("
               "resource varchar(32) NOT NULL, item varchar(32) NOT NULL, "
               "payload varchar(257) NOT NULL, PRIMARY KEY(resource,item))");

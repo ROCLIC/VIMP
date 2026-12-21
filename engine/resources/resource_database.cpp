@@ -23,9 +23,15 @@ Connection open_database(const std::u8string &path) {
                                             SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_EXRESCODE,
                                         nullptr);
     Connection db(raw, sqlite3_close);
-    if (result != SQLITE_OK || sqlite3_busy_timeout(db.get(), sqlite_timeout_ms) != SQLITE_OK ||
-        !storage::ensure_schema(db.get()))
+    if (result != SQLITE_OK || sqlite3_busy_timeout(db.get(), sqlite_timeout_ms) != SQLITE_OK)
         db.reset();
+    else if (!storage::ensure_schema(db.get())) {
+        const auto code = sqlite3_errcode(db.get()) & 255;
+        if (code == SQLITE_BUSY || code == SQLITE_LOCKED || code == SQLITE_IOERR)
+            db.reset();
+        else
+            throw StorageSchemaError();
+    }
     return db;
 }
 
@@ -78,8 +84,10 @@ std::optional<ResourceSetting> read_value(sqlite3_stmt *statement) {
 void execute_sqlite(sqlite3 *db, std::map<StorageOperation, Statement> &cache,
                     StorageOperation operation, const std::string &key,
              const std::optional<ResourceSetting> &value, StorageResult &result) {
-    if (!db)
+    if (!db) {
+        result.fault = StorageFault::Unavailable;
         return;
+    }
     const char *sql = nullptr;
     switch (operation) {
     case StorageOperation::Get:
@@ -125,6 +133,8 @@ void execute_sqlite(sqlite3 *db, std::map<StorageOperation, Statement> &cache,
             result.value = read_value(statement.get());
             if (result.value)
                 result.status = "ok";
+            else
+                result.fault = StorageFault::InvalidData;
         }
     } else if (step == SQLITE_DONE) {
         const auto changed = sqlite3_changes(db);
@@ -183,7 +193,13 @@ class PooledAdapter final : public StorageAdapter {
                 connection = pool_->open();
             if (!connection)
                 throw std::runtime_error("Storage connection unavailable");
-            work(*connection);
+            try {
+                work(*connection);
+            } catch (const std::exception &) {
+                if (result.fault == StorageFault::None)
+                    result.fault = StorageFault::Query;
+                throw;
+            }
         } catch (...) {
             connection.reset();
             std::lock_guard guard(pool_->mutex);
@@ -205,8 +221,10 @@ class SqliteAdapter final : public TransactionalAdapter {
     explicit SqliteAdapter(const std::u8string &path) : database_(open_database(path)) {}
     void execute(StorageOperation operation, const std::string &key,
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
-        if (!database_)
+        if (!database_) {
+            result.fault = StorageFault::Unavailable;
             return;
+        }
         const auto identity = std::pair{result.resource, key};
         const auto stamp = operation == StorageOperation::Get ? revision(result.resource) : 0;
         if (stamp > 0) {
@@ -220,6 +238,18 @@ class SqliteAdapter final : public TransactionalAdapter {
         }
         cache_.erase(identity);
         execute_sqlite(database_.get(), statements_, operation, key, value, result);
+        if (result.status == "error" && result.fault == StorageFault::None) {
+            switch (sqlite3_extended_errcode(database_.get()) & 255) {
+            case SQLITE_LOCKED:
+            case SQLITE_BUSY: result.fault = StorageFault::Busy; break;
+            case SQLITE_NOTADB:
+            case SQLITE_CORRUPT: result.fault = StorageFault::InvalidData; break;
+            case SQLITE_IOERR:
+            case SQLITE_FULL:
+            case SQLITE_READONLY: result.fault = StorageFault::Io; break;
+            default: result.fault = StorageFault::Query; break;
+            }
+        }
         preparedCount_ = statements_.size() + (revisionQuery_ ? 1u : 0u);
         if (stamp > 0 && result.status == "ok" && result.value) {
             if (cache_.size() == 128)
@@ -424,11 +454,26 @@ void ResourceDatabase::run(std::stop_token token, StorageFactory factory) {
                 adapter->transact(request.changes, result);
             else if (adapter)
                 adapter->execute(request.operation, request.key, request.value, result);
+        } catch (const StorageSchemaError &) {
+            adapter.reset();
+            result.status = "error";
+            result.fault = StorageFault::Schema;
+            result.value.reset();
         } catch (const std::exception &) {
+            if (result.fault == StorageFault::None)
+                result.fault = StorageFault::Unavailable;
+            else if (result.fault == StorageFault::Query && request.operation != StorageOperation::Get)
+                result.fault = StorageFault::Uncertain;
             adapter.reset();
             result.status = "error";
             result.value.reset();
         }
+        if (result.status == "busy")
+            result.fault = StorageFault::Busy;
+        else if (result.status == "quota")
+            result.fault = StorageFault::Quota;
+        else if (result.status == "error" && result.fault == StorageFault::None)
+            result.fault = StorageFault::Query;
         lock.lock();
         completed_.push_back(std::move(result));
     }

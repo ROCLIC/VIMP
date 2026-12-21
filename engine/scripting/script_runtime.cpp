@@ -467,7 +467,8 @@ struct ScriptRuntime::Context {
                                             std::string_view second,
                                             const ResourceSetting *payload = nullptr,
                                             bool hasValueArgument = false, int results = 0,
-                                            const sol::main_function *handler = nullptr) {
+                                            const sol::main_function *handler = nullptr,
+                                            std::string_view diagnostic = {}) {
         struct Arguments {
             const char *callback;
             std::string_view first;
@@ -475,7 +476,8 @@ struct ScriptRuntime::Context {
             const ResourceSetting *payload;
             bool hasValueArgument;
             int results;
-        } arguments{callback, first, second, payload, hasValueArgument, results};
+            std::string_view diagnostic;
+        } arguments{callback, first, second, payload, hasValueArgument, results, diagnostic};
         auto *lua = vm.get();
         // Build string arguments inside the protected call so hitting the Lua memory limit
         // can stop just this resource.
@@ -499,7 +501,12 @@ struct ScriptRuntime::Context {
             } else if (args.hasValueArgument) {
                 lua_pushnil(state);
             }
-            lua_call(state, args.payload || args.hasValueArgument ? 3 : 2, args.results);
+            int count = args.payload || args.hasValueArgument ? 3 : 2;
+            if (!args.diagnostic.empty()) {
+                lua_pushlstring(state, args.diagnostic.data(), args.diagnostic.size());
+                ++count;
+            }
+            lua_call(state, count, args.results);
             return args.results;
         });
         lua_pushlightuserdata(lua, &arguments);
@@ -760,7 +767,8 @@ struct ScriptRuntime::Context {
                 }
                 break;
             case ScriptEventKind::StorageResult:
-                dispatch("on_storage_result", event.sender, event.name, payload, true);
+                dispatch("on_storage_result", event.sender, event.name, payload, true, 0, nullptr,
+                         storage_diagnostic(event.storageFault));
                 break;
             }
         }

@@ -72,6 +72,9 @@ class ResourceDatabaseTest : public ::testing::Test {
                     EXPECT_EQ(result.resource, resource);
                     EXPECT_EQ(result.id, *id);
                     EXPECT_EQ(result.status, status);
+                    if (result.status == "quota") {
+                        EXPECT_EQ(result.fault, vimp::StorageFault::Quota);
+                    }
                     EXPECT_EQ(result.value, expected);
                     received = true;
                     return true;
@@ -399,6 +402,7 @@ TEST_F(ResourceDatabaseTest, AsyncRoutingPreservesIdentityAcrossOpenFailure) {
         EXPECT_EQ(result.status, status);
     };
     verify(0, *failed, 11, "shop", "error");
+    EXPECT_EQ(results[0].fault, vimp::StorageFault::Unavailable);
     verify(1, *stored, 12, "bank", "stored");
     verify(2, *absent, 13, "shop", "missing");
     verify(3, *found, 12, "bank", "ok");
@@ -599,6 +603,7 @@ TEST_F(ResourceDatabaseTest, ReopensAfterLockedWriteWithoutReplayingIt) {
     ASSERT_TRUE(failed && next);
     ASSERT_TRUE(wait_for(3));
     EXPECT_EQ(replies[1].status, "error");
+    EXPECT_EQ(replies[1].fault, vimp::StorageFault::Busy);
     EXPECT_EQ(replies[1].id, *failed);
     EXPECT_EQ(replies[2].id, *next);
     EXPECT_EQ(replies[2].value, ResourceSetting{23.0});
@@ -607,6 +612,63 @@ TEST_F(ResourceDatabaseTest, ReopensAfterLockedWriteWithoutReplayingIt) {
     ASSERT_TRUE(wait_for(4));
     EXPECT_EQ(replies[3].status, "stored");
     EXPECT_EQ(opens.load(), 2u);
+}
+
+TEST_F(ResourceDatabaseTest, FutureSchemaRefusesWritesWithoutMigrating) {
+    auto factory = vimp::sqlite_storage(path);
+    const auto *future = std::getenv("VIMP_FUTURE_DATABASE");
+    if (future) {
+        const std::string_view engine(future);
+        if (engine.empty())
+            FAIL() << "Invalid engine";
+#ifdef VIMP_POSTGRES
+        else if (engine == "postgresql")
+            factory = vimp::postgres_storage();
+#endif
+#ifdef VIMP_MYSQL
+        else if (engine == "mysql")
+            factory = vimp::mysql_storage();
+        else if (engine == "mariadb")
+            factory = vimp::mariadb_storage();
+#endif
+        else
+            FAIL() << "Unsupported engine";
+    } else {
+        sqlite3 *raw = nullptr;
+        ASSERT_EQ(sqlite3_open(path.string().c_str(), &raw), SQLITE_OK);
+        std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db(raw, sqlite3_close);
+        ASSERT_EQ(sqlite3_exec(raw,
+            "CREATE TABLE vimp_storage_schema(module TEXT PRIMARY KEY,version INTEGER);"
+            "INSERT INTO vimp_storage_schema VALUES('resources',2);",
+            nullptr, nullptr, nullptr), SQLITE_OK);
+    }
+    EXPECT_THROW(factory(), vimp::StorageSchemaError);
+    ResourceDatabase database(factory);
+    ASSERT_TRUE(database.submit(1, "one", StorageOperation::Put, "k1", -1.0));
+    bool received = false;
+    ASSERT_TRUE(until([&] {
+        database.deliver([&](const StorageResult &result) {
+            EXPECT_EQ(result.status, "error");
+            EXPECT_EQ(result.fault, vimp::StorageFault::Schema);
+            EXPECT_FALSE(result.value);
+            received = true;
+            return true;
+        });
+        return received;
+    }));
+    if (!future) {
+        sqlite3 *raw = nullptr;
+        ASSERT_EQ(sqlite3_open(path.string().c_str(), &raw), SQLITE_OK);
+        std::unique_ptr<sqlite3, decltype(&sqlite3_close)> db(raw, sqlite3_close);
+        sqlite3_stmt *stmt = nullptr;
+        ASSERT_EQ(sqlite3_prepare_v2(raw,
+            "SELECT version,(SELECT count(*) FROM sqlite_master WHERE name='resource_values') "
+            "FROM vimp_storage_schema", -1, &stmt, nullptr), SQLITE_OK);
+        std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)> result(stmt, sqlite3_finalize);
+        ASSERT_EQ(sqlite3_step(stmt), SQLITE_ROW);
+        EXPECT_EQ(sqlite3_column_int(stmt, 0), 2);
+        EXPECT_EQ(sqlite3_column_int(stmt, 1), 0);
+    }
 }
 
 } // namespace

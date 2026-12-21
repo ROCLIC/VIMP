@@ -91,6 +91,11 @@ class MysqlAdapter final : public TransactionalAdapter {
         const std::string_view version = mysql_get_server_info(db_.get());
         require_sql((version.find("MariaDB") != std::string_view::npos) == maria);
         command("SET SESSION innodb_lock_wait_timeout=2");
+        command("CREATE TABLE IF NOT EXISTS vimp_storage_schema("
+                "module VARBINARY(32) PRIMARY KEY,version INTEGER NOT NULL) ENGINE=InnoDB");
+        command("INSERT IGNORE INTO vimp_storage_schema VALUES('resources',1)");
+        if (scalar(run("SELECT version FROM vimp_storage_schema WHERE module=?", {"resources"})) != "1")
+            throw StorageSchemaError();
         command("CREATE TABLE IF NOT EXISTS vimp_resource_values("
                 "resource VARBINARY(32) NOT NULL,item VARBINARY(32) NOT NULL,"
                 "payload VARBINARY(257) NOT NULL, PRIMARY KEY(resource,item)) ENGINE=InnoDB");

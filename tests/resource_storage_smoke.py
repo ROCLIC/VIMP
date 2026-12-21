@@ -66,13 +66,13 @@ end
 function on_tick()
     ticks = ticks + 1
 end
-function on_storage_result(id, status, value)
-    if id == lookup and status == "ok" and value == 7 then
+function on_storage_result(id, status, value, diagnostic)
+    if id == lookup and status == "ok" and value == 7 and diagnostic == nil then
         submitted = ticks
         for i = 1, 4 do
             writes[storage.put("balance", 9)] = true
         end
-    elseif writes[id] and status == "error" then
+    elseif writes[id] and status == "error" and diagnostic == "busy" and value == nil then
         writes[id] = nil
         failures = failures + 1
         if failures == 4 and ticks >= submitted + 3 then

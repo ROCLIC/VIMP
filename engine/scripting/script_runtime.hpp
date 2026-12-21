@@ -43,6 +43,7 @@ struct ScriptEvent {
     ScriptEventKind kind = ScriptEventKind::Local;
     std::uint64_t peer = 0;
     std::uint64_t request = 0;
+    StorageFault storageFault = StorageFault::None;
 };
 
 // ROCLIC

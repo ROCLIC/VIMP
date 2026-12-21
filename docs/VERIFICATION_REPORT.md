@@ -92,6 +92,18 @@ Cinco ejecuciones de `StorageIndex.CompositeKeyAvoidsScansForResourceLookups` co
 
 En `a3a8167` los [tres motores remotos](https://github.com/ROCLIC/VIMP/actions/runs/50757844711) restauraron sus 129 filas en otra base, rechazaron una segunda restauración sobre la tabla ocupada y produjeron archivos idénticos al volver a exportar. El dedicado recuperó saldo y cadena binaria desde otra base SQLite. La copia truncada se rechazó sin publicar el destino y pasó la comprobación de integridad sobre la válida. Tres rondas locales en 10,47 s.
 
+### S16-14
+
+**Reconexión con solicitudes pendientes**
+
+En [57eb05c](https://github.com/ROCLIC/VIMP/actions/runs/50758395964) se configuró el cierre de sesión por un segundo de inactividad en los tres motores remotos. `check_idle_disconnect` esperó 2,2 s y encoló una escritura y una lectura. Hubo un error, dos aperturas en total y una lectura de la generación siguiente con el valor anterior, sin reintentos de escritura. `ReopensAfterLockedWriteWithoutReplayingIt` y `AsyncRoutingPreservesIdentityAcrossOpenFailure` pasaron cinco veces en Windows con SQLite.
+
+### S16-15
+
+**Diagnósticos de almacenamiento para Lua**
+
+El trabajador clasifica fallos mediante `StorageFault` y el gestor entrega un cuarto argumento opcional a `on_storage_result`. Tres rondas de CTest con almacenamiento y dedicado pasaron en 19,06 s. Las pruebas nativas comprobaron apertura fallida, cuota y contención. El recurso Lua recibió `busy` y valor nulo en cuatro escrituras bloqueadas por ronda y ningún diagnóstico en la lectura válida. Se mantienen los argumentos anteriores.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

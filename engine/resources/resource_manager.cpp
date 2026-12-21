@@ -461,7 +461,8 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
                 result.generation != resource->generation)
                 return true;
             return resource->runtime->enqueue_event({std::to_string(result.id), result.status,
-                                                     result.value, ScriptEventKind::StorageResult});
+                                                     result.value, ScriptEventKind::StorageResult,
+                                                     0, 0, result.fault});
         });
     }
     if (resources_.empty())
