@@ -11,6 +11,7 @@ import re
 import secrets
 import sqlite3
 import time
+from threading import Lock
 
 
 MAX_SERVERS = 500
@@ -25,6 +26,9 @@ class DirectoryConflict(ValueError):
 
 class DirectoryStore:
     def __init__(self, database):
+        self.cache_lock = Lock()
+        self.snapshot = None
+        self.hits = self.misses = 0
         self.database = pathlib.Path(database)
         if not self.database.exists() and str(database) != ":memory:":
             try:
@@ -45,6 +49,16 @@ class DirectoryStore:
                     expires INTEGER NOT NULL DEFAULT 0,
                     UNIQUE(host, port)
                 );
+                CREATE TABLE IF NOT EXISTS catalog_revision (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1), generation INTEGER NOT NULL
+                );
+                INSERT OR IGNORE INTO catalog_revision VALUES(1,0);
+                CREATE TRIGGER IF NOT EXISTS catalog_enroll AFTER INSERT ON servers
+                    BEGIN UPDATE catalog_revision SET generation=generation+1; END;
+                CREATE TRIGGER IF NOT EXISTS catalog_change AFTER UPDATE ON servers
+                    BEGIN UPDATE catalog_revision SET generation=generation+1; END;
+                CREATE TRIGGER IF NOT EXISTS catalog_remove AFTER DELETE ON servers
+                    BEGIN UPDATE catalog_revision SET generation=generation+1; END;
                 CREATE TABLE IF NOT EXISTS player_bans (
                     scope TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
                     player TEXT NOT NULL, expires INTEGER NOT NULL,
@@ -203,14 +217,36 @@ class DirectoryStore:
     def list_servers(self, *, include_offline=False):
         current = int(time.time())
         with closing(self.connect()) as database:
-            rows = database.execute(
+            return self._entries(database, current, include_offline)
+
+    @staticmethod
+    def _entries(database, current, include_offline=False):
+        rows = database.execute(
                 """SELECT id, name, host, port, players, capacity, language, category, region, tags, expires > ? AS online
                    FROM servers WHERE ? OR (listed = 1 AND expires > ?) ORDER BY id""",
                 (current, include_offline, current),
             )
-            return [{key: json.loads(value) if key == "tags" else value
+        return [{key: json.loads(value) if key == "tags" else value
                      for key, value in dict(row, online=bool(row["online"])).items()
                      if value is not None} for row in rows]
+
+    def public_snapshot(self):
+        """Read-only for HTTP serialization. Never cache private or administrative responses."""
+        with closing(self.connect()) as db, self.cache_lock:
+            db.execute("BEGIN")
+            generation = db.execute("SELECT generation FROM catalog_revision").fetchone()[0]
+            now = int(time.time())
+            if self.snapshot:
+                revision, created, until, entries = self.snapshot
+                if generation == revision and created <= now < until:
+                    self.hits += 1
+                    return entries
+            self.misses += 1
+            expiry = db.execute("SELECT min(expires) FROM servers WHERE listed=1 AND expires>?",
+                                (now,)).fetchone()[0]
+            entries = self._entries(db, now)
+            self.snapshot = generation, now, min(now + 5, expiry or now + 5), entries
+            return entries
 
     def overview(self):
         current = int(time.time())

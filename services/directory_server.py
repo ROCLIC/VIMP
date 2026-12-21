@@ -11,8 +11,9 @@ import pathlib
 import socket
 import sqlite3
 import ssl
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 
+from directory_limits import RequestLimits
 from directory_query import query_servers
 from directory_store import DirectoryConflict, DirectoryStore
 from managed_server import ManagedServer
@@ -23,6 +24,9 @@ from player_auth import PlayerAuth
 
 class DirectoryHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, store, tls=None, panel=None):
+        self.metrics_lock = Lock()
+        self.metrics = dict(responses=0, errors=0, limited=0, saturated=0)
+        self.limits = RequestLimits()
         self.store = store
         self.players = PlayerAuth(store)
         self.tls = tls
@@ -32,6 +36,8 @@ class DirectoryHTTPServer(ThreadingHTTPServer):
 
     def process_request(self, request, address):
         if not self.slots.acquire(blocking=False):
+            with self.metrics_lock:
+                self.metrics["saturated"] += 1
             self.shutdown_request(request)
             return
         try:
@@ -75,6 +81,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_body(status, body, "application/json", headers)
 
     def send_body(self, status, body, content_type, headers):
+        with self.server.metrics_lock:
+            metrics = self.server.metrics
+            metrics["responses"] += 1
+            metrics["errors"] += int(status >= 400)
+            metrics["limited"] += int(status == 429)
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -101,19 +112,39 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(body.decode("utf-8"), object_pairs_hook=unique_object)
 
     # ROCLIC
+    def limited(self, group):
+        if self.server.limits.allow(self.client_address[0], group):
+            return False
+        self.close_connection = True
+        self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"}, [("Retry-After", "60")])
+        return True
+
     def do_GET(self):
+        if self.limited("read"):
+            return
         if self.server.panel and self.server.panel.serves(self.path):
             try:
                 self.server.panel.get(self)
             except (OSError, sqlite3.Error):
                 self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "panel_unavailable"})
             return
+        if self.path == "/v1/health":
+            try:
+                store = self.server.store
+                store.public_snapshot()
+                with self.server.metrics_lock:
+                    metrics = self.server.metrics.copy()
+                with store.cache_lock:
+                    metrics.update(cache_hits=store.hits, cache_misses=store.misses)
+                return self.reply(HTTPStatus.OK, {"status": "ok", "metrics": metrics})
+            except sqlite3.Error:
+                return self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"status": "unavailable"})
         path, _, query = self.path.partition("?")
         if path != "/v1/servers":
             self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             return
         try:
-            servers = self.server.store.list_servers()
+            servers = self.server.store.public_snapshot()
             result = query_servers(query, servers) if query else {"servers": servers}
         except ValueError:
             self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_query"})
@@ -149,6 +180,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "service_unavailable"})
 
     def do_POST(self):
+        if self.limited("heartbeat" if self.path == "/v1/heartbeat" else "write"):
+            return
         if self.path.startswith("/v1/player/"):
             return self.player_request()
         if self.server.panel and self.server.panel.serves(self.path):

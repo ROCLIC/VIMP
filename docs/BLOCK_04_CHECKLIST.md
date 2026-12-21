@@ -146,12 +146,12 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S20-12 | Registrar y descubrir servidores privados únicamente según sus reglas de visibilidad y acceso. | VERIFIED | [Descubrimiento privado separado](VERIFICATION_REPORT.md#s20-12) |
 | S20-13 | Emitir y validar invitaciones válidas para el servidor correspondiente. | VERIFIED | [Invitación vinculada al dedicado](VERIFICATION_REPORT.md#s20-13) |
 | S20-14 | Publicar una API de directorio documentada y probar sus contratos con clientes propios. | VERIFIED | [API v1 y clientes propios](VERIFICATION_REPORT.md#s20-14) |
-| S20-15 | Aplicar rate limiting a los puntos de entrada del servicio y comprobar el tratamiento del exceso. | PENDING | Pruebas defensivas de tasas en el directorio |
-| S20-16 | Verificar la identidad del servidor que registra o actualiza su anuncio. | PENDING | Pruebas de credenciales y presencia |
-| S20-17 | Rechazar información falsificada o actualizaciones emitidas por un actor sin autoridad sobre el registro. | PENDING | Pruebas defensivas de integridad de anuncios |
-| S20-18 | Usar y actualizar la caché del directorio sin servir datos fuera de la vigencia definida. | PENDING | Pruebas de caché y expiración |
-| S20-19 | Monitorizar salud, errores y métricas del servicio de descubrimiento. | PENDING | Pruebas de monitorización y operación |
-| S20-20 | Adoptar la arquitectura más simple que cumpla los requisitos de descubrimiento y medir la necesidad de cada componente distribuido propuesto. | PENDING | Decisión de arquitectura y pruebas de operación y capacidad |
+| S20-15 | Aplicar rate limiting a los puntos de entrada del servicio y comprobar el tratamiento del exceso. | VERIFIED | [Límites del servicio HTTP](VERIFICATION_REPORT.md#s20-15) |
+| S20-16 | Verificar la identidad del servidor que registra o actualiza su anuncio. | VERIFIED | [Identidad de la publicación](VERIFICATION_REPORT.md#s20-16) |
+| S20-17 | Rechazar información falsificada o actualizaciones emitidas por un actor sin autoridad sobre el registro. | VERIFIED | [Integridad de los campos del anuncio](VERIFICATION_REPORT.md#s20-17) |
+| S20-18 | Usar y actualizar la caché del directorio sin servir datos fuera de la vigencia definida. | VERIFIED | [Vigencia de la caché pública](VERIFICATION_REPORT.md#s20-18) |
+| S20-19 | Monitorizar salud, errores y métricas del servicio de descubrimiento. | VERIFIED | [Salud y métricas del descubrimiento](VERIFICATION_REPORT.md#s20-19) |
+| S20-20 | Adoptar la arquitectura más simple que cumpla los requisitos de descubrimiento y medir la necesidad de cada componente distribuido propuesto. | VERIFIED | [Capacidad y arquitectura del directorio](VERIFICATION_REPORT.md#s20-20) |
 
 ## Controles de cierre
 

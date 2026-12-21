@@ -5,7 +5,7 @@
 
 **Bloque activo** 4. [Lista y dependencias](BLOCK_04_CHECKLIST.md).
 
-Primer requisito abierto del bloque 4 · `S20-15`. Mantener el bloque 5 sin iniciar.
+Revisar los controles de cierre del bloque 4 desde G02. Mantener el bloque 5 sin iniciar.
 
 ## Historial del bloque 3
 

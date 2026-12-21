@@ -38,6 +38,8 @@ La [ejecución 50590703191](https://github.com/ROCLIC/VIMP/actions/runs/50590703
 
 En `a3dfeec` la [instancia MariaDB 11.4.14](https://github.com/ROCLIC/VIMP/actions/runs/50591043083/job/156104837615) pasó 7/7 pruebas, con 327 ms para `MariaDBStorageContract`. El cliente SQL confirmó las 129 filas. PostgreSQL y MySQL pasaron sus respectivos trabajos en [la misma ejecución](https://github.com/ROCLIC/VIMP/actions/runs/50591043083). La regresión Windows MinGW pasó 6/6 en 14,78 s.
 
+La [repetición de los contratos SQL en 1114679](https://github.com/ROCLIC/VIMP/actions/runs/50763292885) pasó PostgreSQL, MariaDB y MySQL tras limitar los índices de instalación a Ubuntu. El [fallo previo](https://github.com/ROCLIC/VIMP/actions/runs/50760994283) ocurrió al descargar metadatos de otro proveedor antes de ejecutar MySQL.
+
 ### S16-05
 
 **Entrega asíncrona aislada**
@@ -733,6 +735,42 @@ Un alta privada nunca apareció en listado ni búsqueda. Solo la credencial espe
 **API v1 y clientes propios**
 
 [API y reglas de publicación](DIRECTORY.md#api-pública-v1). En 24,09 s pasaron las cuatro pruebas de contrato, agente con dedicado, panel e invitaciones. El formato sin consulta conserva el objeto servers utilizado por el launcher.
+
+### S20-15
+
+**Límites del servicio HTTP**
+
+La prueba de contrato aisló lecturas, escrituras y presencia con presupuesto de una petición por minuto. En dos ventanas cada primer intento llegó al servicio, el exceso devolvió 429 con Retry-After 60 y los cupos se recuperaron con reloj monotónico controlado.
+
+### S20-16
+
+**Identidad de la publicación**
+
+El alta corresponde al operador y cada portador se vincula a un registro mediante su resumen. La rotación rechazó el token previo y admitió el nuevo. El agente no pudo modificar una presencia reservada al proceso administrado.
+
+### S20-17
+
+**Integridad de los campos del anuncio**
+
+Se rechazó añadir id, visibilidad, dirección, región, puerto o nombre al anuncio. Dos agentes conservaron sus ocupaciones independientes, 7 y 4. Los contadores proceden del agente autorizado, con validación de tipos y rangos.
+
+### S20-18
+
+**Vigencia de la caché pública**
+
+`tests/directory_contract.py` confirmó un acierto y la invalidación al modificar idioma o visibilidad desde otra instancia SQLite. La lectura en el segundo 39 no prolongó la publicación a los 40. Las respuestas privadas y administrativas nunca se guardan en esta caché.
+
+### S20-19
+
+**Salud y métricas del descubrimiento**
+
+`GET /v1/health` observó aciertos y fallos de caché, respuestas y seis excesos de cuota. Una indisponibilidad simulada de SQLite produjo dos 503 sin datos internos en salud y catálogo. Al recuperar el servicio se contabilizaron ambos errores.
+
+### S20-20
+
+**Capacidad y arquitectura del directorio**
+
+[Medición reproducible](validation/directory-S20-20.json) con `python tests/directory_capacity.py --services services`. Con 500 registros y 80 lecturas por variante, p95 de 6,969 ms sin caché y 2,382 ms con caché. Cuatro trabajadores completaron 80 páginas y 20 heartbeats en localhost a 93,42 solicitudes/s, p95 de 65,536 ms sin errores ni saturación. [Decisión y límites](DIRECTORY.md#operación-y-capacidad).
 
 ## Auditoría independiente del bloque 04
 
@@ -3283,5 +3321,3 @@ y las pruebas de regresión en `46300da` y aprobó esa revisión sin otros
 impedimentos en el alcance simulado. La auditoría fue estática y documental.
 La compilación, ejecución y comprobación de resultados se registran por
 separado en G04–G08. La aprobación se limita al código de ese SHA.
-
-La [repetición de los contratos SQL en 1114679](https://github.com/ROCLIC/VIMP/actions/runs/50763292885) pasó PostgreSQL, MariaDB y MySQL tras limitar los índices de instalación a Ubuntu. El [fallo previo](https://github.com/ROCLIC/VIMP/actions/runs/50760994283) ocurrió al descargar metadatos de otro proveedor antes de ejecutar MySQL.

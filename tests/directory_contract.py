@@ -25,6 +25,8 @@ class Client:
             response = http.getresponse()
             data = response.read()
             assert response.status == expected, (path, response.status, data[:120])
+            if expected == 429:
+                assert response.getheader("Retry-After") == "60"
             assert response.getheader("Cache-Control") == "no-store"
             return json.loads(data) if data else None
 
@@ -114,8 +116,60 @@ def run(store, api):
     api.beat(hidden, online=False)
     api.call("/v1/private", 401, {}, replacement)
     api.beat(hidden)
-    store.change("secret", 0, operator="cli", action="rotate")
+    rotated = store.change("secret", 0, operator="cli", action="rotate")
     api.call("/v1/private", 401, {}, replacement)
+    from directory_limits import RequestLimits
+    with patch("directory_limits.monotonic", return_value=10) as now:
+        api.service.limits = RequestLimits()
+        api.service.limits.quotas = {"read": 1, "write": 1, "heartbeat": 1}
+        for _ in range(2):
+            api.public()
+            api.call("/v1/servers", 429)
+            api.call("/v1/private", 401, {}, token)
+            api.call("/v1/private", 429, {}, token)
+            api.beat(token)
+            api.beat(token, 429)
+            now.return_value += 60
+    api.service.limits = RequestLimits()
+    api.beat(hidden, 401)
+    api.beat(rotated, players=7)
+    assert not store.heartbeat(token, 0, 12, True, managed_id="north")
+    for extra in ({"id": "secret"}, {"listed": True}, {"host": "127.0.0.2"},
+                  {"region": "US"}, {"port": 30121}, {"name": "fake"}):
+        api.beat(token, 400, **extra)
+    api.beat(token, players=4)
+    by_id = {row["id"]: row for row in store.overview()["servers"]}
+    assert by_id["secret"]["players"] == 7 and not by_id["secret"]["listed"]
+    assert by_id["north"]["players"] == 4 and by_id["north"]["name"] == "Puerto Norte"
+    with patch("directory_store.time.time", return_value=1900000000) as clock:
+        agent = DirectoryStore(store.database)
+        assert agent.heartbeat(token, 5, 8, True)
+        assert api.public()[0]["players"] == 5
+        hits = store.hits
+        assert api.public()[0]["players"] == 5 and store.hits == hits + 1
+        agent.set_language("north", "fr")
+        assert api.public()[0]["language"] == "fr"
+        clock.return_value += 39
+        assert api.public()[0]["online"]
+        clock.return_value += 1
+        assert not api.public()
+        assert agent.heartbeat(token, 2, 8, True)
+        assert api.public()
+        agent.change("north", 0, operator="cli", action="edit", name="Norte",
+                     host="127.0.0.1", port=30120, listed=False)
+        assert not api.public()
+
+
+    health = api.call("/v1/health")
+    assert health["status"] == "ok"
+    stats = health["metrics"]
+    assert stats["responses"] > stats["errors"] > 0 and stats["limited"] == 6
+    assert stats["cache_hits"] > 0 and stats["cache_misses"] > 0
+    import sqlite3
+    with patch.object(store, "connect", side_effect=sqlite3.OperationalError("private")):
+        assert api.call("/v1/health", 503) == {"status": "unavailable"}
+        api.call("/v1/servers", 503)
+    assert api.call("/v1/health")["metrics"]["errors"] == stats["errors"] + 2
 
 
 def search(store, api):

@@ -242,6 +242,18 @@
 
 [S20-14 · API v1 y clientes propios](VERIFICATION_REPORT.md#s20-14).
 
+[S20-15 · Límites del servicio HTTP](VERIFICATION_REPORT.md#s20-15).
+
+[S20-16 · Identidad de la publicación](VERIFICATION_REPORT.md#s20-16).
+
+[S20-17 · Integridad de los campos del anuncio](VERIFICATION_REPORT.md#s20-17).
+
+[S20-18 · Vigencia de la caché pública](VERIFICATION_REPORT.md#s20-18).
+
+[S20-19 · Salud y métricas del descubrimiento](VERIFICATION_REPORT.md#s20-19).
+
+[S20-20 · Capacidad y arquitectura del directorio](VERIFICATION_REPORT.md#s20-20).
+
 **20 de diciembre de 2026 · Bloque 3 verificado.** La auditoría aprobó `53f5ee7` tras corregir eventos Lua y reanudación y separación de voz. Se verificaron los 118 requisitos y los 12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-03). El bloque 4 continúa sin iniciar.
 
 **16 de diciembre de 2026 · Entrada del bloque 3.** Se cotejaron los 118 criterios con

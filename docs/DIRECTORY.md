@@ -62,3 +62,11 @@ Tras `python services/directory_server.py --database directory.sqlite` usa las o
 - Los POST requieren application/json y Content-Length de 1 a 1024 bytes. Las respuestas usan no-store. Los errores incluyen error con 400 para datos o consultas incorrectos, 401 para credenciales ausentes o sin acceso, 404 para rutas desconocidas y 503 para indisponibilidad. No incluyas tokens en URLs.
 
 Reproduce los contratos con `python tests/directory_contract.py --services services` y las pruebas de integración `vimp-directory-smoke`, `vimp-panel-smoke` y `vimp-invite-smoke`.
+
+## Operación y capacidad
+
+Cada proceso admite 24 conexiones de trabajo al mismo tiempo. Mantiene hasta 4096 presupuestos de dirección y grupo. Cada minuto permite por dirección 240 lecturas, 180 POST generales y 3600 anuncios, además de los límites de autenticación. El exceso de cuota devuelve 429 y Retry-After 60. La saturación del límite de conexiones cierra la conexión entrante. Ten en cuenta los clientes que comparten una dirección de salida.
+
+`GET /v1/health` comprueba el acceso a la base y devuelve status ok y metrics con respuestas previas, errores HTTP, excesos de cuota, saturación y aciertos y fallos de caché. Si SQLite no está disponible, responde 503 sin detalles internos. Los contadores son del proceso actual. La caché solo contiene el listado público y dura como máximo cinco segundos o hasta el próximo vencimiento. Cada lectura comprueba una generación en la misma transacción SQLite que la consulta. Los cambios publicados por otras instancias también la invalidan.
+
+Se mantiene un proceso HTTP, una base SQLite WAL y una instantánea local. En la [medición de 500 anuncios](validation/directory-S20-20.json) la caché local redujo el p95 de lectura y el servicio completó 100 solicitudes mixtas con cuatro trabajadores sin rechazos. No se propone añadir una caché remota, cola ni réplicas para esta escala. El ensayo no mide alta disponibilidad, red de Internet, TLS, ni un máximo sostenido. Antes de cambiar de arquitectura mide por separado latencia de escritura, saturación y demanda concurrente en el despliegue real. Reproduce con `python tests/directory_capacity.py --services services`.

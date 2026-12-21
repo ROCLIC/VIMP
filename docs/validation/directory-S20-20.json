@@ -1,0 +1,36 @@
+{
+  "platform": "win32",
+  "servers": 500,
+  "uncached_sql": {
+    "requests": 80,
+    "workers": 1,
+    "p50_ms": 5.774,
+    "p95_ms": 6.969,
+    "max_ms": 8.268,
+    "requests_per_second": 169.15
+  },
+  "snapshot": {
+    "requests": 80,
+    "workers": 1,
+    "p50_ms": 1.554,
+    "p95_ms": 2.382,
+    "max_ms": 4.221,
+    "requests_per_second": 592.8
+  },
+  "http_80_pages_20_heartbeats": {
+    "requests": 100,
+    "workers": 4,
+    "p50_ms": 45.209,
+    "p95_ms": 65.536,
+    "max_ms": 79.135,
+    "requests_per_second": 93.42
+  },
+  "health": {
+    "responses": 101,
+    "errors": 0,
+    "limited": 0,
+    "saturated": 0,
+    "cache_hits": 141,
+    "cache_misses": 21
+  }
+}
