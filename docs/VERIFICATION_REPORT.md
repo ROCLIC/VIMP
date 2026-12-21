@@ -536,6 +536,30 @@ Dos rondas de `vimp-launcher-smoke` en 14,14 s. Se guardó la dirección selecci
 
 En las mismas dos ejecuciones, tras abrir el cliente con invitación se cotejó el destino completo del historial con la dirección esperada. Al reiniciar se consultó la vista Recientes y se confirmó que quitar el favorito conservaba el destino. El historial indica lanzamientos de cliente.
 
+### S19-11
+
+**Conexión rápida persistente**
+
+`tests/launcher_connect.py --quick-only` fijó el destino, reinició la ventana, modificó el puerto y comprobó que una invitación anterior se descartase al cambiar de destino. En el siguiente intento abrió el cliente en el puerto guardado y el servidor registró la conexión.
+
+### S19-12
+
+**Conexión directa al dedicado**
+
+`vimp-launcher-connect` pasó en 7,05 s con dos dedicados temporales en puertos dinámicos. Se verificó la conexión rápida y, con perfil nuevo y sin directorio, la conexión directa introduciendo IPv4 y puerto. En ambas el servidor aceptó al cliente, finalizó y se reactivó el botón.
+
+### S19-13
+
+**Invitación al destino seleccionado**
+
+`vimp-launcher-smoke` pasó en 6,96 s. Se rechazó un código incompleto antes de lanzar el cliente. Una invitación válida para la dirección seleccionada llegó al dedicado con el nombre esperado. No persistió en el historial y el campo quedó vacío.
+
+### S19-14
+
+**Admisión a servidor privado**
+
+`vimp-invite-smoke` y `vimp-launcher-smoke` pasaron 2 de 2 en 20,80 s. Se comprobaron las negativas por falta de invitación, nombre o servidor distintos, caducidad y segundo uso. El recorrido positivo desde la interfaz obtuvo una sesión verificada en el dedicado privado.
+
 ## Auditoría independiente del bloque 04
 
 Pendiente de la revisión de cierre.

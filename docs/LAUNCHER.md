@@ -56,3 +56,7 @@ En el launcher comprueba el origen del directorio antes de usar la cuenta. Solo 
 Tras verificar la cuenta, escribe un nombre de jugador y selecciona un modo. Pulsa **Guardar perfil** para conservarlos. Al guardar de nuevo el mismo nombre se actualiza su modo. **Mis perfiles** permite recuperar hasta doce nombres de esa cuenta. Cambiar de perfil vacía el código de invitación. Los favoritos y el historial siguen siendo locales de Windows.
 
 En el directorio, **Ocupación** permite exigir plazas libres, jugadores presentes o ambas condiciones a la vez. Se combina con la búsqueda. Las entradas sin capacidad conocida se excluyen de estos filtros. Las vistas locales de favoritos y recientes conservan sus direcciones aunque no tengan datos de ocupación.
+
+## Conexión rápida
+
+Elige el servidor o escribe su dirección y puerto. **Fijar destino** guarda ese par en la configuración de Windows. **Conexión rápida** lo recupera y abre el cliente con el nombre y modo elegidos. Si el destino cambia y hay una invitación escrita, el launcher la descarta y espera a que compruebes el nuevo destino. Puedes seguir usando **Conectar** para la dirección actual.

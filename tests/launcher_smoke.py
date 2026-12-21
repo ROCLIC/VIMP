@@ -183,10 +183,17 @@ def main():
                 invite_tool + ["issue", "--key", join_key, "--status-file", status_file, "--name", name],
                 text=True, timeout=5,
             ).strip()
+            set_text(user32.GetDlgItem(window, 109), "incomplete")
+            send(window, 0x0111, 1, button)
+            assert user32.IsWindowEnabled(button)
+            send(status, 0x000D, len(status_text), cast(status_text, c_void_p).value)
+            assert "invitación" in status_text.value
             set_text(user32.GetDlgItem(window, 109), invitation)
             send(window, 0x0111, 1, button)
             assert not user32.IsWindowEnabled(button)
             saved = json.loads(settings_file.read_text(encoding="utf-8"))
+            assert invitation not in json.dumps(saved)
+            assert send(user32.GetDlgItem(window, 109), 0x000E) == 0
             assert saved["history"] == saved["favorites"] == [endpoint], saved
             eventually(lambda: f"[AUTH] Session 1 verified for {name}" in log.read_text(encoding="utf-8"))
             assert server.wait(timeout=6) == 0

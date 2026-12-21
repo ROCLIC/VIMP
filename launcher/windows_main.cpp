@@ -34,7 +34,7 @@ struct Launcher {
     HINSTANCE instance;
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
-    HWND occupancy{}, view{}, account{}, password{}, login{};
+    HWND quick{}, occupancy{}, view{}, account{}, password{}, login{};
     HWND profiles{}, saveProfile{};
     std::future<vimp::PlayerProfiles> saving{};
     vimp::PlayerLogin session{};
@@ -230,6 +230,7 @@ void launch_client(Launcher &launcher) {
     SetWindowTextW(launcher.invitation, L"");
     launcher.client = process.hProcess;
     EnableWindow(launcher.connect, FALSE);
+    EnableWindow(launcher.quick, FALSE);
     SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexión.");
     try {
         if (const auto entry = vimp::bookmark_entry(host, port)) {
@@ -465,9 +466,13 @@ void initialize_controls(Launcher &launcher) {
     launcher.connect = add_control(launcher, L"BUTTON", L"Conectar", WS_TABSTOP | BS_OWNERDRAW,
                                    522, 451, 336, 46, connect_button_id);
     launcher.status = add_control(launcher, L"STATIC", L"Consulta el directorio o introduce una dirección.",
-                                  SS_NOPREFIX, 24, 544, 850, 44, 105);
+                                  SS_NOPREFIX, 24, 537, 460, 55, 105);
+    button(L"Fijar destino", 522, 548, 152, 119);
+    launcher.quick = button(L"Conexión rápida", 686, 548, 172, 120);
+    EnableWindow(launcher.quick, FALSE);
     try {
         launcher.bookmarks.load();
+        EnableWindow(launcher.quick, launcher.bookmarks.quick().has_value());
     } catch (const std::exception &) {
         SetWindowTextW(launcher.status, L"No se pudieron leer los servidores guardados.");
     }
@@ -635,6 +640,39 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (LOWORD(wparam) == 119 && HIWORD(wparam) == BN_CLICKED) {
+            try {
+                const auto target = vimp::bookmark_entry(field_text(launcher->host), field_text(launcher->port));
+                if (!target)
+                    throw std::invalid_argument("Invalid destination");
+                launcher->bookmarks.set_quick(*target);
+                EnableWindow(launcher->quick, !launcher->client);
+                SetWindowTextW(launcher->status, (L"Conexión rápida a " + target->label).c_str());
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"Revisa la dirección y el puerto para fijar el destino.");
+            }
+            return 0;
+        }
+        if (LOWORD(wparam) == 120 && HIWORD(wparam) == BN_CLICKED) {
+            const auto &target = launcher->bookmarks.quick();
+            if (!target || launcher->client)
+                return 0;
+            try {
+                const bool changed = field_text(launcher->host) != target->host ||
+                                     field_text(launcher->port) != target->port;
+                SetWindowTextW(launcher->host, target->host.c_str());
+                SetWindowTextW(launcher->port, target->port.c_str());
+                if (changed && GetWindowTextLengthW(launcher->invitation)) {
+                    SetWindowTextW(launcher->invitation, L"");
+                    SetWindowTextW(launcher->status, L"Destino cambiado. Introduce su invitación antes de conectar.");
+                    return 0;
+                }
+                launch_client(*launcher);
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"No se pudo iniciar la conexión rápida.");
+            }
+            return 0;
+        }
         if (LOWORD(wparam) == 116 && HIWORD(wparam) == CBN_SELCHANGE) {
             const auto row = SendMessageW(launcher->profiles, CB_GETCURSEL, 0, 0);
             if (row >= 0 && static_cast<std::size_t>(row) < launcher->session.profiles.size()) {
@@ -725,6 +763,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             CloseHandle(launcher->client);
             launcher->client = nullptr;
             EnableWindow(launcher->connect, TRUE);
+            EnableWindow(launcher->quick, launcher->bookmarks.quick().has_value());
             SetWindowTextW(launcher->status, code ? L"El cliente terminó con un error de conexión."
                                                   : L"Sesión cerrada.");
         }

@@ -13,7 +13,7 @@ namespace vimp {
 namespace {
 constexpr std::size_t max_entries = 20;
 struct Bookmarks {
-    std::vector<DirectoryEntry> favorites, history;
+    std::vector<DirectoryEntry> favorites, history, quick;
 };
 
 bool same_endpoint(const DirectoryEntry &left, const DirectoryEntry &right) {
@@ -90,7 +90,10 @@ Bookmarks read_settings(const std::filesystem::path &file) {
     });
     if (parsed.at("version") != 1)
         throw std::runtime_error("Unsupported launcher settings version");
-    return {read_entries(parsed.at("favorites")), read_entries(parsed.at("history"))};
+    auto quick = read_entries(parsed.value("quick", nlohmann::json::array()));
+    if (quick.size() > 1)
+        throw std::runtime_error("Invalid Quick Join target");
+    return {read_entries(parsed.at("favorites")), read_entries(parsed.at("history")), std::move(quick)};
 }
 
 nlohmann::json write_entries(const std::vector<DirectoryEntry> &entries) {
@@ -108,7 +111,7 @@ void write_settings(const std::filesystem::path &file, const Bookmarks &settings
     auto temporary = file;
     temporary += L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
     try {
-        const nlohmann::json data{{"version", 1},
+        const nlohmann::json data{{"version", 1}, {"quick", write_entries(settings.quick)},
                                   {"favorites", write_entries(settings.favorites)},
                                   {"history", write_entries(settings.history)}};
         std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
@@ -148,6 +151,16 @@ void WindowsBookmarks::load() {
     auto saved = read_settings(settings_file());
     favorites_ = std::move(saved.favorites);
     history_ = std::move(saved.history);
+    quick_ = saved.quick.empty() ? std::optional<DirectoryEntry>{} : saved.quick.front();
+}
+
+void WindowsBookmarks::set_quick(const DirectoryEntry &entry) {
+    const SaveLock lock;
+    const auto file = settings_file();
+    auto saved = read_settings(file);
+    saved.quick = {entry};
+    write_settings(file, saved);
+    quick_ = entry;
 }
 
 void WindowsBookmarks::toggle_favorite(const DirectoryEntry &entry) { update(entry, true); }

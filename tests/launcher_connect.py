@@ -1,0 +1,85 @@
+# ROCLIC
+"""Direct and saved destination journeys against the dedicated on loopback."""
+import argparse
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+
+from launcher_smoke import eventually, find_window, send, set_text, stop, user32
+from launcher_account import text
+
+
+def run(binary, quick):
+    with tempfile.TemporaryDirectory(prefix="vimp-quick-") as folder:
+        root = Path(folder)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        config = root / "server.json"
+        config.write_text(json.dumps({"port": port, "host": "127.0.0.1", "logLevel": "info"}))
+        info = subprocess.STARTUPINFO()
+        info.dwFlags = subprocess.STARTF_USESHOWWINDOW
+
+        def open_launcher():
+            return subprocess.Popen([binary / "vimp-launcher.exe"], cwd=root, startupinfo=info,
+                                    env=dict(os.environ, LOCALAPPDATA=folder))
+
+        def field(identifier):
+            return eventually(lambda: user32.GetDlgItem(window, identifier))
+
+        def click(identifier):
+            send(window, 0x0111, identifier, field(identifier))
+
+        launcher = open_launcher()
+        server = None
+        try:
+            window = eventually(lambda: find_window(launcher.pid))
+            set_text(field(101), "127.0.0.1")
+            set_text(field(102), str(port))
+            if quick:
+                assert not user32.IsWindowEnabled(field(120))
+                click(119)
+                assert user32.IsWindowEnabled(field(120))
+                user32.PostMessageW(window, 0x0010, 0, 0)
+                assert launcher.wait(timeout=5) == 0
+                launcher = open_launcher()
+                window = eventually(lambda: find_window(launcher.pid))
+                set_text(field(102), "0")
+                set_text(field(109), "previous")
+                click(120)
+                assert send(field(109), 0x000E) == 0 and user32.IsWindowEnabled(field(1))
+                set_text(field(102), "0")
+            # ROCLIC
+            log = root / "server.log"
+            with log.open("wb") as output:
+                server = subprocess.Popen([binary / "vimp-server.exe", "--config", config,
+                                           "--world", "empty", "--run-for-ms", "3200"],
+                                          stdout=output, stderr=subprocess.STDOUT, cwd=root,
+                                          creationflags=subprocess.CREATE_NO_WINDOW)
+            eventually(lambda: "Waiting for connections" in log.read_text(encoding="utf-8"))
+            click(120 if quick else 1)
+            assert text(field(102)) == str(port)
+            assert not user32.IsWindowEnabled(field(1))
+            eventually(lambda: "[PLAYER] Client 1 connected" in log.read_text(encoding="utf-8"))
+            assert server.wait(timeout=6) == 0
+            eventually(lambda: user32.IsWindowEnabled(field(1)))
+            assert user32.PostMessageW(window, 0x0010, 0, 0)
+            assert launcher.wait(timeout=5) == 0
+        finally:
+            if server:
+                stop(server)
+            stop(launcher)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bin-dir", type=Path, required=True)
+    parser.add_argument("--quick-only", action="store_true")
+    args = parser.parse_args()
+    run(args.bin_dir.resolve(), True)
+    if not args.quick_only:
+        run(args.bin_dir.resolve(), False)
+# ROCLIC

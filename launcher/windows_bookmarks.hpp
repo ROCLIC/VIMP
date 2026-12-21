@@ -11,6 +11,8 @@ std::optional<DirectoryEntry> bookmark_entry(std::wstring_view host, std::wstrin
 class WindowsBookmarks {
   public:
     void load();
+    void set_quick(const DirectoryEntry &entry);
+    const std::optional<DirectoryEntry> &quick() const { return quick_; }
     void toggle_favorite(const DirectoryEntry &entry);
     void remember(const DirectoryEntry &entry);
     const std::vector<DirectoryEntry> &favorites() const { return favorites_; }
@@ -19,6 +21,7 @@ class WindowsBookmarks {
   private:
     void update(const DirectoryEntry &entry, bool favorite);
     std::vector<DirectoryEntry> favorites_, history_;
+    std::optional<DirectoryEntry> quick_;
 };
 } // namespace vimp
 // ROCLIC

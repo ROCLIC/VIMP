@@ -108,10 +108,10 @@ Secciones 16 a 20 de la directiva por bloques. La [revisión de entrada](VERIFIC
 | S19-08 | Combinar filtros avanzados y verificar el conjunto de resultados. | VERIFIED | [Filtros de ocupación y texto](VERIFICATION_REPORT.md#s19-08) |
 | S19-09 | Añadir, recuperar y retirar servidores favoritos. | VERIFIED | [Favoritos persistentes](VERIFICATION_REPORT.md#s19-09) |
 | S19-10 | Consultar el historial de conexiones registradas. | VERIFIED | [Historial local de conexiones](VERIFICATION_REPORT.md#s19-10) |
-| S19-11 | Conectar con Quick Join según la selección rápida configurada. | PENDING | Pruebas de conexión rápida |
-| S19-12 | Conectar directamente mediante un host y un puerto válidos. | PENDING | Pruebas de conexión directa |
-| S19-13 | Aceptar una invitación válida y tramitar la conexión al destino indicado. | PENDING | Pruebas de invitaciones del launcher |
-| S19-14 | Conectar a servidores privados conforme a su requisito de acceso. | PENDING | Pruebas de servidores privados |
+| S19-11 | Conectar con Quick Join según la selección rápida configurada. | VERIFIED | [Conexión rápida persistente](VERIFICATION_REPORT.md#s19-11) |
+| S19-12 | Conectar directamente mediante un host y un puerto válidos. | VERIFIED | [Conexión directa al dedicado](VERIFICATION_REPORT.md#s19-12) |
+| S19-13 | Aceptar una invitación válida y tramitar la conexión al destino indicado. | VERIFIED | [Invitación al destino seleccionado](VERIFICATION_REPORT.md#s19-13) |
+| S19-14 | Conectar a servidores privados conforme a su requisito de acceso. | VERIFIED | [Admisión a servidor privado](VERIFICATION_REPORT.md#s19-14) |
 | S19-15 | Mostrar el estado actualizado de cada servidor y su transición offline. | PENDING | Pruebas de presencia mostrada |
 | S19-16 | Mostrar ping o latencia observada y distinguir muestras no disponibles. | PENDING | Pruebas de ping del launcher |
 | S19-17 | Mostrar la cantidad de jugadores y comprobar su actualización. | PENDING | Pruebas de datos de ocupación |
