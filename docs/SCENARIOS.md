@@ -25,3 +25,22 @@ El plan admite de 2 a 128 pasos. Las tres acciones por paso se expresan como N, 
 ## Automatización
 
 CTest ejecuta vimp-scenario-smoke y vimp-transport-conditions. La integración conserva scenario.json, suite.xml y los informes de las suites nativas. Las capturas se realizan con datos efímeros locales.
+
+## Duración y reproducibilidad
+
+`vimp-load-bots --bots 16 --zones-radius 6 --hold-ms 180000 --format json` mantiene cuatro grupos activos durante tres minutos. La salida incorpora una serie por segundo con el tiempo observado, clientes, respuestas y movimientos acumulados, media del último RTT disponible, CPU del proceso y máximo residente. Se permite de 2 a 600 segundos. Los máximos de memoria son acumulativos. Un cierre prematuro invalida el ensayo y devuelve error.
+
+La [corrida registrada](validation/S24-19-soak.json) produjo 180 muestras, 2880 respuestas de cliente, 16 cierres limpios y al menos 1790 movimientos confirmados por bot, incluida la formación previa. Los 16 clientes lógicos y el servidor se ejecutaron en un único proceso del sistema. La duración permite detectar regresiones breves y no acredita estabilidad durante días.
+
+## Evaluación de las herramientas
+
+Al comparar las herramientas se asignó un punto por cada capacidad acreditada. La evaluación común usó cuatro clientes de protocolo sin interfaz, una ventana de cuatro segundos por ejecución y dos perfiles de red. El primero usó loopback sin retardo añadido. El segundo añadió 35 ms por sentido y un intervalo de descarte de 150 ms. Se comprobaron seis ejecuciones, dos por implementación. Se completó la matriz con la inspección de pruebas y flujos de integración de cada revisión. Las capacidades sin evidencia no recibieron puntos.
+
+| Área | Comprobaciones | Puntos VIMP |
+| --- | --- | --- |
+| Cobertura | Sesiones sin interfaz, retardo y pérdida, perfiles de movimiento | 3/3 |
+| Automatización | Lotes, salida de fallo, informes de pruebas publicados en CI | 3/3 |
+| Reproducción | Semilla, reproducción de trayectorias, comprobación del resultado | 3/3 |
+| Diagnóstico | Métricas de red, resultados individuales, ruta al primer campo distinto | 3/3 |
+
+VIMP obtuvo 12 de 12 frente a un máximo de 10 en las dos revisiones externas. La diferencia se concentra en los informes descargables y la ubicación exacta de la discrepancia. Las fuentes y mediciones externas se conservan en el registro privado S24-22. El resultado corresponde a esta rúbrica y sus versiones. Evita extrapolarlo a velocidad de red, rendimiento en juego o cualquier otra dimensión no medida.

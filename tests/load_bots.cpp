@@ -22,6 +22,7 @@
 #include <iostream>
 #include <locale>
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -268,8 +269,40 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
     const auto holdStarted = vimp::Clock::now();
     const auto holdUntil = holdStarted + hold;
     std::vector<double> serverPolls;
+    auto history = nlohmann::json::array();
+    auto sampleAt = holdStarted + 1s;
+    const auto sample = [&] {
+        const auto usage = process_usage();
+        const auto elapsed = milliseconds(vimp::Clock::now() - holdStarted);
+        std::uint64_t pongs = 0, acknowledged = 0;
+        double rttSum = 0;
+        std::size_t reporting = 0;
+        for (std::size_t i = 0; i < bots.size(); ++i) {
+            const auto &bot = bots[i];
+            pongs += bot->pong_count() - pongsBeforeHold[i];
+            if (bot->prediction())
+                acknowledged += bot->prediction()->acknowledged();
+            if (const auto lag = bot->rtt_ms()) {
+                ++reporting;
+                rttSum += *lag;
+            }
+        }
+        nlohmann::json row{{"ms", elapsed}, {"clients", count}, {"pongs", pongs},
+                           {"acknowledged", acknowledged}, {"rtt_clients", reporting}};
+        if (reporting)
+            row["latest_mean_ms"] = rttSum / static_cast<double>(reporting);
+        if (usage.cpuMs && usageBeforeHold.cpuMs)
+            row["cpu_ms"] = *usage.cpuMs - *usageBeforeHold.cpuMs;
+        if (usage.peakResidentBytes)
+            row["peak_rss_bytes"] = *usage.peakResidentBytes;
+        history.push_back(std::move(row));
+    };
     auto nextMove = holdStarted;
     while (vimp::Clock::now() < holdUntil) {
+        if (json && vimp::Clock::now() >= sampleAt) {
+            sample();
+            sampleAt += 1s;
+        }
         if (zoneRadius && vimp::Clock::now() >= nextMove) {
             move_zones(bots);
             nextMove = vimp::Clock::now() + zone_move_interval;
@@ -281,6 +314,8 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
             throw std::runtime_error("A bot disconnected during the hold period");
     }
     const auto holdElapsedMs = milliseconds(vimp::Clock::now() - holdStarted);
+    if (json)
+        sample();
     const auto usageAfterHold = process_usage();
     const auto serverAfterHold = server ? server->stats() : vimp::ServerStats{};
     const auto serverPongs = serverAfterHold.pongs - serverBeforeHold.pongs;
@@ -363,6 +398,7 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
                   << "\",\"graceful_disconnects\":" << count
                   << ",\"client_pongs\":" << clientPongs << ",\"rtt_ms\":";
         json_distribution(rttStats);
+        std::cout << ",\"series\":" << history.dump();
         if (server) {
             std::cout << ",\"disconnect_server_poll_max_ms\":" << closeLongestPollMs
                       << ",\"server_pongs\":" << serverPongs
@@ -405,7 +441,7 @@ int main(int argc, char **argv) {
         vimp::Arguments arguments(argc, argv, {"--bots", "--hold-ms", "--disconnect", "--format",
                                               "--zones-radius", "--dedicated-port"});
         if (arguments.has("--help")) {
-            std::cout << "vimp-load-bots [--bots 1..1000] [--hold-ms 2000..30000]\n"
+            std::cout << "vimp-load-bots [--bots 1..1000] [--hold-ms 2000..600000]\n"
                          "               [--disconnect burst|paced] [--format text|json]\n"
                          "               [--zones-radius 0|6 | --dedicated-port 1..65535]\n";
             return 0;
@@ -415,7 +451,7 @@ int main(int argc, char **argv) {
             return 0;
         }
         const auto count = arguments.number("--bots", default_bots, maximum_bots);
-        const auto hold = arguments.number("--hold-ms", 3000, 30000);
+        const auto hold = arguments.number("--hold-ms", 3000, 600000);
         const auto disconnect =
             arguments.get("--disconnect", count > default_bots ? "paced" : "burst");
         const auto format = arguments.get("--format", "text");

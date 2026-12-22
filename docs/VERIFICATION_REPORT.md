@@ -452,6 +452,30 @@ Pasaron las pruebas de protocolo, límites de directorio y sesiones del panel. E
 
 En Windows `vimp-load-bots` pasó con 500 sesiones, `vimp-load-zones` con 16 bots en cuatro zonas y `vimp-load-dedicated` con un proceso de servidor separado. Duraciones CTest de 5,76 s, 4,87 s y 3,32 s, respectivamente.
 
+### S24-19
+
+**Serie de tres minutos**
+
+La [serie Windows](validation/S24-19-soak.json) cubre 180004,604 ms con 16 actores en movimiento, 180 muestras, 2880 respuestas y 16 cierres limpios. Memoria máxima 12267520 bytes. El perfil de cuatro zonas confirmó como mínimo 1790 entradas por bot incluida la formación.
+
+### S24-20
+
+**Repetición determinista**
+
+`vimp-scenario-smoke` repitió dos veces el recorrido completo, cada vez con una grabación y una reproducción. El plan de semilla 42 y las posiciones y fallos lógicos coincidieron. `vimp-transport-conditions` también pasó dos veces. Tiempo CTest conjunto 20,07 s. Los tiempos físicos y el tráfico variable se analizan por separado.
+
+### S24-21
+
+**Resultados automáticos de CI**
+
+El flujo build-and-test se ejecuta con cada envío y publica los resultados incluso si alguna prueba falla. Se verificó en la [ejecución 50975050338](https://github.com/ROCLIC/VIMP/actions/runs/50975050338) el trabajo Linux aprobado y los artefactos test-reports-linux y test-reports-linux-sanitizers. El commit d1be0c1 añadió la suite JUnit y la grabación al informe.
+
+### S24-22
+
+**Evaluación por cuatro dimensiones**
+
+[Metodología del laboratorio](SCENARIOS.md#evaluación-de-las-herramientas). Dos perfiles por sistema, cuatro clientes y ventanas de cuatro segundos. Se completaron seis corridas de protocolo local y se revisaron las herramientas entregadas en cada versión. VIMP obtuvo 12 de 12 frente a 9 y 10 en la rúbrica de capacidades acreditadas. Evidencia externa privada S24-22, huella del archivo de mediciones 3d7f8b0b56b4048197ca232af1d4c56b87ed935a65a30c75168cc78dd1ea963a.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

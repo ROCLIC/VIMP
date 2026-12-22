@@ -93,10 +93,10 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S24-16 | La suite verifica operaciones simultáneas y la consistencia de sus resultados | VERIFIED | [Acciones simultáneas](VERIFICATION_REPORT.md#s24-16) |
 | S24-17 | La suite comprueba controles de acceso, límites de entrada y manejo defensivo de fallos | VERIFIED | [Controles de acceso y entrada](VERIFICATION_REPORT.md#s24-17) |
 | S24-18 | El banco de carga ejecuta perfiles parametrizados y registra resultados y errores | VERIFIED | [Perfiles de carga](VERIFICATION_REPORT.md#s24-18) |
-| S24-19 | Las pruebas prolongadas registran duración, fallos y evolución de métricas durante toda la ejecución | PENDING | Informe y series temporales de una corrida sostenida |
-| S24-20 | Un escenario repetido con la misma configuración, datos y semilla produce resultados deterministas dentro del alcance documentado | PENDING | Comparación automatizada de ejecuciones equivalentes |
-| S24-21 | CI/CD ejecuta automáticamente las pruebas configuradas y publica sus resultados | PENDING | Ejecución de la canalización y artefactos de pruebas |
-| S24-22 | Las herramientas de VIMP demuestran una ventaja global en una evaluación equivalente, con resultados por cobertura, automatización, reproducción y diagnóstico | PENDING | Matriz de herramientas, metodología común y evidencias de ejecución |
+| S24-19 | Las pruebas prolongadas registran duración, fallos y evolución de métricas durante toda la ejecución | VERIFIED | [Serie de tres minutos](VERIFICATION_REPORT.md#s24-19) |
+| S24-20 | Un escenario repetido con la misma configuración, datos y semilla produce resultados deterministas dentro del alcance documentado | VERIFIED | [Repetición determinista](VERIFICATION_REPORT.md#s24-20) |
+| S24-21 | CI/CD ejecuta automáticamente las pruebas configuradas y publica sus resultados | VERIFIED | [Resultados automáticos de CI](VERIFICATION_REPORT.md#s24-21) |
+| S24-22 | Las herramientas de VIMP demuestran una ventaja global en una evaluación equivalente, con resultados por cobertura, automatización, reproducción y diagnóstico | VERIFIED | [Evaluación por cuatro dimensiones](VERIFICATION_REPORT.md#s24-22) |
 
 ## 25. Escalabilidad extrema
 
