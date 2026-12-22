@@ -80,6 +80,34 @@
 
 [S22-19 · Menos pasos de creación](VERIFICATION_REPORT.md#s22-19).
 
+[S23-01 · Publicación desde un repositorio propio](VERIFICATION_REPORT.md#s23-01).
+
+[S23-02 · Versiones estables y rangos](VERIFICATION_REPORT.md#s23-02).
+
+[S23-03 · Resolución con retroceso](VERIFICATION_REPORT.md#s23-03).
+
+[S23-04 · Instalación en destino limpio](VERIFICATION_REPORT.md#s23-04).
+
+[S23-05 · Políticas de actualización](VERIFICATION_REPORT.md#s23-05).
+
+[S23-06 · Reconstrucción con bloqueo](VERIFICATION_REPORT.md#s23-06).
+
+[S23-07 · Integridad de contenidos](VERIFICATION_REPORT.md#s23-07).
+
+[S23-08 · Clave de confianza](VERIFICATION_REPORT.md#s23-08).
+
+[S23-09 · Caché revalidada](VERIFICATION_REPORT.md#s23-09).
+
+[S23-10 · Reversión del grafo](VERIFICATION_REPORT.md#s23-10).
+
+[S23-11 · Compatibilidad de destino](VERIFICATION_REPORT.md#s23-11).
+
+[S23-12 · Índice versionado](VERIFICATION_REPORT.md#s23-12).
+
+[S23-13 · Avisos antes de activar](VERIFICATION_REPORT.md#s23-13).
+
+[S23-14 · Distribución sin servicio central](VERIFICATION_REPORT.md#s23-14).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

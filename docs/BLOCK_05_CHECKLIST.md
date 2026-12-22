@@ -56,20 +56,20 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S23-01 | Un repositorio de recursos permite publicar, localizar y obtener versiones de paquetes | PENDING | Recorrido de publicación y descarga desde un repositorio de prueba |
-| S23-02 | Las versiones semánticas distinguen cambios mayores, menores y correcciones, y se ordenan según sus reglas | PENDING | Pruebas de versionado, precedencia y rangos |
-| S23-03 | El resolvedor elige dependencias compatibles y diagnostica conflictos de versiones | PENDING | Pruebas de grafos de dependencias compatibles y conflictivos |
-| S23-04 | La instalación automática descarga, verifica y coloca el recurso y las dependencias resueltas | PENDING | Instalación repetible en una instancia limpia |
-| S23-05 | Una actualización sustituye la versión instalada según la política de compatibilidad seleccionada | PENDING | Pruebas de actualización con versiones candidatas distintas |
-| S23-06 | Los archivos de bloqueo fijan la resolución completa e instalan las mismas versiones en entornos limpios | PENDING | Comparación de dos instalaciones a partir del mismo archivo de bloqueo |
-| S23-07 | La verificación de integridad identifica y rechaza un artefacto dañado | PENDING | Prueba con sumas válidas y contenido alterado de un artefacto de ensayo |
-| S23-08 | La verificación de firmas acepta paquetes firmados por claves de confianza y rechaza firmas inválidas | PENDING | Pruebas con claves y artefactos de ensayo |
-| S23-09 | La caché reutiliza descargas verificadas y distingue entradas por versión e integridad | PENDING | Prueba de instalación repetida y reemplazo de una entrada inválida |
-| S23-10 | La reversión recupera la última versión utilizable y sus dependencias tras una actualización fallida | PENDING | Prueba de actualización fallida y restauración operativa |
-| S23-11 | El instalador verifica la compatibilidad declarada de cada paquete con el destino | PENDING | Matriz de paquetes compatibles e incompatibles por versión |
-| S23-12 | Los metadatos del paquete se pueden publicar, consultar y validar contra su esquema | PENDING | Esquema versionado y pruebas de lectura y validación |
-| S23-13 | El análisis defensivo de paquetes informa riesgos de dependencias y configuraciones antes de publicar o instalar | PENDING | Prueba con avisos y metadatos de ensayo verificables |
-| S23-14 | Una comunidad puede distribuir e instalar recursos desde un repositorio propio con el servicio central de VIMP deshabilitado | PENDING | Recorrido de publicación, resolución e instalación desde infraestructura independiente |
+| S23-01 | Un repositorio de recursos permite publicar, localizar y obtener versiones de paquetes | VERIFIED | [Publicación desde un repositorio propio](VERIFICATION_REPORT.md#s23-01) |
+| S23-02 | Las versiones semánticas distinguen cambios mayores, menores y correcciones, y se ordenan según sus reglas | VERIFIED | [Versiones estables y rangos](VERIFICATION_REPORT.md#s23-02) |
+| S23-03 | El resolvedor elige dependencias compatibles y diagnostica conflictos de versiones | VERIFIED | [Resolución con retroceso](VERIFICATION_REPORT.md#s23-03) |
+| S23-04 | La instalación automática descarga, verifica y coloca el recurso y las dependencias resueltas | VERIFIED | [Instalación en destino limpio](VERIFICATION_REPORT.md#s23-04) |
+| S23-05 | Una actualización sustituye la versión instalada según la política de compatibilidad seleccionada | VERIFIED | [Políticas de actualización](VERIFICATION_REPORT.md#s23-05) |
+| S23-06 | Los archivos de bloqueo fijan la resolución completa e instalan las mismas versiones en entornos limpios | VERIFIED | [Reconstrucción con bloqueo](VERIFICATION_REPORT.md#s23-06) |
+| S23-07 | La verificación de integridad identifica y rechaza un artefacto dañado | VERIFIED | [Integridad de contenidos](VERIFICATION_REPORT.md#s23-07) |
+| S23-08 | La verificación de firmas acepta paquetes firmados por claves de confianza y rechaza firmas inválidas | VERIFIED | [Clave de confianza](VERIFICATION_REPORT.md#s23-08) |
+| S23-09 | La caché reutiliza descargas verificadas y distingue entradas por versión e integridad | VERIFIED | [Caché revalidada](VERIFICATION_REPORT.md#s23-09) |
+| S23-10 | La reversión recupera la última versión utilizable y sus dependencias tras una actualización fallida | VERIFIED | [Reversión del grafo](VERIFICATION_REPORT.md#s23-10) |
+| S23-11 | El instalador verifica la compatibilidad declarada de cada paquete con el destino | VERIFIED | [Compatibilidad de destino](VERIFICATION_REPORT.md#s23-11) |
+| S23-12 | Los metadatos del paquete se pueden publicar, consultar y validar contra su esquema | VERIFIED | [Índice versionado](VERIFICATION_REPORT.md#s23-12) |
+| S23-13 | El análisis defensivo de paquetes informa riesgos de dependencias y configuraciones antes de publicar o instalar | VERIFIED | [Avisos antes de activar](VERIFICATION_REPORT.md#s23-13) |
+| S23-14 | Una comunidad puede distribuir e instalar recursos desde un repositorio propio con el servicio central de VIMP deshabilitado | VERIFIED | [Distribución sin servicio central](VERIFICATION_REPORT.md#s23-14) |
 
 ## 24. Sistema avanzado de pruebas
 

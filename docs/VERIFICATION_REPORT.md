@@ -260,6 +260,90 @@ El laboratorio comprobó una suite válida y otra con tres estados distintos. El
 
 `tests/sdk_quickstart.py` alternó nueve parejas en Windows MinGW. La mediana del itinerario paired, de creación a ejecución de diez ticks por lado, pasó de 41,758 ms con tres procesos a 16,273 ms con quickstart. Archivos idénticos y ambos lados aprobados en los dos recorridos. Es una medición local, incluye arranque de los procesos y excluye compilación. Cinco pruebas CTest del SDK correctas en 7,38 s.
 
+### S23-01
+
+**Publicación desde un repositorio propio**
+
+`vimp-repository-smoke` publicó un archivo firmado, rechazó una versión duplicada, consultó el índice local mediante HTTP y comparó los bytes descargados con el original. El servidor de prueba rechazó rutas ajenas al catálogo.
+
+### S23-02
+
+**Versiones estables y rangos**
+
+Se verificó la precedencia numérica de 1.9.0, 1.10.0, 1.10.1 y 2.0.0, versiones exactas, mínimos y compatibilidad para 1.x, 0.x y 0.0.x. El contrato estable del motor rechaza ceros iniciales, versiones incompletas y sufijos preliminares.
+
+### S23-03
+
+**Resolución con retroceso**
+
+El grafo port → lib y bridge descartó lib 1.10.0 y eligió 1.9.0 por restricción transitiva. El caso incompatible identificó el conflicto con 2.0.0. Se verificaron ciclo y ausencia de una dependencia.
+
+### S23-04
+
+**Instalación en destino limpio**
+
+El instalador obtuvo tres paquetes desde la instancia HTTP temporal. Comprobó la clave, el manifiesto, los contenidos y ambos lados del grafo antes de publicar su ruta activa.
+
+### S23-05
+
+**Políticas de actualización**
+
+Desde port 1.0.0, patch seleccionó 1.0.1, compatible activó 1.1.0 con lib 1.10.0 y major permitió 2.0.0 con lib 2.0.0.
+
+### S23-06
+
+**Reconstrucción con bloqueo**
+
+Con el catálogo ya cambiado, una raíz nueva recuperó el grafo inicial en modo offline sin descargas. El bloqueo y el inventario completo de bytes coincidieron con la primera instalación.
+
+### S23-07
+
+**Integridad de contenidos**
+
+Una alteración de un byte en el archivo del repositorio falló por SHA-256 antes de la instalación. Modificar las restricciones del bloqueo sin modificar el paquete firmado produjo rechazo de metadatos.
+
+### S23-08
+
+**Clave de confianza**
+
+Se instalaron paquetes con la clave pública correcta y se rechazó otra clave de 32 bytes sin crear la referencia activa. El SDK también comprobó una firma alterada.
+
+### S23-09
+
+**Caché revalidada**
+
+La prueba mantuvo tres versiones de lib diferenciadas por versión y huella. Al dañar la entrada 1.9.0 repuso únicamente ese archivo y lo cotejó byte a byte.
+
+### S23-10
+
+**Reversión del grafo**
+
+La versión 2.0.1 con bucle Lua fue detenida en la validación previa sin cambiar la versión activa. A continuación se recuperó el conjunto anterior 1.1.0 con su dependencia 1.10.0 y se compararon todos sus archivos.
+
+### S23-11
+
+**Compatibilidad de destino**
+
+El manifiesto firmado admite requiresVimp. Se probó la versión instalada y el rechazo de una versión futura requerida tanto directamente como por una dependencia. El cargador nativo comprueba el destino al abrir recursos.
+
+### S23-12
+
+**Índice versionado**
+
+El catálogo vimp-index-1 incluye esquema distribuido en sdk/index.schema.json. Se cotejaron las propiedades requeridas, la búsqueda y el rechazo de claves desconocidas, digest, tamaño, dependencia y rango inválidos.
+
+### S23-13
+
+**Avisos antes de activar**
+
+El paquete review produjo avisos al publicar y antes de activar por dependencia abierta y combinación de red y almacenamiento. El análisis cubre también dependencias ausentes, permisos por defecto e interfaz.
+
+### S23-14
+
+**Distribución sin servicio central**
+
+El recorrido utilizó únicamente el repositorio local de prueba, la clave pública y la CLI instalada en el árbol de trabajo. La instalación por carpeta y por HTTP produjo el mismo grafo para port 1.1.0. La CLI devolvió su ruta activa. Tras corregir el paso de argumentos en la prueba de reversión, el recorrido completo pasó en 31,29 s y de nuevo, ampliado, en 32,71 s. Seis CTest de SDK y distribución correctos en 40,03 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

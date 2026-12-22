@@ -311,3 +311,29 @@ Crea un archivo JSON de casos junto a las carpetas de pruebas. Cada raíz contie
 ```
 
 Ejecuta `python sdk/resource_lab.py test casos.json`. Cada caso genera su propio informe. La suite acepta de 1 a 64 casos, devuelve 0 si todos pasan y 1 ante cualquier caso fallido. Los errores del archivo de pruebas devuelven 2.
+
+## Distribución independiente
+
+El paquete instalado incluye `sdk/distribute.py`, `sdk/index.schema.json` y el verificador nativo. La CLI admite `--tool` antes de la operación. Todos los ejemplos usan una carpeta local de publicación, una clave pública obtenida de forma independiente y el paquete firmado del ejemplo anterior.
+
+```powershell
+python sdk/distribute.py publish catalogo piloto.vimp editor.pub
+python sdk/distribute.py search catalogo piloto
+python sdk/distribute.py install instancia editor.pub catalogo --entry piloto
+python sdk/distribute.py path instancia
+python sdk/distribute.py update instancia editor.pub catalogo --policy compatible
+python sdk/distribute.py rollback instancia editor.pub
+```
+
+Cada instalación devuelve la ruta del grafo, el nombre de entrada y su archivo `vimp.lock`. Guarda el bloqueo junto con la configuración de despliegue. Pasa la carpeta que devuelve `path` como `--resources` al arrancar el dedicado y selecciona la raíz en su configuración. Los procesos que ya estén ejecutándose conservan el árbol anterior hasta que el operador los reinicie. Un despliegue nuevo conserva los directorios previos. Vigila el espacio libre antes de actualizar.
+
+Para compartir el catálogo de prueba usa `python sdk/distribute.py serve catalogo --port 8090` y sustituye el origen de las consultas por `http://127.0.0.1:8090`. Para un grupo remoto sirve únicamente index.json y los archivos .vimp mediante alojamiento HTTPS de solo lectura. Las redirecciones se rechazan. El servicio local solo escucha en loopback y publica mediante la CLI local. Ninguna operación necesita un servicio central.
+
+### Resolución y confianza
+
+- El índice vimp-index-1 admite 2048 versiones y hasta 1 MiB. El manifiesto firmado fija nombre, versión, dependencias y opcionalmente `requiresVimp`, por ejemplo `">=0.1.10"`. Las versiones de paquete corresponden al subconjunto estable mayor.menor.corrección del motor, con hasta seis dígitos por componente. Las etiquetas preliminares y de compilación se rechazan.
+- Una dependencia acepta nombre, versión exacta, mínimo con >= o compatibilidad con ^. En la serie 0 se fija también el menor y en 0.0 la corrección. El resolvedor considera las versiones numéricamente de mayor a menor, retrocede si las restricciones se contradicen y rechaza ciclos. El límite es 24 recursos resueltos y 10000 candidatos examinados.
+- `patch` conserva mayor y menor, `compatible` usa ^ y `major` permite cambiar de serie. Se respeta la restricción original de entrada y se evitan degradaciones de las dependencias conservadas. Un bloqueo admite una sola versión por nombre y vincula la huella de la clave pública.
+- Para reproducir una instalación con caché compartida usa `install nueva editor.pub catalogo --lock ruta/vimp.lock --cache instancia/cache --offline`. Se verifican nuevamente tamaño, SHA-256, firma y metadatos. Una entrada de caché inválida requiere un origen disponible. Conserva un bloqueo de confianza para impedir cambios de selección en un índice remoto.
+- La herramienta avisa sobre permisos implícitos, red junto a persistencia, interfaz web, dependencias abiertas o ausentes y versión de destino omitida. Revisa el código y las advertencias antes de usarlo en producción. Una firma identifica la clave que publicó el contenido. Para validar la ejecución se cargan los scripts firmados en el entorno de prueba del SDK.
+- Antes de cambiar el archivo activo se ejecutan las dos comprobaciones del grafo en una carpeta temporal. Un fallo mantiene la selección previa. La reversión reconstruye el grafo anterior desde sus archivos firmados y vuelve a validarlo. Los datos de juego y los cambios de esquema externos al recurso necesitan sus propias copias.

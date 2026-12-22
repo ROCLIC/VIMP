@@ -3,6 +3,7 @@
 #include "engine/core/resource_event.hpp"
 #include "engine/core/resource_version.hpp"
 #include <algorithm>
+#include <vimp/version.hpp>
 #include <chrono>
 #include <fstream>
 #include <map>
@@ -77,7 +78,7 @@ std::string read_entry(const std::filesystem::path &directory, const std::string
 }
 
 Manifest load_manifest(const std::filesystem::path &directory, const std::string &folderName,
-                       bool serverSide) {
+                       bool serverSide, bool enforceTarget = true) {
     std::set<std::string> keys;
     const auto document = nlohmann::json::parse(
         read_manifest(directory / "resource.json"),
@@ -92,7 +93,8 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
     for (const auto &key : keys) {
         if (key != "name" && key != "script" && key != "clientScript" && key != "sharedScript" &&
             key != "dependencies" && key != "files" && key != "uiPage" && key != "version" &&
-            key != "serverPermissions" && key != "clientPermissions" && key != "uiTopics")
+            key != "serverPermissions" && key != "clientPermissions" && key != "uiTopics" &&
+            key != "requiresVimp")
             throw std::invalid_argument("Unknown resource manifest key: " + key);
     }
     if (document.at("name").get<std::string>() != folderName)
@@ -124,6 +126,12 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         if (server == serverSide)
             result.permissions = {allowed.contains("world"), allowed.contains("storage"),
                                   allowed.contains("network"), allowed.contains("files")};
+    }
+    if (document.contains("requiresVimp")) {
+        const auto target = ResourceVersion::parse(version.substr(0, version.find(' ')));
+        const auto required = document.at("requiresVimp").get<std::string>();
+        if (!target.satisfies(required) && enforceTarget)
+            throw std::invalid_argument("Incompatible VIMP version: " + required);
     }
     if (document.contains("version")) {
         result.version = document.at("version").get<std::string>();
@@ -219,7 +227,8 @@ ResourcePackage read_resource_package(const std::filesystem::path &directory) {
     if (!valid_resource_name(name) || fs::is_symlink(directory) ||
         fs::hard_link_count(path / "resource.json") != 1)
         throw std::invalid_argument("Invalid package directory or linked manifest");
-    auto manifest = load_manifest(path, name, true);
+    auto manifest = load_manifest(path, name, true, false);
+    (void)load_manifest(path, name, false, false);
     auto raw = read_manifest(path / "resource.json");
     const auto doc = nlohmann::json::parse(raw);
     if (manifest.version.empty())
