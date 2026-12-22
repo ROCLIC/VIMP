@@ -96,13 +96,15 @@ class PanelRoutes:
             return handler.send_body(HTTPStatus.OK, data, content_type, [
                 ("Content-Security-Policy", POLICY), ("Referrer-Policy", "no-referrer"),
             ])
-        session = self.auth.session(self.token(handler))
+        token = self.token(handler)
+        session = self.auth.session(token)
         if not session:
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
         if handler.path == "/v1/admin/session":
             return handler.reply(HTTPStatus.OK, {"name": session["name"], "csrf": session["csrf"]})
         identity = self.access.rights(session["name"])
         self = self.select(handler)
+        session_tag = self.store.digest("panel-read:" + token)
         reads = {"/v1/admin/security": "audit", "/v1/admin/permissions": "roles",
                  "/v1/admin/managed/config": "config"}
         if handler.path in reads:
@@ -121,6 +123,7 @@ class PanelRoutes:
             if "audit" not in identity["rights"]:
                 overview["activity"] = []
             else:
+                self.store.audit_reads(session["name"], session_tag, "@directory", ["overview/audit/read"])
                 overview["audit"] = self.store.recent_audit()
             return handler.reply(HTTPStatus.OK, overview)
         if self.managed and handler.path == "/v1/admin/managed/config":
@@ -129,7 +132,16 @@ class PanelRoutes:
             except (ValueError, RecursionError):
                 return handler.reply(HTTPStatus.CONFLICT, {"error": "invalid_configuration"})
         if handler.path == "/v1/admin/managed":
-            return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity), "instances": self.instances, **identity})
+            state = self.snapshot(identity)
+            if state is not None:
+                actions = []
+                if "logs" in identity["rights"]:
+                    actions.append("managed/logs/read")
+                if "bans" in state:
+                    actions.append("managed/bans/read")
+                if actions:
+                    self.store.audit_reads(session["name"], session_tag, self.managed.entry or "@local", actions)
+            return handler.reply(HTTPStatus.OK, {"managed": state, "instances": self.instances, **identity})
         return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
 
     def snapshot(self, identity):

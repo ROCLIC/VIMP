@@ -203,7 +203,7 @@ exports = {}
 ---@return boolean
 function exports.provide(name) end
 
----Valida y registra un export declarado por el manifiesto · ambos
+---Valida fn y registra el nombre. on_export debe llamar a la función · ambos
 ---@param name string
 ---@param fn function
 function exports.declare(name, fn) end

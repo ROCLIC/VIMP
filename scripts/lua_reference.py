@@ -41,7 +41,7 @@ commands.arguments text:string;string[];Separa palabras del argumento;"a b"
 commands.run name:string text:string;boolean;Encola una orden registrada;"ping", "hello"
 callbacks.call target:string name:string value:VimpValue handler:function;boolean;Solicita un export y recibe origen, estado y valor;"base", "score", 1, function(source, status, value) end
 exports.provide name:string;boolean;Publica una operación atendida por on_export;"score"
-exports.declare name:string fn:function;void;Valida y registra un export declarado por el manifiesto;"score", function() return 1 end
+exports.declare name:string fn:function;void;Valida fn y registra el nombre. on_export debe llamar a la función;"score", score
 exports.call target:string name:string value:VimpValue;boolean;Solicita un export de una dependencia;"base", "score", 1
 storage.get key:string;string?;Solicita una lectura y devuelve el identificador de petición;"score"
 storage.put key:string value:VimpValue;string?;Solicita una escritura y devuelve el identificador de petición;"score", 1
@@ -103,6 +103,10 @@ def catalog():
             side = "cliente con interfaz"
         call = name + "(" + ", ".join(args) + ")"
         sample = "function " + call + " end" if callback else name + "(" + example + ")"
+        if name == "exports.declare":
+            sample = ('local function score() return 1 end\n' + sample +
+                      '\nfunction on_export(sender, name, value)\n'
+                      '    if name == "score" then return score() end\nend')
         result.append(dict(name=name, params=params, returns=returns, side=side, call=call,
                            description=description, example=sample))
     names = {item["name"] for item in result}

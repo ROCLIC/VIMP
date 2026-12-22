@@ -346,12 +346,16 @@ exports.provide("score")
 
 ### `exports.declare` · ambos
 
-Valida y registra un export declarado por el manifiesto.
+Valida fn y registra el nombre. on_export debe llamar a la función.
 
 `exports.declare(name:string, fn:function) → void`
 
 ```lua
-exports.declare("score", function() return 1 end)
+local function score() return 1 end
+exports.declare("score", score)
+function on_export(sender, name, value)
+    if name == "score" then return score() end
+end
 ```
 
 ### `exports.call` · ambos

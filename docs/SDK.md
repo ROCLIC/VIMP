@@ -213,8 +213,8 @@ Para repetir los casos propios 1–4 y el caso de almacenamiento 5 desde la raí
 ctest --preset windows-mingw -R '^vimp-(sdk|migrated-resource|resource-storage)-smoke$' --output-on-failure
 ```
 
-Los [cuatro primeros contratos](../tests/migration_cases.py) y el
-[quinto](../tests/migrated_resource_smoke.py) usan ejemplos propios.
+Los [cuatro primeros contratos](https://github.com/ROCLIC/VIMP/blob/main/tests/migration_cases.py) y el
+[quinto](https://github.com/ROCLIC/VIMP/blob/main/tests/migrated_resource_smoke.py) usan ejemplos propios.
 Los manifiestos y muestras de origen se estudiaron de forma estática.
 Para cambiar una fila a compatibilidad completa se exige una revisión
 identificada del paquete íntegro, sus dependencias reales y una prueba

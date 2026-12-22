@@ -400,8 +400,8 @@ const vimpAPI = [
     "returns": "void",
     "side": "ambos",
     "call": "exports.declare(name, fn)",
-    "description": "Valida y registra un export declarado por el manifiesto",
-    "example": "exports.declare(\"score\", function() return 1 end)"
+    "description": "Valida fn y registra el nombre. on_export debe llamar a la función",
+    "example": "local function score() return 1 end\nexports.declare(\"score\", score)\nfunction on_export(sender, name, value)\n    if name == \"score\" then return score() end\nend"
   },
   {
     "name": "exports.call",

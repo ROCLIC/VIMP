@@ -120,7 +120,7 @@ no se negoció, `net.send` devuelve `false`.
 El puerto incluye un recorrido completo. Su cliente pregunta por la baliza y el dedicado
 responde con su estado. Valida siempre el tema, los valores y los permisos de la sesión
 antes de aplicar efectos en el servidor.
-[Ejemplo del puerto](RESOURCES.md#lua-en-el-cliente) · [Formato en el protocolo](PROTOCOL.md#eventos-de-recursos).
+[Ejemplo del puerto](RESOURCES.md#lua-en-el-cliente) · [Formato en el protocolo](https://github.com/ROCLIC/VIMP/blob/main/docs/PROTOCOL.md#eventos-de-recursos).
 
 ## Comandos locales
 
@@ -135,6 +135,12 @@ Para consultar la altura del marcador de atraque, inicia el puerto con
 encola y comparten el presupuesto del resto de callbacks Lua.
 
 ## Funciones exportadas
+
+`exports.declare(name, fn)` comprueba que `fn` sea una función y registra el nombre.
+Un nombre duplicado produce un error. El recurso debe definir `on_export` y
+despachar la operación. El motor conserva el nombre y delega la llamada en ese
+callback. Hay un ejemplo en la [referencia de Lua](LUA_API.md).
+
 
 `exports.provide(name)` registra hasta ocho funciones accesibles a recursos que
 declaran esa dependencia directa. `exports.call(target, name, value)` devuelve
@@ -293,7 +299,7 @@ por el servidor para esa sesión. Hasta la primera muestra devuelve nil.
 
 ## Matriz técnica de Lua del bloque 2
 
-Los números corresponden a S10 de la [lista verificada](BLOCK_02_CHECKLIST.md).
+Los números corresponden a S10 de la [lista verificada](https://github.com/ROCLIC/VIMP/blob/main/docs/BLOCK_02_CHECKLIST.md).
 La equivalencia describe comportamiento observable mediante la API de VIMP.
 La sintaxis, la carga de recursos y los tipos de retorno son propios.
 

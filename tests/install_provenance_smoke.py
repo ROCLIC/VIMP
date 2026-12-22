@@ -10,6 +10,10 @@ from urllib.parse import unquote, urlsplit
 
 
 PROVENANCE_FILES = (
+    "docs/SDK.md",
+    "docs/RESOURCES.md",
+    "docs/SCRIPTING.md",
+    "docs/LUA_API.md",
     "THIRD_PARTY.md",
     "THIRD_PARTY_NOTICES.md",
     "cmake/vcpkg-ports/LICENSE.txt",

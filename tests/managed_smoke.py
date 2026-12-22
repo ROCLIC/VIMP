@@ -157,6 +157,22 @@ def main():
                     assert denied == set(WRITES) | {"permissions/read", "security/read", "managed/config/read"}
                     assert not state()["logs"] and "bans" not in state()
                     service.panel.access.assign("operator", {"name": "helper", "role": "operator"})
+                    def reads(actor):
+                        return [a for a in store.recent_audit() if a["operator"] == actor and
+                                a["action"].endswith("/read") and a["result"] == 200]
+                    assert not reads("helper")
+                    for _ in range(3):
+                        assert "bans" not in state()
+                    entries = reads("helper")
+                    assert {(a["action"], a["scope"]) for a in entries} == {("managed/logs/read", "local")}
+                    assert sum(int(a["detail"][1:]) for a in entries) == 3 and len(entries) <= 2
+                    service.panel.access.assign("operator", {"name": "helper", "role": "moderator"})
+                    assert state()["bans"] and not state()["logs"]
+                    assert any(a["action"] == "managed/bans/read" and a["scope"] == "local"
+                               for a in reads("helper"))
+                    assert "audit" not in request("overview")[0]
+                    assert not any(a["action"] == "overview/audit/read" for a in reads("helper"))
+                    service.panel.access.assign("operator", {"name": "helper", "role": "operator"})
                     schedule(5)
                     service.panel.access.assign("operator", {"name": "helper", "role": "viewer"})
                     clock[0] = 105.
@@ -188,6 +204,10 @@ def main():
                     request("managed/moderate", lift)
                     request("managed/moderate", lift, status=409)
                     history, _ = request("overview")
+                    assert any(a["action"] == "overview/audit/read" and a["scope"] == "@directory"
+                               for a in reads("operator"))
+                    assert all(secret not in json.dumps(history["audit"]) for secret in
+                               (login["csrf"], admin["Cookie"], invite["token"]))
                     actions = [item for item in history["activity"] if item["target"] == "local/visitor"]
                     assert [item["action"] for item in actions] == ["unban", "ban"]
                     assert all(item["operator"] == "operator" and

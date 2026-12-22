@@ -36,6 +36,9 @@ def main():
         subprocess.run([args.tool, "init", root, "contract", "paired"], check=True)
         server = root / "contract/main.lua"
         client = root / "contract/client.lua"
+        declared = next(item["example"] for item in api if item["name"] == "exports.declare")
+        server.write_text(declared + '\nif on_export("consumer", "score", 0) ~= 1 then error("score") end\n', encoding="utf8")
+        subprocess.run([args.tool, "check", root], check=True)
         server.write_text("if false then\n" + types + "\nend\n", encoding="utf8")
         subprocess.run([args.tool, "check", root], check=True)
         samples = re.findall(r"```lua\n(.+?)\n```", reference, re.DOTALL)

@@ -650,6 +650,15 @@ tests/load_bots.cpp interrumpe el ensayo si pierde una sesión, falla un cliente
 
 [Perfiles y conclusiones](SCALABILITY.md) distinguen sesiones básicas, carga móvil con un script Lua por proceso y escenario funcional con tráfico y vehículos. Se acreditan 1024 bots en una instancia y 5000 en cinco mundos independientes de prueba. La capacidad con personas en juego permanece sin medir.
 
+### Reapertura de S21-21 y S22-01 y S22-09
+
+El primer dictamen sobre `27ffd2c` señaló que faltaba registrar accesos autorizados a registros, suspensiones e historial, y que la instalación del SDK tenía enlaces rotos y un ejemplo impreciso. Se reabrieron los tres criterios para la corrección.
+
+- S21-21. DirectoryStore agrupa lecturas por sesión, minuto, operación e instancia en SQLite antes de entregar datos restringidos. La vista pública de auditoría excluye la etiqueta de sesión y los secretos. Los ensayos de panel y servidor gestionado comprobaron permisos, denegaciones, recuento de tres consultas, cambios de rol, ámbito y datos ocultos. Pasaron en 3,46 y 14,45 s.
+- S22-01. Se instala SCRIPTING.md y se enlazan al repositorio los destinos externos al paquete. La comprobación de instalación recorre los enlaces locales de las cuatro guías.
+- S22-09. La referencia y los dos catálogos se regeneraron con la aclaración de que exports.declare valida la función y registra el nombre. El ejemplo despacha la llamada desde on_export. En el primer ensayo se usó assert, ausente en el entorno restringido. Se corrigió la comprobación para usar una condición Lua y error. Instalación y referencia pasaron dos veces consecutivas en 1,99 s.
+
+
 ### Cierre 05 G02
 
 **Inventario y dependencias**

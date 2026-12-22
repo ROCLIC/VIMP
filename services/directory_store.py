@@ -64,6 +64,12 @@ class DirectoryStore:
                     action TEXT NOT NULL, scope TEXT NOT NULL, result INTEGER NOT NULL,
                     detail TEXT NOT NULL DEFAULT ''
                 );
+                CREATE TABLE IF NOT EXISTS panel_reads (
+                    minute INTEGER NOT NULL, session_tag BLOB NOT NULL,
+                    action TEXT NOT NULL, scope TEXT NOT NULL, occurrences INTEGER NOT NULL,
+                    seq INTEGER NOT NULL UNIQUE REFERENCES panel_audit(seq) ON DELETE CASCADE,
+                    PRIMARY KEY(minute,session_tag,action,scope)
+                );
                 CREATE TABLE IF NOT EXISTS panel_thresholds (
                     scope TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 100)
                 );
@@ -335,6 +341,28 @@ class DirectoryStore:
     def finish_audit(self, seq, status, detail=""):
         with closing(self.connect()) as db, db:
             db.execute("UPDATE panel_audit SET result=?,detail=? WHERE seq=?", (int(status), detail, seq))
+
+    def audit_reads(self, actor, session_tag, scope, actions):
+        """Coalesce successful polling without mixing operators, sessions or instances."""
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time.time())
+            for action in actions:
+                key = (now // 60, session_tag, action, scope)
+                row = db.execute("SELECT seq,occurrences FROM panel_reads WHERE minute=? AND "
+                                 "session_tag=? AND action=? AND scope=?", key).fetchone()
+                if row:
+                    seq, count = row
+                    db.execute("UPDATE panel_reads SET occurrences=occurrences+1 WHERE seq=?", (seq,))
+                    db.execute("UPDATE panel_audit SET recorded_at=?,detail=? WHERE seq=?",
+                               (now, f"x{count + 1}", seq))
+                else:
+                    seq = db.execute("INSERT INTO panel_audit(recorded_at,operator,action,scope,result,detail) "
+                                     "VALUES (?,?,?,?,200,'x1')", (now, actor, action, scope)).lastrowid
+                    db.execute("INSERT INTO panel_reads(minute,session_tag,action,scope,occurrences,seq) "
+                               "VALUES (?,?,?,?,1,?)", (*key, seq))
+                    db.execute("DELETE FROM panel_audit WHERE seq<=?", (seq - 10000,))
+
 
     def recent_audit(self):
         with closing(self.connect()) as db:
