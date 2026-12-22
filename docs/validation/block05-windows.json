@@ -1,0 +1,243 @@
+{
+  "revision": "c683dfbfc1c379c0e96b62b9931ff62c673fe3a9",
+  "preset": "windows-mingw",
+  "configuration": "Release",
+  "panel_browser": true,
+  "reports": {
+    "block5-audited.xml": {
+      "tests": "41",
+      "failures": "0",
+      "disabled": "0",
+      "skipped": "0",
+      "time": "385",
+      "cases": [
+        {
+          "name": "vimp-protocol-tests",
+          "time": "0.0406553",
+          "status": "run"
+        },
+        {
+          "name": "vimp-storage-tests",
+          "time": "3.05054",
+          "status": "run"
+        },
+        {
+          "name": "vimp-tests",
+          "time": "65.0539",
+          "status": "run"
+        },
+        {
+          "name": "vimp-install-provenance-smoke",
+          "time": "0.314989",
+          "status": "run"
+        },
+        {
+          "name": "vimp-cli-smoke",
+          "time": "8.57045",
+          "status": "run"
+        },
+        {
+          "name": "vimp-sdk-smoke",
+          "time": "4.2814",
+          "status": "run"
+        },
+        {
+          "name": "vimp-sdk-quickstart",
+          "time": "0.649773",
+          "status": "run"
+        },
+        {
+          "name": "vimp-repository-smoke",
+          "time": "27.7294",
+          "status": "run"
+        },
+        {
+          "name": "vimp-resource-lab",
+          "time": "1.00974",
+          "status": "run"
+        },
+        {
+          "name": "vimp-sdk-reference",
+          "time": "0.643574",
+          "status": "run"
+        },
+        {
+          "name": "vimp-nui-preview-smoke",
+          "time": "0.925099",
+          "status": "run"
+        },
+        {
+          "name": "vimp-nui-types-smoke",
+          "time": "3.26389",
+          "status": "run"
+        },
+        {
+          "name": "vimp-nui-bridge-smoke",
+          "time": "4.30769",
+          "status": "run"
+        },
+        {
+          "name": "vimp-nui-demo-smoke",
+          "time": "1.04569",
+          "status": "run"
+        },
+        {
+          "name": "vimp-migrated-resource-smoke",
+          "time": "6.2179",
+          "status": "run"
+        },
+        {
+          "name": "vimp-resource-profile-smoke",
+          "time": "4.15807",
+          "status": "run"
+        },
+        {
+          "name": "vimp-resource-failure-smoke",
+          "time": "4.15449",
+          "status": "run"
+        },
+        {
+          "name": "vimp-resource-storage-smoke",
+          "time": "7.39779",
+          "status": "run"
+        },
+        {
+          "name": "vimp-roleplay-smoke",
+          "time": "58.1958",
+          "status": "run"
+        },
+        {
+          "name": "vimp-vehicle-fleet-smoke",
+          "time": "11.4161",
+          "status": "run"
+        },
+        {
+          "name": "vimp-vehicle-seating-smoke",
+          "time": "4.65944",
+          "status": "run"
+        },
+        {
+          "name": "vimp-load-smoke",
+          "time": "6.62371",
+          "status": "run"
+        },
+        {
+          "name": "vimp-transport-conditions",
+          "time": "4.60609",
+          "status": "run"
+        },
+        {
+          "name": "vimp-scenario-smoke",
+          "time": "5.46888",
+          "status": "run"
+        },
+        {
+          "name": "vimp-scale-smoke",
+          "time": "5.52152",
+          "status": "run"
+        },
+        {
+          "name": "vimp-load-bots",
+          "time": "5.56347",
+          "status": "run"
+        },
+        {
+          "name": "vimp-load-zones",
+          "time": "4.83731",
+          "status": "run"
+        },
+        {
+          "name": "vimp-load-dedicated",
+          "time": "3.32816",
+          "status": "run"
+        },
+        {
+          "name": "vimp-dedicated-tick-profile",
+          "time": "3.59429",
+          "status": "run"
+        },
+        {
+          "name": "vimp-dedicated-adaptive-tick",
+          "time": "5.15905",
+          "status": "run"
+        },
+        {
+          "name": "vimp-directory-contract",
+          "time": "1.12683",
+          "status": "run"
+        },
+        {
+          "name": "vimp-directory-smoke",
+          "time": "4.82778",
+          "status": "run"
+        },
+        {
+          "name": "vimp-sdk-editor",
+          "time": "1.16611",
+          "status": "run"
+        },
+        {
+          "name": "vimp-panel-browser",
+          "time": "60.387",
+          "status": "run"
+        },
+        {
+          "name": "vimp-panel-smoke",
+          "time": "3.2213",
+          "status": "run"
+        },
+        {
+          "name": "vimp-managed-smoke",
+          "time": "14.3492",
+          "status": "run"
+        },
+        {
+          "name": "vimp-invite-smoke",
+          "time": "13.5852",
+          "status": "run"
+        },
+        {
+          "name": "vimp-launcher-update",
+          "time": "4.73416",
+          "status": "run"
+        },
+        {
+          "name": "vimp-launcher-connect",
+          "time": "8.01856",
+          "status": "run"
+        },
+        {
+          "name": "vimp-launcher-account",
+          "time": "5.16844",
+          "status": "run"
+        },
+        {
+          "name": "vimp-launcher-smoke",
+          "time": "6.90336",
+          "status": "run"
+        }
+      ]
+    },
+    "protocol-test-results.xml": {
+      "tests": "65",
+      "failures": "0",
+      "disabled": "0",
+      "errors": "0",
+      "time": "0.022"
+    },
+    "storage-test-results.xml": {
+      "tests": "15",
+      "failures": "0",
+      "disabled": "0",
+      "errors": "0",
+      "time": "3.032"
+    },
+    "test-results.xml": {
+      "tests": "319",
+      "failures": "0",
+      "disabled": "0",
+      "errors": "0",
+      "time": "64.846"
+    }
+  }
+}

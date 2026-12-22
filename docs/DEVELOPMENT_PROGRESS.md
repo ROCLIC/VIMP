@@ -1,5 +1,8 @@
 # Progreso de ingeniería de VIMP
 
+**22 de diciembre de 2026 · Verificación de cierre del bloque 5.** El [inventario](validation/block05-inventory.json) identifica las revisiones por requisito y las [correcciones de auditoría](VERIFICATION_REPORT.md#reapertura-de-s21-21-y-s22-01-y-s22-09). La suite local pasó [41 de 41 pruebas](validation/block05-windows.json). Se amplió la medición a [diez minutos con 500 clientes](SCALABILITY.md#diez-minutos-con-500-clientes).
+
+
 [S21-01 · Resumen operativo en navegador](VERIFICATION_REPORT.md#s21-01).
 
 [S21-02 · Jugadores y expulsión por sesión](VERIFICATION_REPORT.md#s21-02).

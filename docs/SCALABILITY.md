@@ -61,3 +61,11 @@ En el ensayo de 5000, 148 de 1199 ticks sobrepasaron su plazo y el p95 del traba
 ## Prueba sostenida
 
 La [serie de 180 segundos con 100 bots](validation/S25-sustained.json) completó 58 975 movimientos, al menos 589 por cliente, 5401 ticks sin vencimientos y los 100 cierres. El RTT p95 fue de 35,99 ms en 17 916 observaciones. Se recibieron los 190 792 fragmentos enviados. La memoria residente pasó de 16,84 a 19,13 MiB entre la primera y última muestra. El proceso conserva las muestras de latencia y los tiempos de tick para el informe. Este intervalo solo permite evaluar estabilidad a corto plazo. El ensayo anterior de [16 bots activos](validation/S24-19-soak.json) proporciona un segundo perfil de tres minutos.
+
+### Diez minutos con 500 clientes
+
+La [serie ampliada](validation/S25-500-600s.json) corresponde a la revisión `c683dfb`. Se reproduce con `python -B tests/scale.py --tool $tool --stages 500 --duration 600 --out carga500.json`. La única instancia mantuvo 500 sesiones en las 600 muestras. Completó 971 125 entradas, con un mínimo de 1942 por cliente, y 500 cierres confirmados. Se recibieron 6 866 612 de 6 866 612 fragmentos. El RTT medio fue de 22,78 ms y el p95 de 43,12 ms.
+
+De 18 000 ticks, uno terminó fuera de plazo. El p95 de trabajo fue de 7,97 ms. En 19 200 000 observaciones de posición el desfase medio fue de 77,09 mm y el máximo de 250 mm. Las 32 000 apariciones finales coincidieron con la autoridad a los 166,23 ms o antes.
+
+La memoria residente media del proceso pasó de 62,12 MiB el primer minuto a 71,77 MiB el último. El pico fue de 73,57 MiB. El laboratorio conserva distribuciones y series hasta crear el informe. Solo las 299 480 muestras RTT y las 18 000 duraciones de tick requieren 2,42 MiB de datos de doble precisión, sin contar la capacidad reservada y el resto de estructuras. La medición incluye el proceso completo. Queda sin atribuir parte del crecimiento observado y el ensayo no acredita un consumo constante en sesiones indefinidas.

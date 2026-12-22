@@ -1,0 +1,1056 @@
+{
+  "base": "c6804153b53a210765740f85b648de6a46766eae",
+  "head": "c683dfbfc1c379c0e96b62b9931ff62c673fe3a9",
+  "modified": [
+    ".github/workflows/build.yml",
+    "CMakeLists.txt",
+    "client/client.cpp",
+    "client/client.hpp",
+    "docs/BENCHMARK_RESULTS.md",
+    "docs/BLOCK_05_CHECKLIST.md",
+    "docs/BLOCK_STATUS.md",
+    "docs/DEVELOPMENT_PROGRESS.md",
+    "docs/NEXT_ACTIONS.md",
+    "docs/PANEL.md",
+    "docs/SCRIPTING.md",
+    "docs/SDK.md",
+    "docs/VERIFICATION_REPORT.md",
+    "engine/resources/resource_manager.cpp",
+    "engine/resources/resource_manager.hpp",
+    "engine/scripting/script_runtime.cpp",
+    "engine/scripting/script_runtime.hpp",
+    "sdk/package_signature.hpp",
+    "sdk/resource.schema.json",
+    "sdk/resource_tool.cpp",
+    "server/main.cpp",
+    "server/server.cpp",
+    "server/server.hpp",
+    "services/directory_server.py",
+    "services/directory_store.py",
+    "services/managed_server.py",
+    "services/operator_auth.py",
+    "services/panel/app.js",
+    "services/panel/index.html",
+    "services/panel/styles.css",
+    "services/panel_api.py",
+    "tests/install_provenance_smoke.py",
+    "tests/load_bots.cpp",
+    "tests/load_dedicated.py",
+    "tests/managed_smoke.py",
+    "tests/package_cases.py",
+    "tests/panel_smoke.py",
+    "tests/sdk_smoke.py"
+  ],
+  "added": [
+    "docs/LUA_API.md",
+    "docs/SCALABILITY.md",
+    "docs/SCENARIOS.md",
+    "docs/validation/S24-19-soak.json",
+    "docs/validation/S25-active.json",
+    "docs/validation/S25-stages.json",
+    "docs/validation/S25-sustained.json",
+    "docs/validation/panel-S21-01.png",
+    "scripts/lua_reference.py",
+    "sdk/bundle.py",
+    "sdk/debugger.hpp",
+    "sdk/distribute.py",
+    "sdk/editor/api.js",
+    "sdk/editor/editor.css",
+    "sdk/editor/editor.js",
+    "sdk/editor/index.html",
+    "sdk/index.schema.json",
+    "sdk/repository.py",
+    "sdk/resource_lab.py",
+    "sdk/types/vimp.lua",
+    "server/panel_bridge.hpp",
+    "services/panel_config.py",
+    "services/panel_roles.py",
+    "tests/lua_reference.py",
+    "tests/panel_browser.py",
+    "tests/repository_smoke.py",
+    "tests/resource_lab.py",
+    "tests/scale.py",
+    "tests/scale_smoke.py",
+    "tests/scenario.py",
+    "tests/scenario_lab.cpp",
+    "tests/scenario_smoke.py",
+    "tests/sdk_editor.py",
+    "tests/sdk_quickstart.py",
+    "tests/transport_conditions.py"
+  ],
+  "deleted": [],
+  "history": [
+    {
+      "sha": "6902a05d14eab6ea4cbfa223760e19b1e3cb3e49",
+      "author": "ROCLIC",
+      "title": "VIMP abre el bloque 5 y coteja 105 requisitos desde el cierre verificado",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/VERIFICATION_REPORT.md"
+      ]
+    },
+    {
+      "sha": "8575c440dc2050433245411a0cdd0d360072862d",
+      "author": "ROCLIC",
+      "title": "VIMP S21-01 muestra el estado de servicios y verifica el panel en navegador",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/PANEL.md",
+        "docs/VERIFICATION_REPORT.md",
+        "services/managed_server.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel/styles.css"
+      ],
+      "added": [
+        "docs/validation/panel-S21-01.png",
+        "tests/panel_browser.py"
+      ]
+    },
+    {
+      "sha": "13baa8c1cbc85033784737df071ca01c3c673770",
+      "author": "ROCLIC",
+      "title": "VIMP S21-02 administra sesiones supervisadas y separa el acceso de consulta",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/PANEL.md",
+        "docs/VERIFICATION_REPORT.md",
+        "server/main.cpp",
+        "server/server.cpp",
+        "server/server.hpp",
+        "services/directory_server.py",
+        "services/managed_server.py",
+        "services/operator_auth.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel_api.py",
+        "tests/panel_browser.py"
+      ],
+      "added": [
+        "server/panel_bridge.hpp"
+      ]
+    },
+    {
+      "sha": "f3c2ed07cbb40bdff197cd10d05ab94d55e4a498",
+      "author": "ROCLIC",
+      "title": "VIMP S21-03 y S21-04 controla recursos y envía órdenes a la consola Lua",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/PANEL.md",
+        "docs/VERIFICATION_REPORT.md",
+        "server/main.cpp",
+        "server/panel_bridge.hpp",
+        "services/managed_server.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel_api.py",
+        "tests/panel_browser.py"
+      ]
+    },
+    {
+      "sha": "8f413b76adfd51530f9df821f593323d4d57c2c4",
+      "author": "ROCLIC",
+      "title": "VIMP S21-05 y S21-06 programa reinicios y valida cambios de configuración",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/PANEL.md",
+        "docs/VERIFICATION_REPORT.md",
+        "server/main.cpp",
+        "services/managed_server.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel/styles.css",
+        "services/panel_api.py",
+        "tests/managed_smoke.py",
+        "tests/panel_browser.py"
+      ],
+      "added": [
+        "services/panel_config.py"
+      ]
+    },
+    {
+      "sha": "d30b696f2a45bdcd7b38b164f7d4a4fd0847a9b4",
+      "author": "ROCLIC",
+      "title": "VIMP S21-07 y S21-08 aplica roles y permisos individuales en cada solicitud",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/PANEL.md",
+        "docs/VERIFICATION_REPORT.md",
+        "services/directory_server.py",
+        "services/operator_auth.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel_api.py",
+        "tests/panel_browser.py"
+      ],
+      "added": [
+        "services/panel_roles.py"
+      ]
+    },
+    {
+      "sha": "4de3601f38f41dd61191767b38a32408d4b6d8ff",
+      "author": "ROCLIC",
+      "title": "VIMP S21-09 y S21-10 muestra suspensiones y comprueba el reingreso y el historial",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/VERIFICATION_REPORT.md",
+        "services/directory_store.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel_api.py",
+        "tests/managed_smoke.py",
+        "tests/panel_browser.py"
+      ]
+    },
+    {
+      "sha": "695bb75388d4977ee574f04d979a825a5a04b0dd",
+      "author": "ROCLIC",
+      "title": "VIMP S21-11 a S21-13 correlaciona operaciones y mide actividad y salud",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/VERIFICATION_REPORT.md",
+        "server/panel_bridge.hpp",
+        "services/managed_server.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "tests/panel_browser.py"
+      ]
+    },
+    {
+      "sha": "dd5c77f3022284a154b6fcac42e094bd2ff6d33e",
+      "author": "ROCLIC",
+      "title": "VIMP S21-14 a S21-16 respalda la configuración y avisa de ocupación y errores",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/VERIFICATION_REPORT.md",
+        "services/directory_store.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel_api.py",
+        "services/panel_config.py",
+        "services/panel_roles.py",
+        "tests/panel_browser.py"
+      ]
+    },
+    {
+      "sha": "287f22531c17fc6f4f8e0953d39abf3b5635459e",
+      "author": "ROCLIC",
+      "title": "VIMP S21-17 a S21-21 gestiona varias instancias y audita permisos y resultados",
+      "modified": [
+        ".github/workflows/build.yml",
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/PANEL.md",
+        "docs/VERIFICATION_REPORT.md",
+        "services/directory_server.py",
+        "services/directory_store.py",
+        "services/managed_server.py",
+        "services/panel/app.js",
+        "services/panel/index.html",
+        "services/panel/styles.css",
+        "services/panel_api.py",
+        "tests/managed_smoke.py",
+        "tests/panel_browser.py",
+        "tests/panel_smoke.py"
+      ]
+    },
+    {
+      "sha": "d4e1084b7c5d25634c9311f4bc648aef0dc74b16",
+      "author": "ROCLIC",
+      "title": "VIMP S22-01 a S22-05 instala el SDK y verifica plantillas y diagnósticos",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "engine/resources/resource_manager.cpp",
+        "sdk/resource_tool.cpp",
+        "tests/sdk_smoke.py"
+      ]
+    },
+    {
+      "sha": "f1b6538cb1fd3938b52ed75bd166b986e9d1d8bd",
+      "author": "ROCLIC",
+      "title": "VIMP S22-06 incluye depuración interactiva local para recursos Lua",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "engine/resources/resource_manager.cpp",
+        "engine/resources/resource_manager.hpp",
+        "engine/scripting/script_runtime.cpp",
+        "engine/scripting/script_runtime.hpp",
+        "sdk/resource_tool.cpp",
+        "tests/sdk_smoke.py"
+      ],
+      "added": [
+        "sdk/debugger.hpp"
+      ]
+    },
+    {
+      "sha": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "author": "ROCLIC",
+      "title": "VIMP S22-07 a S22-12 incorpora editor Lua y genera tipos y referencia verificables",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "sdk/resource_tool.cpp"
+      ],
+      "added": [
+        "docs/LUA_API.md",
+        "scripts/lua_reference.py",
+        "sdk/editor/api.js",
+        "sdk/editor/editor.css",
+        "sdk/editor/editor.js",
+        "sdk/editor/index.html",
+        "sdk/types/vimp.lua",
+        "tests/lua_reference.py",
+        "tests/sdk_editor.py"
+      ]
+    },
+    {
+      "sha": "6e7dd407edf78b284875b005aabf7d93eef023a0",
+      "author": "ROCLIC",
+      "title": "VIMP S22-13 a S22-16 mide CPU por recurso, reproduce errores y sincroniza cambios de rol",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "engine/resources/resource_manager.cpp",
+        "engine/resources/resource_manager.hpp",
+        "sdk/resource_tool.cpp",
+        "services/panel/app.js",
+        "tests/panel_browser.py",
+        "tests/sdk_smoke.py"
+      ],
+      "added": [
+        "sdk/resource_lab.py",
+        "tests/resource_lab.py"
+      ]
+    },
+    {
+      "sha": "11d39e4a42e1ef989e8ac76166d85354d4b83ebf",
+      "author": "ROCLIC",
+      "title": "VIMP S22-17 a S22-19 empaqueta recursos, ejecuta suites y reduce el inicio a un comando",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "sdk/package_signature.hpp",
+        "sdk/resource_lab.py",
+        "sdk/resource_tool.cpp",
+        "tests/package_cases.py",
+        "tests/resource_lab.py"
+      ],
+      "added": [
+        "sdk/bundle.py",
+        "tests/sdk_quickstart.py"
+      ]
+    },
+    {
+      "sha": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "author": "ROCLIC",
+      "title": "VIMP S23 distribuye paquetes firmados con dependencias, bloqueo, caché y reversión",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "engine/resources/resource_manager.cpp",
+        "sdk/resource.schema.json"
+      ],
+      "added": [
+        "sdk/distribute.py",
+        "sdk/index.schema.json",
+        "sdk/repository.py",
+        "tests/repository_smoke.py"
+      ]
+    },
+    {
+      "sha": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "author": "ROCLIC",
+      "title": "VIMP S24-01 a S24-18 registra y reproduce sesiones, compara réplicas y mide pérdidas",
+      "modified": [
+        ".github/workflows/build.yml",
+        "CMakeLists.txt",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/VERIFICATION_REPORT.md"
+      ],
+      "added": [
+        "docs/SCENARIOS.md",
+        "tests/scenario.py",
+        "tests/scenario_lab.cpp",
+        "tests/scenario_smoke.py",
+        "tests/transport_conditions.py"
+      ]
+    },
+    {
+      "sha": "4856c3b9a261db083dabb51e6e2e77284348851c",
+      "author": "ROCLIC",
+      "title": "VIMP S24-19 a S24-22 publica series de carga y verifica reproducción y automatización",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SCENARIOS.md",
+        "docs/VERIFICATION_REPORT.md",
+        "tests/load_bots.cpp"
+      ],
+      "added": [
+        "docs/validation/S24-19-soak.json"
+      ]
+    },
+    {
+      "sha": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "author": "ROCLIC",
+      "title": "VIMP S25-01 a S25-27 mide hasta 5000 clientes activos y verifica la sincronización en carga",
+      "modified": [
+        "CMakeLists.txt",
+        "client/client.cpp",
+        "client/client.hpp",
+        "docs/BENCHMARK_RESULTS.md",
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/VERIFICATION_REPORT.md",
+        "server/server.cpp",
+        "server/server.hpp",
+        "tests/load_bots.cpp",
+        "tests/load_dedicated.py"
+      ],
+      "added": [
+        "docs/SCALABILITY.md",
+        "docs/validation/S25-active.json",
+        "docs/validation/S25-stages.json",
+        "tests/scale.py",
+        "tests/scale_smoke.py"
+      ]
+    },
+    {
+      "sha": "27ffd2c9167d566f404edab572505dfbab9d1099",
+      "author": "ROCLIC",
+      "title": "VIMP S25-28 y S25-29 verifica carga sostenida y revisa dependencias del bloque 5",
+      "modified": [
+        "docs/BLOCK_05_CHECKLIST.md",
+        "docs/BLOCK_STATUS.md",
+        "docs/DEVELOPMENT_PROGRESS.md",
+        "docs/NEXT_ACTIONS.md",
+        "docs/SCALABILITY.md",
+        "docs/VERIFICATION_REPORT.md"
+      ],
+      "added": [
+        "docs/validation/S25-sustained.json"
+      ]
+    },
+    {
+      "sha": "c683dfbfc1c379c0e96b62b9931ff62c673fe3a9",
+      "author": "ROCLIC",
+      "title": "VIMP verifica lecturas privilegiadas y corrige instalación y ejemplo Lua tras auditoría",
+      "modified": [
+        "CMakeLists.txt",
+        "docs/LUA_API.md",
+        "docs/PANEL.md",
+        "docs/SCRIPTING.md",
+        "docs/SDK.md",
+        "docs/VERIFICATION_REPORT.md",
+        "scripts/lua_reference.py",
+        "sdk/editor/api.js",
+        "sdk/types/vimp.lua",
+        "services/directory_store.py",
+        "services/panel_api.py",
+        "tests/install_provenance_smoke.py",
+        "tests/lua_reference.py",
+        "tests/managed_smoke.py"
+      ]
+    }
+  ],
+  "requirements": {
+    "S21-01": {
+      "verified_at": "8575c440dc2050433245411a0cdd0d360072862d",
+      "criterion": "El dashboard muestra un resumen operativo del servidor y el estado de sus servicios",
+      "report": "[Resumen operativo en navegador](VERIFICATION_REPORT.md#s21-01)"
+    },
+    "S21-02": {
+      "verified_at": "13baa8c1cbc85033784737df071ca01c3c673770",
+      "criterion": "El panel permite consultar jugadores conectados y ejecutar sobre ellos las acciones de administración autorizadas",
+      "report": "[Jugadores y expulsión por sesión](VERIFICATION_REPORT.md#s21-02)"
+    },
+    "S21-03": {
+      "verified_at": "f3c2ed07cbb40bdff197cd10d05ab94d55e4a498",
+      "criterion": "El panel lista los recursos y permite gestionar su ciclo de vida y consultar su estado",
+      "report": "[Control de recursos Lua](VERIFICATION_REPORT.md#s21-03)"
+    },
+    "S21-04": {
+      "verified_at": "f3c2ed07cbb40bdff197cd10d05ab94d55e4a498",
+      "criterion": "La consola del panel recibe salida del servidor en tiempo real y acepta las operaciones autorizadas",
+      "report": "[Consola operativa del dedicado](VERIFICATION_REPORT.md#s21-04)"
+    },
+    "S21-05": {
+      "verified_at": "8f413b76adfd51530f9df821f593323d4d57c2c4",
+      "criterion": "El operador programa, modifica y cancela reinicios y el panel ejecuta el reinicio en la ventana programada",
+      "report": "[Programación de reinicios](VERIFICATION_REPORT.md#s21-05)"
+    },
+    "S21-06": {
+      "verified_at": "8f413b76adfd51530f9df821f593323d4d57c2c4",
+      "criterion": "El panel permite consultar, editar y validar la configuración del servidor",
+      "report": "[Edición validada por el dedicado](VERIFICATION_REPORT.md#s21-06)"
+    },
+    "S21-07": {
+      "verified_at": "d30b696f2a45bdcd7b38b164f7d4a4fd0847a9b4",
+      "criterion": "El panel permite asignar y revocar permisos y aplica dichos cambios a las operaciones correspondientes",
+      "report": "[Permisos individuales efectivos](VERIFICATION_REPORT.md#s21-07)"
+    },
+    "S21-08": {
+      "verified_at": "d30b696f2a45bdcd7b38b164f7d4a4fd0847a9b4",
+      "criterion": "Se pueden asignar roles administrativos con permisos diferenciados y comprobar el alcance de cada rol",
+      "report": "[Roles administrativos diferenciados](VERIFICATION_REPORT.md#s21-08)"
+    },
+    "S21-09": {
+      "verified_at": "4de3601f38f41dd61191767b38a32408d4b6d8ff",
+      "criterion": "El operador puede aplicar, consultar y levantar baneos, y el servidor aplica su estado vigente al conectar",
+      "report": "[Suspensión y readmisión](VERIFICATION_REPORT.md#s21-09)"
+    },
+    "S21-10": {
+      "verified_at": "4de3601f38f41dd61191767b38a32408d4b6d8ff",
+      "criterion": "El historial conserva operaciones previas y permite al operador consultar su secuencia",
+      "report": "[Secuencia persistente](VERIFICATION_REPORT.md#s21-10)"
+    },
+    "S21-11": {
+      "verified_at": "695bb75388d4977ee574f04d979a825a5a04b0dd",
+      "criterion": "El panel permite consultar logs del servidor y localizar los registros asociados con una operación",
+      "report": "[Registro por operación](VERIFICATION_REPORT.md#s21-11)"
+    },
+    "S21-12": {
+      "verified_at": "695bb75388d4977ee574f04d979a825a5a04b0dd",
+      "criterion": "El panel presenta estadísticas de operación con unidades e intervalos identificables",
+      "report": "[Muestras del proceso](VERIFICATION_REPORT.md#s21-12)"
+    },
+    "S21-13": {
+      "verified_at": "695bb75388d4977ee574f04d979a825a5a04b0dd",
+      "criterion": "La monitorización detecta cambios de salud e informa el estado de la instancia",
+      "report": "[Pérdida y recuperación](VERIFICATION_REPORT.md#s21-13)"
+    },
+    "S21-14": {
+      "verified_at": "dd5c77f3022284a154b6fcac42e094bd2ff6d33e",
+      "criterion": "El panel permite crear y restaurar una copia de respaldo verificando su contenido",
+      "report": "[Respaldo verificado de configuración](VERIFICATION_REPORT.md#s21-14)"
+    },
+    "S21-15": {
+      "verified_at": "dd5c77f3022284a154b6fcac42e094bd2ff6d33e",
+      "criterion": "El panel genera alertas para condiciones operativas configuradas",
+      "report": "[Umbral de ocupación](VERIFICATION_REPORT.md#s21-15)"
+    },
+    "S21-16": {
+      "verified_at": "dd5c77f3022284a154b6fcac42e094bd2ff6d33e",
+      "criterion": "Las operaciones fallidas producen diagnósticos accesibles al operador y muestran su resultado real",
+      "report": "[Diagnóstico comprobable](VERIFICATION_REPORT.md#s21-16)"
+    },
+    "S21-17": {
+      "verified_at": "287f22531c17fc6f4f8e0953d39abf3b5635459e",
+      "criterion": "El operador puede gestionar varias instancias e identificar en cuál se aplica cada acción",
+      "report": "[Instancias independientes](VERIFICATION_REPORT.md#s21-17)"
+    },
+    "S21-18": {
+      "verified_at": "287f22531c17fc6f4f8e0953d39abf3b5635459e",
+      "criterion": "La autenticación protege el acceso al panel, rechaza credenciales inválidas y controla sesiones vencidas o cerradas",
+      "report": "[Aislamiento de sesiones](VERIFICATION_REPORT.md#s21-18)"
+    },
+    "S21-19": {
+      "verified_at": "287f22531c17fc6f4f8e0953d39abf3b5635459e",
+      "criterion": "El registro de auditoría permite rastrear el operador, la acción, el momento y el resultado",
+      "report": "[Auditoría de resultados](VERIFICATION_REPORT.md#s21-19)"
+    },
+    "S21-20": {
+      "verified_at": "287f22531c17fc6f4f8e0953d39abf3b5635459e",
+      "criterion": "Las tareas operativas cubiertas por el panel se ejecutan de extremo a extremo desde su interfaz con los archivos internos gestionados por VIMP",
+      "report": "[Recorrido operativo por interfaz](VERIFICATION_REPORT.md#s21-20)"
+    },
+    "S21-21": {
+      "verified_at": "287f22531c17fc6f4f8e0953d39abf3b5635459e",
+      "criterion": "Cada acción sensible exige un permiso explícito y genera un registro de auditoría, incluida la denegación",
+      "report": "[Matriz de permisos y revalidación](VERIFICATION_REPORT.md#s21-21)",
+      "reverified_at": "c683dfbfc1c379c0e96b62b9931ff62c673fe3a9"
+    },
+    "S22-01": {
+      "verified_at": "d4e1084b7c5d25634c9311f4bc648aef0dc74b16",
+      "criterion": "El SDK de VIMP se distribuye como un conjunto utilizable de herramientas y APIs para desarrollar un recurso",
+      "report": "[Instalación limpia del SDK](VERIFICATION_REPORT.md#s22-01)",
+      "reverified_at": "c683dfbfc1c379c0e96b62b9931ff62c673fe3a9"
+    },
+    "S22-02": {
+      "verified_at": "d4e1084b7c5d25634c9311f4bc648aef0dc74b16",
+      "criterion": "La CLI documenta sus operaciones y devuelve resultados y códigos de salida verificables",
+      "report": "[Contrato de la CLI](VERIFICATION_REPORT.md#s22-02)"
+    },
+    "S22-03": {
+      "verified_at": "d4e1084b7c5d25634c9311f4bc648aef0dc74b16",
+      "criterion": "El generador crea un recurso con archivos y manifiesto que VIMP puede cargar",
+      "report": "[Generación y carga](VERIFICATION_REPORT.md#s22-03)"
+    },
+    "S22-04": {
+      "verified_at": "d4e1084b7c5d25634c9311f4bc648aef0dc74b16",
+      "criterion": "Las plantillas cubren escenarios publicados y cada recurso generado ejecuta el ejemplo correspondiente",
+      "report": "[Plantillas de servidor, cliente y ambas partes](VERIFICATION_REPORT.md#s22-04)"
+    },
+    "S22-05": {
+      "verified_at": "d4e1084b7c5d25634c9311f4bc648aef0dc74b16",
+      "criterion": "Los validadores aceptan recursos válidos y señalan la ubicación y causa de los errores de recursos inválidos",
+      "report": "[Errores localizados](VERIFICATION_REPORT.md#s22-05)"
+    },
+    "S22-06": {
+      "verified_at": "f1b6538cb1fd3938b52ed75bd166b986e9d1d8bd",
+      "criterion": "El depurador Lua permite inspeccionar la ejecución de un recurso, pausarla y reanudarla",
+      "report": "[Pausa e inspección Lua](VERIFICATION_REPORT.md#s22-06)"
+    },
+    "S22-07": {
+      "verified_at": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "criterion": "El autocompletado propone símbolos de la API de VIMP en un editor compatible",
+      "report": "[Autocompletado contextual](VERIFICATION_REPORT.md#s22-07)"
+    },
+    "S22-08": {
+      "verified_at": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "criterion": "Las definiciones de tipos describen los símbolos y las firmas públicas correspondientes a la versión del SDK",
+      "report": "[Tipos de la versión instalada](VERIFICATION_REPORT.md#s22-08)"
+    },
+    "S22-09": {
+      "verified_at": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "criterion": "La documentación de APIs cubre las operaciones, parámetros, retornos y ejemplos del SDK",
+      "report": "[Referencia pública de Lua](VERIFICATION_REPORT.md#s22-09)",
+      "reverified_at": "c683dfbfc1c379c0e96b62b9931ff62c673fe3a9"
+    },
+    "S22-10": {
+      "verified_at": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "criterion": "La documentación de natives indica firmas, disponibilidad y ejemplos de uso",
+      "report": "[Catálogo de funciones nativas](VERIFICATION_REPORT.md#s22-10)"
+    },
+    "S22-11": {
+      "verified_at": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "criterion": "Una herramienta genera automáticamente documentación de APIs y detecta diferencias cuando cambia la fuente",
+      "report": "[Generación y detección de cambios](VERIFICATION_REPORT.md#s22-11)"
+    },
+    "S22-12": {
+      "verified_at": "174a8e0290c615f87c8991d2f33e0ebea11530bb",
+      "criterion": "Los ejemplos publicados se ejecutan con el SDK y producen el resultado documentado",
+      "report": "[Ejemplos ejecutables](VERIFICATION_REPORT.md#s22-12)"
+    },
+    "S22-13": {
+      "verified_at": "6e7dd407edf78b284875b005aabf7d93eef023a0",
+      "criterion": "Las herramientas de perfilado localizan consumo de CPU y memoria por recurso en un escenario medible",
+      "report": "[CPU y memoria por recurso](VERIFICATION_REPORT.md#s22-13)"
+    },
+    "S22-14": {
+      "verified_at": "6e7dd407edf78b284875b005aabf7d93eef023a0",
+      "criterion": "Las herramientas de diagnóstico recogen información suficiente para reproducir errores de carga o ejecución",
+      "report": "[Diagnóstico reproducible](VERIFICATION_REPORT.md#s22-14)"
+    },
+    "S22-15": {
+      "verified_at": "6e7dd407edf78b284875b005aabf7d93eef023a0",
+      "criterion": "Las herramientas de migración convierten los elementos portables de recursos Lua de ecosistemas previos e identifican lo que requiere adaptación",
+      "report": "[Migración comprobada](VERIFICATION_REPORT.md#s22-15)"
+    },
+    "S22-16": {
+      "verified_at": "6e7dd407edf78b284875b005aabf7d93eef023a0",
+      "criterion": "El analizador de compatibilidad identifica capacidades, dependencias y construcciones incompatibles de un recurso",
+      "report": "[Análisis de compatibilidad](VERIFICATION_REPORT.md#s22-16)"
+    },
+    "S22-17": {
+      "verified_at": "11d39e4a42e1ef989e8ac76166d85354d4b83ebf",
+      "criterion": "La herramienta de empaquetado genera un artefacto que el entorno de VIMP puede instalar y verificar",
+      "report": "[Paquete portable firmado](VERIFICATION_REPORT.md#s22-17)"
+    },
+    "S22-18": {
+      "verified_at": "11d39e4a42e1ef989e8ac76166d85354d4b83ebf",
+      "criterion": "El framework de pruebas ejecuta casos de recursos y distingue resultados correctos, fallos y errores de carga",
+      "report": "[Ejecución de suites Lua](VERIFICATION_REPORT.md#s22-18)"
+    },
+    "S22-19": {
+      "verified_at": "11d39e4a42e1ef989e8ac76166d85354d4b83ebf",
+      "criterion": "Se mide el tiempo y los pasos necesarios para crear y ejecutar un recurso en VIMP y se eliminan los pasos evitables detectados",
+      "report": "[Menos pasos de creación](VERIFICATION_REPORT.md#s22-19)"
+    },
+    "S23-01": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "Un repositorio de recursos permite publicar, localizar y obtener versiones de paquetes",
+      "report": "[Publicación desde un repositorio propio](VERIFICATION_REPORT.md#s23-01)"
+    },
+    "S23-02": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "Las versiones semánticas distinguen cambios mayores, menores y correcciones, y se ordenan según sus reglas",
+      "report": "[Versiones estables y rangos](VERIFICATION_REPORT.md#s23-02)"
+    },
+    "S23-03": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "El resolvedor elige dependencias compatibles y diagnostica conflictos de versiones",
+      "report": "[Resolución con retroceso](VERIFICATION_REPORT.md#s23-03)"
+    },
+    "S23-04": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "La instalación automática descarga, verifica y coloca el recurso y las dependencias resueltas",
+      "report": "[Instalación en destino limpio](VERIFICATION_REPORT.md#s23-04)"
+    },
+    "S23-05": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "Una actualización sustituye la versión instalada según la política de compatibilidad seleccionada",
+      "report": "[Políticas de actualización](VERIFICATION_REPORT.md#s23-05)"
+    },
+    "S23-06": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "Los archivos de bloqueo fijan la resolución completa e instalan las mismas versiones en entornos limpios",
+      "report": "[Reconstrucción con bloqueo](VERIFICATION_REPORT.md#s23-06)"
+    },
+    "S23-07": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "La verificación de integridad identifica y rechaza un artefacto dañado",
+      "report": "[Integridad de contenidos](VERIFICATION_REPORT.md#s23-07)"
+    },
+    "S23-08": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "La verificación de firmas acepta paquetes firmados por claves de confianza y rechaza firmas inválidas",
+      "report": "[Clave de confianza](VERIFICATION_REPORT.md#s23-08)"
+    },
+    "S23-09": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "La caché reutiliza descargas verificadas y distingue entradas por versión e integridad",
+      "report": "[Caché revalidada](VERIFICATION_REPORT.md#s23-09)"
+    },
+    "S23-10": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "La reversión recupera la última versión utilizable y sus dependencias tras una actualización fallida",
+      "report": "[Reversión del grafo](VERIFICATION_REPORT.md#s23-10)"
+    },
+    "S23-11": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "El instalador verifica la compatibilidad declarada de cada paquete con el destino",
+      "report": "[Compatibilidad de destino](VERIFICATION_REPORT.md#s23-11)"
+    },
+    "S23-12": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "Los metadatos del paquete se pueden publicar, consultar y validar contra su esquema",
+      "report": "[Índice versionado](VERIFICATION_REPORT.md#s23-12)"
+    },
+    "S23-13": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "El análisis defensivo de paquetes informa riesgos de dependencias y configuraciones antes de publicar o instalar",
+      "report": "[Avisos antes de activar](VERIFICATION_REPORT.md#s23-13)"
+    },
+    "S23-14": {
+      "verified_at": "90ce86c19595ca136149fd01576da4c6b30d7d9b",
+      "criterion": "Una comunidad puede distribuir e instalar recursos desde un repositorio propio con el servicio central de VIMP deshabilitado",
+      "report": "[Distribución sin servicio central](VERIFICATION_REPORT.md#s23-14)"
+    },
+    "S24-01": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Los clientes sin interfaz se conectan y ejecutan escenarios sin sesión gráfica",
+      "report": "[Clientes sin interfaz](VERIFICATION_REPORT.md#s24-01)"
+    },
+    "S24-02": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Los bots automatizados ejecutan acciones configurables y reportan resultados individuales",
+      "report": "[Resultados por bot](VERIFICATION_REPORT.md#s24-02)"
+    },
+    "S24-03": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "El simulador genera perfiles de jugadores con ritmos y acciones representativos y controlables",
+      "report": "[Ritmos de los jugadores](VERIFICATION_REPORT.md#s24-03)"
+    },
+    "S24-04": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "El simulador reproduce patrones seleccionables de volumen y frecuencia del tráfico de juego",
+      "report": "[Tráfico observado](VERIFICATION_REPORT.md#s24-04)"
+    },
+    "S24-05": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "El simulador ejecuta recorridos de vehículos y valida su estado observado",
+      "report": "[Trayectoria del vehículo](VERIFICATION_REPORT.md#s24-05)"
+    },
+    "S24-06": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "El simulador crea, actualiza y retira entidades dentro de un escenario comprobable",
+      "report": "[Ciclo de entidad](VERIFICATION_REPORT.md#s24-06)"
+    },
+    "S24-07": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "El simulador carga recursos Lua y reproduce acciones y fallos de scripts controlados",
+      "report": "[Aislamiento de scripts en el escenario](VERIFICATION_REPORT.md#s24-07)"
+    },
+    "S24-08": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Una sesión puede grabarse con eventos, tiempos y datos suficientes para reproducir el escenario",
+      "report": "[Grabación inspeccionable](VERIFICATION_REPORT.md#s24-08)"
+    },
+    "S24-09": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Una sesión grabada puede reproducirse y comprobarse contra el resultado de referencia",
+      "report": "[Reproducción del recorrido](VERIFICATION_REPORT.md#s24-09)"
+    },
+    "S24-10": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Se pueden capturar estados completos de los componentes seleccionados en puntos del escenario",
+      "report": "[Capturas completas de posición](VERIFICATION_REPORT.md#s24-10)"
+    },
+    "S24-11": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Una herramienta compara snapshots y localiza diferencias de estado entre ejecuciones",
+      "report": "[Localización de diferencias](VERIFICATION_REPORT.md#s24-11)"
+    },
+    "S24-12": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Los escenarios aplican latencia configurable y registran el retardo observado",
+      "report": "[Retardo medido](VERIFICATION_REPORT.md#s24-12)"
+    },
+    "S24-13": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Los escenarios aplican pérdida de paquetes configurable y registran la pérdida observada",
+      "report": "[Pérdidas medidas](VERIFICATION_REPORT.md#s24-13)"
+    },
+    "S24-14": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "Los escenarios simulan desconexiones y comprueban el comportamiento de sesión y recuperación",
+      "report": "[Salida y recuperación](VERIFICATION_REPORT.md#s24-14)"
+    },
+    "S24-15": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "La suite reproduce fallos históricos y comprueba que las correcciones se conservan",
+      "report": "[Regresiones de red](VERIFICATION_REPORT.md#s24-15)"
+    },
+    "S24-16": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "La suite verifica operaciones simultáneas y la consistencia de sus resultados",
+      "report": "[Acciones simultáneas](VERIFICATION_REPORT.md#s24-16)"
+    },
+    "S24-17": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "La suite comprueba controles de acceso, límites de entrada y manejo defensivo de fallos",
+      "report": "[Controles de acceso y entrada](VERIFICATION_REPORT.md#s24-17)"
+    },
+    "S24-18": {
+      "verified_at": "d1be0c1210738240bb5eda7e7d18e75644855692",
+      "criterion": "El banco de carga ejecuta perfiles parametrizados y registra resultados y errores",
+      "report": "[Perfiles de carga](VERIFICATION_REPORT.md#s24-18)"
+    },
+    "S24-19": {
+      "verified_at": "4856c3b9a261db083dabb51e6e2e77284348851c",
+      "criterion": "Las pruebas prolongadas registran duración, fallos y evolución de métricas durante toda la ejecución",
+      "report": "[Serie de tres minutos](VERIFICATION_REPORT.md#s24-19)"
+    },
+    "S24-20": {
+      "verified_at": "4856c3b9a261db083dabb51e6e2e77284348851c",
+      "criterion": "Un escenario repetido con la misma configuración, datos y semilla produce resultados deterministas dentro del alcance documentado",
+      "report": "[Repetición determinista](VERIFICATION_REPORT.md#s24-20)"
+    },
+    "S24-21": {
+      "verified_at": "4856c3b9a261db083dabb51e6e2e77284348851c",
+      "criterion": "CI/CD ejecuta automáticamente las pruebas configuradas y publica sus resultados",
+      "report": "[Resultados automáticos de CI](VERIFICATION_REPORT.md#s24-21)"
+    },
+    "S24-22": {
+      "verified_at": "4856c3b9a261db083dabb51e6e2e77284348851c",
+      "criterion": "Las herramientas de VIMP demuestran una ventaja global en una evaluación equivalente, con resultados por cobertura, automatización, reproducción y diagnóstico",
+      "report": "[Evaluación por cuatro dimensiones](VERIFICATION_REPORT.md#s24-22)"
+    },
+    "S25-01": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 16 clientes y publica el resultado con su perfil de actividad",
+      "report": "[16 clientes en una instancia](VERIFICATION_REPORT.md#s25-01)"
+    },
+    "S25-02": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 32 clientes y publica el resultado con su perfil de actividad",
+      "report": "[32 clientes en una instancia](VERIFICATION_REPORT.md#s25-02)"
+    },
+    "S25-03": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 64 clientes y publica el resultado con su perfil de actividad",
+      "report": "[64 clientes en una instancia](VERIFICATION_REPORT.md#s25-03)"
+    },
+    "S25-04": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 100 clientes y publica el resultado con su perfil de actividad",
+      "report": "[100 clientes en una instancia](VERIFICATION_REPORT.md#s25-04)"
+    },
+    "S25-05": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 250 clientes y publica el resultado con su perfil de actividad",
+      "report": "[250 clientes en una instancia](VERIFICATION_REPORT.md#s25-05)"
+    },
+    "S25-06": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 500 clientes y publica el resultado con su perfil de actividad",
+      "report": "[500 clientes en una instancia](VERIFICATION_REPORT.md#s25-06)"
+    },
+    "S25-07": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 1.000 clientes y publica el resultado con su perfil de actividad",
+      "report": "[1000 clientes en una instancia](VERIFICATION_REPORT.md#s25-07)"
+    },
+    "S25-08": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa un escenario de 2.000 clientes y publica el resultado con su perfil de actividad",
+      "report": "[2000 clientes en 2 instancias](VERIFICATION_REPORT.md#s25-08)"
+    },
+    "S25-09": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "El laboratorio evalúa 5.000 clientes como objetivo experimental y registra el alcance y las limitaciones del ensayo",
+      "report": "[5000 clientes en 5 instancias](VERIFICATION_REPORT.md#s25-09)"
+    },
+    "S25-10": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "La revisión de escalabilidad identifica y justifica cada límite fijo de sesiones, entidades, tamaño de paquetes y snapshots, y elimina los límites arbitrarios de prototipos",
+      "report": "[Límites de sesión y replicación](VERIFICATION_REPORT.md#s25-10)"
+    },
+    "S25-11": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Las pruebas aumentan la carga por escalones acordes con el hardware y los recursos disponibles",
+      "report": "[Progresión controlada](VERIFICATION_REPORT.md#s25-11)"
+    },
+    "S25-12": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran el consumo de CPU durante la ejecución de carga",
+      "report": "[CPU durante la carga](VERIFICATION_REPORT.md#s25-12)"
+    },
+    "S25-13": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran el consumo de RAM durante la ejecución de carga",
+      "report": "[Memoria residente](VERIFICATION_REPORT.md#s25-13)"
+    },
+    "S25-14": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes calculan la latencia media y los percentiles p95 y p99 a partir del mismo conjunto de muestras",
+      "report": "[Distribución de latencia](VERIFICATION_REPORT.md#s25-14)"
+    },
+    "S25-15": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran jitter con una definición de cálculo documentada",
+      "report": "[Variación entre respuestas](VERIFICATION_REPORT.md#s25-15)"
+    },
+    "S25-16": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran la pérdida de paquetes por escenario",
+      "report": "[Entrega de fragmentos](VERIFICATION_REPORT.md#s25-16)"
+    },
+    "S25-17": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran el ancho de banda con unidades y dirección del tráfico",
+      "report": "[Ancho de banda](VERIFICATION_REPORT.md#s25-17)"
+    },
+    "S25-18": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran paquetes por segundo con una ventana de medición explícita",
+      "report": "[Paquetes por segundo](VERIFICATION_REPORT.md#s25-18)"
+    },
+    "S25-19": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran la frecuencia de ticks alcanzada bajo carga",
+      "report": "[Cadencia del servidor](VERIFICATION_REPORT.md#s25-19)"
+    },
+    "S25-20": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran la duración de ticks y su variación durante la carga",
+      "report": "[Variación de trabajo por tick](VERIFICATION_REPORT.md#s25-20)"
+    },
+    "S25-21": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes miden el tiempo de serialización durante la carga",
+      "report": "[Serialización de vistas](VERIFICATION_REPORT.md#s25-21)"
+    },
+    "S25-22": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes miden el tiempo de procesamiento del servidor durante la carga",
+      "report": "[Procesamiento de servidor](VERIFICATION_REPORT.md#s25-22)"
+    },
+    "S25-23": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran cuántas entidades se sincronizan en cada perfil ensayado",
+      "report": "[Entidades y vistas](VERIFICATION_REPORT.md#s25-23)"
+    },
+    "S25-24": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran el número de recursos Lua activos y los perfiles ejecutados",
+      "report": "[Carga Lua activa](VERIFICATION_REPORT.md#s25-24)"
+    },
+    "S25-25": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes calculan el consumo por jugador y especifican el denominador y las condiciones del ensayo",
+      "report": "[Coste por bot](VERIFICATION_REPORT.md#s25-25)"
+    },
+    "S25-26": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes cuantifican la precisión de la sincronización frente al estado autoritativo",
+      "report": "[Precisión en movimiento y en reposo](VERIFICATION_REPORT.md#s25-26)"
+    },
+    "S25-27": {
+      "verified_at": "a20f2a0430f3ad56b147062abc2c636a1b69a394",
+      "criterion": "Los informes registran la estabilidad mediante fallos, desconexiones y evolución de métricas durante el ensayo",
+      "report": "[Estabilidad de conexiones](VERIFICATION_REPORT.md#s25-27)"
+    },
+    "S25-28": {
+      "verified_at": "27ffd2c9167d566f404edab572505dfbab9d1099",
+      "criterion": "El laboratorio ejecuta escenarios de carga prolongados cuando el entorno lo permite y documenta duración y perfil",
+      "report": "[Carga continua](VERIFICATION_REPORT.md#s25-28)"
+    },
+    "S25-29": {
+      "verified_at": "27ffd2c9167d566f404edab572505dfbab9d1099",
+      "criterion": "Los resultados distinguen sesiones conectadas, bots inactivos y jugadores con carga representativa, y reservan cualquier afirmación sobre 5.000 jugadores reales a evidencia de esa carga",
+      "report": "[Alcance del laboratorio](VERIFICATION_REPORT.md#s25-29)"
+    }
+  }
+}
