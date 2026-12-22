@@ -1,5 +1,8 @@
 # Progreso de ingeniería de VIMP
 
+**22 de diciembre de 2026 · Bloque 5 verificado.** Se completaron 105 requisitos y 12 controles. [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · [Dictamen independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05).
+
+
 **22 de diciembre de 2026 · Verificación de cierre del bloque 5.** El [inventario](validation/block05-inventory.json) identifica las revisiones por requisito y las [correcciones de auditoría](VERIFICATION_REPORT.md#reapertura-de-s21-21-y-s22-01-y-s22-09). La suite local pasó [41 de 41 pruebas](validation/block05-windows.json). Se amplió la medición a [diez minutos con 500 clientes](SCALABILITY.md#diez-minutos-con-500-clientes).
 
 

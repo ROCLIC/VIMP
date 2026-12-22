@@ -2,10 +2,11 @@
 
 **Bloque activo** 5
 
-**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
 
-El bloque 5 acumula 105 de 105 requisitos verificados y 3 de 12 controles.
-[Lista activa](BLOCK_05_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05).
+El bloque 5 cerró con 105 de 105 requisitos verificados y 12 de 12 controles.
+[Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · Código aprobado `c683dfb`.
+[Lista verificada](BLOCK_05_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05).
 
 **Cierre archivado del bloque 04** `c6804153b53a210765740f85b648de6a46766eae`
 

@@ -671,9 +671,97 @@ La comparación de c680415 con a20f2a0 muestra 34 archivos añadidos, 36 modific
 
 Se cotejaron [procedencia](../THIRD_PARTY.md) y [avisos](../THIRD_PARTY_NOTICES.md). git diff --exit-code c680415 -- vcpkg.json vcpkg-configuration.json cmake THIRD_PARTY.md THIRD_PARTY_NOTICES.md pasó sin cambios. El código del bloque es propio. Se reutilizan las bibliotecas ya integradas y la biblioteca estándar de Python. La herramienta de pruebas de navegador 1.59.0 declara Apache-2.0 en sus metadatos locales. El navegador y el controlador se instalan en el entorno de pruebas y no se redistribuyen en VIMP. No se incorporaron fuentes ni binarios externos. El repositorio sigue sin licencia general declarada.
 
+### Cierre 05 G04
+
+**Compilaciones de la revisión auditada**
+
+El código de [c683dfb](https://github.com/ROCLIC/VIMP/commit/c683dfbfc1c379c0e96b62b9931ff62c673fe3a9) se compiló con `cmake --build --preset windows-mingw --parallel 4` en Release con VIMP_PANEL_BROWSER_TEST activado. Se verificó `cmake --install build/windows-mingw --prefix <destino nuevo>` probando vimp-resource desde la instalación. La [matriz de compilación](https://github.com/ROCLIC/VIMP/actions/runs/50980744628) ejecutó windows-msvc y linux, además de la variante Linux con comprobación de memoria y comportamiento indefinido. Los tres destinos terminaron sin errores de compilación.
+
+### Cierre 05 G05
+
+**Suite completa sin omisiones**
+
+[Informe local por prueba](validation/block05-windows.json). `ctest --preset windows-mingw --output-on-failure --output-junit build/windows-mingw/block5-audited.xml` completó 41/41 en 385,31 s. Las tres suites nativas incluidas comprenden 319 casos generales, 65 de protocolo y 15 de almacenamiento. No hubo casos omitidos. También pasaron las 11 pruebas de `python -m unittest discover -s tests -p block_gate_test.py`, el SDK instalado y las suites remotas de [Windows](https://github.com/ROCLIC/VIMP/actions/runs/50980744628/job/157387983328) y [Linux](https://github.com/ROCLIC/VIMP/actions/runs/50980744628/job/157387982912). Los registros de CI confirmaron 40/40 en Windows MSVC, 36/36 en Linux y 3/3 con sanitizadores. Se comprobó la publicación de los tres informes de pruebas y del paquete Linux.
+
+### Cierre 05 G06
+
+**Integración y regresión**
+
+Se repitió la suite completa después de la revisión. Pasaron las rutas de persistencia, rol, flota, asientos, invitaciones, conexión, cuenta y actualización, el proceso supervisado y el panel en navegador. El catálogo y el SDK ejecutaron paquetes y plantillas de ambos lados. Los [tres contratos de almacenamiento](https://github.com/ROCLIC/VIMP/actions/runs/50980744919) y el empaquetado de Linux terminaron correctamente.
+
+### Cierre 05 G07
+
+**Revisión defensiva**
+
+Se revisaron origen, sesión, permisos, rechazo de operaciones, revocación de reinicios, validación de configuración, registro de lecturas, separación de instancias y filtrado de secretos. Se verificaron rutas y tamaños de paquetes, firma, contenido alterado, caché dañada, reversión y rechazo de código que excede el presupuesto. Pasaron los casos negativos y las tres suites nativas con ASan y UBSan en CI. [Correcciones de auditoría](#reapertura-de-s21-21-y-s22-01-y-s22-09). El panel presupone una cuenta local de supervisor y un directorio de configuración protegidos.
+
+### Cierre 05 G08
+
+**Mediciones reproducibles**
+
+[Metodología, escalones y límites](SCALABILITY.md). Dos series alcanzaron 5000 bots en cinco mundos. La prueba individual alcanzó 1024. La [serie de diez minutos](validation/S25-500-600s.json) añadió 600 muestras, 971 125 movimientos y 500 cierres. Hubo un tick fuera de plazo entre 18 000. El aumento observado de memoria entre el primer y último minuto no se ha atribuido por completo. Se conservan también los escenarios de [reproducción y red](SCENARIOS.md) y el perfil Lua de [S22-13](#s22-13).
+
+### Cierre 05 G09
+
+**Guías y contratos públicos**
+
+Se cotejaron [panel](PANEL.md), [SDK](SDK.md), [recursos](RESOURCES.md), [scripting](SCRIPTING.md), [API generada](LUA_API.md), [sesiones](SCENARIOS.md) y [escala](SCALABILITY.md). La prueba de instalación compara las cuatro guías del SDK y sus enlaces locales. El generador coteja 60 símbolos y tres funciones nativas. Las pruebas cubren el índice y el paquete firmado. El formato del protocolo binario permanece intacto.
+
+### Cierre 05 G10
+
+**Evidencias por requisito y revisión**
+
+El [inventario](validation/block05-inventory.json) reúne las revisiones desde c680415, los archivos y las 105 referencias de la lista de control, incluidas las tres verificaciones repetidas tras auditoría. La revisión documental [c81bd09](https://github.com/ROCLIC/VIMP/commit/c81bd098c1c83c6bd4962e0efc5bf9ffff9c14ed) contiene el informe de Windows, el inventario y la serie de 500 bots. Se cotejaron las pruebas y los enlaces con `python scripts/check_blocks.py` y las marcas de autoría con `python scripts/check_source_marks.py`.
+
+### Cierre 05 G11
+
+**Auditoría independiente**
+
+[Dictamen](#auditoría-independiente-del-bloque-05) sobre la revisión corregida. Git confirmó que los cambios posteriores al código aprobado están limitados a la documentación.
+
+### Cierre 05 G12
+
+**Acta de cierre**
+
+[Acta consolidada](#acta-de-cierre-del-bloque-05). Se contrastaron los recuentos por área, las evidencias y el resultado de la revisión independiente con la puerta de calidad.
+
 ## Auditoría independiente del bloque 05
 
-Pendiente de la revisión de cierre.
+**Auditoría independiente bloque 05** `APPROVED` `c683dfbfc1c379c0e96b62b9931ff62c673fe3a9`
+
+El revisor independiente examinó los 105 criterios contra la directiva, el código y las pruebas desde c680415. El primer dictamen sobre 27ffd2c dejó abierto el bloque por el registro de lecturas privilegiadas y la documentación del SDK. El revisor cotejó los 14 archivos del [cambio correctivo](https://github.com/ROCLIC/VIMP/commit/c683dfbfc1c379c0e96b62b9931ff62c673fe3a9). Verificó en SQLite la agrupación de lecturas y la separación por sesión, minuto e instancia. Comprobó las guías instaladas, el ejemplo de despacho y la regeneración de 60 símbolos y tres funciones nativas. Aprobó la revisión corregida en el alcance del adaptador simulado.
+
+La revisión también cotejó publicación, resolución, instalación y reversión de recursos, las seis corridas comparativas y los veinte ensayos de las dos series de escalabilidad y la carga inicial de tres minutos. La serie adicional de 500 clientes durante diez minutos y la verificación integral de CI se acreditan por separado en G08 y G05. Los cambios posteriores a la revisión funcional se limitan a docs.
+
+
+## Acta de cierre del bloque 05
+
+22 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
+
+| Apartado | Requisitos originales | Verificados | Pendientes | Bloqueados |
+|---|---:|---:|---:|---:|
+| S21 · Panel de administración | 21 | 21 | 0 | 0 |
+| S22 · SDK | 19 | 19 | 0 | 0 |
+| S23 · Distribución de recursos | 14 | 14 | 0 | 0 |
+| S24 · Pruebas | 22 | 22 | 0 | 0 |
+| S25 · Escalabilidad | 29 | 29 | 0 | 0 |
+| **Total** | **105** | **105** | **0** | **0** |
+
+Se completaron los [12 controles](BLOCK_05_CHECKLIST.md) y la [auditoría independiente](#auditoría-independiente-del-bloque-05) aprobó `c683dfbfc1c379c0e96b62b9931ff62c673fe3a9`. La comprobación de cierre es `python scripts/check_blocks.py --close 5`. El bloque activo permanece en 5. El bloque 6 sigue sin iniciar.
+
+### Entrega y trazabilidad
+
+- Se amplió el panel con control del dedicado y de sesiones, recursos Lua, consola, programación, alertas, copias, roles y auditoría por instancia. Se corrigieron la carrera al asignar roles y las omisiones de registro de consultas privilegiadas.
+- Se incorporaron el depurador, los tipos, el editor, el diagnóstico reproducible, la generación de referencias y las pruebas de recursos. Se corrigieron enlaces de instalación y la explicación del despacho de exports.
+- El catálogo permite distribuir paquetes firmados desde repositorios propios con resolución, bloqueo, caché, actualización y reversión. Se verificaron versiones estables y escenarios de fallo.
+- Se añadieron grabación, reproducción, diferencias de estado, pruebas con retardo y pérdida, e informes automáticos. El laboratorio retiró el límite redundante de 1000 bots y comprobó tanto la actividad como el cierre.
+- El [inventario por revisión](validation/block05-inventory.json) detalla los hashes y archivos de los 21 commits de ROCLIC entre la base `c6804153b53a210765740f85b648de6a46766eae` y la revisión funcional, con 35 archivos añadidos y 38 modificados. El commit de evidencias `c81bd098c1c83c6bd4962e0efc5bf9ffff9c14ed` añade los informes block05-inventory.json, block05-windows.json y S25-500-600s.json en docs/validation. Con el acta se contabilizan 38 archivos añadidos, 38 modificados y cero eliminados. Se mantienen las [dependencias y avisos existentes](#cierre-05-g03), sin incorporar nuevas fuentes de terceros.
+
+### Resultados y alcance
+
+La [compilación](#cierre-05-g04) y las [pruebas](#cierre-05-g05) pasaron en las tres configuraciones. Se verificaron 41/41 pruebas locales en Windows, 40/40 en Windows MSVC, 36/36 en Linux, 3/3 suites instrumentadas y los contratos de almacenamiento. Los 11 casos del propio control de cierre pasaron.
+
+En una instancia se probaron hasta 1024 clientes. Con 500 bots durante diez minutos se midieron 30 Hz, RTT p95 de 43,12 ms y un tick tardío de 18 000. Con 5000 bots en cinco instancias durante ocho segundos se midieron 29,95 Hz, RTT p95 de 92,44 ms y 148 ticks tardíos de 1199. La [medición de capacidad](SCALABILITY.md) describe el consumo de memoria y sus límites. Estos resultados acreditan un laboratorio con clientes simulados. La integración con GTA VI y la capacidad de un mundo compartido para 5000 jugadores reales quedan fuera de esta evidencia.
 
 
 ## Entrada del bloque 04

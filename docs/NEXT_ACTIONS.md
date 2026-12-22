@@ -5,7 +5,7 @@
 
 **Bloque activo** 5. [Lista y dependencias](BLOCK_05_CHECKLIST.md).
 
-Revisar los controles de cierre del bloque 5 desde G04. Mantener el bloque 6 sin iniciar.
+**Bloque 5 cerrado** con 105/105 requisitos y 12/12 controles. [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05). Mantener el bloque 6 sin iniciar.
 
 ## Historial del bloque 4
 

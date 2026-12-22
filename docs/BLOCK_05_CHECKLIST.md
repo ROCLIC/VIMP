@@ -1,6 +1,6 @@
 # Bloque 05. Panel, SDK, distribución, pruebas y escalabilidad
 
-Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05). La última columna indica la evidencia que se deberá reunir para comprobar cada criterio.
+Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05). La última columna enlaza la evidencia comprobada para cada criterio.
 
 ## 21. Panel de administración
 
@@ -139,12 +139,12 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05) |
 | G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario y dependencias](VERIFICATION_REPORT.md#cierre-05-g02) |
 | G03 | Comprobar licencias y procedencia | VERIFIED | [Procedencia de los cambios](VERIFICATION_REPORT.md#cierre-05-g03) |
-| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión de cierre de S21 a S25 |
-| G05 | Pasar todas las pruebas aplicables de S21 a S25 y las regresiones de S16 a S20 | PENDING | Revisión de cierre de S21 a S25 |
-| G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión de cierre de S21 a S25 |
-| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión de cierre de S21 a S25 |
-| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión de cierre de S21 a S25 |
-| G09 | Actualizar documentación y contratos | PENDING | Revisión de cierre de S21 a S25 |
-| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Revisión de cierre de S21 a S25 |
-| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión de cierre de S21 a S25 |
-| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión de cierre de S21 a S25 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | VERIFIED | [Compilaciones de la revisión auditada](VERIFICATION_REPORT.md#cierre-05-g04) |
+| G05 | Pasar todas las pruebas aplicables de S21 a S25 y las regresiones de S16 a S20 | VERIFIED | [Suite completa sin omisiones](VERIFICATION_REPORT.md#cierre-05-g05) |
+| G06 | Verificar integración, estabilidad y regresiones | VERIFIED | [Integración y regresión](VERIFICATION_REPORT.md#cierre-05-g06) |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | VERIFIED | [Revisión defensiva](VERIFICATION_REPORT.md#cierre-05-g07) |
+| G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Mediciones reproducibles](VERIFICATION_REPORT.md#cierre-05-g08) |
+| G09 | Actualizar documentación y contratos | VERIFIED | [Guías y contratos públicos](VERIFICATION_REPORT.md#cierre-05-g09) |
+| G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Evidencias por requisito y revisión](VERIFICATION_REPORT.md#cierre-05-g10) |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05) `c683dfbfc1c379c0e96b62b9931ff62c673fe3a9` |
+| G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) |
