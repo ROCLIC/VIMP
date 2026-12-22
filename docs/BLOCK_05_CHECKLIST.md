@@ -129,18 +129,18 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S25-25 | Los informes calculan el consumo por jugador y especifican el denominador y las condiciones del ensayo | VERIFIED | [Coste por bot](VERIFICATION_REPORT.md#s25-25) |
 | S25-26 | Los informes cuantifican la precisión de la sincronización frente al estado autoritativo | VERIFIED | [Precisión en movimiento y en reposo](VERIFICATION_REPORT.md#s25-26) |
 | S25-27 | Los informes registran la estabilidad mediante fallos, desconexiones y evolución de métricas durante el ensayo | VERIFIED | [Estabilidad de conexiones](VERIFICATION_REPORT.md#s25-27) |
-| S25-28 | El laboratorio ejecuta escenarios de carga prolongados cuando el entorno lo permite y documenta duración y perfil | PENDING | Informe de una ejecución sostenida y condiciones del entorno |
-| S25-29 | Los resultados distinguen sesiones conectadas, bots inactivos y jugadores con carga representativa, y reservan cualquier afirmación sobre 5.000 jugadores reales a evidencia de esa carga | PENDING | Informe con actividad por cliente, método de medición y alcance de las conclusiones |
+| S25-28 | El laboratorio ejecuta escenarios de carga prolongados cuando el entorno lo permite y documenta duración y perfil | VERIFIED | [Carga continua](VERIFICATION_REPORT.md#s25-28) |
+| S25-29 | Los resultados distinguen sesiones conectadas, bots inactivos y jugadores con carga representativa, y reservan cualquier afirmación sobre 5.000 jugadores reales a evidencia de esa carga | VERIFIED | [Alcance del laboratorio](VERIFICATION_REPORT.md#s25-29) |
 
 ## Controles de cierre
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05) |
-| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Revisión de cierre de S21 a S25 |
-| G03 | Comprobar licencias y procedencia | PENDING | Revisión de cierre de S21 a S25 |
+| G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario y dependencias](VERIFICATION_REPORT.md#cierre-05-g02) |
+| G03 | Comprobar licencias y procedencia | VERIFIED | [Procedencia de los cambios](VERIFICATION_REPORT.md#cierre-05-g03) |
 | G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión de cierre de S21 a S25 |
-| G05 | Pasar todas las pruebas aplicables de S16 a S20 | PENDING | Revisión de cierre de S21 a S25 |
+| G05 | Pasar todas las pruebas aplicables de S21 a S25 y las regresiones de S16 a S20 | PENDING | Revisión de cierre de S21 a S25 |
 | G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión de cierre de S21 a S25 |
 | G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión de cierre de S21 a S25 |
 | G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión de cierre de S21 a S25 |

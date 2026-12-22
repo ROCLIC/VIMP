@@ -57,3 +57,7 @@ Mediciones del 22 de diciembre de 2026. Ventanas de 8 s por escalón. Cada fila 
 | 5000 | 5 | 125250 | 29.95 | 46.10 / 92.44 / 113.65 | 148 / 1199 | 564.6 | 91.19 / 250 |
 
 En el ensayo de 5000, 148 de 1199 ticks sobrepasaron su plazo y el p95 del trabajo por tick llegó a 37,47 ms para un presupuesto de 33,33 ms. La primera serie ya registró 142 retrasos a esa escala. La media cercana a 30 Hz oculta esa variación. En esta repetición se observaron 2 560 000 posiciones durante el movimiento. Después de la última entrada, las 320 000 posiciones visibles coincidieron con el servidor en un máximo de 149 ms.
+
+## Prueba sostenida
+
+La [serie de 180 segundos con 100 bots](validation/S25-sustained.json) completó 58 975 movimientos, al menos 589 por cliente, 5401 ticks sin vencimientos y los 100 cierres. El RTT p95 fue de 35,99 ms en 17 916 observaciones. Se recibieron los 190 792 fragmentos enviados. La memoria residente pasó de 16,84 a 19,13 MiB entre la primera y última muestra. El proceso conserva las muestras de latencia y los tiempos de tick para el informe. Este intervalo solo permite evaluar estabilidad a corto plazo. El ensayo anterior de [16 bots activos](validation/S24-19-soak.json) proporciona un segundo perfil de tres minutos.

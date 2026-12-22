@@ -638,6 +638,30 @@ Al dividir los agregados de los cinco procesos por 5000 clientes activos se obtu
 
 tests/load_bots.cpp interrumpe el ensayo si pierde una sesión, falla un cliente, faltan pulsos o no se confirma el cierre. En las dos series se completaron todos los escalones. Se registraron 142 y 148 ticks tardíos a escala máxima.
 
+### S25-28
+
+**Carga continua**
+
+[Serie de 180 segundos](validation/S25-sustained.json) de 100 bots móviles. Hubo 180 muestras, 58 975 movimientos, 5401 ticks y cero plazos vencidos. Los 100 clientes completaron el cierre y se confirmaron las 2500 posiciones finales en menos de 105 ms.
+
+### S25-29
+
+**Alcance del laboratorio**
+
+[Perfiles y conclusiones](SCALABILITY.md) distinguen sesiones básicas, carga móvil con un script Lua por proceso y escenario funcional con tráfico y vehículos. Se acreditan 1024 bots en una instancia y 5000 en cinco mundos independientes de prueba. La capacidad con personas en juego permanece sin medir.
+
+### Cierre 05 G02
+
+**Inventario y dependencias**
+
+La comparación de c680415 con a20f2a0 muestra 34 archivos añadidos, 36 modificados y cero eliminados. Se revisaron panel, supervisor, ejecución Lua, SDK, distribución, laboratorio, instrumentación, pruebas, CI y documentación. Se añade la serie S25-sustained.json al completar S25. Los manifiestos y recetas nativas permanecen intactos. Se amplió el rótulo de G05 para incluir explícitamente S21 a S25 junto con el control de regresión anterior.
+
+### Cierre 05 G03
+
+**Procedencia de los cambios**
+
+Se cotejaron [procedencia](../THIRD_PARTY.md) y [avisos](../THIRD_PARTY_NOTICES.md). git diff --exit-code c680415 -- vcpkg.json vcpkg-configuration.json cmake THIRD_PARTY.md THIRD_PARTY_NOTICES.md pasó sin cambios. El código del bloque es propio. Se reutilizan las bibliotecas ya integradas y la biblioteca estándar de Python. La herramienta de pruebas de navegador 1.59.0 declara Apache-2.0 en sus metadatos locales. El navegador y el controlador se instalan en el entorno de pruebas y no se redistribuyen en VIMP. No se incorporaron fuentes ni binarios externos. El repositorio sigue sin licencia general declarada.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.
