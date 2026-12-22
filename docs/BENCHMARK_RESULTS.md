@@ -16,8 +16,9 @@ cmake --build --preset windows-mingw --target vimp-load-bots
 ```
 
 En Ubuntu, el ejecutable local está en `build/linux/bin/vimp-load-bots` tras
-compilar el objetivo con el preset `linux`. Se admiten de 1 a 1.000 bots y de
-2.000 a 30.000 ms de medición. CTest conserva 500 bots, tres segundos y cierre
+compilar el objetivo con el preset `linux`. Se admiten de 1 a 1.024 bots y de
+2.000 a 600.000 ms de medición. Para escalones coordinados consulta el
+[laboratorio de escalabilidad](SCALABILITY.md). CTest conserva 500 bots, tres segundos y cierre
 simultáneo. Por encima de 500, el modo predeterminado `paced` usa lotes de ocho
 solicitudes de cierre, separados por al menos 20 ms. `--disconnect burst`
 solicita todos los cierres a la vez para medir ese escenario por separado.

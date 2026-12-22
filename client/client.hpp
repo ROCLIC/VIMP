@@ -33,6 +33,7 @@ struct ClientNetworkStatistics {
     std::optional<double> applicationRttMs;
     int transportRttMs;
     float sentBytesPerSecond, receivedBytesPerSecond;
+    float sentPacketsPerSecond, receivedPacketsPerSecond;
     int pendingReliableBytes, pendingUnreliableBytes;
 };
 
@@ -100,6 +101,7 @@ class Client {
     const std::optional<protocol::EnvironmentUpdate> &environment() const { return environment_; }
     ClientState state() const { return state_; }
     std::uint64_t session() const { return session_; }
+    std::uint64_t fragments_received() const { return fragmentsReceived_; }
     std::uint64_t pong_count() const { return pongs_; }
     std::optional<double> rtt_ms() const { return rttMs_; }
     std::optional<ClockOffsetEstimate> clock_offset() const { return clockOffset_.estimate(); }
@@ -155,6 +157,7 @@ class Client {
     std::uint64_t resumeSession_ = 0;
     std::optional<protocol::ResumeToken> resumeToken_;
     Clock::time_point nextReconnect_{};
+    std::uint64_t fragmentsReceived_ = 0;
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;

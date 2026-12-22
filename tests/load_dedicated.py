@@ -219,7 +219,7 @@ def main():
     parser.add_argument("--server", required=True, type=Path, help="Path to vimp-server")
     parser.add_argument("--bots-tool", required=True, type=Path, help="Path to vimp-load-bots")
     parser.add_argument("--config", required=True, type=Path, help="Path to the base server JSON")
-    parser.add_argument("--bots", type=int, default=16, help="4..1000 headless sessions (default: 16)")
+    parser.add_argument("--bots", type=int, default=16, help="4..1024 headless sessions (default: 16)")
     parser.add_argument("--hold-ms", type=int, default=3000, help="2000..30000 ms (default: 3000)")
     parser.add_argument("--disconnect", choices=("burst", "paced"), default="burst")
     parser.add_argument("--tick-profile", action="store_true", help="Measure the complete dedicated tick")
@@ -233,8 +233,8 @@ def main():
         if args.resources:
             parser.error("--storage-load provides its own resources")
         args.tick_profile = True
-    if not 4 <= args.bots <= 1000:
-        parser.error("--bots must be in 4..1000")
+    if not 4 <= args.bots <= 1024:
+        parser.error("--bots must be in 4..1024")
     if not 2000 <= args.hold_ms <= 30000:
         parser.error("--hold-ms must be in 2000..30000")
     args.server = args.server.resolve()

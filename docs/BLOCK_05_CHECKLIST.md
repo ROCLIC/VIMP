@@ -102,33 +102,33 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S25-01 | El laboratorio evalúa un escenario de 16 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 16 clientes y parámetros de ejecución |
-| S25-02 | El laboratorio evalúa un escenario de 32 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 32 clientes y parámetros de ejecución |
-| S25-03 | El laboratorio evalúa un escenario de 64 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 64 clientes y parámetros de ejecución |
-| S25-04 | El laboratorio evalúa un escenario de 100 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 100 clientes y parámetros de ejecución |
-| S25-05 | El laboratorio evalúa un escenario de 250 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 250 clientes y parámetros de ejecución |
-| S25-06 | El laboratorio evalúa un escenario de 500 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 500 clientes y parámetros de ejecución |
-| S25-07 | El laboratorio evalúa un escenario de 1.000 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 1.000 clientes y parámetros de ejecución |
-| S25-08 | El laboratorio evalúa un escenario de 2.000 clientes y publica el resultado con su perfil de actividad | PENDING | Informe de carga de 2.000 clientes y parámetros de ejecución |
-| S25-09 | El laboratorio evalúa 5.000 clientes como objetivo experimental y registra el alcance y las limitaciones del ensayo | PENDING | Informe experimental de 5.000 clientes cuando el entorno lo permita |
-| S25-10 | La revisión de escalabilidad identifica y justifica cada límite fijo de sesiones, entidades, tamaño de paquetes y snapshots, y elimina los límites arbitrarios de prototipos | PENDING | Inventario de límites, decisiones técnicas y mediciones de capacidad |
-| S25-11 | Las pruebas aumentan la carga por escalones acordes con el hardware y los recursos disponibles | PENDING | Plan de progresión y resultados por escalón |
-| S25-12 | Los informes registran el consumo de CPU durante la ejecución de carga | PENDING | Serie de uso de CPU y descripción del equipo |
-| S25-13 | Los informes registran el consumo de RAM durante la ejecución de carga | PENDING | Serie de uso de memoria y método de medición |
-| S25-14 | Los informes calculan la latencia media y los percentiles p95 y p99 a partir del mismo conjunto de muestras | PENDING | Distribución de latencia, volumen de muestras e intervalo |
-| S25-15 | Los informes registran jitter con una definición de cálculo documentada | PENDING | Serie de tiempos y métrica de variación |
-| S25-16 | Los informes registran la pérdida de paquetes por escenario | PENDING | Contadores de transporte y método de medición |
-| S25-17 | Los informes registran el ancho de banda con unidades y dirección del tráfico | PENDING | Contadores de bytes y tiempo de observación |
-| S25-18 | Los informes registran paquetes por segundo con una ventana de medición explícita | PENDING | Contadores de paquetes e intervalos |
-| S25-19 | Los informes registran la frecuencia de ticks alcanzada bajo carga | PENDING | Contadores de ticks y observación temporal |
-| S25-20 | Los informes registran la duración de ticks y su variación durante la carga | PENDING | Medición de duración por tick |
-| S25-21 | Los informes miden el tiempo de serialización durante la carga | PENDING | Instrumentación de la fase de serialización |
-| S25-22 | Los informes miden el tiempo de procesamiento del servidor durante la carga | PENDING | Instrumentación de las fases de procesamiento |
-| S25-23 | Los informes registran cuántas entidades se sincronizan en cada perfil ensayado | PENDING | Contadores de entidades sincronizadas en servidor y clientes |
-| S25-24 | Los informes registran el número de recursos Lua activos y los perfiles ejecutados | PENDING | Inventario de recursos y métricas del runtime |
-| S25-25 | Los informes calculan el consumo por jugador y especifican el denominador y las condiciones del ensayo | PENDING | Métricas de consumo, actividad y conteo de jugadores |
-| S25-26 | Los informes cuantifican la precisión de la sincronización frente al estado autoritativo | PENDING | Comparación de estados con errores y muestreo documentados |
-| S25-27 | Los informes registran la estabilidad mediante fallos, desconexiones y evolución de métricas durante el ensayo | PENDING | Trazas de la ejecución y resumen de estabilidad |
+| S25-01 | El laboratorio evalúa un escenario de 16 clientes y publica el resultado con su perfil de actividad | VERIFIED | [16 clientes en una instancia](VERIFICATION_REPORT.md#s25-01) |
+| S25-02 | El laboratorio evalúa un escenario de 32 clientes y publica el resultado con su perfil de actividad | VERIFIED | [32 clientes en una instancia](VERIFICATION_REPORT.md#s25-02) |
+| S25-03 | El laboratorio evalúa un escenario de 64 clientes y publica el resultado con su perfil de actividad | VERIFIED | [64 clientes en una instancia](VERIFICATION_REPORT.md#s25-03) |
+| S25-04 | El laboratorio evalúa un escenario de 100 clientes y publica el resultado con su perfil de actividad | VERIFIED | [100 clientes en una instancia](VERIFICATION_REPORT.md#s25-04) |
+| S25-05 | El laboratorio evalúa un escenario de 250 clientes y publica el resultado con su perfil de actividad | VERIFIED | [250 clientes en una instancia](VERIFICATION_REPORT.md#s25-05) |
+| S25-06 | El laboratorio evalúa un escenario de 500 clientes y publica el resultado con su perfil de actividad | VERIFIED | [500 clientes en una instancia](VERIFICATION_REPORT.md#s25-06) |
+| S25-07 | El laboratorio evalúa un escenario de 1.000 clientes y publica el resultado con su perfil de actividad | VERIFIED | [1000 clientes en una instancia](VERIFICATION_REPORT.md#s25-07) |
+| S25-08 | El laboratorio evalúa un escenario de 2.000 clientes y publica el resultado con su perfil de actividad | VERIFIED | [2000 clientes en 2 instancias](VERIFICATION_REPORT.md#s25-08) |
+| S25-09 | El laboratorio evalúa 5.000 clientes como objetivo experimental y registra el alcance y las limitaciones del ensayo | VERIFIED | [5000 clientes en 5 instancias](VERIFICATION_REPORT.md#s25-09) |
+| S25-10 | La revisión de escalabilidad identifica y justifica cada límite fijo de sesiones, entidades, tamaño de paquetes y snapshots, y elimina los límites arbitrarios de prototipos | VERIFIED | [Límites de sesión y replicación](VERIFICATION_REPORT.md#s25-10) |
+| S25-11 | Las pruebas aumentan la carga por escalones acordes con el hardware y los recursos disponibles | VERIFIED | [Progresión controlada](VERIFICATION_REPORT.md#s25-11) |
+| S25-12 | Los informes registran el consumo de CPU durante la ejecución de carga | VERIFIED | [CPU durante la carga](VERIFICATION_REPORT.md#s25-12) |
+| S25-13 | Los informes registran el consumo de RAM durante la ejecución de carga | VERIFIED | [Memoria residente](VERIFICATION_REPORT.md#s25-13) |
+| S25-14 | Los informes calculan la latencia media y los percentiles p95 y p99 a partir del mismo conjunto de muestras | VERIFIED | [Distribución de latencia](VERIFICATION_REPORT.md#s25-14) |
+| S25-15 | Los informes registran jitter con una definición de cálculo documentada | VERIFIED | [Variación entre respuestas](VERIFICATION_REPORT.md#s25-15) |
+| S25-16 | Los informes registran la pérdida de paquetes por escenario | VERIFIED | [Entrega de fragmentos](VERIFICATION_REPORT.md#s25-16) |
+| S25-17 | Los informes registran el ancho de banda con unidades y dirección del tráfico | VERIFIED | [Ancho de banda](VERIFICATION_REPORT.md#s25-17) |
+| S25-18 | Los informes registran paquetes por segundo con una ventana de medición explícita | VERIFIED | [Paquetes por segundo](VERIFICATION_REPORT.md#s25-18) |
+| S25-19 | Los informes registran la frecuencia de ticks alcanzada bajo carga | VERIFIED | [Cadencia del servidor](VERIFICATION_REPORT.md#s25-19) |
+| S25-20 | Los informes registran la duración de ticks y su variación durante la carga | VERIFIED | [Variación de trabajo por tick](VERIFICATION_REPORT.md#s25-20) |
+| S25-21 | Los informes miden el tiempo de serialización durante la carga | VERIFIED | [Serialización de vistas](VERIFICATION_REPORT.md#s25-21) |
+| S25-22 | Los informes miden el tiempo de procesamiento del servidor durante la carga | VERIFIED | [Procesamiento de servidor](VERIFICATION_REPORT.md#s25-22) |
+| S25-23 | Los informes registran cuántas entidades se sincronizan en cada perfil ensayado | VERIFIED | [Entidades y vistas](VERIFICATION_REPORT.md#s25-23) |
+| S25-24 | Los informes registran el número de recursos Lua activos y los perfiles ejecutados | VERIFIED | [Carga Lua activa](VERIFICATION_REPORT.md#s25-24) |
+| S25-25 | Los informes calculan el consumo por jugador y especifican el denominador y las condiciones del ensayo | VERIFIED | [Coste por bot](VERIFICATION_REPORT.md#s25-25) |
+| S25-26 | Los informes cuantifican la precisión de la sincronización frente al estado autoritativo | VERIFIED | [Precisión en movimiento y en reposo](VERIFICATION_REPORT.md#s25-26) |
+| S25-27 | Los informes registran la estabilidad mediante fallos, desconexiones y evolución de métricas durante el ensayo | VERIFIED | [Estabilidad de conexiones](VERIFICATION_REPORT.md#s25-27) |
 | S25-28 | El laboratorio ejecuta escenarios de carga prolongados cuando el entorno lo permite y documenta duración y perfil | PENDING | Informe de una ejecución sostenida y condiciones del entorno |
 | S25-29 | Los resultados distinguen sesiones conectadas, bots inactivos y jugadores con carga representativa, y reservan cualquier afirmación sobre 5.000 jugadores reales a evidencia de esa carga | PENDING | Informe con actividad por cliente, método de medición y alcance de las conclusiones |
 

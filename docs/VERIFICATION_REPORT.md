@@ -476,6 +476,168 @@ El flujo build-and-test se ejecuta con cada envío y publica los resultados incl
 
 [Metodología del laboratorio](SCENARIOS.md#evaluación-de-las-herramientas). Dos perfiles por sistema, cuatro clientes y ventanas de cuatro segundos. Se completaron seis corridas de protocolo local y se revisaron las herramientas entregadas en cada versión. VIMP obtuvo 12 de 12 frente a 9 y 10 en la rúbrica de capacidades acreditadas. Evidencia externa privada S24-22, huella del archivo de mediciones 3d7f8b0b56b4048197ca232af1d4c56b87ed935a65a30c75168cc78dd1ea963a.
 
+### S25-01
+
+**16 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 16 sesiones se emitieron 420 movimientos, al menos 26 por bot. Se solaparon 8002.1 ms, con 29.99 Hz y RTT p95 de 25.09 ms. Cierres confirmados 16/16.
+
+### S25-02
+
+**32 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 32 sesiones se emitieron 840 movimientos, al menos 26 por bot. Se solaparon 8002.2 ms, con 29.99 Hz y RTT p95 de 32.97 ms. Cierres confirmados 32/32.
+
+### S25-03
+
+**64 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 64 sesiones se emitieron 1696 movimientos, al menos 26 por bot. Se solaparon 8000.2 ms, con 30.00 Hz y RTT p95 de 32.99 ms. Cierres confirmados 64/64.
+
+### S25-04
+
+**100 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 100 sesiones se emitieron 2625 movimientos, al menos 26 por bot. Se solaparon 8000.8 ms, con 30.00 Hz y RTT p95 de 32.95 ms. Cierres confirmados 100/100.
+
+### S25-05
+
+**250 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 250 sesiones se emitieron 6563 movimientos, al menos 26 por bot. Se solaparon 8001.2 ms, con 30.00 Hz y RTT p95 de 33.19 ms. Cierres confirmados 250/250.
+
+### S25-06
+
+**500 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 500 sesiones se emitieron 13000 movimientos, al menos 26 por bot. Se solaparon 8004.2 ms, con 29.98 Hz y RTT p95 de 36.02 ms. Cierres confirmados 500/500.
+
+### S25-07
+
+**1000 clientes en una instancia**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 1000 sesiones se emitieron 25750 movimientos, al menos 25 por bot. Se solaparon 8007.6 ms, con 29.97 Hz y RTT p95 de 73.49 ms. Cierres confirmados 1000/1000.
+
+### S25-08
+
+**2000 clientes en 2 instancias**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 1000 + 1000 sesiones se emitieron 51250 movimientos, al menos 25 por bot. Se solaparon 8004.1 ms, con 29.98 Hz y RTT p95 de 76.72 ms. Cierres confirmados 2000/2000.
+
+### S25-09
+
+**5000 clientes en 5 instancias**
+
+[Perfil de movimiento](SCALABILITY.md) y [serie activa](validation/S25-active.json). En 1000 + 1000 + 1000 + 1000 + 1000 sesiones se emitieron 125250 movimientos, al menos 24 por bot. Se solaparon 7985.3 ms, con 29.95 Hz y RTT p95 de 92.44 ms. Cierres confirmados 5000/5000.
+
+### S25-10
+
+**Límites de sesión y replicación**
+
+El [inventario](SCALABILITY.md#límites-revisados) relaciona el formato de red con las capacidades de mundo y vista. Se retiró el límite redundante de 1000 de tests/load_bots.cpp y tests/load_dedicated.py. Verificado un proceso con 1024 entidades, 1024 sesiones y cierre completo.
+
+### S25-11
+
+**Progresión controlada**
+
+La [serie inicial](validation/S25-stages.json) completó los nueve escalones. La repetición añadió 1024. tests/scale.py comprueba orden, espera la barrera y valida solapamiento. CTest vimp-scale-smoke pasó dos veces en 11,37 s, incluidas entradas fuera de rango y ventanas incompatibles.
+
+### S25-12
+
+**CPU durante la carga**
+
+ProcessUsage registra serie por proceso. Con 5000 bots se observaron 43 343,75 ms de CPU acumulados entre cinco procesos y 197 169 933 456 ciclos. La serie inicial de 32 bots registró 0 ms y ciclos positivos. [Método y equipo](SCALABILITY.md).
+
+### S25-13
+
+**Memoria residente**
+
+[Serie activa](validation/S25-active.json), campos rss y peak_rss. Cinco máximos de proceso sumaron 592 076 800 bytes, incluidos servidor, clientes y arranque.
+
+### S25-14
+
+**Distribución de latencia**
+
+tests/scale.py agrupa los tiempos de PONG sin promediar percentiles. En el último escalón de ocho segundos hubo 39 616 observaciones. Media 46,10 ms, p95 92,44 ms y p99 113,65 ms.
+
+### S25-15
+
+**Variación entre respuestas**
+
+tests/load_bots.cpp mantiene el último RTT por cliente y agrega diferencias absolutas y número de pares. La serie de cinco instancias dio 27,79 ms por par.
+
+### S25-16
+
+**Entrega de fragmentos**
+
+Los contadores de servidor y cliente dieron 1 163 438 enviados y recibidos en la última corrida, 0 % de pérdida observada de fragmentos de aplicación en loopback. [Ventana y exclusiones](SCALABILITY.md#lectura-de-los-datos). La prueba de descarte de datagramas se registra en [S24-13](#s24-13).
+
+### S25-17
+
+**Ancho de banda**
+
+Client::network_statistics proporciona tasas por sesión. En la ventana experimental se observaron 1 487 905 B/s de subida y 19 327 474 B/s de bajada agregados desde los clientes.
+
+### S25-18
+
+**Paquetes por segundo**
+
+Se muestrearon tasas del transporte cada segundo durante ocho segundos. El máximo escalón dio 17 092 paquetes/s de salida y 46 664 paquetes/s de entrada, medias agregadas.
+
+### S25-19
+
+**Cadencia del servidor**
+
+[Tabla por escalón](SCALABILITY.md#resultados-con-movimiento). Se dividieron los ticks de cada proceso por su ventana efectiva y se promediaron las frecuencias. Se midieron 29,95 Hz para cinco instancias.
+
+### S25-20
+
+**Variación de trabajo por tick**
+
+De 1199 ticks, 148 vencieron el plazo, con 5,77 ms de trabajo medio, desviación de 12,81 ms y p99 de 43,82 ms. El resultado identifica sobrecarga intermitente a pesar de la frecuencia media.
+
+### S25-21
+
+**Serialización de vistas**
+
+ServerStats::serializationNs mide las dos rutas de prepare_fragments con reloj monotónico. En el último escalón se acumularon 1226,30 ms preparando fragmentos de mundo.
+
+### S25-22
+
+**Procesamiento de servidor**
+
+La suma de tiempos de Server::poll fue de 6903,57 ms entre cinco procesos. El tiempo de serialización está incluido. Las duraciones de tick incluyen además lista de jugadores y callback Lua.
+
+### S25-23
+
+**Entidades y vistas**
+
+Se contaron 5000 entidades en los cinco adaptadores y 320 000 apariciones en vistas estabilizadas. Cada cliente confirmó su propia entidad. La serie temporal conserva el recuento de apariciones por proceso.
+
+### S25-24
+
+**Carga Lua activa**
+
+El escenario inicia un ScriptRuntime por servidor, con un reloj acumulador en on_tick. Se comprobó su actividad al cierre. Hubo cinco scripts activos en la prueba de 5000. El [escenario funcional](SCENARIOS.md) cubre por separado recursos más complejos.
+
+### S25-25
+
+**Coste por bot**
+
+Al dividir los agregados de los cinco procesos por 5000 clientes activos se obtuvieron 118 415,36 bytes de pico y 39 433 987 ciclos por bot durante la ventana. El coste incluye los dos extremos de la red.
+
+### S25-26
+
+**Precisión en movimiento y en reposo**
+
+[Serie con movimiento](validation/S25-active.json). Distancia media 91,19 mm y máxima 250 mm en 2 560 000 observaciones. Las 320 000 posiciones visibles al final coincidieron a resolución de milímetros en un máximo de 148,94 ms.
+
+### S25-27
+
+**Estabilidad de conexiones**
+
+tests/load_bots.cpp interrumpe el ensayo si pierde una sesión, falla un cliente, faltan pulsos o no se confirma el cierre. En las dos series se completaron todos los escalones. Se registraron 142 y 148 ticks tardíos a escala máxima.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

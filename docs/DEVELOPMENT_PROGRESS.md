@@ -152,6 +152,60 @@
 
 [S24-22 · Evaluación por cuatro dimensiones](VERIFICATION_REPORT.md#s24-22).
 
+[S25-01 · 16 clientes en una instancia](VERIFICATION_REPORT.md#s25-01).
+
+[S25-02 · 32 clientes en una instancia](VERIFICATION_REPORT.md#s25-02).
+
+[S25-03 · 64 clientes en una instancia](VERIFICATION_REPORT.md#s25-03).
+
+[S25-04 · 100 clientes en una instancia](VERIFICATION_REPORT.md#s25-04).
+
+[S25-05 · 250 clientes en una instancia](VERIFICATION_REPORT.md#s25-05).
+
+[S25-06 · 500 clientes en una instancia](VERIFICATION_REPORT.md#s25-06).
+
+[S25-07 · 1000 clientes en una instancia](VERIFICATION_REPORT.md#s25-07).
+
+[S25-08 · 2000 clientes en 2 instancias](VERIFICATION_REPORT.md#s25-08).
+
+[S25-09 · 5000 clientes en 5 instancias](VERIFICATION_REPORT.md#s25-09).
+
+[S25-10 · Límites de sesión y replicación](VERIFICATION_REPORT.md#s25-10).
+
+[S25-11 · Progresión controlada](VERIFICATION_REPORT.md#s25-11).
+
+[S25-12 · CPU durante la carga](VERIFICATION_REPORT.md#s25-12).
+
+[S25-13 · Memoria residente](VERIFICATION_REPORT.md#s25-13).
+
+[S25-14 · Distribución de latencia](VERIFICATION_REPORT.md#s25-14).
+
+[S25-15 · Variación entre respuestas](VERIFICATION_REPORT.md#s25-15).
+
+[S25-16 · Entrega de fragmentos](VERIFICATION_REPORT.md#s25-16).
+
+[S25-17 · Ancho de banda](VERIFICATION_REPORT.md#s25-17).
+
+[S25-18 · Paquetes por segundo](VERIFICATION_REPORT.md#s25-18).
+
+[S25-19 · Cadencia del servidor](VERIFICATION_REPORT.md#s25-19).
+
+[S25-20 · Variación de trabajo por tick](VERIFICATION_REPORT.md#s25-20).
+
+[S25-21 · Serialización de vistas](VERIFICATION_REPORT.md#s25-21).
+
+[S25-22 · Procesamiento de servidor](VERIFICATION_REPORT.md#s25-22).
+
+[S25-23 · Entidades y vistas](VERIFICATION_REPORT.md#s25-23).
+
+[S25-24 · Carga Lua activa](VERIFICATION_REPORT.md#s25-24).
+
+[S25-25 · Coste por bot](VERIFICATION_REPORT.md#s25-25).
+
+[S25-26 · Precisión en movimiento y en reposo](VERIFICATION_REPORT.md#s25-26).
+
+[S25-27 · Estabilidad de conexiones](VERIFICATION_REPORT.md#s25-27).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

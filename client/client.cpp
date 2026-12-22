@@ -115,6 +115,7 @@ void Client::open_connection(ConnectOptions options) {
     extensions_.reset();
     weather_.reset();
     worldClock_.reset();
+    fragmentsReceived_ = 0;
     worldAssembly_ = {};
     interpolation_.reset();
     catalog_.clear();
@@ -323,6 +324,7 @@ std::optional<ClientNetworkStatistics> Client::network_statistics() const {
         return std::nullopt;
     return ClientNetworkStatistics{session_, pongs_, snapshot_ ? snapshot_->sequence : 0, rttMs_,
                                    status.m_nPing, status.m_flOutBytesPerSec, status.m_flInBytesPerSec,
+                                   status.m_flOutPacketsPerSec, status.m_flInPacketsPerSec,
                                    status.m_cbPendingReliable, status.m_cbPendingUnreliable};
 }
 
@@ -408,9 +410,11 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             finish(ClientState::Failed, "Invalid world fragment for this session");
             return;
         }
-        if (state_ == ClientState::Active)
+        if (state_ == ClientState::Active) {
+            ++fragmentsReceived_;
             receive_world(worldAssembly_.accept(*fragment,
                                                 (capabilities_ & p::world_delta_capability) != 0));
+        }
         return;
     }
     if (const auto *delta = std::get_if<p::WorldDelta>(&*packet)) {

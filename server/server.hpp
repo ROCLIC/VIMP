@@ -24,6 +24,7 @@ struct ServerStats {
     std::uint64_t timeouts = 0, rateLimited = 0, pongs = 0, disconnectRequests = 0;
     std::uint64_t handshakeRejected = 0;
     std::uint64_t receivedMessages = 0, receiveCalls = 0;
+    std::uint64_t serializationNs = 0;
     std::uint64_t worldFragmentsEncoded = 0, worldFragmentsSent = 0, worldFragmentBytes = 0;
     std::uint64_t worldDeltasSent = 0, worldDeltaBytes = 0, worldDeltaFullBytes = 0;
     std::uint64_t worldBudgetReservedBytes = 0, worldBudgetDeferred = 0;

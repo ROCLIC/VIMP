@@ -1,0 +1,39 @@
+# ROCLIC
+"""Exercise synchronized workers with independent loopback listeners."""
+from pathlib import Path
+import sys
+
+from scale import aggregate, run, summary
+
+
+def main(tool):
+    for invalid in [(0, 1, 4), (33, 1, 4), (1, 0, 4), (1, 1025, 4), (16, 8, 2), (16, 8, 601)]:
+        try:
+            run(tool, *invalid)
+        except ValueError:
+            continue
+        raise AssertionError(invalid)
+    assert summary(range(1, 101))["p99"] == 99
+    workers = run(tool, 16, 8, 5)
+    stage = aggregate(workers)
+    assert stage["sizes"] == [8, 8] and stage["overlap_ms"] >= 4500
+    assert stage["min_moves"] > 0 and stage["moves"] >= 16 * stage["min_moves"]
+    assert stage["entities"] == stage["closed"] == 16 and stage["active_lua"] == 2
+    # ROCLIC
+    assert stage["server_ms"] >= stage["encode_ms"] > 0
+    assert stage["work_ms"]["count"] > 0 and stage["rtt_ms"]["count"] >= 16
+    assert 0 <= stage["loss_pct"] <= 100 and stage["fragments_received"] > 0
+    assert stage["error_mm"] == 0 <= stage["active_mean_mm"] <= stage["active_max_mm"]
+    assert stage["peak_bytes_per_bot"] > 0 and stage["active_positions"] >= 16
+    assert all(p["clients"] == 8 for series in stage["series"] for p in series)
+    workers[0]["start_ms"] += 10000
+    try:
+        aggregate(workers)
+    except ValueError:
+        return
+    raise AssertionError("Non-overlapping runs were combined")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
+# ROCLIC

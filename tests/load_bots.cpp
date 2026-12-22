@@ -8,11 +8,17 @@
 #include <psapi.h>
 #elif defined(__linux__)
 #include <sys/resource.h>
+#include <unistd.h>
+#include <fstream>
 #endif
 
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "client/client.hpp"
 #include "engine/core/cli.hpp"
+#include "engine/scripting/script_runtime.hpp"
+#include "engine/synchronization/positions.hpp"
+#include <filesystem>
+#include <cmath>
 #include "server/server.hpp"
 #include <algorithm>
 #include <array>
@@ -33,7 +39,7 @@
 namespace {
 using namespace std::chrono_literals;
 using vimp::ClientState;
-constexpr std::uint32_t default_bots = 500, maximum_bots = 1000;
+constexpr std::uint32_t default_bots = 500, maximum_bots = vimp::max_simulated_entities;
 constexpr std::size_t batch_size = 8;
 constexpr auto batch_interval = 20ms;
 constexpr auto zone_move_interval = 100ms;
@@ -75,6 +81,8 @@ double milliseconds(vimp::Clock::duration elapsed) {
 }
 
 struct ProcessUsage {
+    std::uint64_t cycles{};
+    std::uint64_t resident{};
     std::optional<double> cpuMs;
     std::optional<std::uint64_t> peakResidentBytes;
 };
@@ -83,6 +91,9 @@ ProcessUsage process_usage() {
     ProcessUsage usage;
 #if defined(_WIN32)
     const auto process = GetCurrentProcess();
+    ULONG64 cycles{};
+    if (QueryProcessCycleTime(process, &cycles))
+        usage.cycles = cycles;
     FILETIME started{}, exited{}, kernel{}, user{};
     if (GetProcessTimes(process, &started, &exited, &kernel, &user)) {
         const auto time = [](FILETIME value) {
@@ -91,9 +102,15 @@ ProcessUsage process_usage() {
         usage.cpuMs = static_cast<double>(time(kernel) + time(user)) / 10000.0;
     }
     PROCESS_MEMORY_COUNTERS memory{};
-    if (K32GetProcessMemoryInfo(process, &memory, sizeof(memory)))
+    if (K32GetProcessMemoryInfo(process, &memory, sizeof(memory))) {
         usage.peakResidentBytes = memory.PeakWorkingSetSize;
+        usage.resident = memory.WorkingSetSize;
+    }
 #elif defined(__linux__)
+    std::uint64_t pages{}, resident{};
+    const auto pageSize = sysconf(_SC_PAGESIZE);
+    if (std::ifstream("/proc/self/statm") >> pages >> resident && pageSize > 0)
+        usage.resident = resident * static_cast<std::uint64_t>(pageSize);
     rusage counters{};
     if (getrusage(RUSAGE_SELF, &counters) == 0) {
         const auto time = [](const timeval &value) {
@@ -150,6 +167,231 @@ std::unique_ptr<vimp::Server> listen(vimp::NetworkRuntime &network, vimp::Server
         }
     }
     throw std::runtime_error("No loopback benchmark port available");
+}
+
+void scale(std::size_t count, std::chrono::milliseconds hold, const std::filesystem::path &gate) {
+    using namespace vimp;
+    using Json = nlohmann::json;
+    auto log = make_logger("scale", "off");
+    NetworkRuntime network(log);
+    ServerConfig config;
+    config.maxPlayers = static_cast<std::uint32_t>(count);
+    config.host = "127.0.0.1";
+    config.interestRadius = zone_interest_radius;
+    config.snapshotRateHz = 5;
+    MockGameAdapter world(false, count);
+    world.initialize();
+    ScriptRuntime script(world);
+    script.start("local total=0 function on_tick(dt) total=total+dt end");
+    auto server = listen(network, config, log, &world);
+    constexpr auto caps = protocol::observation_capabilities | protocol::player_movement_capability;
+    const ConnectOptions options{caps, caps};
+    Bots bots;
+    const auto period = std::chrono::nanoseconds(1000000000 / config.tickRate);
+    auto due = Clock::now();
+    auto previous = due;
+    std::vector<double> ticks;
+    std::vector<double> samples;
+    std::vector<double> last(count, -1);
+    std::vector<std::uint64_t> pongs(count), issued(count);
+    std::uint64_t variations = 0, moves = 0, late = 0;
+    double variation = 0, serverMs = 0;
+    bool measure = false;
+    const auto pump = [&] {
+        const auto now = Clock::now();
+        if (now >= due) {
+            script.tick(std::chrono::duration<double>(now - previous).count(), server->player_roster());
+            previous = now;
+            const auto pollStart = Clock::now();
+            server->poll();
+            const auto end = Clock::now();
+            due += period;
+            if (measure) {
+                ticks.push_back(milliseconds(end - now));
+                serverMs += milliseconds(end - pollStart);
+                late += end > due;
+            }
+            if (due < now)
+                due = now + period;
+        }
+        for (std::size_t i = 0; i < bots.size(); ++i) {
+            auto &bot = *bots[i];
+            bot.poll();
+            if (bot.state() == ClientState::Failed)
+                throw std::runtime_error("Session " + std::to_string(i) + ": " + bot.error());
+            if (measure && bot.pong_count() != pongs[i] && bot.rtt_ms()) {
+                pongs[i] = bot.pong_count();
+                const auto rtt = *bot.rtt_ms();
+                if (last[i] >= 0) {
+                    variation += std::abs(rtt - last[i]);
+                    ++variations;
+                }
+                samples.push_back(rtt);
+                last[i] = rtt;
+            }
+        }
+        std::this_thread::sleep_for(2ms);
+    };
+    const auto timeout = Clock::now() + 60s;
+    auto nextBatch = Clock::now();
+    while (bots.size() < count || server->player_count() != count ||
+           std::ranges::any_of(bots, [](const auto &bot) { return !bot->prediction(); })) {
+        if (Clock::now() > timeout)
+            throw std::runtime_error("Scale ramp timed out at " + std::to_string(server->player_count()));
+        if (Clock::now() >= nextBatch) {
+            for (std::size_t i = 0; i < batch_size && bots.size() < count; ++i) {
+                auto bot = std::make_unique<Client>(network, log);
+                bot->connect(config.host, config.port, "Agent" + std::to_string(bots.size()), options);
+                bots.push_back(std::move(bot));
+            }
+            nextBatch = Clock::now() + batch_interval;
+        }
+        pump();
+    }
+    std::cout << "READY " << count << std::endl;
+    const auto waitLimit = Clock::now() + 90s;
+    while (!std::filesystem::exists(gate)) {
+        if (Clock::now() > waitLimit)
+            throw std::runtime_error("Missing scale start signal");
+        pump();
+    }
+    for (std::size_t i = 0; i < count; ++i)
+        pongs[i] = bots[i]->pong_count();
+    const auto before = server->stats();
+    const auto beginUsage = process_usage();
+    const auto begin = Clock::now();
+    const auto started = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    auto nextStep = begin;
+    auto nextReport = begin + 1s;
+    const auto entities = world.entities().size();
+    if (entities != count)
+        throw std::runtime_error("Missing authoritative player entities");
+    const auto distance = [&](const auto &entry) {
+        const auto actual = quantize_position(world.position(entry.id).value()).value();
+        return std::hypot(static_cast<double>(actual.xMm) - entry.xMm,
+                          static_cast<double>(actual.yMm) - entry.yMm,
+                          static_cast<double>(actual.zMm) - entry.zMm);
+    };
+    auto history = Json::array();
+    unsigned group = 0;
+    measure = true;
+    while (Clock::now() - begin < hold) {
+        if (Clock::now() >= nextStep) {
+            for (std::size_t i = group; i < count; i += 4) {
+                if (!bots[i]->move(zone_directions[i % 4]))
+                    throw std::runtime_error("Movement backpressure");
+                ++issued[i];
+                ++moves;
+            }
+            group = (group + 1) % 4;
+            nextStep = Clock::now() + 75ms;
+        }
+        pump();
+        if (server->player_count() != count)
+            throw std::runtime_error("Session lost under load");
+        if (Clock::now() >= nextReport || Clock::now() - begin >= hold) {
+            double up = 0, down = 0, upPps = 0, downPps = 0;
+            std::uint64_t views = 0;
+            double sumMm = 0, maxMm = 0;
+            for (const auto &bot : bots) {
+                const auto stats = bot->network_statistics();
+                if (!stats)
+                    throw std::runtime_error("Missing transport metrics");
+                up += stats->sentBytesPerSecond;
+                down += stats->receivedBytesPerSecond;
+                upPps += stats->sentPacketsPerSecond;
+                downPps += stats->receivedPacketsPerSecond;
+                if (bot->latest_snapshot()) {
+                    for (const auto &entry : bot->latest_snapshot()->entities) {
+                        const auto diff = distance(entry);
+                        sumMm += diff;
+                        maxMm = std::max(maxMm, diff);
+                        ++views;
+                    }
+                }
+            }
+            if (views < count)
+                throw std::runtime_error("Insufficient active replicas");
+            const auto usage = process_usage();
+            history.push_back({{"ms", milliseconds(Clock::now() - begin)}, {"clients", count},
+                               {"moves", moves}, {"ticks", ticks.size()}, {"views", views},
+                               {"mean_mm", sumMm / static_cast<double>(views)}, {"max_mm", maxMm},
+                               {"cpu_ms", usage.cpuMs.value() - beginUsage.cpuMs.value()},
+                               {"cycles", usage.cycles - beginUsage.cycles}, {"rss", usage.resident},
+                               {"peak_rss", usage.peakResidentBytes.value()},
+                               {"up_Bps", up}, {"down_Bps", down}, {"up_pps", upPps}, {"down_pps", downPps}});
+            nextReport += 1s;
+        }
+    }
+    measure = false;
+    const auto seconds = milliseconds(Clock::now() - begin) / 1000;
+    const auto endUsage = process_usage();
+    const auto after = server->stats();
+    if (std::ranges::any_of(last, [](double value) { return value < 0; }) || variations == 0)
+        throw std::runtime_error("Not enough heartbeat samples");
+    const auto until = Clock::now() + 5s;
+    std::size_t checked = 0;
+    double errorMm = 0;
+    do {
+        pump();
+        checked = 0;
+        errorMm = 0;
+        bool settled = true;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto &bot = *bots[i];
+            if (!bot.latest_snapshot() || !bot.prediction() || bot.prediction()->acknowledged() != issued[i]) {
+                settled = false;
+                break;
+            }
+            bool own = false;
+            for (const auto &entry : bot.latest_snapshot()->entities) {
+                errorMm = std::max(errorMm, distance(entry));
+                own |= bot.player_entity() == entry.id;
+                ++checked;
+            }
+            if (!own)
+                settled = false;
+        }
+        if (settled && errorMm == 0)
+            break;
+        if (Clock::now() >= until)
+            throw std::runtime_error("Replicas did not converge");
+    } while (true);
+    const auto settleMs = milliseconds(Clock::now() - begin) - seconds * 1000;
+    const auto drain = Clock::now() + 250ms;
+    while (Clock::now() < drain)
+        pump();
+    const auto sent = server->stats().worldFragmentsSent;
+    std::uint64_t received = 0;
+    for (const auto &bot : bots)
+        received += bot->fragments_received();
+    for (std::size_t i = 0; i < count; ++i) {
+        bots[i]->disconnect();
+        if (i % 16 == 15)
+            pump();
+    }
+    const auto finishBy = Clock::now() + 12s;
+    while (server->player_count() != 0 ||
+           std::ranges::any_of(bots, [](const auto &bot) { return bot->state() != ClientState::Closed; })) {
+        if (Clock::now() >= finishBy)
+            throw std::runtime_error("Incomplete scale shutdown");
+        pump();
+    }
+    if (received > sent || sent == 0 || server->stats().disconnectRequests != count)
+        throw std::runtime_error("Invalid packet or close accounting");
+    Json report{{"clients", count}, {"closed", server->stats().disconnectRequests},
+                {"start_ms", started}, {"seconds", seconds}, {"moves", moves},
+                {"min_moves", *std::ranges::min_element(issued)}, {"rtt_ms", samples},
+                {"jitter_sum_ms", variation}, {"jitter_count", variations}, {"ticks_ms", ticks},
+                {"late_ticks", late}, {"server_ms", serverMs}, {"active_lua", script.active() ? 1 : 0},
+                {"encode_ms", static_cast<double>(after.serializationNs - before.serializationNs) / 1e6},
+                {"cpu_ms", endUsage.cpuMs.value() - beginUsage.cpuMs.value()},
+                {"cycles", endUsage.cycles - beginUsage.cycles},
+                {"peak_rss", endUsage.peakResidentBytes.value()}, {"entities", entities},
+                {"positions_checked", checked}, {"error_mm", errorMm}, {"settle_ms", settleMs},
+                {"fragments_sent", sent}, {"fragments_received", received}, {"series", history}};
+    std::cout << report.dump() << std::endl;
 }
 
 // ROCLIC
@@ -439,11 +681,11 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
 int main(int argc, char **argv) {
     try {
         vimp::Arguments arguments(argc, argv, {"--bots", "--hold-ms", "--disconnect", "--format",
-                                              "--zones-radius", "--dedicated-port"});
+                                              "--zones-radius", "--dedicated-port", "--scale-gate"});
         if (arguments.has("--help")) {
-            std::cout << "vimp-load-bots [--bots 1..1000] [--hold-ms 2000..600000]\n"
+            std::cout << "vimp-load-bots [--bots 1..1024] [--hold-ms 2000..600000]\n"
                          "               [--disconnect burst|paced] [--format text|json]\n"
-                         "               [--zones-radius 0|6 | --dedicated-port 1..65535]\n";
+                         "               [--zones-radius 0|6 | --dedicated-port 1..65535 | --scale-gate path]\n";
             return 0;
         }
         if (arguments.has("--version")) {
@@ -456,11 +698,17 @@ int main(int argc, char **argv) {
             arguments.get("--disconnect", count > default_bots ? "paced" : "burst");
         const auto format = arguments.get("--format", "text");
         if (count == 0 || hold < 2000)
-            throw std::invalid_argument("Expected 1..1000 bots and at least 2000 ms of hold time");
+            throw std::invalid_argument("Expected 1..1024 bots and at least 2000 ms of hold time");
         if (disconnect != "burst" && disconnect != "paced")
             throw std::invalid_argument("Expected --disconnect burst or --disconnect paced");
         if (format != "text" && format != "json")
             throw std::invalid_argument("Expected --format text or --format json");
+        if (arguments.has("--scale-gate")) {
+            if (arguments.has("--zones-radius") || arguments.has("--dedicated-port") || hold < 4000)
+                throw std::invalid_argument("Scale needs an isolated server and at least 4000 ms");
+            scale(count, std::chrono::milliseconds(hold), arguments.get("--scale-gate", ""));
+            return 0;
+        }
         std::optional<std::uint16_t> dedicatedPort;
         if (arguments.has("--dedicated-port")) {
             const auto port = arguments.number("--dedicated-port", 0, 65535);

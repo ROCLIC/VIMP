@@ -1221,7 +1221,10 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
         }
         const auto &visible = missing ? projected : lastWorld_;
         if (fragments.empty()) {
+            const auto beginEncode = Clock::now();
             fragments = prepare_fragments(visible, sequence);
+            stats_.serializationNs += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - beginEncode).count());
             stats_.worldFragmentsEncoded += fragments.size();
         }
         send_world_view(connection, peer, visible, fragments, now, sequence);
@@ -1328,7 +1331,10 @@ void Server::broadcast_interest_world(Clock::time_point now, std::uint64_t seque
                 ids.push_back(entity.position.id);
             const auto [view, added] = encodedViews[projected].try_emplace(ids);
             if (added) {
+                const auto beginEncode = Clock::now();
                 view->second = prepare_fragments(visible, sequence);
+                stats_.serializationNs += static_cast<std::uint64_t>(
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - beginEncode).count());
                 stats_.worldFragmentsEncoded += view->second.size();
             }
             if (!send_world_view(connection, peer, visible, view->second, now, sequence))
