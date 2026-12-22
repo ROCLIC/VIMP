@@ -250,6 +250,8 @@ int main(int argc, char **argv) {
         const std::string_view operation = argc > 1 ? argv[1] : "--help";
         if (argc <= 2 && operation == "--help") {
             std::cout << "vimp-resource init <root> <name> [world|client|paired]\n"
+                         "vimp-resource quickstart <root> <name> [world|client|paired]\n"
+                         "vimp-resource pack <package> <trusted-key> <signature> <new-archive>\n"
                          "vimp-resource install <previous-root|-> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource update <previous-root> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource uninstall <previous-root> <name> <new-root> <trusted-key>\n"
@@ -281,8 +283,31 @@ int main(int argc, char **argv) {
             std::cout << "VIMP " << vimp::version << '\n';
             return 0;
         }
+        if ((argc == 4 || argc == 5) && operation == "quickstart") {
+            const std::string_view kind = argc == 5 ? argv[4] : "world";
+            scaffold(argv[2], argv[3], kind);
+            if (kind != "client") {
+                vimp::MockGameAdapter world(true, vimp::protocol::max_snapshot_entities);
+                world.initialize();
+                vimp::ResourceManager resources(world);
+                if (check(resources, argv[2], argv[3]))
+                    return 1;
+            }
+            if (kind != "world") {
+                vimp::ResourceManager resources(nullptr);
+                return check(resources, argv[2], argv[3]);
+            }
+            return 0;
+        }
         if ((argc == 4 || argc == 5) && operation == "init") {
             scaffold(argv[2], argv[3], argc == 5 ? argv[4] : "world");
+            return 0;
+        }
+        if (operation == "pack" && argc == 6) {
+            const auto trusted = vimp::sdk::read_fixed<32>(argv[3]);
+            auto package = vimp::sdk::verified_package(argv[2], argv[4], trusted);
+            auto signature = package.contents.extract("vimp.sig");
+            vimp::sdk::write_fixed(argv[5], signature.mapped() + vimp::sdk::signed_bytes(package));
             return 0;
         }
         if (operation == "sign" && argc == 6) {

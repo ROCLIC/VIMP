@@ -293,3 +293,21 @@ Usa `--entry` para seleccionar la raíz de un grafo de dependencias. Las pruebas
 `profile` y `profile-client` incluyen el tiempo de pared por recurso y el consumo del hilo entre el inicio y el final de cada tick. Windows registra ciclos en `thread_cpu_cycles` con QueryThreadCycleTime. Linux registra nanosegundos en `thread_cpu_ns` con el reloj de CPU del hilo. `cpu_samples` cuenta las parejas válidas de lecturas. Los ciclos dependen del equipo y de su frecuencia. Compara recursos de la misma ejecución. El heap mide la memoria asignada por Lua, separada de las reservas del proceso.
 
 `python sdk/resource_lab.py diagnose examples/resources --side server --ticks 12` genera un informe JSON local con versión, plataforma, argumentos reproducibles, huellas SHA-256 de los archivos, estado y métricas o motivo de fallo. Usa `--tool ruta` antes de diagnose con una compilación sin instalar. El diagnóstico rechaza entradas enlazadas o de más de 32 MiB. Revisa rutas y texto de errores antes de compartirlo.
+
+## Primer recurso en una operación
+
+`vimp-resource quickstart recursos piloto paired` crea el manifiesto y ambos scripts, selecciona únicamente el recurso recién creado y comprueba cada lado durante diez ticks. Si ya existe se conserva y la orden falla. El modo por defecto es world.
+
+## Paquetes portables
+
+Con una carpeta versionada y su firma, ejecuta `vimp-resource pack recursos/piloto editor.pub piloto.sig piloto.vimp`. La herramienta verifica primero la clave de confianza y escribe en un archivo nuevo los 64 bytes de firma y la representación canónica VIMP-resource-v1. Para instalar un recurso independiente ejecuta `python sdk/bundle.py piloto.vimp editor.pub destino`. El instalador verifica la firma, los nombres y la igualdad de todos los bytes antes de publicar el destino. Usa una clave pública de procedencia conocida. Mantén la semilla privada fuera del directorio de distribución.
+
+## Pruebas de recursos
+
+Crea un archivo JSON de casos junto a las carpetas de pruebas. Cada raíz contiene recursos VIMP, con comprobaciones Lua en sus callbacks. Los fallos de ejecución en los ticks quedan separados de los errores de carga e inicialización.
+
+```json
+[{"name":"órbita","root":"examples/resources","side":"server","ticks":30}]
+```
+
+Ejecuta `python sdk/resource_lab.py test casos.json`. Cada caso genera su propio informe. La suite acepta de 1 a 64 casos, devuelve 0 si todos pasan y 1 ante cualquier caso fallido. Los errores del archivo de pruebas devuelven 2.

@@ -48,9 +48,9 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S22-14 | Las herramientas de diagnóstico recogen información suficiente para reproducir errores de carga o ejecución | VERIFIED | [Diagnóstico reproducible](VERIFICATION_REPORT.md#s22-14) |
 | S22-15 | Las herramientas de migración convierten los elementos portables de recursos Lua de ecosistemas previos e identifican lo que requiere adaptación | VERIFIED | [Migración comprobada](VERIFICATION_REPORT.md#s22-15) |
 | S22-16 | El analizador de compatibilidad identifica capacidades, dependencias y construcciones incompatibles de un recurso | VERIFIED | [Análisis de compatibilidad](VERIFICATION_REPORT.md#s22-16) |
-| S22-17 | La herramienta de empaquetado genera un artefacto que el entorno de VIMP puede instalar y verificar | PENDING | Recorrido de empaquetado, instalación y carga del recurso |
-| S22-18 | El framework de pruebas ejecuta casos de recursos y distingue resultados correctos, fallos y errores de carga | PENDING | Suite de un recurso de ejemplo con resultados esperados |
-| S22-19 | Se mide el tiempo y los pasos necesarios para crear y ejecutar un recurso en VIMP y se eliminan los pasos evitables detectados | PENDING | Medición reproducible del recorrido inicial y propuesta verificada de mejora |
+| S22-17 | La herramienta de empaquetado genera un artefacto que el entorno de VIMP puede instalar y verificar | VERIFIED | [Paquete portable firmado](VERIFICATION_REPORT.md#s22-17) |
+| S22-18 | El framework de pruebas ejecuta casos de recursos y distingue resultados correctos, fallos y errores de carga | VERIFIED | [Ejecución de suites Lua](VERIFICATION_REPORT.md#s22-18) |
+| S22-19 | Se mide el tiempo y los pasos necesarios para crear y ejecutar un recurso en VIMP y se eliminan los pasos evitables detectados | VERIFIED | [Menos pasos de creación](VERIFICATION_REPORT.md#s22-19) |
 
 ## 23. Sistema de distribución de recursos
 

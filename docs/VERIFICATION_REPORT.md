@@ -242,6 +242,24 @@ El corpus de `tests/sdk_smoke.py` y `tests/migration_cases.py` pasó con la CLI 
 
 La ejecución Windows 50918845239 detectó un cambio de rol perdido durante la actualización de los campos. Los selectores y controles quedan bloqueados hasta volver a cargar la cuenta. La prueba coteja el valor aplicado tanto en HTTP como en la selección visible. Dos recorridos completos de navegador consecutivos en MinGW pasaron en 60,35 y 61,33 s.
 
+### S22-17
+
+**Paquete portable firmado**
+
+La CLI produjo un archivo .vimp a partir de un recurso firmado. `tests/package_cases.py` verificó que excluye un archivo privado y que la instalación ejecuta las entradas de servidor y cliente. Una firma nula, ruta de escape, carga alterada y truncamiento se rechazaron antes de publicar el destino.
+
+### S22-18
+
+**Ejecución de suites Lua**
+
+El laboratorio comprobó una suite válida y otra con tres estados distintos. El informe separó passed, failed por watchdog y load_error por sintaxis. Se verificaron códigos y resultados individuales.
+
+### S22-19
+
+**Menos pasos de creación**
+
+`tests/sdk_quickstart.py` alternó nueve parejas en Windows MinGW. La mediana del itinerario paired, de creación a ejecución de diez ticks por lado, pasó de 41,758 ms con tres procesos a 16,273 ms con quickstart. Archivos idénticos y ambos lados aprobados en los dos recorridos. Es una medición local, incluye arranque de los procesos y excluye compilación. Cinco pruebas CTest del SDK correctas en 7,38 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

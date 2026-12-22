@@ -57,6 +57,30 @@ def diagnose(tool, root, side, ticks):
 
 
 # ROCLIC
+def suite(tool, path):
+    with path.open("rb") as stream:
+        raw = stream.read(32769)
+    if len(raw) > 32768:
+        raise ValueError("Suite too large")
+    cases = json.loads(raw)
+    if not isinstance(cases, list) or not 1 <= len(cases) <= 64:
+        raise ValueError("Expected 1..64 cases")
+    parent = path.resolve().parent
+    reports = {}
+    for case in cases:
+        if (not isinstance(case, dict) or not {"name", "root"} <= set(case)
+                or set(case) - {"name", "root", "side", "ticks"}
+                or not isinstance(case["name"], str) or not 1 <= len(case["name"]) <= 64
+                or case["name"] in reports or not isinstance(case["root"], str)):
+            raise ValueError("Invalid or duplicate case")
+        root = (parent / case["root"]).resolve()
+        if not root.is_relative_to(parent):
+            raise ValueError("Case outside suite")
+        reports[case["name"]] = diagnose(tool, root, case.get("side", "server"), case.get("ticks", 10))
+    print(json.dumps({"cases": reports}, sort_keys=True))
+    return int(any(result["status"] != "passed" for result in reports.values()))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=Path, default=DEFAULT)
@@ -65,7 +89,10 @@ def main():
     diag.add_argument("root", type=Path)
     diag.add_argument("--side", choices=["client", "server"], default="server")
     diag.add_argument("--ticks", type=int, default=10)
+    actions.add_parser("test").add_argument("suite", type=Path)
     args = parser.parse_args()
+    if args.action == "test":
+        return suite(args.tool, args.suite)
     report = diagnose(args.tool, args.root, args.side, args.ticks)
     print(json.dumps(report, sort_keys=True))
     return int(report["status"] != "passed")

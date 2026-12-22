@@ -36,7 +36,7 @@ inline auto read_fixed(const std::filesystem::path &path) {
 inline void write_fixed(const std::filesystem::path &path, const auto &buffer) {
     std::ofstream out(path, std::ios::binary | std::ios::noreplace);
     out.exceptions(std::ios::failbit | std::ios::badbit);
-    out.write(reinterpret_cast<const char *>(buffer.data()), buffer.size());
+    out.write(reinterpret_cast<const char *>(buffer.data()), static_cast<std::streamsize>(buffer.size()));
     out.close();
 }
 

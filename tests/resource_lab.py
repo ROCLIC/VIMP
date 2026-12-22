@@ -38,6 +38,14 @@ def main():
                 assert report["profile"]["failures"] == json.loads(repeated.stdout)["failures"]
                 assert report["profile"]["ticks"] == 12
 
+        suite = root / "suite.json"
+        for names in (["passed"], ["passed", "failed", "load_error"]):
+            suite.write_text(json.dumps([{"name": name, "root": name} for name in names]))
+            result = subprocess.run([*command, "test", suite], capture_output=True, text=True, timeout=15)
+            assert result.returncode == int(len(names) > 1)
+            reports = json.loads(result.stdout)["cases"]
+            assert set(reports) == set(names) and all(reports[name]["status"] == name for name in names)
+
 
 if __name__ == "__main__":
     main()

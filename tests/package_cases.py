@@ -1,5 +1,8 @@
 # ROCLIC
 import json
+from pathlib import Path
+import subprocess
+import sys
 import secrets
 
 
@@ -31,6 +34,23 @@ def verify_packages(run, tool, parent):
     # ROCLIC
     write(lib, "1.0.0", [], "console.info('installed')")
     (lib / "private.txt").write_text("excluded")
+    artifact = root / "lib.vimp"
+    run(tool, "pack", lib, public, signatures[lib], artifact)
+    run(tool, "pack", lib, public, signatures[lib], artifact, expected_code=1)
+    assert b"private.txt" not in artifact.read_bytes()
+    bundle = Path(__file__).resolve().parents[1] / "sdk/bundle.py"
+    dest = root / "extracted"
+    broken = root / "damaged.vimp"
+    original = artifact.read_bytes()
+    for data in (original[:-1], original.replace(b"content", b"changed"),
+                 original.replace(b"main.lua", b"../a.lua"), bytes(64) + original[64:]):
+        broken.write_bytes(data)
+        proc = subprocess.run([sys.executable, bundle, broken, public, dest, "--tool", tool],
+                              timeout=10, capture_output=True)
+        assert proc.returncode and not dest.exists()
+    subprocess.run([sys.executable, bundle, artifact, public, dest, "--tool", tool], timeout=10, check=True)
+    for side in ("check", "check-client"):
+        assert "lib@1.0.0" in run(tool, side, dest)
     first = root / "first"
     wrong = root / "wrong"
     wrong.write_bytes(secrets.token_bytes(32))
