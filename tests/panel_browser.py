@@ -119,6 +119,9 @@ def journey(page, origin, password, screenshot, binary, port, config):
                                               r.request.method == "POST") as changed:
                         page.click("#assign-role")
                     assert changed.value.json()["role"] == role
+                    expect(page.locator("#access-role")).to_be_enabled()
+                    expect(page.locator("#access-role")).to_have_value(role)
+                    expect(page.locator("#notice")).to_contain_text("Permisos actualizados")
                     assert attempt() == expected
                     assert viewer.request.get(origin + "/v1/admin/permissions").status == 403
                     assert post(viewer.request, "managed/action", {"action": "start"}, reader).status == (

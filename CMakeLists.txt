@@ -110,7 +110,7 @@ install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
 install(FILES docs/SDK.md docs/RESOURCES.md docs/LUA_API.md DESTINATION docs)
 install(DIRECTORY sdk/types sdk/editor DESTINATION sdk)
-install(FILES sdk/resource.schema.json sdk/nui_preview.py DESTINATION sdk)
+install(FILES sdk/resource.schema.json sdk/nui_preview.py sdk/resource_lab.py DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
 install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)
 install(DIRECTORY examples/nui DESTINATION examples)
@@ -174,6 +174,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-sdk-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/sdk_smoke.py"
     --tool "$<TARGET_FILE:vimp-resource>" --schema "${PROJECT_SOURCE_DIR}/sdk/resource.schema.json"
     --version "${VIMP_VERSION}")
+  add_test(NAME vimp-resource-lab COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/resource_lab.py" --tool "$<TARGET_FILE:vimp-resource>")
+  set_tests_properties(vimp-resource-lab PROPERTIES TIMEOUT 45)
   add_test(NAME vimp-sdk-reference COMMAND "${Python3_EXECUTABLE}" -B
     "${PROJECT_SOURCE_DIR}/tests/lua_reference.py" --tool "$<TARGET_FILE:vimp-resource>")
   set_tests_properties(vimp-sdk-smoke PROPERTIES TIMEOUT 20)

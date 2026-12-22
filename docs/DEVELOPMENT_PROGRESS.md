@@ -66,6 +66,14 @@
 
 [S22-12 · Ejemplos ejecutables](VERIFICATION_REPORT.md#s22-12).
 
+[S22-13 · CPU y memoria por recurso](VERIFICATION_REPORT.md#s22-13).
+
+[S22-14 · Diagnóstico reproducible](VERIFICATION_REPORT.md#s22-14).
+
+[S22-15 · Migración comprobada](VERIFICATION_REPORT.md#s22-15).
+
+[S22-16 · Análisis de compatibilidad](VERIFICATION_REPORT.md#s22-16).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

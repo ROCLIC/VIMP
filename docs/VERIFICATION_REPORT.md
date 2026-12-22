@@ -214,6 +214,34 @@ La prueba regeneró los tres artefactos en una carpeta temporal y verificó la c
 
 Se ejecutaron orbit, los 18 módulos de rol seleccionados desde rp, el escenario de puerto en los dos lados y la terminal de interfaz. La carga automática inicial del rol superaba ocho raíces. El nuevo selector --entry resuelve su grafo sin cambiar el límite del motor. Los cuatro CTest de SDK y demostración web pasaron en 5,51 s y en una repetición de 6,70 s.
 
+### S22-13
+
+**CPU y memoria por recurso**
+
+En Windows se midieron 180 ticks por recurso con QueryThreadCycleTime. El control vacío registró 541727 ciclos y 30933 bytes de heap Lua frente a 13764347 ciclos y 40619 bytes con una tabla y 1000 actualizaciones por tick. `verify_cpu` exige muestras completas y mayor coste en la carga conocida. El contador Linux usa nanosegundos de hilo.
+
+### S22-14
+
+**Diagnóstico reproducible**
+
+`vimp-resource-lab` produjo informes para un recurso sano, un bucle que agotó el presupuesto y sintaxis inválida. Verificó SHA-256, versión, lado y argumentos y repitió los tres casos cotejando sus resultados. Pruebas de SDK y laboratorio correctas en 4,04 s.
+
+### S22-15
+
+**Migración comprobada**
+
+El corpus de `tests/sdk_smoke.py` y `tests/migration_cases.py` pasó con la CLI recompilada. Incluye scripts cliente, servidor y compartidos, orden de dependencias, exports, callbacks, archivos, ajustes, interfaz y rechazos sin sobrescribir el destino.
+
+### S22-16
+
+**Análisis de compatibilidad**
+
+`verify_analysis` verificó ubicaciones y motivos para operaciones soportadas, parciales, específicas del adaptador, dependencias ausentes y riesgos de archivos y permisos. El corpus comprobó que el analizador excluye comentarios y que se rechaza la conversión insegura.
+
+### Regresión de permisos de S21-20
+
+La ejecución Windows 50918845239 detectó un cambio de rol perdido durante la actualización de los campos. Los selectores y controles quedan bloqueados hasta volver a cargar la cuenta. La prueba coteja el valor aplicado tanto en HTTP como en la selección visible. Dos recorridos completos de navegador consecutivos en MinGW pasaron en 60,35 y 61,33 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

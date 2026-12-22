@@ -287,3 +287,9 @@ La [referencia de Lua](LUA_API.md) contiene las 60 firmas y las funciones nativa
 | `check-client examples/nui` | terminal 1.0.0 |
 
 Usa `--entry` para seleccionar la raíz de un grafo de dependencias. Las pruebas locales cubren la carga y diez ticks. Para probar persistencia y comandos de rol sobre el servidor ejecuta `vimp-roleplay-smoke` mediante CTest.
+
+## Medición y reproducción
+
+`profile` y `profile-client` incluyen el tiempo de pared por recurso y el consumo del hilo entre el inicio y el final de cada tick. Windows registra ciclos en `thread_cpu_cycles` con QueryThreadCycleTime. Linux registra nanosegundos en `thread_cpu_ns` con el reloj de CPU del hilo. `cpu_samples` cuenta las parejas válidas de lecturas. Los ciclos dependen del equipo y de su frecuencia. Compara recursos de la misma ejecución. El heap mide la memoria asignada por Lua, separada de las reservas del proceso.
+
+`python sdk/resource_lab.py diagnose examples/resources --side server --ticks 12` genera un informe JSON local con versión, plataforma, argumentos reproducibles, huellas SHA-256 de los archivos, estado y métricas o motivo de fallo. Usa `--tool ruta` antes de diagnose con una compilación sin instalar. El diagnóstico rechaza entradas enlazadas o de más de 32 MiB. Revisa rutas y texto de errores antes de compartirlo.

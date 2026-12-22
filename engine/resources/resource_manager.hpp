@@ -36,6 +36,8 @@ struct ResourceFailure {
 struct ResourceTickMetrics {
     std::uint64_t count = 0;
     std::uint64_t wallNanoseconds = 0;
+    std::uint64_t threadCost = 0;
+    std::uint64_t threadSamples = 0;
     std::uint64_t maxWallNanoseconds = 0;
 };
 

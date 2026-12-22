@@ -60,6 +60,23 @@ def verify_runtime_profiles(tool, root):
         assert "[FATAL]" in result.stderr, result
 
 
+def verify_cpu(tool):
+    with tempfile.TemporaryDirectory(prefix="vimp-cpu-") as path:
+        root = pathlib.Path(path)
+        for name, body in (("idle", "function on_tick() end"),
+                           ("work", "local t = {}\nfunction on_tick(dt) for i=1,1000 do t[i]=i*dt end end")):
+            run(tool, "init", root, name)
+            (root / name / "main.lua").write_text(body, encoding="utf8")
+        rows, failures = read_profile(tool, "profile", root, "--ticks", "180", ticks=180)
+        assert not failures
+        unit = "thread_cpu_ns" if "thread_cpu_ns" in rows["idle"] else "thread_cpu_cycles"
+        for row in rows.values():
+            assert row["ticks"] == row["cpu_samples"] == 180
+        assert rows["work"][unit] > rows["idle"][unit]
+        assert rows["work"]["lua_heap_bytes"] > rows["idle"]["lua_heap_bytes"]
+        print([(name, unit, row[unit], row["lua_heap_bytes"]) for name, row in rows.items()])
+
+
 def verify_watchdog_profile(tool, root):
     run(tool, "init", root, "watchdog")
     (root / "watchdog" / "main.lua").write_text(
@@ -569,6 +586,7 @@ def main():
         script.write_text("function on_tick() error('stopped') end\n", encoding="utf-8")
         assert "[RESOURCE] orbit" in run(args.tool, "check", root, success=False)
         script.write_text(source, encoding="utf-8")
+        verify_cpu(args.tool)
         verify_watchdog_profile(args.tool, root)
         verify_manifest_audit(args.tool, root)
         verify_migration(args.tool, root)

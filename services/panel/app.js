@@ -551,9 +551,17 @@ async function loadAccess() {
   get("assign-role").disabled = !people.length;
   function change(control, values) {
     run(control, async () => {
-      await request("permissions", {name: select.value, ...values});
-      await loadAccess();
-      message("Permisos actualizados.");
+      const form = get("permissions");
+      const controls = Array.from(form.querySelectorAll("select, button"));
+      for (const input of controls) input.disabled = true;
+      try {
+        await request("permissions", {name: select.value, ...values});
+        await loadAccess();
+        message("Permisos actualizados.");
+      } finally {
+        for (const input of controls) input.disabled = false;
+        get("assign-role").disabled = select.options.length === 0;
+      }
     });
   }
   get("assign-role").onclick = (event) => change(event.currentTarget, {role: get("access-role").value});

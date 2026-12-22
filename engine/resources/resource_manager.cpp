@@ -10,6 +10,31 @@
 #include <set>
 #include <stdexcept>
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__linux__)
+#include <time.h>
+#endif
+
+namespace {
+std::optional<std::uint64_t> thread_cost() noexcept {
+#if defined(_WIN32)
+    ULONG64 cycles{};
+    if (QueryThreadCycleTime(GetCurrentThread(), &cycles))
+        return cycles;
+#elif defined(__linux__)
+    timespec value{};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &value) == 0)
+        return static_cast<std::uint64_t>(value.tv_sec) * 1000000000ULL +
+               static_cast<std::uint64_t>(value.tv_nsec);
+#endif
+    return std::nullopt;
+}
+} // namespace
+
 namespace vimp {
 struct ResourceManifest {
     std::filesystem::path directory;
@@ -492,9 +517,15 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
             continue;
         using Clock = std::chrono::steady_clock;
         const auto tickStarted = profileTicks_ ? Clock::now() : Clock::time_point{};
+        const auto cpuStarted = profileTicks_ ? thread_cost() : std::nullopt;
         const auto recordTick = [&] {
             if (!profileTicks_)
                 return;
+            const auto cpuEnded = thread_cost();
+            if (cpuStarted && cpuEnded && *cpuEnded >= *cpuStarted) {
+                resource.ticks.threadCost += *cpuEnded - *cpuStarted;
+                ++resource.ticks.threadSamples;
+            }
             const auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                      Clock::now() - tickStarted).count();
             const auto ns = static_cast<std::uint64_t>(elapsed);

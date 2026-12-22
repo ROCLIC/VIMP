@@ -44,10 +44,10 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S22-10 | La documentación de natives indica firmas, disponibilidad y ejemplos de uso | VERIFIED | [Catálogo de funciones nativas](VERIFICATION_REPORT.md#s22-10) |
 | S22-11 | Una herramienta genera automáticamente documentación de APIs y detecta diferencias cuando cambia la fuente | VERIFIED | [Generación y detección de cambios](VERIFICATION_REPORT.md#s22-11) |
 | S22-12 | Los ejemplos publicados se ejecutan con el SDK y producen el resultado documentado | VERIFIED | [Ejemplos ejecutables](VERIFICATION_REPORT.md#s22-12) |
-| S22-13 | Las herramientas de perfilado localizan consumo de CPU y memoria por recurso en un escenario medible | PENDING | Perfil de un recurso de carga conocida |
-| S22-14 | Las herramientas de diagnóstico recogen información suficiente para reproducir errores de carga o ejecución | PENDING | Pruebas con fallos controlados y diagnóstico generado |
-| S22-15 | Las herramientas de migración convierten los elementos portables de recursos Lua de ecosistemas previos e identifican lo que requiere adaptación | PENDING | Corpus de recursos de prueba con conversiones y discrepancias esperadas |
-| S22-16 | El analizador de compatibilidad identifica capacidades, dependencias y construcciones incompatibles de un recurso | PENDING | Matriz de compatibilidad y casos de prueba por diagnóstico |
+| S22-13 | Las herramientas de perfilado localizan consumo de CPU y memoria por recurso en un escenario medible | VERIFIED | [CPU y memoria por recurso](VERIFICATION_REPORT.md#s22-13) |
+| S22-14 | Las herramientas de diagnóstico recogen información suficiente para reproducir errores de carga o ejecución | VERIFIED | [Diagnóstico reproducible](VERIFICATION_REPORT.md#s22-14) |
+| S22-15 | Las herramientas de migración convierten los elementos portables de recursos Lua de ecosistemas previos e identifican lo que requiere adaptación | VERIFIED | [Migración comprobada](VERIFICATION_REPORT.md#s22-15) |
+| S22-16 | El analizador de compatibilidad identifica capacidades, dependencias y construcciones incompatibles de un recurso | VERIFIED | [Análisis de compatibilidad](VERIFICATION_REPORT.md#s22-16) |
 | S22-17 | La herramienta de empaquetado genera un artefacto que el entorno de VIMP puede instalar y verificar | PENDING | Recorrido de empaquetado, instalación y carga del recurso |
 | S22-18 | El framework de pruebas ejecuta casos de recursos y distingue resultados correctos, fallos y errores de carga | PENDING | Suite de un recurso de ejemplo con resultados esperados |
 | S22-19 | Se mide el tiempo y los pasos necesarios para crear y ejecutar un recurso en VIMP y se eliminan los pasos evitables detectados | PENDING | Medición reproducible del recorrido inicial y propuesta verificada de mejora |

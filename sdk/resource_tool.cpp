@@ -217,6 +217,12 @@ int profile(const std::filesystem::path &root, std::size_t ticks, bool server) {
                            {"dependencies", sample.dependencies},
                            {"failure", sample.failure},
                            {"ticks", sample.ticks.count},
+                           {"cpu_samples", sample.ticks.threadSamples},
+#ifdef _WIN32
+                           {"thread_cpu_cycles", sample.ticks.threadCost},
+#else
+                           {"thread_cpu_ns", sample.ticks.threadCost},
+#endif
                            {"tick_wall_ns", sample.ticks.wallNanoseconds},
                            {"max_tick_wall_ns", sample.ticks.maxWallNanoseconds},
                            {"lua_heap_bytes", sample.heap.bytes},
