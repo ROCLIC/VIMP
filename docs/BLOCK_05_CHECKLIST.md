@@ -75,24 +75,24 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S24-01 | Los clientes sin interfaz se conectan y ejecutan escenarios sin sesión gráfica | PENDING | Prueba en un agente de CI sin interfaz gráfica |
-| S24-02 | Los bots automatizados ejecutan acciones configurables y reportan resultados individuales | PENDING | Ejecución por lotes de bots con acciones verificables |
-| S24-03 | El simulador genera perfiles de jugadores con ritmos y acciones representativos y controlables | PENDING | Escenario con perfiles de actividad distintos |
-| S24-04 | El simulador reproduce patrones seleccionables de volumen y frecuencia del tráfico de juego | PENDING | Trazas de carga esperada y tráfico observado |
-| S24-05 | El simulador ejecuta recorridos de vehículos y valida su estado observado | PENDING | Escenario de vehículo con trayectoria y estado esperados |
-| S24-06 | El simulador crea, actualiza y retira entidades dentro de un escenario comprobable | PENDING | Prueba de ciclo de vida de entidades |
-| S24-07 | El simulador carga recursos Lua y reproduce acciones y fallos de scripts controlados | PENDING | Escenario con recursos de ejemplo y fallo conocido |
-| S24-08 | Una sesión puede grabarse con eventos, tiempos y datos suficientes para reproducir el escenario | PENDING | Grabación inspeccionable de una sesión de ensayo |
-| S24-09 | Una sesión grabada puede reproducirse y comprobarse contra el resultado de referencia | PENDING | Prueba de reproducción sobre una grabación fija |
-| S24-10 | Se pueden capturar estados completos de los componentes seleccionados en puntos del escenario | PENDING | Capturas de estado de una ejecución conocida |
-| S24-11 | Una herramienta compara snapshots y localiza diferencias de estado entre ejecuciones | PENDING | Comparación de capturas iguales y con una diferencia conocida |
-| S24-12 | Los escenarios aplican latencia configurable y registran el retardo observado | PENDING | Perfil de latencia y comprobación con métricas de sesión |
-| S24-13 | Los escenarios aplican pérdida de paquetes configurable y registran la pérdida observada | PENDING | Perfil de pérdida y comprobación con métricas de transporte |
-| S24-14 | Los escenarios simulan desconexiones y comprueban el comportamiento de sesión y recuperación | PENDING | Prueba con interrupción y reconexión controladas |
-| S24-15 | La suite reproduce fallos históricos y comprueba que las correcciones se conservan | PENDING | Casos de regresión asociados a cambios del repositorio |
-| S24-16 | La suite verifica operaciones simultáneas y la consistencia de sus resultados | PENDING | Escenarios concurrentes con invariantes comprobadas |
-| S24-17 | La suite comprueba controles de acceso, límites de entrada y manejo defensivo de fallos | PENDING | Pruebas locales de seguridad con resultados esperados |
-| S24-18 | El banco de carga ejecuta perfiles parametrizados y registra resultados y errores | PENDING | Ejecución registrada con perfiles de carga escalonados |
+| S24-01 | Los clientes sin interfaz se conectan y ejecutan escenarios sin sesión gráfica | VERIFIED | [Clientes sin interfaz](VERIFICATION_REPORT.md#s24-01) |
+| S24-02 | Los bots automatizados ejecutan acciones configurables y reportan resultados individuales | VERIFIED | [Resultados por bot](VERIFICATION_REPORT.md#s24-02) |
+| S24-03 | El simulador genera perfiles de jugadores con ritmos y acciones representativos y controlables | VERIFIED | [Ritmos de los jugadores](VERIFICATION_REPORT.md#s24-03) |
+| S24-04 | El simulador reproduce patrones seleccionables de volumen y frecuencia del tráfico de juego | VERIFIED | [Tráfico observado](VERIFICATION_REPORT.md#s24-04) |
+| S24-05 | El simulador ejecuta recorridos de vehículos y valida su estado observado | VERIFIED | [Trayectoria del vehículo](VERIFICATION_REPORT.md#s24-05) |
+| S24-06 | El simulador crea, actualiza y retira entidades dentro de un escenario comprobable | VERIFIED | [Ciclo de entidad](VERIFICATION_REPORT.md#s24-06) |
+| S24-07 | El simulador carga recursos Lua y reproduce acciones y fallos de scripts controlados | VERIFIED | [Aislamiento de scripts en el escenario](VERIFICATION_REPORT.md#s24-07) |
+| S24-08 | Una sesión puede grabarse con eventos, tiempos y datos suficientes para reproducir el escenario | VERIFIED | [Grabación inspeccionable](VERIFICATION_REPORT.md#s24-08) |
+| S24-09 | Una sesión grabada puede reproducirse y comprobarse contra el resultado de referencia | VERIFIED | [Reproducción del recorrido](VERIFICATION_REPORT.md#s24-09) |
+| S24-10 | Se pueden capturar estados completos de los componentes seleccionados en puntos del escenario | VERIFIED | [Capturas completas de posición](VERIFICATION_REPORT.md#s24-10) |
+| S24-11 | Una herramienta compara snapshots y localiza diferencias de estado entre ejecuciones | VERIFIED | [Localización de diferencias](VERIFICATION_REPORT.md#s24-11) |
+| S24-12 | Los escenarios aplican latencia configurable y registran el retardo observado | VERIFIED | [Retardo medido](VERIFICATION_REPORT.md#s24-12) |
+| S24-13 | Los escenarios aplican pérdida de paquetes configurable y registran la pérdida observada | VERIFIED | [Pérdidas medidas](VERIFICATION_REPORT.md#s24-13) |
+| S24-14 | Los escenarios simulan desconexiones y comprueban el comportamiento de sesión y recuperación | VERIFIED | [Salida y recuperación](VERIFICATION_REPORT.md#s24-14) |
+| S24-15 | La suite reproduce fallos históricos y comprueba que las correcciones se conservan | VERIFIED | [Regresiones de red](VERIFICATION_REPORT.md#s24-15) |
+| S24-16 | La suite verifica operaciones simultáneas y la consistencia de sus resultados | VERIFIED | [Acciones simultáneas](VERIFICATION_REPORT.md#s24-16) |
+| S24-17 | La suite comprueba controles de acceso, límites de entrada y manejo defensivo de fallos | VERIFIED | [Controles de acceso y entrada](VERIFICATION_REPORT.md#s24-17) |
+| S24-18 | El banco de carga ejecuta perfiles parametrizados y registra resultados y errores | VERIFIED | [Perfiles de carga](VERIFICATION_REPORT.md#s24-18) |
 | S24-19 | Las pruebas prolongadas registran duración, fallos y evolución de métricas durante toda la ejecución | PENDING | Informe y series temporales de una corrida sostenida |
 | S24-20 | Un escenario repetido con la misma configuración, datos y semilla produce resultados deterministas dentro del alcance documentado | PENDING | Comparación automatizada de ejecuciones equivalentes |
 | S24-21 | CI/CD ejecuta automáticamente las pruebas configuradas y publica sus resultados | PENDING | Ejecución de la canalización y artefactos de pruebas |

@@ -237,8 +237,17 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)
+  add_executable(vimp-scenario tests/scenario_lab.cpp)
+  target_link_libraries(vimp-scenario PRIVATE vimp_client vimp_server vimp_mock_adapter
+    vimp_resources nlohmann_json::nlohmann_json)
+  add_test(NAME vimp-transport-conditions COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/transport_conditions.py" "$<TARGET_FILE_DIR:vimp-server>")
+  set_tests_properties(vimp-transport-conditions PROPERTIES TIMEOUT 30)
+  add_test(NAME vimp-scenario-smoke COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/scenario_smoke.py" "$<TARGET_FILE:vimp-scenario>" "${CMAKE_BINARY_DIR}/scenario.json")
+  set_tests_properties(vimp-scenario-smoke PROPERTIES TIMEOUT 75)
   add_executable(vimp-load-bots tests/load_bots.cpp)
-  target_link_libraries(vimp-load-bots PRIVATE vimp_client vimp_server vimp_mock_adapter)
+  target_link_libraries(vimp-load-bots PRIVATE vimp_client vimp_server vimp_mock_adapter nlohmann_json::nlohmann_json)
   add_test(NAME vimp-load-bots COMMAND vimp-load-bots --bots 500)
   set_tests_properties(vimp-load-bots PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-load-zones COMMAND vimp-load-bots --bots 16 --zones-radius 6 --hold-ms 2000)

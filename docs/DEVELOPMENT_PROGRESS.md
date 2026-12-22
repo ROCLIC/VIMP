@@ -108,6 +108,42 @@
 
 [S23-14 · Distribución sin servicio central](VERIFICATION_REPORT.md#s23-14).
 
+[S24-01 · Clientes sin interfaz](VERIFICATION_REPORT.md#s24-01).
+
+[S24-02 · Resultados por bot](VERIFICATION_REPORT.md#s24-02).
+
+[S24-03 · Ritmos de los jugadores](VERIFICATION_REPORT.md#s24-03).
+
+[S24-04 · Tráfico observado](VERIFICATION_REPORT.md#s24-04).
+
+[S24-05 · Trayectoria del vehículo](VERIFICATION_REPORT.md#s24-05).
+
+[S24-06 · Ciclo de entidad](VERIFICATION_REPORT.md#s24-06).
+
+[S24-07 · Aislamiento de scripts en el escenario](VERIFICATION_REPORT.md#s24-07).
+
+[S24-08 · Grabación inspeccionable](VERIFICATION_REPORT.md#s24-08).
+
+[S24-09 · Reproducción del recorrido](VERIFICATION_REPORT.md#s24-09).
+
+[S24-10 · Capturas completas de posición](VERIFICATION_REPORT.md#s24-10).
+
+[S24-11 · Localización de diferencias](VERIFICATION_REPORT.md#s24-11).
+
+[S24-12 · Retardo medido](VERIFICATION_REPORT.md#s24-12).
+
+[S24-13 · Pérdidas medidas](VERIFICATION_REPORT.md#s24-13).
+
+[S24-14 · Salida y recuperación](VERIFICATION_REPORT.md#s24-14).
+
+[S24-15 · Regresiones de red](VERIFICATION_REPORT.md#s24-15).
+
+[S24-16 · Acciones simultáneas](VERIFICATION_REPORT.md#s24-16).
+
+[S24-17 · Controles de acceso y entrada](VERIFICATION_REPORT.md#s24-17).
+
+[S24-18 · Perfiles de carga](VERIFICATION_REPORT.md#s24-18).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

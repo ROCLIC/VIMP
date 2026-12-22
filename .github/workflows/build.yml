@@ -74,7 +74,7 @@ jobs:
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
       - name: Test
-        run: ctest --preset ${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }} --output-junit "${{ github.workspace }}/build/${{ matrix.preset }}/suite.xml"
       - name: Package and test installed Linux build
         if: runner.os == 'Linux'
         run: bash scripts/package_linux.sh "$RUNNER_TEMP/VIMP packages"
@@ -108,6 +108,8 @@ jobs:
             build/${{ matrix.preset }}/protocol-test-results.xml
             build/${{ matrix.preset }}/storage-test-results.xml
             build/${{ matrix.preset }}/cli-smoke.json
+            build/${{ matrix.preset }}/suite.xml
+            build/${{ matrix.preset }}/scenario.json
             build/${{ matrix.preset }}/Testing/Temporary/LastTest.log
       - name: Linux sanitizer test report
         if: always() && runner.os == 'Linux'

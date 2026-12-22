@@ -344,6 +344,114 @@ El paquete review produjo avisos al publicar y antes de activar por dependencia 
 
 El recorrido utilizó únicamente el repositorio local de prueba, la clave pública y la CLI instalada en el árbol de trabajo. La instalación por carpeta y por HTTP produjo el mismo grafo para port 1.1.0. La CLI devolvió su ruta activa. Tras corregir el paso de argumentos en la prueba de reversión, el recorrido completo pasó en 31,29 s y de nuevo, ampliado, en 32,71 s. Seis CTest de SDK y distribución correctos en 40,03 s.
 
+### S24-01
+
+**Clientes sin interfaz**
+
+`vimp-load-smoke` conectó 16 procesos de línea de comandos, ocho con movimiento. El caso pasó en Windows MinGW en 6,63 s y forma parte de la [ejecución CI Linux](https://github.com/ROCLIC/VIMP/actions/runs/50975050338) completada sin sesión gráfica.
+
+### S24-02
+
+**Resultados por bot**
+
+El escenario programable registró por actor asiento, entradas, pings y movimiento confirmado. El perfil de ráfagas con semilla 42 produjo 6, 6 y 7 acciones para conductor, pasajero y peatón, respectivamente.
+
+### S24-03
+
+**Ritmos de los jugadores**
+
+En el modo de paseo se probaron tres cadencias distintas. Las ocho etapas produjeron 4, 2 y 3 acciones. La prueba coteja cada contador con el registro de entradas.
+
+### S24-04
+
+**Tráfico observado**
+
+Ráfagas y paseo alternan esperas mínimas de 120 y 210 ms según el perfil. Se observaron respectivamente 29 y 21 mensajes entrantes, incluidos mensajes de sesión. El último paso comenzó a 1337 y 1933 ms. Los contadores de transporte y tiempos reales se guardan fuera del estado determinista.
+
+### S24-05
+
+**Trayectoria del vehículo**
+
+El cliente conductor solicitó plaza y ejecutó los movimientos por red. El ensayo comparó la posición de cada etapa con la integración esperada de 500 mm por orden, y exigió que el pasajero mantuviese su plaza y posición. Se corrigió la espera de acuses de movimiento para el pasajero, que carece de control del vehículo.
+
+### S24-06
+
+**Ciclo de entidad**
+
+Se creó un marcador, se comprobó su posición en milímetros durante siete movimientos y se retiró en el último paso. Los tres clientes tuvieron que converger al conjunto completo de posiciones autoritativas en cada etapa.
+
+### S24-07
+
+**Aislamiento de scripts en el escenario**
+
+La ejecución combinó el recurso de órbita con un bucle controlado. El watchdog retiró solo el recurso defectuoso. Su causa y paso quedaron registrados y orbit siguió activo en todas las capturas.
+
+### S24-08
+
+**Grabación inspeccionable**
+
+El comando record de tests/scenario.py guarda semilla, acciones e intervalos, huella del script de órbita, tiempos observados, avisos de Lua y posiciones y actores de cada etapa. CTest conserva el archivo scenario.json en el directorio de compilación.
+
+### S24-09
+
+**Reproducción del recorrido**
+
+El comando replay abrió la grabación, inició nuevas sesiones y comparó los ocho estados y el fallo Lua con la referencia original. La CLI informó coincidencia.
+
+### S24-10
+
+**Capturas completas de posición**
+
+Cada captura contiene el conjunto de identificadores y sus tres coordenadas, los actores y los recursos activos. Se exige igualdad de las tres réplicas con el servidor. El alcance es el estado de posición y control seleccionado, excluye el estado interno de la máquina Lua.
+
+### S24-11
+
+**Localización de diferencias**
+
+Se alteró en un milímetro la segunda coordenada de la primera entidad en el cuarto paso. La orden diff terminó con código 1 e identificó `frames[3].positions[0].mm[1]`.
+
+### S24-12
+
+**Retardo medido**
+
+En loopback el control sin retardo presentó mediana de cola 0,037 ms y RTT 26,985 ms. Con 35 ms configurados en ambos sentidos las medianas fueron 43,033 ms y 104,59 ms. Se mide el paso por una cola local y el RTT de aplicación por separado.
+
+### S24-13
+
+**Pérdidas medidas**
+
+El perfil de 5 % de tests/transport_conditions.py descartó 10 de 218 datagramas con acumulador entero, 4,587 %. Dos pendientes al salir se contaron aparte. Sin pérdidas configuradas se descartaron cero de 226 y ambos procesos terminaron su sesión.
+
+### S24-14
+
+**Salida y recuperación**
+
+En cada recorrido el peatón salió, el servidor volvió a dos sesiones y un nuevo cliente con el mismo nombre recibió otra sesión. Se exigió la recuperación de tres sesiones y el retorno final a cero.
+
+### S24-15
+
+**Regresiones de red**
+
+`vimp-tests` ejecutó los casos de reconexión con métricas nuevas, recuperación de vistas tras pérdida y conservación del orden de eventos fiables. En conjunto con protocolo, almacenamiento e integración pasaron 11 pruebas CTest en 102,58 s.
+
+### S24-16
+
+**Acciones simultáneas**
+
+La suite nativa comprobó reclamaciones de asiento concurrentes y desconexión de ocupantes, además de cambios de clima y convergencia de observadores. Pasaron también `vimp-vehicle-seating-smoke` y la reconexión del escenario.
+
+### S24-17
+
+**Controles de acceso y entrada**
+
+Pasaron las pruebas de protocolo, límites de directorio y sesiones del panel. En el bloque también se ejercitaron las rutas restringidas sin permiso y el rechazo de paquetes dañados y firmas no confiables.
+
+### S24-18
+
+**Perfiles de carga**
+
+En Windows `vimp-load-bots` pasó con 500 sesiones, `vimp-load-zones` con 16 bots en cuatro zonas y `vimp-load-dedicated` con un proceso de servidor separado. Duraciones CTest de 5,76 s, 4,87 s y 3,32 s, respectivamente.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.
