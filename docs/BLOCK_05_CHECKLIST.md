@@ -38,12 +38,12 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | S22-04 | Las plantillas cubren escenarios publicados y cada recurso generado ejecuta el ejemplo correspondiente | VERIFIED | [Plantillas de servidor, cliente y ambas partes](VERIFICATION_REPORT.md#s22-04) |
 | S22-05 | Los validadores aceptan recursos válidos y señalan la ubicación y causa de los errores de recursos inválidos | VERIFIED | [Errores localizados](VERIFICATION_REPORT.md#s22-05) |
 | S22-06 | El depurador Lua permite inspeccionar la ejecución de un recurso, pausarla y reanudarla | VERIFIED | [Pausa e inspección Lua](VERIFICATION_REPORT.md#s22-06) |
-| S22-07 | El autocompletado propone símbolos de la API de VIMP en un editor compatible | PENDING | Prueba con un proyecto de recurso abierto en el editor |
-| S22-08 | Las definiciones de tipos describen los símbolos y las firmas públicas correspondientes a la versión del SDK | PENDING | Verificación de tipos frente a las firmas publicadas |
-| S22-09 | La documentación de APIs cubre las operaciones, parámetros, retornos y ejemplos del SDK | PENDING | Inventario de APIs públicas y revisión de ejemplos |
-| S22-10 | La documentación de natives indica firmas, disponibilidad y ejemplos de uso | PENDING | Registro de natives y verificación de ejemplos contra el runtime |
-| S22-11 | Una herramienta genera automáticamente documentación de APIs y detecta diferencias cuando cambia la fuente | PENDING | Ejecución reproducible de generación y verificación en CI |
-| S22-12 | Los ejemplos publicados se ejecutan con el SDK y producen el resultado documentado | PENDING | Pruebas automatizadas de los ejemplos publicados |
+| S22-07 | El autocompletado propone símbolos de la API de VIMP en un editor compatible | VERIFIED | [Autocompletado contextual](VERIFICATION_REPORT.md#s22-07) |
+| S22-08 | Las definiciones de tipos describen los símbolos y las firmas públicas correspondientes a la versión del SDK | VERIFIED | [Tipos de la versión instalada](VERIFICATION_REPORT.md#s22-08) |
+| S22-09 | La documentación de APIs cubre las operaciones, parámetros, retornos y ejemplos del SDK | VERIFIED | [Referencia pública de Lua](VERIFICATION_REPORT.md#s22-09) |
+| S22-10 | La documentación de natives indica firmas, disponibilidad y ejemplos de uso | VERIFIED | [Catálogo de funciones nativas](VERIFICATION_REPORT.md#s22-10) |
+| S22-11 | Una herramienta genera automáticamente documentación de APIs y detecta diferencias cuando cambia la fuente | VERIFIED | [Generación y detección de cambios](VERIFICATION_REPORT.md#s22-11) |
+| S22-12 | Los ejemplos publicados se ejecutan con el SDK y producen el resultado documentado | VERIFIED | [Ejemplos ejecutables](VERIFICATION_REPORT.md#s22-12) |
 | S22-13 | Las herramientas de perfilado localizan consumo de CPU y memoria por recurso en un escenario medible | PENDING | Perfil de un recurso de carga conocida |
 | S22-14 | Las herramientas de diagnóstico recogen información suficiente para reproducir errores de carga o ejecución | PENDING | Pruebas con fallos controlados y diagnóstico generado |
 | S22-15 | Las herramientas de migración convierten los elementos portables de recursos Lua de ecosistemas previos e identifican lo que requiere adaptación | PENDING | Corpus de recursos de prueba con conversiones y discrepancias esperadas |

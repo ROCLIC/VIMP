@@ -108,7 +108,8 @@ install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINAT
 install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
-install(FILES docs/SDK.md docs/RESOURCES.md DESTINATION docs)
+install(FILES docs/SDK.md docs/RESOURCES.md docs/LUA_API.md DESTINATION docs)
+install(DIRECTORY sdk/types sdk/editor DESTINATION sdk)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
 install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)
@@ -173,6 +174,8 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-sdk-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/sdk_smoke.py"
     --tool "$<TARGET_FILE:vimp-resource>" --schema "${PROJECT_SOURCE_DIR}/sdk/resource.schema.json"
     --version "${VIMP_VERSION}")
+  add_test(NAME vimp-sdk-reference COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/lua_reference.py" --tool "$<TARGET_FILE:vimp-resource>")
   set_tests_properties(vimp-sdk-smoke PROPERTIES TIMEOUT 20)
   find_program(VIMP_PREVIEW_BROWSER NAMES msedge chrome google-chrome chromium
     PATHS "C:/Program Files (x86)/Microsoft/Edge/Application" "C:/Program Files/Google/Chrome/Application")
@@ -261,6 +264,10 @@ if(VIMP_BUILD_TESTS)
     if(VIMP_PANEL_BROWSER)
       list(APPEND panel_browser_options --browser "${VIMP_PANEL_BROWSER}")
     endif()
+    add_test(NAME vimp-sdk-editor COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/sdk_editor.py" --tool "$<TARGET_FILE:vimp-resource>"
+      --editor "${PROJECT_SOURCE_DIR}/sdk/editor/index.html" ${panel_browser_options})
+    set_tests_properties(vimp-sdk-editor PROPERTIES TIMEOUT 60)
     add_test(NAME vimp-panel-browser COMMAND "${Python3_EXECUTABLE}" -B
       "${PROJECT_SOURCE_DIR}/tests/panel_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
     set_tests_properties(vimp-panel-browser PROPERTIES TIMEOUT 180)

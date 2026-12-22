@@ -269,3 +269,21 @@ La ayuda `--help` enumera operaciones y parámetros. El proceso termina con 0 al
 Ejecuta `vimp-resource debug recursos piloto 3` o `debug-client` con raíz, nombre de recurso y línea del script principal del lado seleccionado. La línea se detiene una vez, antes de ejecutarla. En la consola escribe `locals` para ver hasta 32 variables locales del marco actual, `step` para avanzar a la siguiente línea o `continue` para reanudar. Se muestran hasta 128 bytes de cada texto. Evita depurar datos sensibles en terminales compartidas.
 
 El recurso ejecuta el arranque y diez ticks de comprobación con el adaptador simulado. Una línea que nunca se alcanza devuelve error. La herramienta excluye la pausa de inspección del presupuesto de tiempo y mantiene el límite de instrucciones. La sonda se instala solo en el recurso elegido por la CLI.
+
+## Edición y referencia de Lua
+
+Abre `sdk/editor/index.html` en un navegador moderno. El archivo se procesa localmente. Selecciona un script de hasta 64 KiB, elige servidor o cliente, escribe un prefijo y usa Ctrl + Espacio, flechas y Tab. Descarga una copia antes de cerrar. En un editor con soporte de anotaciones Lua añade `sdk/types` a la biblioteca del proyecto. Mantén esas definiciones fuera de los scripts ejecutables del recurso.
+
+La [referencia de Lua](LUA_API.md) contiene las 60 firmas y las funciones nativas. Para actualizarla desde la raíz del repositorio ejecuta `python scripts/lua_reference.py --tool ruta_al_ejecutable`. La opción `--check` verifica documentación, definiciones y catálogo del editor. El generador coteja nombres con los enlaces C++ y toma las firmas Lua de la especificación del generador. Revisa los parámetros de la especificación si cambia una firma del motor. Las funciones nativas proceden del catálogo del ejecutable.
+
+## Ejemplos instalados
+
+| Operación de vimp-resource | Resultado esperado |
+| --- | --- |
+| `check examples/resources` | orbit |
+| `check examples/roleplay/resources --entry rp` | rp y 17 dependencias |
+| `check examples/scenarios/harbor/resources` | harbor-layout y harbor-beacon |
+| `check-client examples/scenarios/harbor/resources` | harbor-beacon |
+| `check-client examples/nui` | terminal 1.0.0 |
+
+Usa `--entry` para seleccionar la raíz de un grafo de dependencias. Las pruebas locales cubren la carga y diez ticks. Para probar persistencia y comandos de rol sobre el servidor ejecuta `vimp-roleplay-smoke` mediante CTest.

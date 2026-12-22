@@ -54,6 +54,18 @@
 
 [S22-06 · Pausa e inspección Lua](VERIFICATION_REPORT.md#s22-06).
 
+[S22-07 · Autocompletado contextual](VERIFICATION_REPORT.md#s22-07).
+
+[S22-08 · Tipos de la versión instalada](VERIFICATION_REPORT.md#s22-08).
+
+[S22-09 · Referencia pública de Lua](VERIFICATION_REPORT.md#s22-09).
+
+[S22-10 · Catálogo de funciones nativas](VERIFICATION_REPORT.md#s22-10).
+
+[S22-11 · Generación y detección de cambios](VERIFICATION_REPORT.md#s22-11).
+
+[S22-12 · Ejemplos ejecutables](VERIFICATION_REPORT.md#s22-12).
+
 **21 de diciembre de 2026 · Bloque 4 verificado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-04) de S16 a S20, 126/126 requisitos y 12/12 controles. Código aprobado `b6599c0`, [compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/50902086835) y [matriz SQL](https://github.com/ROCLIC/VIMP/actions/runs/50902086767). El bloque 5 queda sin iniciar.
 
 **21 de diciembre de 2026 · Entrada del bloque 5.** Comprobado el cierre anterior y cotejados los 105 requisitos de S21 a S25. [Base, pruebas y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-05).

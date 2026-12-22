@@ -178,6 +178,42 @@ Se introdujo un error de sintaxis en línea 2 de cada entrada de las tres planti
 
 `vimp-sdk-smoke` ejecutó debug y debug-client sobre un recurso generado, detuvo la línea 3 con n igual a 41 y avanzó a la línea 4 con n igual a 42. Tras continue comprobó la finalización. Los casos de línea inalcanzable y bucle infinito fallaron de forma controlada. La suite del SDK pasó en 2,93 s.
 
+### S22-07
+
+**Autocompletado contextual**
+
+`vimp-sdk-editor` abrió el archivo de un recurso paired en Chromium, insertó world.spawn_vehicle, ocultó world en cliente y completó console.info. Descargó una copia y el cliente del SDK ejecutó el resultado.
+
+### S22-08
+
+**Tipos de la versión instalada**
+
+`vimp-sdk-reference` cotejó 60 declaraciones con las tablas y eventos de C++, la versión de la CLI y el catálogo del editor. Se comprobó la sintaxis de las definiciones en Lua. Las anotaciones de parámetros y retornos proceden de la especificación revisada en scripts/lua_reference.py.
+
+### S22-09
+
+**Referencia pública de Lua**
+
+[Referencia de Lua](LUA_API.md) generada para los 60 símbolos con contextos, parámetros, retornos y ejemplos. Se comprobó su cobertura y sintaxis. Los fragmentos de uso dependientes del anfitrión requieren el contexto indicado.
+
+### S22-10
+
+**Catálogo de funciones nativas**
+
+Se generaron las tres firmas desde `natives`. La prueba ejecutó ejemplos para nombre del motor, distancia de 3 y 4 con resultado 5, y existencia de un objeto propio. Se validó el rechazo de esta última operación en cliente.
+
+### S22-11
+
+**Generación y detección de cambios**
+
+La prueba regeneró los tres artefactos en una carpeta temporal y verificó la copia versionada. Modificó el nombre de una función en la referencia de prueba y confirmó el fallo de --check con la ruta afectada.
+
+### S22-12
+
+**Ejemplos ejecutables**
+
+Se ejecutaron orbit, los 18 módulos de rol seleccionados desde rp, el escenario de puerto en los dos lados y la terminal de interfaz. La carga automática inicial del rol superaba ocho raíces. El nuevo selector --entry resuelve su grafo sin cambiar el límite del motor. Los cuatro CTest de SDK y demostración web pasaron en 5,51 s y en una repetición de 6,70 s.
+
 ## Auditoría independiente del bloque 05
 
 Pendiente de la revisión de cierre.

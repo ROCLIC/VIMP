@@ -90,8 +90,12 @@ void scaffold(const std::filesystem::path &root, const std::string &name, std::s
 }
 
 // ROCLIC
-int check(vimp::ResourceManager &resources, const std::filesystem::path &root) {
-    resources.start(root);
+int check(vimp::ResourceManager &resources, const std::filesystem::path &root,
+          const std::string &entry = {}) {
+    if (entry.empty())
+        resources.start(root);
+    else
+        resources.start(root, std::span<const std::string>(&entry, 1));
     for (int tick = 0; tick < 10; ++tick) {
         const auto failures = resources.tick(1.0 / 30.0);
         if (!failures.empty()) {
@@ -254,7 +258,8 @@ int main(int argc, char **argv) {
                       << vimp::max_simulated_entities
                       << "]\n"
                          "vimp-resource debug[-client] <root> <name> <line>\n"
-                         "vimp-resource check-client <root>\n"
+                         "vimp-resource check <root> --entry <name>\n"
+                         "vimp-resource check-client <root> [--entry <name>]\n"
                          "vimp-resource profile <root> [--ticks 1..300]\n"
                          "vimp-resource profile-client <root> [--ticks 1..300]\n"
                          "vimp-resource --version\n"
@@ -294,6 +299,15 @@ int main(int argc, char **argv) {
             return vimp::sdk::migrate_manifest(argv[2], argv[3], std::cout);
         if (operation == "audit" && argc == 3)
             return vimp::sdk::audit_manifest(argv[2], std::cout);
+        if ((operation == "check" || operation == "check-client") && argc == 5 &&
+            std::string_view(argv[3]) == "--entry") {
+            if (!vimp::valid_resource_name(argv[4]))
+                throw std::invalid_argument("Expected entry resource");
+            vimp::MockGameAdapter world(true, vimp::protocol::max_snapshot_entities);
+            world.initialize();
+            vimp::ResourceManager resources(operation == "check" ? &world : nullptr);
+            return check(resources, argv[2], argv[4]);
+        }
         if (operation == "check-client" && argc == 3) {
             vimp::ResourceManager resources(nullptr);
             return check(resources, argv[2]);
@@ -311,7 +325,7 @@ int main(int argc, char **argv) {
             world.initialize();
             vimp::ResourceManager resources(operation == "debug" ? &world : nullptr);
             resources.set_line_probe(argv[3], [&](auto *vm, auto *location) { debugger.visit(vm, location); });
-            const int result = check(resources, argv[2]);
+            const int result = check(resources, argv[2], argv[3]);
             if (!result && !debugger.hit())
                 throw std::invalid_argument("Breakpoint not reached");
             return result;

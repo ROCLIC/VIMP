@@ -1,0 +1,26 @@
+<!-- ROCLIC -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'">
+<title>VIMP · Editor Lua</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header><b>VIMP <span>/</span> Lua</b><label>Abrir script <input id="file" type="file" accept=".lua"></label>
+<button id="save">Descargar copia</button></header>
+<!-- ROCLIC -->
+<main>
+<section><h1 id="name">main.lua</h1>
+<textarea aria-label="Código Lua" id="source" spellcheck="false" autocomplete="off" maxlength="65536"></textarea>
+<p id="status" role="status">Ctrl + Espacio para sugerencias · ↑ ↓ para elegir · Tab para insertar</p></section>
+<aside><h2>API de VIMP</h2><label>Contexto <select id="side"><option>servidor</option><option>cliente</option></select></label>
+<div id="options"></div><p id="hint" role="status"></p></aside>
+</main>
+<script src="api.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
+<!-- ROCLIC -->
