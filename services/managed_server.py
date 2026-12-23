@@ -13,6 +13,7 @@ import time
 
 from directory_store import DirectoryConflict
 from game_invite import issue, read_key
+from status_file import RETRY_DELAY_SECONDS, WINDOWS_RETRY_SECONDS
 
 
 class ManagedServer:
@@ -157,11 +158,28 @@ class ManagedServer:
                     raise ValueError("Request too large")
                 temp = root / "command.pending"
                 temp.write_bytes(data)
-                temp.replace(root / "request.json")
                 target = command.get("resource") or command.get("name") or command.get("session")
                 tag = f"[PANEL] run {self.run} #{sequence} {command['action']} {target}"
-                self.logs.append(tag + " ...")
-            deadline = time.monotonic() + 3
+            # Windows readers may temporarily deny replacement. Retry only the
+            # unpublished file, never a command that may already be executing.
+            started = time.monotonic()
+            deadline = started + 3
+            while True:
+                with self.lock:
+                    if self.state != "running" or self.generation != generation:
+                        raise DirectoryConflict("Instance changed")
+                    try:
+                        temp.replace(root / "request.json")
+                    except OSError as error:
+                        remaining = started + WINDOWS_RETRY_SECONDS - time.monotonic()
+                        if (os.name != "nt" or getattr(error, "winerror", None) not in (5, 32, 33)
+                                or remaining <= 0):
+                            self.logs.append(tag + " NOT PUBLISHED")
+                            raise
+                    else:
+                        self.logs.append(tag + " ...")
+                        break
+                time.sleep(min(RETRY_DELAY_SECONDS, remaining))
             while time.monotonic() < deadline:
                 time.sleep(0.05)
                 with self.lock:

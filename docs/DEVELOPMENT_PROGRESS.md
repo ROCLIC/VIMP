@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**23 de diciembre de 2026 · Panel de administración.** [Investigación de la consola de Harbor](VERIFICATION_REPORT.md#revisión-del-panel-en-windows). Se reabrieron S21-03 y S21-04, con cobertura de ciclo de vida, archivo en uso, concurrencia y rechazo de órdenes. El cierre anterior se conserva como historial.
+
 **22 de diciembre de 2026 · Bloque 5 verificado.** Se completaron 105 requisitos y 12 controles. [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · [Dictamen independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05).
 
 

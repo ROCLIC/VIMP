@@ -21,6 +21,7 @@ from directory_store import DirectoryStore
 from managed_server import ManagedServer
 from operator_auth import OperatorAuth
 from panel_api import PanelRoutes
+from panel_commands import write_harbor
 
 
 def free_port():
@@ -147,17 +148,34 @@ def journey(page, origin, password, screenshot, binary, port, config):
     resources = page.locator("#resource-list")
     expect(resources).to_contain_text("Activo")
     pid = page.locator("#runtime-pid").inner_text()
-    for verb, expected in (("Detener", "Detenido"), ("Iniciar", "Activo"), ("Reiniciar", "Activo")):
+    for action, verb, expected in (("stop", "Detener", "Detenido"), ("start", "Iniciar", "Activo"),
+                                   ("restart", "Reiniciar", "Activo")):
         page.get_by_role("button", name=verb + " recurso harbor").click()
-        page.click("#confirm-action")
+        # The active state and success notice can both belong to the prior start.
+        with page.expect_response(lambda r: r.url == origin + "/v1/admin/managed/resource"
+                                  and r.request.method == "POST"
+                                  and r.request.post_data_json.get("action") == action, timeout=4000) as operation:
+            page.click("#confirm-action")
+        response = operation.value
+        assert response.status == 200, (action, response.status, response.json().get("error"))
+        applied = response.json()["managed"]
+        assert applied["generation"] == state["generation"]
+        harbor = next(item for item in applied["resources"] if item["name"] == "harbor")
+        assert harbor["active"] == (action != "stop") and not harbor["failed"]
         expect(resources).to_contain_text(expected)
         expect(page.locator("#notice")).to_contain_text("confirmada")
         assert page.locator("#runtime-pid").inner_text() == pid
     page.fill('#command-form [name="name"]', "harbor:echo")
     page.fill('#command-form [name="argument"]', "hello")
-    page.click("#command-form button")
+    with page.expect_response(lambda r: r.url == origin + "/v1/admin/managed/command"
+                              and r.request.method == "POST", timeout=4000) as command:
+        page.click("#command-form button")
+    reply = command.value
+    assert reply.status == 200, (reply.status, reply.json().get("error"))
+    order = str(reply.json()["sequence"])
     expect(page.locator("#runtime-log")).to_contain_text("received hello", timeout=4000)
-    order = page.locator("#notice").inner_text().split()[1]
+    expect(page.locator("#notice")).to_contain_text("Orden " + order + " en cola")
+    expect(page.locator("#runtime-log")).to_contain_text("#" + order + " command harbor:echo OK")
     page.fill("#log-query", "#" + order + " ")
     expect(page.locator("#runtime-log")).to_contain_text("command harbor:echo OK")
     expect(page.locator("#runtime-log")).not_to_contain_text("hello")
@@ -168,8 +186,9 @@ def journey(page, origin, password, screenshot, binary, port, config):
     expect(page.locator("#notice")).to_contain_text("rechazó la orden")
     expect(page.locator("#runtime-log")).to_contain_text("harbor:unknown REJECTED")
     for name, expected in (("harbor:unknown", 409), ("bad", 400)):
-        assert post(api, "managed/command", {"name": name, "generation": state["generation"],
-                                             "argument": ""}, csrf).status == expected
+        rejected = post(api, "managed/command", {"name": name, "generation": state["generation"],
+                                                "argument": ""}, csrf)
+        assert rejected.status == expected, (name, rejected.status, rejected.json().get("error"))
     page.click("#schedule-save")
     expect(page.locator("#restart-at")).to_contain_text("Reinicio previsto")
     page.fill('#schedule-form [name="seconds"]', "120")
@@ -320,15 +339,7 @@ def main():
         OperatorAuth(store).set_password("reader", password, role="viewer")
         store.enroll("puerto", "Puerto", "127.0.0.1", port)
         assets = root / "resources"
-        resource = assets / "harbor"
-        resource.mkdir(parents=True)
-        (resource / "resource.json").write_text(json.dumps({"name": "harbor", "script": "main.lua"}))
-        (resource / "main.lua").write_text("""
-function on_start() commands.listen("echo") console.info("harbor ready") end
-function on_command(name, value)
-    if name == "echo" then console.info("received " .. value) end
-end
-""")
+        write_harbor(assets)
         key = root / "join.key"
         subprocess.run([sys.executable, ROOT / "services/game_invite.py", "keygen", key], check=True)
         with ManagedServer(args.bin_dir, config, assets, key, store=store, entry="puerto") as managed:

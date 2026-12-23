@@ -83,8 +83,12 @@ class PanelBridge {
                     std::ifstream in(path, std::ios::binary);
                     std::string data(1025, '\0');
                     in.read(data.data(), static_cast<std::streamsize>(data.size()));
-                    if (in.eof() && in.gcount() > 0) {
-                        data.resize(static_cast<std::size_t>(in.gcount()));
+                    const auto size = in.gcount();
+                    const bool complete = in.eof() && size > 0;
+                    // Release the Windows file handle before parsing or acknowledging.
+                    in.close();
+                    if (complete) {
+                        data.resize(static_cast<std::size_t>(size));
                         auto message = Json::parse(data, nullptr, false);
                         if (message.is_object() && message.contains("sequence") &&
                             message.at("sequence").is_number_unsigned()) {

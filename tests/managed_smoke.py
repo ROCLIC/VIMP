@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import time
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -78,6 +79,8 @@ def main():
                 client = None
                 try:
                     request("managed", status=401)
+                    with patch.object(service.panel.auth.throttle, "allow", return_value=False):
+                        request("login", {"name": "operator", "password": password}, status=429)
                     login, response = request("login", {"name": "operator", "password": password})
                     headers["Cookie"] = response["Set-Cookie"].split(";", 1)[0]
                     request("managed/action", {"action": "start"}, status=403)
@@ -86,6 +89,9 @@ def main():
                     headers["X-VIMP-CSRF"] = login["csrf"]
                     action("start")
                     initial = until(lambda: (value := state())["state"] == "running" and value)
+                    with patch.object(managed, "control", side_effect=PermissionError("Reader busy")):
+                        request("managed/command", {"generation": initial["generation"], "name": "harbor:echo",
+                                                    "argument": "hello"}, status=503)
                     assert initial["world"] == "empty" and initial["world_capacity"] == 1024
                     assert initial["demo_vehicles"] is None and not initial["vehicle_persistence"]
                     assert initial["players"] == 0 and initial["pid"]

@@ -292,6 +292,11 @@ if(VIMP_BUILD_TESTS)
       "${PROJECT_SOURCE_DIR}/tests/panel_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
     set_tests_properties(vimp-panel-browser PROPERTIES TIMEOUT 180)
   endif()
+  foreach(panel_case IN ITEMS lifecycle contention concurrent rejection)
+    add_test(NAME vimp-panel-${panel_case} COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/panel_commands.py" "$<TARGET_FILE_DIR:vimp-server>" "${panel_case}")
+    set_tests_properties(vimp-panel-${panel_case} PROPERTIES TIMEOUT 35)
+  endforeach()
   add_test(NAME vimp-panel-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/panel_smoke.py"
     --services "${PROJECT_SOURCE_DIR}/services")
   set_tests_properties(vimp-panel-smoke PROPERTIES TIMEOUT 20)

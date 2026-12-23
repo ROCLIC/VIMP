@@ -194,8 +194,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(HTTPStatus.CONFLICT, {"error": "conflict"})
             except KeyError:
                 self.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
-            except PermissionError:
-                self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"})
             except (ValueError, RecursionError, socket.timeout):
                 self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_data"})
             except (OSError, sqlite3.Error):

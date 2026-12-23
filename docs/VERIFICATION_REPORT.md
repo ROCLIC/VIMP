@@ -1,5 +1,14 @@
 # Informe de verificación de VIMP
 
+## Revisión del panel en Windows
+
+23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.
+
+En Windows se reprodujo un fallo de sustitución de request.json con un lector abierto. WinError 5 interrumpía la operación antes de publicar la secuencia y el servicio lo presentaba como HTTP 429. En un ensayo adicional de 45 ciclos de navegador se observó un reinicio con HTTP 429 y la secuencia 181 ausente entre las 180 y 182. La comprobación de «Activo» y «confirmada» podía aceptar el estado de la operación anterior antes de procesar el cierre del diálogo.
+
+El lector libera el archivo antes de interpretar la petición. El supervisor vuelve a intentar únicamente la sustitución todavía no realizada en Windows dentro del presupuesto existente de tres segundos, con la misma secuencia y comprobando la generación. Los fallos de archivo se distinguen del límite de autenticación. La prueba exige el acuse HTTP de cada operación y conserva la comprobación del texto recibido a los cuatro segundos. Los mensajes Lua de nivel informativo ya se vacían al escribirlos. El supervisor lee la salida combinada por líneas en un hilo independiente.
+
+
 ## Entrada del bloque 05
 
 21 de diciembre de 2026. Base publicada [c680415](https://github.com/ROCLIC/VIMP/commit/c6804153b53a210765740f85b648de6a46766eae). Se confirmó la coincidencia de main con GitHub y el cierre del bloque 4 con `python scripts/check_blocks.py --close 4`. La compilación Windows MinGW estaba actualizada. Pasaron las cinco pruebas de referencia de SDK, bots, tick completo, panel y servidor gestionado en 24,42 s.

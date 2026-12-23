@@ -8,8 +8,8 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | --- | --- | --- | --- |
 | S21-01 | El dashboard muestra un resumen operativo del servidor y el estado de sus servicios | VERIFIED | [Resumen operativo en navegador](VERIFICATION_REPORT.md#s21-01) |
 | S21-02 | El panel permite consultar jugadores conectados y ejecutar sobre ellos las acciones de administración autorizadas | VERIFIED | [Jugadores y expulsión por sesión](VERIFICATION_REPORT.md#s21-02) |
-| S21-03 | El panel lista los recursos y permite gestionar su ciclo de vida y consultar su estado | VERIFIED | [Control de recursos Lua](VERIFICATION_REPORT.md#s21-03) |
-| S21-04 | La consola del panel recibe salida del servidor en tiempo real y acepta las operaciones autorizadas | VERIFIED | [Consola operativa del dedicado](VERIFICATION_REPORT.md#s21-04) |
+| S21-03 | El panel lista los recursos y permite gestionar su ciclo de vida y consultar su estado | TESTING | [Control de recursos Lua](VERIFICATION_REPORT.md#s21-03) |
+| S21-04 | La consola del panel recibe salida del servidor en tiempo real y acepta las operaciones autorizadas | TESTING | [Consola operativa del dedicado](VERIFICATION_REPORT.md#s21-04) |
 | S21-05 | El operador programa, modifica y cancela reinicios y el panel ejecuta el reinicio en la ventana programada | VERIFIED | [Programación de reinicios](VERIFICATION_REPORT.md#s21-05) |
 | S21-06 | El panel permite consultar, editar y validar la configuración del servidor | VERIFIED | [Edición validada por el dedicado](VERIFICATION_REPORT.md#s21-06) |
 | S21-07 | El panel permite asignar y revocar permisos y aplica dichos cambios a las operaciones correspondientes | VERIFIED | [Permisos individuales efectivos](VERIFICATION_REPORT.md#s21-07) |
@@ -139,12 +139,12 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05) |
 | G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario y dependencias](VERIFICATION_REPORT.md#cierre-05-g02) |
 | G03 | Comprobar licencias y procedencia | VERIFIED | [Procedencia de los cambios](VERIFICATION_REPORT.md#cierre-05-g03) |
-| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | VERIFIED | [Compilaciones de la revisión auditada](VERIFICATION_REPORT.md#cierre-05-g04) |
-| G05 | Pasar todas las pruebas aplicables de S21 a S25 y las regresiones de S16 a S20 | VERIFIED | [Suite completa sin omisiones](VERIFICATION_REPORT.md#cierre-05-g05) |
-| G06 | Verificar integración, estabilidad y regresiones | VERIFIED | [Integración y regresión](VERIFICATION_REPORT.md#cierre-05-g06) |
-| G07 | Completar la revisión defensiva de seguridad y estabilidad | VERIFIED | [Revisión defensiva](VERIFICATION_REPORT.md#cierre-05-g07) |
-| G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Mediciones reproducibles](VERIFICATION_REPORT.md#cierre-05-g08) |
-| G09 | Actualizar documentación y contratos | VERIFIED | [Guías y contratos públicos](VERIFICATION_REPORT.md#cierre-05-g09) |
-| G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Evidencias por requisito y revisión](VERIFICATION_REPORT.md#cierre-05-g10) |
-| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05) `c683dfbfc1c379c0e96b62b9931ff62c673fe3a9` |
-| G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | TESTING | [Compilaciones de la revisión auditada](VERIFICATION_REPORT.md#cierre-05-g04) |
+| G05 | Pasar todas las pruebas aplicables de S21 a S25 y las regresiones de S16 a S20 | TESTING | [Suite completa sin omisiones](VERIFICATION_REPORT.md#cierre-05-g05) |
+| G06 | Verificar integración, estabilidad y regresiones | TESTING | [Integración y regresión](VERIFICATION_REPORT.md#cierre-05-g06) |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | TESTING | [Revisión defensiva](VERIFICATION_REPORT.md#cierre-05-g07) |
+| G08 | Medir rendimiento con escenarios reproducibles | TESTING | [Mediciones reproducibles](VERIFICATION_REPORT.md#cierre-05-g08) |
+| G09 | Actualizar documentación y contratos | TESTING | [Guías y contratos públicos](VERIFICATION_REPORT.md#cierre-05-g09) |
+| G10 | Vincular evidencias con cada tarea y revisión | TESTING | [Evidencias por requisito y revisión](VERIFICATION_REPORT.md#cierre-05-g10) |
+| G11 | Superar la auditoría independiente del SHA de cierre | TESTING | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05) `c683dfbfc1c379c0e96b62b9931ff62c673fe3a9` |
+| G12 | Consolidar y cotejar el acta de cierre | TESTING | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) |

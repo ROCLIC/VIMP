@@ -321,7 +321,7 @@ class PanelRoutes:
                                       previous=self.token(handler))
         except PermissionError:
             self.store.security_event("login_limited")
-            raise
+            return handler.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"})
         if not session:
             self.store.security_event("login_failed")
             return handler.reply(HTTPStatus.UNAUTHORIZED, {"error": "invalid_credentials"})

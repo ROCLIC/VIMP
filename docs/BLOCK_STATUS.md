@@ -2,10 +2,10 @@
 
 **Bloque activo** 5
 
-**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
+**Resultado del bloque activo** `BLOCK INCOMPLETE`.
 
-El bloque 5 cerró con 105 de 105 requisitos verificados y 12 de 12 controles.
-[Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · Código aprobado `c683dfb`.
+Se reabren S21-03 y S21-04 por un fallo intermitente de la consola en Windows. El bloque 5 mantiene 103 de 105 requisitos verificados y 3 de 12 controles.
+[Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · Código del cierre anterior `c683dfb`.
 [Lista verificada](BLOCK_05_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05).
 
 **Cierre archivado del bloque 04** `c6804153b53a210765740f85b648de6a46766eae`
