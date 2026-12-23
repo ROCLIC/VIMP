@@ -16,6 +16,16 @@ En [Windows MSVC sobre 7e97995](https://github.com/ROCLIC/VIMP/actions/runs/5134
 Para aislar el segundo fallo se retuvo la respuesta real del resumen tras renovar el token. El navegador envió la retirada con la revisión 1 después de que el servidor hubiera guardado la 2. Se reprodujo HTTP 409 localmente. El panel aplica la revisión confirmada en la renovación antes de mostrar el token. Tras una escritura solicita una lectura nueva y descarta respuestas anteriores. Se conserva la validación de revisión del servidor. La prueba exige que la retirada lleve la revisión 2 y responda HTTP 204 aun cuando la lectura anterior siga pendiente.
 
 
+### Revalidación del panel
+
+**23 de diciembre de 2026.** La [corrección de Harbor](https://github.com/ROCLIC/VIMP/commit/7e97995d86465691f8de5ba25da39eeffaea20fc) y la [corrección de la revisión de directorio](https://github.com/ROCLIC/VIMP/commit/d96370bfb00c78ba27c35cddd4a37a1a57cdad3e) se verificaron juntas. El código de cierre corresponde a `d96370b`. Las mediciones y los commits del 22 de diciembre se conservan como historial.
+
+- **S21-03 y S21-04.** En una serie local de 45 ciclos antes del arreglo hubo una respuesta 429 entre 135 solicitudes de recursos. Al repetir el ensayo tras corregir la publicación se recibieron 135 de 135 respuestas 200 y 45 de 45 órdenes aceptadas con un eco distinto por ciclo. Cada reinicio y comando se cotejó por secuencia. La prueba habitual mantiene la comprobación de `received hello` en 4000 ms. La [guía de operación](PANEL.md#cómo-comprobar-una-orden-tras-reiniciar-un-recurso) distingue el acuse y la ejecución.
+- **G04 a G06.** Con `cmake --build --preset windows-mingw --parallel 4` y `ctest --preset windows-mingw --output-on-failure` se completaron [45 de 45 pruebas locales](validation/panel-d96370b.json) en 378,36 s. La [matriz remota](https://github.com/ROCLIC/VIMP/actions/runs/51354557348) completó [44 de 44 en Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/51354557348/job/158658585555) y [40 de 40 en Linux](https://github.com/ROCLIC/VIMP/actions/runs/51354557348/job/158690824898). El navegador tardó 51,67 s y 55,79 s respectivamente. El cotejo por nombre conserva los 40 casos originales de Windows y los 36 de Linux. Los cuatro nuevos comprueban ciclo de vida, archivo ocupado, concurrencia y rechazo. Las cuatro pruebas del launcher son exclusivas de Windows. El entorno local tiene además la comprobación opcional de tipos de la interfaz.
+- **G07 a G10.** Las tres suites instrumentadas y los [contratos de almacenamiento](https://github.com/ROCLIC/VIMP/actions/runs/51354557434) pasaron. En el [primer intento de Linux](https://github.com/ROCLIC/VIMP/actions/runs/51354557348/job/158658586142) pasó el panel y se agotó el plazo del acuse de desconexión con pérdida de datagramas en vimp-transport-conditions. Se repitió esa prueba 14 veces en Windows local y la suite completa en Linux sobre el mismo código. Todas las repeticiones pasaron. Se conserva la incidencia intermitente sin atribuir una causa ni modificar el transporte, sus plazos o las condiciones de pérdida.
+- **G11 y G12.** [Dictamen actualizado](#auditoría-independiente-del-bloque-05). Frente al acta original se añadió tests/panel_commands.py y el informe local panel-d96370b.json. La comparación de código abarca CMakeLists.txt, server/panel_bridge.hpp, services/directory_server.py, managed_server.py, panel_api.py, panel/app.js y las pruebas managed_smoke.py, panel_browser.py, panel_commands.py y panel_smoke.py. No se eliminaron archivos ni se introdujeron dependencias nuevas. Se mantienen 105 de 105 requisitos y 12 de 12 controles.
+
+
 ## Entrada del bloque 05
 
 21 de diciembre de 2026. Base publicada [c680415](https://github.com/ROCLIC/VIMP/commit/c6804153b53a210765740f85b648de6a46766eae). Se confirmó la coincidencia de main con GitHub y el cierre del bloque 4 con `python scripts/check_blocks.py --close 4`. La compilación Windows MinGW estaba actualizada. Pasaron las cinco pruebas de referencia de SDK, bots, tick completo, panel y servidor gestionado en 24,42 s.
@@ -743,7 +753,11 @@ El [inventario](validation/block05-inventory.json) reúne las revisiones desde c
 
 ## Auditoría independiente del bloque 05
 
-**Auditoría independiente bloque 05** `APPROVED` `c683dfbfc1c379c0e96b62b9931ff62c673fe3a9`
+**Auditoría independiente bloque 05** `APPROVED` `d96370bfb00c78ba27c35cddd4a37a1a57cdad3e`
+
+En la revalidación del 23 de diciembre de 2026 se revisaron los cambios de publicación en Windows y el control de revisión tras renovar el token. El auditor comprobó la cancelación al cambiar de generación, el límite de reintentos, la ausencia de reenvíos después de publicar y el rechazo de lecturas obsoletas. Aprobó `d96370b` sobre la base del dictamen previo. [Resultados integrales](#revalidación-del-panel).
+
+### Dictamen anterior sobre c683dfb
 
 El revisor independiente examinó los 105 criterios contra la directiva, el código y las pruebas desde c680415. El primer dictamen sobre 27ffd2c dejó abierto el bloque por el registro de lecturas privilegiadas y la documentación del SDK. El revisor cotejó los 14 archivos del [cambio correctivo](https://github.com/ROCLIC/VIMP/commit/c683dfbfc1c379c0e96b62b9931ff62c673fe3a9). Verificó en SQLite la agrupación de lecturas y la separación por sesión, minuto e instancia. Comprobó las guías instaladas, el ejemplo de despacho y la regeneración de 60 símbolos y tres funciones nativas. Aprobó la revisión corregida en el alcance del adaptador simulado.
 
@@ -751,6 +765,9 @@ La revisión también cotejó publicación, resolución, instalación y reversi�
 
 
 ## Acta de cierre del bloque 05
+
+**Revalidación del 23 de diciembre de 2026 · BLOCK COMPLETED — 100% VERIFIED.** Se ratifican los 105 requisitos y 12 controles sobre `d96370bfb00c78ba27c35cddd4a37a1a57cdad3e`. La [revisión del panel](#revalidación-del-panel) amplía el acta original que se conserva a continuación.
+
 
 22 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
 
