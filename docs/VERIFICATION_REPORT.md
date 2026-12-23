@@ -9,6 +9,13 @@ En Windows se reprodujo un fallo de sustitución de request.json con un lector a
 El lector libera el archivo antes de interpretar la petición. El supervisor vuelve a intentar únicamente la sustitución todavía no realizada en Windows dentro del presupuesto existente de tres segundos, con la misma secuencia y comprobando la generación. Los fallos de archivo se distinguen del límite de autenticación. La prueba exige el acuse HTTP de cada operación y conserva la comprobación del texto recibido a los cuatro segundos. Los mensajes Lua de nivel informativo ya se vacían al escribirlos. El supervisor lee la salida combinada por líneas en un hilo independiente.
 
 
+### Regresión de la lista de servidores
+
+En [Windows MSVC sobre 7e97995](https://github.com/ROCLIC/VIMP/actions/runs/51347729481/job/158635042726) pasó el recorrido de Harbor. La misma prueba falló después al retirar la entrada de demostración. La [suite de Linux](https://github.com/ROCLIC/VIMP/actions/runs/51347729481/job/158635042033) completó los 40 casos.
+
+Para aislar el segundo fallo se retuvo la respuesta real del resumen tras renovar el token. El navegador envió la retirada con la revisión 1 después de que el servidor hubiera guardado la 2. Se reprodujo HTTP 409 localmente. El panel aplica la revisión confirmada en la renovación antes de mostrar el token. Tras una escritura solicita una lectura nueva y descarta respuestas anteriores. Se conserva la validación de revisión del servidor. La prueba exige que la retirada lleve la revisión 2 y responda HTTP 204 aun cuando la lectura anterior siga pendiente.
+
+
 ## Entrada del bloque 05
 
 21 de diciembre de 2026. Base publicada [c680415](https://github.com/ROCLIC/VIMP/commit/c6804153b53a210765740f85b648de6a46766eae). Se confirmó la coincidencia de main con GitHub y el cierre del bloque 4 con `python scripts/check_blocks.py --close 4`. La compilación Windows MinGW estaba actualizada. Pasaron las cinco pruebas de referencia de SDK, bots, tick completo, panel y servidor gestionado en 24,42 s.

@@ -309,7 +309,8 @@ class PanelRoutes:
         server_id = body.pop("id")
         token = self.store.change(server_id, operator=operator, action=action, **body)
         if token:
-            return handler.reply(HTTPStatus.OK, {"token": token})
+            # Rotation increments the revision once in the checked transaction.
+            return handler.reply(HTTPStatus.OK, {"token": token, "revision": body["revision"] + 1})
         return handler.reply(HTTPStatus.NO_CONTENT)
 
     def login(self, handler):

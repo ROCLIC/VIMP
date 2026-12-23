@@ -313,7 +313,7 @@ function renderManaged(server) {
           if (!await confirmAction("Expulsar jugador", "Cerrar la sesión de " + player.name + ".", "Expulsar")) return;
           await run(control, async () => {
             await request("managed/kick", {generation: server.generation, session: player.session});
-            await refresh();
+            await refresh(true);
           });
         }));
       }
@@ -339,12 +339,12 @@ function renderLog(lines) {
   }
 }
 
-function refresh() {
+function refresh(afterWrite = false) {
   const session = csrf;
   if (!session) return Promise.resolve();
-  if (refreshing?.session === session) return refreshing.promise;
+  if (!afterWrite && refreshing?.session === session) return refreshing.promise;
   const promise = Promise.all([request("overview"), request("managed")]).then(([overview, runtime]) => {
-    if (session !== csrf) return;
+    if (session !== csrf || refreshing?.promise !== promise) return;
     servers = overview.servers;
     get("registered-count").textContent = servers.length;
     get("online-count").textContent = servers.filter((server) => server.online).length;
@@ -380,10 +380,11 @@ function refresh() {
     renderActivity(overview.activity);
     renderManaged(runtime.managed);
   }).catch((error) => {
+    if (refreshing?.promise !== promise) return;
     if (session === csrf) summary(lastRuntime, false);
     throw error;
   }).finally(() => {
-    if (refreshing?.session === session) refreshing = null;
+    if (refreshing?.promise === promise) refreshing = null;
   });
   refreshing = { session, promise };
   return promise;
@@ -440,9 +441,13 @@ async function run(control, action) {
 function rotateToken(server, control) {
   run(control, async () => {
     if (!await confirmAction("Renovar token", "El agente de " + server.name + " deberá usar el nuevo token para anunciarse.", "Renovar")) return;
-    const { token } = await request("rotate", { id: server.id, revision: server.revision });
+    const { token, revision } = await request("rotate", { id: server.id, revision: server.revision });
+    // Rebind the row before the operator can close the dialog and act again.
+    servers = servers.map(row => row.id === server.id && row.revision === server.revision
+      ? {...row, revision, online: false, players: 0, last_seen: 0} : row);
+    renderServers();
     showSecret("Token del agente", "Copia el token y actualiza la configuración del agente.", token);
-    await refresh();
+    await refresh(true);
   });
 }
 
@@ -450,7 +455,7 @@ function removeServer(server, control) {
   run(control, async () => {
     if (!await confirmAction("Retirar servidor", "Se quitará " + server.name + " del directorio y se revocará su token.", "Retirar")) return;
     await request("remove", { id: server.id, revision: server.revision });
-    await refresh();
+    await refresh(true);
     message("Servidor retirado.");
   });
 }
@@ -469,7 +474,7 @@ async function controlServer(action, control) {
   } finally {
     runtimeBusy = false;
     renderManaged(lastRuntime);
-    await refresh().catch((error) => message(error.message, true));
+    await refresh(true).catch((error) => message(error.message, true));
   }
 }
 
@@ -500,7 +505,7 @@ get("server-form").onsubmit = async (event) => {
     get("server-dialog").close();
     if (token) showSecret("Token del agente", "Cópialo para publicar el estado de este servidor.", token);
     message(edited ? "Cambios guardados." : "Servidor registrado.");
-    await refresh().catch((error) => message(error.message, true));
+    await refresh(true).catch((error) => message(error.message, true));
   } catch (error) {
     get("server-form-error").textContent = error.message;
     get("server-form-error").hidden = false;
@@ -523,7 +528,7 @@ for (const action of ["ban", "unban"]) {
     if (!await confirmAction(title, prompt, title)) return;
     await run(form.querySelector("button"), async () => {
       const { expires } = await request("managed/moderate", data);
-      await refresh();
+      await refresh(true);
       message(expires ? "Acceso suspendido hasta " + new Date(expires * 1000).toLocaleString() :
         "Acceso restituido.");
     });
@@ -680,7 +685,7 @@ get("invite-form").onsubmit = (event) => {
   run(event.currentTarget.querySelector("button"), async () => {
     const { token } = await request("managed/invite", data);
     showSecret("Invitación para " + data.name, "Válida durante " + data.seconds + " segundos para un solo acceso.", token);
-    await refresh();
+    await refresh(true);
   });
 };
 

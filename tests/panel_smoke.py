@@ -121,6 +121,7 @@ def main():
             assert not json.loads(get("/v1/servers")[0])["servers"]
             get("/v1/admin/edit", request, method="POST", data=edited, status=409)
             raw, _ = get("/v1/admin/rotate", request, method="POST", data={"id": "rp", "revision": 1})
+            assert json.loads(raw)["revision"] == 2
             replacement = json.loads(raw)["token"]
             assert not store.heartbeat(token, 3, 16, True)
             assert store.heartbeat(replacement, 2, 16, True)

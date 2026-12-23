@@ -130,6 +130,26 @@ El selector recarga la interfaz para descartar formularios y órdenes de la inst
 - La lectura autorizada del historial, los registros y las suspensiones genera las entradas `overview/audit/read`, `managed/logs/read` y `managed/bans/read`. El sondeo agrupa los accesos por minuto, sesión, acción y ámbito. La hora indica el último acceso y `xN` cuenta las consultas. El panel no expone el identificador de agrupación.
 - El permiso de configuración cubre el umbral y las copias. Detén la instancia y abre **Configuración de la instancia** para crear o restaurar una copia del JSON completo. VIMP conserva hasta 64 contenidos distintos por archivo en una carpeta privada contigua con sufijo `.backups`. Al restaurar comprueba la huella, la revisión y la validación del dedicado. Protege la carpeta bajo la cuenta del supervisor. La copia excluye las bases de datos, las claves externas y los recursos.
 
+## Cómo comprobar una orden tras reiniciar un recurso
+
+El estado «Activo» puede ser el mismo antes y después del reinicio. Espera la respuesta correcta a la acción solicitada en `managed/resource` y comprueba que corresponde al arranque del dedicado que estás administrando. La consola devuelve el número de la orden aceptada en `managed/command`. El registro muestra por separado el acuse del supervisor y la salida de Lua. Ambos pueden llegar en distinto orden.
+
+En Windows, el lector cierra `request.json` antes de interpretar la orden. Si un lector impide sustituir el archivo, el supervisor reintenta únicamente la publicación de la misma secuencia durante un máximo de 150 ms dentro del plazo de tres segundos. Vuelve a comprobar la generación antes de cada intento. Una orden publicada queda a la espera de su acuse y nunca se reenvía automáticamente.
+
+| Señal | Qué comprobar |
+|---|---|
+| HTTP 429 | Límite de solicitudes o de intentos de inicio de sesión |
+| HTTP 503 y `NOT PUBLISHED` | Fallo al publicar el archivo en el directorio del supervisor |
+| HTTP 409 y `REJECTED` | Recurso activo, nombre del comando y registro del manejador Lua |
+| HTTP 409 y `UNCONFIRMED` | Falta el acuse. Comprueba el resultado antes de repetir una orden con efectos |
+| `command harbor:echo OK` sin texto de Lua | La cola aceptó la orden. Comprueba `on_command`, nivel de registro, permiso de lectura y filtro de la consola |
+
+
+## Actualización de la lista de servidores
+
+La renovación del token devuelve también la revisión confirmada de la entrada. El panel actualiza los controles antes de abrir el diálogo del token. Si llega tarde una lectura anterior a la última escritura, el panel descarta su resultado. Una edición simultánea de otro operador conserva la protección de conflictos por revisión.
+
+
 ## Prueba web automatizada
 
 Configura CMake con `-DVIMP_PANEL_BROWSER_TEST=ON`. El entorno de integración instala `playwright==1.59.0` y ejecuta `python -m playwright install chromium --only-shell`. En local puedes indicar el ejecutable con `-DVIMP_PANEL_BROWSER:FILEPATH=ruta`. CTest registra `vimp-panel-browser` y levanta servicios temporales exclusivamente en la interfaz local.

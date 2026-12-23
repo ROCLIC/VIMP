@@ -216,13 +216,43 @@ def journey(page, origin, password, screenshot, binary, port, config):
     page.fill('#server-form [name="name"]', "Laguna")
     page.click("#save-server")
     expect(page.locator("#servers")).to_contain_text("Laguna")
-    page.click('[aria-label="Renovar token de demo"]')
-    page.click("#confirm-action")
-    expect(page.locator("#secret-dialog")).to_be_visible()
-    assert page.input_value("#secret-value") != token
-    page.keyboard.press("Escape")
-    page.click('[aria-label="Retirar demo"]')
-    page.click("#confirm-action")
+    # Delay the overview that follows rotation, so the next action must use
+    # the committed revision even when the directory snapshot is still in flight.
+    page.evaluate("""() => {
+        const original = window.fetch;
+        let rotating = false;
+        window.fetch = async (...args) => {
+            const response = await original(...args);
+            if (response.url.endsWith("/admin/rotate")) rotating = true;
+            if (rotating && response.url.endsWith("/admin/overview")) {
+                window.fetch = original;
+                await new Promise(resolve => { window.releaseOverview = resolve; });
+            }
+            return response;
+        };
+        window.restoreOverview = () => {
+            window.fetch = original;
+            window.releaseOverview?.();
+        };
+    }""")
+    try:
+        page.click('[aria-label="Renovar token de demo"]')
+        with page.expect_response(origin + "/v1/admin/rotate") as rotation:
+            page.click("#confirm-action")
+        assert rotation.value.status == 200
+        expect(page.locator("#secret-dialog")).to_be_visible()
+        assert page.input_value("#secret-value") != token
+        page.keyboard.press("Escape")
+        page.click('[aria-label="Retirar demo"]')
+        page.wait_for_function("typeof window.releaseOverview === 'function'", timeout=4000)
+        with page.expect_response(origin + "/v1/admin/remove") as removal:
+            page.click("#confirm-action")
+        removed = removal.value
+        assert removed.status == 204, (removed.status, removed.request.post_data_json["revision"])
+        assert removed.request.post_data_json["revision"] == rotation.value.json()["revision"] == 2
+        expect(page.locator("#servers")).not_to_contain_text("Laguna")
+    finally:
+        page.evaluate("window.restoreOverview()")
     expect(page.locator("#servers")).not_to_contain_text("Laguna")
     original = config.read_bytes()
     page.click("#backup-create")
