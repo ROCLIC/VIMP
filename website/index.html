@@ -4,66 +4,155 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VIMP | VI Multiplayer Platform de ROCLIC para GTA VI</title>
-  <meta name="description" content="VIMP (VI Multiplayer Platform) prepara servidores de roleplay para GTA VI en PC. Descarga VIMP 0.1.10 Alpha y prueba el puerto con eventos Lua y la búsqueda de servidores en Windows.">
+  <title>VIMP | Servidores de roleplay y multijugador para GTA VI en PC</title>
+  <meta name="description" content="Conoce VIMP, la plataforma de ROCLIC con objetivo de integración en GTA VI. Descarga la Alpha para Windows y Ubuntu, prueba el puerto simulado y crea recursos Lua.">
   <meta name="author" content="ROCLIC">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="google-site-verification" content="7i21DsxId21p4pseEyx1fFTpadaTZ4wqwCCNo1JSw2U">
-  <meta name="theme-color" content="#121218">
+  <meta name="theme-color" content="#0a0b13">
   <link rel="canonical" href="https://roclic.github.io/VIMP/">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_CO">
   <meta property="og:site_name" content="VIMP">
-  <meta property="og:title" content="VIMP | VI Multiplayer Platform de ROCLIC para GTA VI">
-  <meta property="og:description" content="Prueba el escenario del puerto de VIMP Alpha e inicia tu servidor con recursos Lua.">
+  <meta property="og:title" content="VIMP | Servidores de roleplay y multijugador para GTA VI en PC">
+  <meta property="og:description" content="Conoce VIMP, la plataforma de ROCLIC con objetivo de integración en GTA VI. Descarga la Alpha para Windows y Ubuntu, prueba el puerto simulado y crea recursos Lua.">
   <meta property="og:url" content="https://roclic.github.io/VIMP/">
-  <meta property="og:image" content="https://roclic.github.io/VIMP/assets/city.webp">
+  <meta property="og:image" content="https://roclic.github.io/VIMP/assets/bahia.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" as="font" type="font/woff2" href="./assets/barlow-condensed.woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./site.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Ir al contenido</a>
-  <header class="topbar">
-    <div class="frame topbar-inner">
-      <a class="brand" href="./" aria-label="VIMP, inicio"><span class="brand-mark" aria-hidden="true"></span>VIMP</a>
-      <nav aria-label="Navegación principal">
-        <a href="#gta-vi">GTA VI</a>
-        <a href="puerto/">Probar el puerto</a>
-        <a href="desarrollo/">Avances</a>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./" aria-label="VIMP, inicio"><svg width="44" height="42" viewBox="0 0 46 40" aria-hidden="true"><path fill="currentColor" d="M1 4h11l6 22L34 4h11L20 38h-9z"/><path fill="#ffb576" d="M16 4h13l-10 14z"/></svg>VIMP</a>
+      <nav id="menu" aria-label="Navegación principal">
+        <a href="./" aria-current="page">Inicio</a>
+        <a href="./puerto/">Crear servidor</a>
+        <a href="./desarrollo/">Avances</a>
+        <a href="./desarrollo/#guias">Documentación</a>
+        <a href="./#comunidad">Comunidad</a>
       </nav>
-      <a class="repo-link" href="https://github.com/ROCLIC/VIMP">GitHub <span aria-hidden="true">↗</span></a>
+      <button class="find" aria-label="Buscar en VIMP" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Buscar</span><kbd>/</kbd>
+      </button>
+      <a class="github" href="https://github.com/ROCLIC/VIMP">GitHub ↗</a>
+      <button class="toggle" aria-label="Menú" aria-expanded="false" aria-controls="menu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+      </button>
     </div>
   </header>
-
   <main id="contenido">
     <section class="hero" aria-labelledby="hero-title">
-      <picture class="hero-media" aria-hidden="true">
-        <img src="assets/city.webp" alt="" width="1536" height="1024" fetchpriority="high">
-      </picture>
-      <div class="frame hero-inner">
-        <div class="hero-copy">
-          <p class="release"><span aria-hidden="true"></span> 0.1.10 Alpha</p>
-          <h1 id="hero-title">VIMP<br><em>Tu servidor.</em></h1>
-          <p class="hero-summary">VI Multiplayer Platform es el proyecto independiente de ROCLIC para preparar servidores de roleplay para GTA VI en PC. Prueba el escenario del puerto en el mundo simulado de la Alpha.</p>
-          <div class="actions">
-            <a class="button primary" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.10-alpha/VIMP-0.1.10-windows-x64.zip">Descargar para Windows <span aria-hidden="true">↓</span></a>
-            <a class="button secondary" href="puerto/">Probar el puerto <span aria-hidden="true">↗</span></a>
-          </div>
-          <p class="hero-links"><a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.10-alpha/VIMP-0.1.10-linux-x64.tar.gz">Ubuntu 24.04 x64</a><a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha">Detalles de la Alpha</a></p>
+      <img class="art" src="assets/bahia.webp" alt="" width="1923" height="818" fetchpriority="high">
+      <div class="wrap">
+        <a class="tag" href="puerto/"><i></i> VIMP 0.1.10 <b>Alpha</b></a>
+        <h1 id="hero-title">Tu ciudad.<br><em>Tus reglas.</em></h1>
+        <p>VIMP prepara servidores de roleplay para GTA VI en PC. Prueba la Alpha en el puerto simulado y crea tus propias experiencias con Lua.</p>
+        <div class="actions">
+          <a class="btn main" href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.10-alpha/VIMP-0.1.10-windows-x64.zip"><svg viewBox="0 0 24 24" aria-hidden="true" class="windows"><path d="M1 4l9-1.3V11H1zm10.5-1.6L23 1v10H11.5zM1 12.5h9v8.7L1 20zm10.5 0H23V23l-11.5-1.6z"/></svg> Descargar para Windows</a>
+          <a class="btn" href="puerto/">Crear servidor <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="links">
+          <a href="https://github.com/ROCLIC/VIMP/releases/download/v0.1.10-alpha/VIMP-0.1.10-linux-x64.tar.gz">↓ Ubuntu 24.04 x64</a>
+          <a href="https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha">Notas de la Alpha ↗</a>
         </div>
       </div>
     </section>
 
-    <section id="gta-vi" class="media-section">
-      <div class="frame section">
-        <h2>Grand Theft Auto VI</h2>
-        <p class="section-intro">Explora Vice City y Leonida en el tráiler y la galería de Rockstar Games. La integración de VIMP está prevista para la futura versión de PC.</p>
-        <div class="media-grid">
-          <figure class="trailer">
+    <div class="wrap paths" id="plataforma">
+      <a href="#inicio">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 7h12c4 0 6 3 8 15 0 5-4 6-7 3l-3-4h-8l-3 4c-3 3-7 2-7-3C4 10 6 7 10 7ZM8 14h6m-3-3v6m10-1h.2m3-4h.2"/></svg>
+        <div><h2>Probar la Alpha</h2><p>Conecta tu primer cliente</p></div><span>↗</span>
+      </a>
+      <a href="desarrollo/#panel">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="26" height="10" rx="3"/><rect x="3" y="18" width="26" height="10" rx="3"/><path d="M8 9h.3M8 23h.3M19 9h5m-5 14h5"/></svg>
+        <div><h2>Administrar</h2><p>Explora el panel de control</p></div><span>↗</span>
+      </a>
+      <a href="desarrollo/#guias">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m9 9-7 7 7 7m14-14 7 7-7 7M19 4l-6 24"/></svg>
+        <div><h2>Desarrollar</h2><p>Descubre el SDK y la API Lua</p></div><span>↗</span>
+      </a>
+    </div>
+
+    <section class="wrap section" id="hoja-de-ruta">
+      <div class="heading">
+        <div><p class="eyebrow">En el repositorio</p><h2>Así avanza VIMP</h2></div>
+        <a class="more" href="desarrollo/">Ver los cinco bloques →</a>
+      </div>
+      <p class="intro">Explora las herramientas que han llegado al código fuente después de la Alpha 0.1.10. Las capturas corresponden a pruebas de desarrollo.</p>
+      <div class="choices" role="group" aria-label="Explorar herramientas" hidden>
+        <button aria-pressed="true" aria-controls="launcher">Launcher</button>
+        <button aria-pressed="false" aria-controls="admin">Panel web</button>
+        <button aria-pressed="false" aria-controls="scripts">Recursos Lua</button>
+      </div>
+      <article class="feature" id="launcher">
+        <div><h3>Vuelve a tu servidor</h3>
+          <p>Filtra el directorio por idioma, categoría u ocupación. Guarda tus favoritos o abre el historial para volver a la última sesión. También puedes conectar por dirección y puerto.</p>
+          <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/LAUNCHER.md">Guía del launcher ↗</a>
+        </div>
+        <a class="shot" href="assets/launcher-S19-19.png"><img src="assets/launcher-S19-19.png" alt="Ampliar captura del launcher de VIMP con búsqueda y filtros" loading="lazy" width="900" height="600"></a>
+      </article>
+      <article class="feature" id="admin">
+        <div><h3>Controla el servidor</h3>
+          <p>Consulta la ocupación, revisa la actividad y gestiona recursos desde el navegador. Programa tareas y crea copias de seguridad para tu comunidad.</p>
+          <a class="more" href="desarrollo/#panel">Conocer el panel →</a>
+        </div>
+        <a class="shot" href="assets/panel-S21-01.png"><img src="assets/panel-S21-01.png" alt="Ampliar captura del panel de administración de VIMP" loading="lazy" width="1360" height="900"></a>
+      </article>
+      <article class="feature" id="scripts">
+        <div><h3>Escribe tus reglas</h3>
+          <p>Combina scripts de cliente y servidor con eventos de red, comandos y exports. Guarda datos con SQLite y comprueba tu recurso antes de ponerlo en marcha.</p>
+          <a class="more" href="desarrollo/#lua">Explorar Lua →</a>
+        </div>
+        <figure class="terminal"><figcaption>SDK · PowerShell</figcaption><pre><code>.\bin\vimp-resource.exe init .\resources mi_recurso
+.\bin\vimp-resource.exe check .\resources</code></pre></figure>
+      </article>
+    </section>
+
+    <!-- ROCLIC -->
+    <section class="band" id="inicio">
+      <div class="wrap section split">
+        <div>
+          <p class="eyebrow">Guía rápida · Windows</p>
+          <h2>Entra al puerto</h2>
+          <p>Extrae el ZIP de la Alpha y abre <code>Start-Puerto.cmd</code>. Cuando veas <code>Waiting for connections</code>, ejecuta <code>bin\vimp-launcher.exe</code>.</p>
+          <a class="more" href="puerto/#windows">Seguir la guía paso a paso →</a>
+        </div>
+        <div class="connection">
+          <div class="row"><strong>Servidor local</strong><span>UDP</span></div>
+          <pre><code>127.0.0.1:30120</code></pre>
+          <p>Introduce la dirección y el puerto en sus respectivos campos. Escribe tu nombre y elige Observar o Caminar.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section split">
+      <div>
+        <p class="eyebrow">Laboratorio de carga</p>
+        <h2>VIMP bajo carga</h2>
+        <p>En un ensayo local, 500 bots se movieron durante diez minutos en una misma instancia. El servidor mantuvo una media de 30 ticks por segundo con un solo retraso en 18.000 ticks.</p>
+        <a class="more" href="desarrollo/#laboratorio">Comparar los diez ensayos cortos →</a>
+      </div>
+      <div class="metrics">
+        <div><strong>500</strong>bots simulados</div>
+        <div><strong>30 Hz</strong>frecuencia media</div>
+        <div><strong>43,12 ms</strong>latencia p95</div>
+      </div>
+    </section>
+
+    <section id="gta-vi" class="city">
+      <div class="wrap section">
+        <p class="eyebrow">Objetivo de integración</p>
+        <h2>Rumbo a GTA VI</h2>
+        <p>Hoy VIMP funciona en un mundo simulado. La integración con GTA VI en PC dependerá de una vía autorizada y de pruebas dentro del juego. La portada es una ilustración conceptual.</p>
+        <details class="media" hidden>
+          <summary>Cargar tráiler y capturas oficiales desde sitios externos</summary>
+          <template>
             <iframe src="https://www.youtube-nocookie.com/embed/rz1B4B2yBZY" title="Tráiler oficial de lanzamiento de Grand Theft Auto VI" width="640" height="360" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-            <figcaption><a href="https://www.youtube.com/watch?v=rz1B4B2yBZY">Tráiler de lanzamiento · Rockstar Games <span aria-hidden="true">↗</span></a></figcaption>
-          </figure>
           <div class="screenshots">
             <a href="https://www.rockstargames.com/VI/launch-gallery">
               <img src="https://www.rockstargames.com/VI/_next/static/media/Vice_City_13.0iq8ff474tsdx.jpg?akim=1&amp;imdensity=1&amp;imwidth=768" width="768" height="432" alt="Captura oficial de Vice City en Grand Theft Auto VI" loading="lazy" decoding="async">
@@ -74,73 +163,54 @@
               <span>Cayos de Leonida <span aria-hidden="true">↗</span></span>
             </a>
           </div>
+          </template>
+        </details>
+        <div class="links">
+          <a href="https://www.youtube.com/watch?v=rz1B4B2yBZY">Tráiler oficial ↗</a>
+          <a href="https://www.rockstargames.com/VI/launch-gallery">Vice City ↗</a>
+          <a href="https://www.rockstargames.com/VI/media/screenshots">Cayos de Leonida ↗</a>
+          <a href="https://www.rockstargames.com/VI/media">Galería oficial ↗</a>
         </div>
-        <a class="text-link" href="https://www.rockstargames.com/VI/media">Ver todas las capturas y el material oficial <span aria-hidden="true">↗</span></a>
       </div>
     </section>
-
-    <!-- ROCLIC -->
-    <section id="plataforma" class="platform" aria-label="Capacidades disponibles">
-      <div class="frame platform-grid">
-        <article><h2>Servidor dedicado</h2><p>Mundo autoritativo, sesiones por UDP y acceso por invitación.</p></article>
-        <article><h2>Launcher de Windows</h2><p>Busca servidores por nombre, dirección o puerto y conecta al que elijas.</p></article>
-        <article><h2>Recursos Lua</h2><p>Responde a entradas y salidas de jugadores y envía mensajes entre recursos.</p></article>
-      </div>
-    </section>
-
-    <section id="inicio" class="frame section start">
+    <section class="wrap section split" id="comunidad">
       <div>
-        <h2>Abre tu primer servidor</h2>
-        <p class="section-intro">Descomprime el paquete para Windows y abre el acceso directo del puerto. El escenario local escucha en <code>127.0.0.1:30120</code>.</p>
-        <ol class="steps">
-          <li>Inicia el servidor con <code>Start-Puerto.cmd</code>.</li>
-          <li>Abre <code>bin\vimp-launcher.exe</code>.</li>
-          <li>Introduce tu nombre y elige Observar o Caminar.</li>
-        </ol>
-        <a class="text-link" href="puerto/">Ver la guía del puerto <span aria-hidden="true">↗</span></a>
+        <p class="eyebrow">Comunidad</p>
+        <h2>Forma parte de VIMP</h2>
+        <p>Comparte tu idea de servidor, enseña un recurso Lua o cuéntanos cómo te fue al probar el puerto.</p>
+        <div class="actions">
+          <a class="btn main" href="https://github.com/ROCLIC/VIMP/discussions">Unirme a la comunidad ↗</a>
+          <a class="btn" href="https://github.com/ROCLIC/VIMP/issues">Reportar un fallo ↗</a>
+        </div>
       </div>
-      <figure class="terminal">
-        <figcaption>PowerShell</figcaption>
-        <pre><code>.\Start-Puerto.cmd</code></pre>
-        <p>Abre el launcher cuando la consola indique <code>Waiting for connections</code>.</p>
-      </figure>
-    </section>
-
-    <section id="hoja-de-ruta" class="roadmap">
-      <div class="frame section">
-        <h2>De la Alpha a GTA VI</h2>
-        <p class="section-intro">VIMP desarrolla y prueba el servidor, el cliente y las herramientas sobre su propio mundo simulado. GTA VI para PC es el objetivo de la futura integración.</p>
-        <ol class="milestones">
-          <li><strong>Disponible</strong><p>El puerto registra las visitas y coordina la baliza y el marcador de atraque mediante mensajes entre recursos Lua.</p></li>
-          <li><strong>Próximos pasos</strong><p>Dar a los creadores ejemplos de modos de juego e incorporar pruebas con comunidades que administren sus propios servidores.</p></li>
-          <li><strong>Integración futura</strong><p>Cuando estén disponibles la versión de PC y una vía autorizada, se probará el adaptador con el juego y se validarán sus capacidades.</p></li>
-        </ol>
-        <a class="text-link" href="desarrollo/">Ver avances de VIMP <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
-
-    <section id="comunidad" class="frame section community">
-      <div>
-        <h2>Únete a VIMP</h2>
-        <p class="section-intro">Preséntate, comparte una idea para tu servidor o ayúdanos a probar la Alpha. La comunidad está abierta en GitHub Discussions.</p>
-      </div>
-      <div class="actions">
-        <a class="button primary" href="https://github.com/ROCLIC/VIMP/discussions">Entrar a la comunidad <span aria-hidden="true">↗</span></a>
-        <a class="button secondary" href="https://github.com/ROCLIC/VIMP/issues">Reportar un problema <span aria-hidden="true">↗</span></a>
+      <div class="faq">
+        <h3>Preguntas frecuentes</h3>
+        <details><summary>¿Necesito GTA VI para probar la Alpha?</summary><p>Puedes usar el servidor y los clientes de VIMP sin instalar el juego. La Alpha simula el puerto de forma independiente.</p></details>
+        <details><summary>¿Cómo conecto dos clientes?</summary><p>Deja abierto el servidor y abre dos ventanas del launcher con nombres distintos. Sigue la <a class="more" href="puerto/">guía del puerto</a> para ver cómo se sincroniza la baliza.</p></details>
+        <details><summary>¿Qué incluye la descarga?</summary><p>La versión 0.1.10 incluye el escenario del puerto y los eventos Lua. Windows incluye el launcher. Consulta los <a class="more" href="desarrollo/">avances del repositorio</a> para ver el trabajo posterior.</p></details>
       </div>
     </section>
   </main>
-
   <footer>
-    <div class="frame footer-inner">
-      <div><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>VIMP</a><p>VI Multiplayer Platform · Proyecto independiente de ROCLIC</p></div>
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="VIMP, inicio"><svg width="44" height="42" viewBox="0 0 46 40" aria-hidden="true"><path fill="currentColor" d="M1 4h11l6 22L34 4h11L20 38h-9z"/><path fill="#ffb576" d="M16 4h13l-10 14z"/></svg>VIMP</a>
+      <p>VI Multiplayer Platform · Proyecto independiente de ROCLIC</p>
       <nav aria-label="Enlaces del proyecto">
         <a href="https://github.com/ROCLIC/VIMP">Código</a>
         <a href="https://github.com/ROCLIC/VIMP/releases">Versiones</a>
         <a href="https://github.com/ROCLIC/VIMP/discussions">Comunidad</a>
+        <a href="#contenido">Volver arriba ↑</a>
       </nav>
     </div>
   </footer>
+  <dialog aria-label="Buscar en VIMP">
+    <form method="dialog">
+      <input type="search" placeholder="Buscar en VIMP…" aria-label="Buscar temas" autofocus>
+      <button aria-label="Cerrar búsqueda">Cerrar</button>
+    </form>
+    <div class="results"></div>
+    <p role="status"></p>
+  </dialog>
 </body>
 </html>
 <!-- ROCLIC -->

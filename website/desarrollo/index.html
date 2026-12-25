@@ -4,54 +4,171 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Avances de VIMP | Plataforma de roleplay para GTA VI</title>
-  <meta name="description" content="Consulta los avances de VIMP Alpha. Servidor dedicado, recursos Lua, launcher de Windows y hoja de ruta hacia GTA VI en PC.">
+  <title>Avances de VIMP | Roleplay, SDK de Lua, administración y rendimiento</title>
+  <meta name="description" content="Consulta los cinco bloques de VIMP, pruebas de carga con bots, documentación del SDK y capturas del panel. Conoce el alcance de la Alpha.">
   <meta name="author" content="ROCLIC">
-  <meta name="theme-color" content="#121218">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="google-site-verification" content="7i21DsxId21p4pseEyx1fFTpadaTZ4wqwCCNo1JSw2U">
+  <meta name="theme-color" content="#0a0b13">
   <link rel="canonical" href="https://roclic.github.io/VIMP/desarrollo/">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:site_name" content="VIMP">
+  <meta property="og:title" content="Avances de VIMP | Roleplay, SDK de Lua, administración y rendimiento">
+  <meta property="og:description" content="Consulta los cinco bloques de VIMP, pruebas de carga con bots, documentación del SDK y capturas del panel. Conoce el alcance de la Alpha.">
+  <meta property="og:url" content="https://roclic.github.io/VIMP/desarrollo/">
+  <meta property="og:image" content="https://roclic.github.io/VIMP/assets/bahia.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="font" type="font/woff2" href="../assets/barlow-condensed.woff2" crossorigin>
   <link rel="stylesheet" href="../styles.css">
+  <script defer src="../site.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Ir al contenido</a>
-  <header class="topbar">
-    <div class="frame topbar-inner">
-      <a class="brand" href="../" aria-label="VIMP, inicio"><span class="brand-mark" aria-hidden="true"></span>VIMP</a>
-      <nav aria-label="Navegación principal"><a href="../#gta-vi">GTA VI</a><a href="../puerto/">Probar el puerto</a></nav>
-      <a class="repo-link" href="https://github.com/ROCLIC/VIMP">GitHub <span aria-hidden="true">↗</span></a>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="../" aria-label="VIMP, inicio"><svg width="44" height="42" viewBox="0 0 46 40" aria-hidden="true"><path fill="currentColor" d="M1 4h11l6 22L34 4h11L20 38h-9z"/><path fill="#ffb576" d="M16 4h13l-10 14z"/></svg>VIMP</a>
+      <nav id="menu" aria-label="Navegación principal">
+        <a href="../">Inicio</a>
+        <a href="../puerto/">Crear servidor</a>
+        <a href="../desarrollo/" aria-current="page">Avances</a>
+        <a href="../desarrollo/#guias">Documentación</a>
+        <a href="../#comunidad">Comunidad</a>
+      </nav>
+      <button class="find" aria-label="Buscar en VIMP" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Buscar</span><kbd>/</kbd>
+      </button>
+      <a class="github" href="https://github.com/ROCLIC/VIMP">GitHub ↗</a>
+      <button class="toggle" aria-label="Menú" aria-expanded="false" aria-controls="menu" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+      </button>
     </div>
   </header>
-  <main id="contenido" class="frame section document">
-    <h1>Avances de VIMP</h1>
-    <p class="section-intro">VIMP 0.1.10 Alpha añade eventos individuales de jugador, mensajes entre recursos Lua y búsqueda en el launcher de Windows. El puerto permite probar los cambios con dos clientes.</p>
-    <section id="lua">
-      <h2>Eventos Lua en el puerto</h2>
-      <p>Los recursos reciben el identificador y el nombre cuando una sesión entra o sale. Después del retardo configurado, la baliza avisa a su dependencia para que eleve el marcador de atraque. El dedicado sincroniza ambos objetos con los clientes.</p>
-      <p><a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/VALIDATION.md">Pruebas de la Alpha <span aria-hidden="true">↗</span></a></p>
-    </section>
-    <section id="plataforma">
-      <h2>Servidor, cliente y herramientas</h2>
-      <dl class="document-list">
-        <dt>Servidor dedicado</dt>
-        <dd>El servidor se ejecuta en Windows y Ubuntu. Sincroniza jugadores, vehículos y objetos en el mundo simulado y permite elegir los recursos de cada escenario.</dd>
-        <dt>Launcher de Windows</dt>
-        <dd>El launcher permite filtrar por nombre, dirección o puerto. Conserva la selección al filtrar y al consultar de nuevo si el servidor sigue visible. Admite invitaciones para servidores privados.</dd>
-        <dt>Herramientas para creadores</dt>
-        <dd>El SDK incluye una herramienta para crear recursos Lua. El panel web permite administrar el directorio y supervisar el dedicado local. <a class="text-link" href="https://github.com/ROCLIC/VIMP/blob/main/docs/SDK.md">Guía del SDK <span aria-hidden="true">↗</span></a></dd>
-      </dl>
-    </section>
+  <main id="contenido">
+    <div class="wrap document">
+      <p class="eyebrow">Desarrollo · VIMP</p>
+      <h1>Avances <em>de VIMP</em></h1>
+      <p class="intro">Los primeros cinco bloques suman 587 requisitos verificados en el proyecto. Aquí puedes revisar el código, las pruebas y los límites del mundo simulado.</p>
+      <nav class="index" aria-label="Avances"><a href="#plataforma">Bloques</a><a href="#laboratorio">Carga</a><a href="#panel">Panel</a><a href="#lua">Lua</a><a href="#guias">Documentación</a></nav>
+      <section id="plataforma">
+        <p class="eyebrow">Código fuente · Rama principal</p>
+        <h2>Cinco bloques verificados</h2>
+        <p>La descarga pública sigue en la versión 0.1.10 Alpha. Para experimentar con los avances posteriores, <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/DEVELOPMENT.md">compila el repositorio ↗</a>.</p>
+        <ol class="blocks">
+          <li>
+            <h3>Fundamentos del motor</h3>
+            <p>Se revisaron la arquitectura, las dependencias y el protocolo. Un adaptador simulado permite probar el servidor y los clientes sin tener el juego instalado.</p>
+            <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/BLOCK_01_CHECKLIST.md">60 de 60 requisitos · Ver pruebas ↗</a>
+          </li>
+          <li>
+            <h3>Red, vehículos y scripts</h3>
+            <p>El servidor dedicado sincroniza jugadores, objetos y vehículos por UDP. Conductores y pasajeros pueden subir y bajar sin reconectar. Lua dispone de eventos de red, comandos, exports y un supervisor que limita los scripts problemáticos.</p>
+            <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/BLOCK_02_CHECKLIST.md">178 de 178 requisitos · Ver pruebas ↗</a>
+          </li>
+          <li>
+            <h3>Recursos, interfaces y voz</h3>
+            <p>El gestor resuelve dependencias y controla el ciclo de vida de cada recurso. Los scripts llaman a funciones nativas y se comunican con interfaces HTML, CSS y JavaScript. La voz incluye proximidad y canales privados.</p>
+            <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/BLOCK_03_CHECKLIST.md">118 de 118 requisitos · Ver pruebas ↗</a>
+          </li>
+          <li>
+            <h3>Roleplay, datos y launcher</h3>
+            <p>Los recursos de referencia conectan personajes, inventario, trabajos, bancos, servicios médicos, propiedades y garajes. Hay persistencia con SQLite, permisos y controles del servidor. El launcher incorpora favoritos, historial, filtros y conexión directa por dirección y puerto.</p>
+            <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/BLOCK_04_CHECKLIST.md">126 de 126 requisitos · Ver pruebas ↗</a>
+          </li>
+          <li>
+            <h3>Herramientas y escalabilidad</h3>
+            <p>El panel gestiona instancias y el SDK incluye plantillas y depuración. Los paquetes admiten firmas, versiones y reversión de cambios. Las pruebas cubren la interfaz en navegador y la carga con bots en movimiento.</p>
+            <a class="more" href="https://github.com/ROCLIC/VIMP/blob/main/docs/BLOCK_05_CHECKLIST.md">105 de 105 requisitos · Ver pruebas ↗</a>
+          </li>
+        </ol>
+      </section>
+      <section id="laboratorio">
+        <p class="eyebrow">Pruebas con bots · Windows x64</p>
+        <h2>Compara la carga</h2>
+        <p>Cada fila recoge ocho segundos de movimiento con clientes y servidores en el mismo equipo, sin vehículos. Cada instancia tiene su propio mundo. Los 5.000 bots se repartieron entre cinco servidores independientes de 1.000 bots cada uno.</p>
+        <div class="tablebox" tabindex="0" role="region" aria-label="Resultados de los diez ensayos">
+          <table>
+            <caption>Objetivo de 30 Hz · La barra representa la latencia sobre 100 ms.</caption>
+            <thead><tr><th>Bots</th><th>Instancias</th><th>Hz</th><th>RTT p95 (ms)</th><th>Ticks tardíos / total</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">16</th><td>1</td><td>29,99</td><td><meter min="0" max="100" value="25.0868" aria-label="Latencia p95 sobre 100 ms"></meter>25,09</td><td>0 / 240</td></tr>
+            <tr><th scope="row">32</th><td>1</td><td>29,99</td><td><meter min="0" max="100" value="32.9726" aria-label="Latencia p95 sobre 100 ms"></meter>32,97</td><td>0 / 240</td></tr>
+            <tr><th scope="row">64</th><td>1</td><td>30,00</td><td><meter min="0" max="100" value="32.9939" aria-label="Latencia p95 sobre 100 ms"></meter>32,99</td><td>0 / 240</td></tr>
+            <tr><th scope="row">100</th><td>1</td><td>30,00</td><td><meter min="0" max="100" value="32.9472" aria-label="Latencia p95 sobre 100 ms"></meter>32,95</td><td>0 / 240</td></tr>
+            <tr><th scope="row">250</th><td>1</td><td>30,00</td><td><meter min="0" max="100" value="33.1912" aria-label="Latencia p95 sobre 100 ms"></meter>33,19</td><td>0 / 240</td></tr>
+            <tr><th scope="row">500</th><td>1</td><td>29,98</td><td><meter min="0" max="100" value="36.0177" aria-label="Latencia p95 sobre 100 ms"></meter>36,02</td><td>0 / 240</td></tr>
+            <tr><th scope="row">1000</th><td>1</td><td>29,97</td><td><meter min="0" max="100" value="73.4941" aria-label="Latencia p95 sobre 100 ms"></meter>73,49</td><td>1 / 240</td></tr>
+            <tr><th scope="row">1024</th><td>1</td><td>29,99</td><td><meter min="0" max="100" value="70.3368" aria-label="Latencia p95 sobre 100 ms"></meter>70,34</td><td>1 / 240</td></tr>
+            <tr><th scope="row">2000</th><td>2</td><td>29,98</td><td><meter min="0" max="100" value="76.7247" aria-label="Latencia p95 sobre 100 ms"></meter>76,72</td><td>11 / 480</td></tr>
+            <tr><th scope="row">5000</th><td>5</td><td>29,95</td><td><meter min="0" max="100" value="92.4363" aria-label="Latencia p95 sobre 100 ms"></meter>92,44</td><td>148 / 1199</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>El RTT p95 indica cuánto tardó como máximo el 95 % de las respuestas de ida y vuelta. Con 1.024 bots en un mundo se registró un tick tardío. En el ensayo de cinco mundos fueron 148 entre 1.199.</p>
+        <h3>Diez minutos con 500 bots</h3>
+        <p>En una prueba aparte se registraron 971.125 movimientos, 30 Hz de media y 43,12 ms de RTT p95. Un tick de 18.000 terminó fuera de plazo. Sigue pendiente explicar por completo el aumento de memoria observado. La capacidad con jugadores reales aún está por medir.</p>
+        <div class="links"><a href="https://github.com/ROCLIC/VIMP/blob/main/docs/SCALABILITY.md">Metodología ↗</a><a href="https://github.com/ROCLIC/VIMP/blob/main/docs/validation/S25-active.json">Datos de los diez ensayos ↗</a><a href="https://github.com/ROCLIC/VIMP/blob/main/docs/validation/S25-500-600s.json">Ensayo de diez minutos ↗</a></div>
+      </section>
 
-    <!-- ROCLIC -->
-    <section id="siguiente">
-      <h2>El siguiente paso</h2>
-      <p>Usar el puerto para que creadores externos puedan modificar un recurso, conectar sus clientes y reportar problemas con una prueba reproducible. Para GTA VI, el avance decisivo será demostrar dos clientes dentro del juego con una vía de integración autorizada.</p>
-      <div class="actions">
-        <a class="button primary" href="../puerto/">Probar la Alpha del puerto <span aria-hidden="true">↗</span></a>
-        <a class="button secondary" href="https://github.com/ROCLIC/VIMP/blob/main/docs/ROADMAP.md">Hoja de ruta técnica <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
+      <!-- ROCLIC -->
+      <section id="panel">
+        <p class="eyebrow">Operación</p>
+        <h2>Tu panel de administración</h2>
+        <p>Supervisa la ocupación y el estado de varias instancias. Gestiona permisos, revisa el historial de acciones, programa reinicios y restaura copias de seguridad. La consola permite consultar los registros de cada recurso.</p>
+        <a class="shot" href="../assets/panel-S21-01.png"><img loading="lazy" src="../assets/panel-S21-01.png" width="1360" height="900" alt="Ampliar captura de desarrollo del panel de VIMP"></a>
+        <p><a href="https://github.com/ROCLIC/VIMP/blob/main/docs/PANEL.md" class="more">Configurar el panel ↗</a></p>
+      </section>
+      <section id="lua">
+        <p class="eyebrow">Creadores</p>
+        <h2>Tu primer recurso Lua</h2>
+        <p>En el puerto de la Alpha, los recursos reciben el nombre y el identificador de cada visitante al entrar o salir. La baliza envía un mensaje a otro recurso para que eleve el marcador de atraque.</p>
+        <p><a class="more" href="../puerto/#recursos">Cambiar la altura y la velocidad de la baliza →</a></p>
+        <p>Con el SDK compilado desde el repositorio, ejecuta estos comandos en PowerShell desde la carpeta que contiene <code>bin</code>. El primero crea el manifiesto y el script. El segundo comprueba dependencias y ejecuta diez ticks simulados.</p>
+        <pre><code>.\bin\vimp-resource.exe init .\resources mi_recurso
+.\bin\vimp-resource.exe check .\resources</code></pre>
+      </section>
+      <section id="guias">
+        <h2>Documentación</h2>
+        <div class="guides">
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/SDK.md">Crear y validar un recurso ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/LUA_API.md">Referencia de la API Lua ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/RESOURCES.md">Gestión de recursos ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/LAUNCHER.md">Launcher de Windows ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/DIRECTORY.md">Directorio de servidores ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/PANEL.md">Panel de administración ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/SCENARIOS.md">Escenarios de prueba ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/DEVELOPMENT.md">Compilar VIMP ↗</a>
+          <a href="https://github.com/ROCLIC/VIMP/blob/main/docs/ROADMAP.md">Hoja de ruta técnica ↗</a>
+        </div>
+      </section>
+      <section id="siguiente">
+        <h2>Prueba y participa</h2>
+        <p>Conecta dos clientes al puerto y cuéntanos qué ocurrió al modificar la baliza. Para la futura integración con GTA VI en PC hará falta validar los clientes dentro del juego por una vía autorizada.</p>
+        <div class="actions"><a class="btn main" href="../puerto/">Probar la Alpha →</a><a class="btn" href="https://github.com/ROCLIC/VIMP/discussions">Compartir resultados ↗</a></div>
+      </section>
+    </div>
   </main>
-  <footer><div class="frame footer-inner"><p>VIMP · Proyecto independiente de ROCLIC</p><nav aria-label="Enlaces del proyecto"><a href="../">Inicio</a><a href="https://github.com/ROCLIC/VIMP/discussions">Comunidad</a></nav></div></footer>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../" aria-label="VIMP, inicio"><svg width="44" height="42" viewBox="0 0 46 40" aria-hidden="true"><path fill="currentColor" d="M1 4h11l6 22L34 4h11L20 38h-9z"/><path fill="#ffb576" d="M16 4h13l-10 14z"/></svg>VIMP</a>
+      <p>VI Multiplayer Platform · Proyecto independiente de ROCLIC</p>
+      <nav aria-label="Enlaces del proyecto">
+        <a href="https://github.com/ROCLIC/VIMP">Código</a>
+        <a href="https://github.com/ROCLIC/VIMP/releases">Versiones</a>
+        <a href="https://github.com/ROCLIC/VIMP/discussions">Comunidad</a>
+        <a href="#contenido">Volver arriba ↑</a>
+      </nav>
+    </div>
+  </footer>
+  <dialog aria-label="Buscar en VIMP">
+    <form method="dialog">
+      <input type="search" placeholder="Buscar en VIMP…" aria-label="Buscar temas" autofocus>
+      <button aria-label="Cerrar búsqueda">Cerrar</button>
+    </form>
+    <div class="results"></div>
+    <p role="status"></p>
+  </dialog>
 </body>
 </html>
 <!-- ROCLIC -->
