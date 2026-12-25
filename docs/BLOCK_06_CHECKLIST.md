@@ -18,11 +18,11 @@
 | S26-10 | La evaluación de índices espaciales mide consultas de proximidad y costo de mantener el índice | VERIFIED | [Índice espacial](VERIFICATION_REPORT.md#s26-10) |
 | S26-11 | La evaluación de procesamiento por lotes mide rendimiento, latencia y tamaños de lote | VERIFIED | [Lotes de observadores](VERIFICATION_REPORT.md#s26-11) |
 | S26-12 | La evaluación de asignadores optimizados mide costo y volumen de asignaciones y uso de memoria | VERIFIED | [Asignador de vistas](VERIFICATION_REPORT.md#s26-12) |
-| S26-13 | La evaluación sin copia valida propiedad y vida útil de los buffers y mide las copias evitadas | IN_PROGRESS | Pruebas de vida útil y mediciones de transferencia |
-| S26-14 | La evaluación de SIMD se realiza donde el cálculo lo admite y verifica los resultados y la ganancia medida | PENDING | Comparación con resultados escalares y optimizados en hardware compatible |
-| S26-15 | La evaluación de compresión adaptativa mide bytes transmitidos, latencia y CPU en perfiles de tráfico diferentes | PENDING | Trazas de red y mediciones por perfil y configuración |
-| S26-16 | La evaluación de procesamiento asíncrono mide latencia, acumulación de tareas y consistencia bajo carga | PENDING | Pruebas de saturación y finalización de tareas pendientes |
-| S26-17 | Cada optimización importante conserva benchmarks anteriores y posteriores con escenarios y recursos equivalentes | PENDING | Procedimiento reproducible, datos y revisiones comparadas |
+| S26-13 | La evaluación sin copia valida propiedad y vida útil de los buffers y mide las copias evitadas | VERIFIED | [Propiedad de mensajes](VERIFICATION_REPORT.md#s26-13) |
+| S26-14 | La evaluación de SIMD se realiza donde el cálculo lo admite y verifica los resultados y la ganancia medida | VERIFIED | [Cálculo vectorial](VERIFICATION_REPORT.md#s26-14) |
+| S26-15 | La evaluación de compresión adaptativa mide bytes transmitidos, latencia y CPU en perfiles de tráfico diferentes | VERIFIED | [Compresión y transferencia](VERIFICATION_REPORT.md#s26-15) |
+| S26-16 | La evaluación de procesamiento asíncrono mide latencia, acumulación de tareas y consistencia bajo carga | VERIFIED | [Cola asíncrona](VERIFICATION_REPORT.md#s26-16) |
+| S26-17 | Cada optimización importante conserva benchmarks anteriores y posteriores con escenarios y recursos equivalentes | IN_PROGRESS | Procedimiento reproducible, datos y revisiones comparadas |
 | S26-18 | Las técnicas evaluadas se incorporan cuando su beneficio medible justifica el costo de complejidad y mantenimiento | PENDING | Decisiones técnicas respaldadas por perfiles, pruebas y benchmarks |
 
 ## 27. Innovaciones exclusivas de VIMP

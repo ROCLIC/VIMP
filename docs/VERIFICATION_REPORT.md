@@ -79,6 +79,22 @@ VIMP ya usa EnTT. [Comparación](validation/S26-entities.csv) con un vector dens
 
 [Counter y memory](../tests/entity_bench.cpp) instrumentan solicitudes al asignador subyacente. En [esta implementación](validation/S26-entities.csv) con vistas de 4096 bytes el pool PMR hizo 50000 solicitudes y pidió 206 MB acumulados en 76,37 ms. La reserva ordinaria pidió 204,8 MB en 68,22 ms y tuvo menor RSS muestreado. Conservar el asignador estándar. Evaluar en el camino real la eliminación de asignaciones temporales sin añadir un pool global.
 
+### S26-13
+
+[Prueba de préstamos](../tests/wire_bench.cpp). La vista de PreparedWorldFragment solo se consume dentro de la llamada y antes del próximo cambio de sesión. Lo que deba sobrevivir se copia. Tras cambiar 200000 veces de destinatario se valida la copia original y cada mensaje decodificado. [Resultados](validation/S26-wire.csv), equipo de S26-01. El préstamo evitó 39800000 bytes de copia intermedia y redujo 103,91 a 92,15 ms. No se atribuye copia cero al transporte. Pasaron vimp-protocol-tests y vimp-wire-bench. Ejecutar vimp-wire-bench sin argumentos para el informe completo.
+
+### S26-14
+
+[Distancias al cuadrado](../tests/wire_bench.cpp) de 1024 posiciones por 10000 centros, comparación exacta en cada ronda. En x64 con vectorización automática desactivada en el bucle escalar, [5345 frente a 2844 µs](validation/S26-wire.csv) con SSE2. La ruta normal de selección trabaja con enteros, celdas dispersas y condiciones de retención. La medición con dos vectores contiguos de dobles no justifica convertir el mundo para usar SSE2.
+
+### S26-15
+
+[Loopback UDP](validation/S26-wire.csv), 30000 datagramas por perfil. Se codifica, envía, recibe y decodifica cada fragmento de ocho objetos, comprobando contenido y tamaño. Se miden bytes de aplicación y tiempo de CPU de proceso, sin cabeceras del transporte. Con coordenadas cero, 5970000 a 2279862 bytes, CPU 234,38 a 250 ms y latencia p95 de 8,1 a 8,6 µs. Con campos densos, 5970000 a 5909862 bytes, CPU 234,38 ms en ambas mediciones con la resolución de Windows y p95 de 8,1 a 8,3 µs. Se conserva selección adaptativa negociada con retorno al original si no ahorra espacio. La suite de protocolo cubre ese retorno.
+
+### S26-16
+
+[Cola asíncrona](../tests/view_jobs.cpp) con capacidad ocho y contrapresión. [Ensayo de saturación](validation/S26-jobs.csv). Con cuatro trabajadores y 9728 trabajos individuales, la cola llegó al límite, hubo 5165 esperas del productor, p95 de despacho de 31,8 µs y mediana de drenaje de 54,1 µs por ronda. Cada futuro concluyó antes de comparar las 512 vistas de esa ronda. La prueba corta CTest también cubre los grupos de uno y dos trabajadores.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.
