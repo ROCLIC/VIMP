@@ -7,6 +7,26 @@ Windows incluye el ejemplo `examples/scripts/orbit.lua`.
 .\bin\vimp-server.exe --config .\configs\server.json --script .\examples\scripts\orbit.lua
 ```
 
+## Presupuestos de recursos del dedicado
+
+En el archivo de configuración del servidor, `resourceBudgets` permite reducir los límites de una VM concreta. Inicia el servidor con `--resources`. Cada nombre debe pertenecer a un script del servidor en la selección o sus dependencias. El perfil se conserva al recargar el recurso. Este fragmento se puede añadir a la configuración del puerto.
+
+```json
+{
+  "resourceBudgets": {
+    "harbor-beacon": {"heapKiB": 1024, "instructionBlocks": 20}
+  }
+}
+```
+
+- `heapKiB` entre 512 y 2048, por defecto 2048. Cuenta el asignador de Lua y excluye estructuras del host.
+- `instructionBlocks` entre 1 y 25, por defecto 25. El supervisor revisa la ejecución cada mil instrucciones Lua. Se mantiene el límite temporal de cinco milisegundos. El gancho es cooperativo y las llamadas nativas pueden completar su operación antes del control.
+- `cpuUnitsPerTick` de 0 a 1000000000, por defecto 0 para omitir el control adicional. En Windows mide ciclos del hilo mediante QueryThreadCycleTime y en Linux nanosegundos de CPU del hilo. Calibra el valor en la plataforma de destino con el perfil del SDK. Se comprueba al volver del tick. Si se supera, se detiene la VM y sus dependientes. Los efectos del tick ya ejecutado permanecen. Con contador no disponible se rechaza la activación del límite.
+
+Los perfiles de presupuesto son independientes de los valores `resourceSettings` que puede consultar el script. En Lua pueden seguir ejecutándose recursos ajenos al fallo. Revisa el registro antes de recargar.
+
+## Ejecución de scripts
+
 El motor evalúa el archivo y llama a `on_start()` si está definida. Después llama a
 `on_tick(dt)` en cada tick del servidor. `dt` es el tiempo del servidor en segundos desde
 el tick anterior. Las operaciones del script se incorporan a los snapshots del mundo.

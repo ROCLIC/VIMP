@@ -32,6 +32,7 @@ struct ServerConfig {
     std::uint32_t resourceProfileIntervalMs = 0;
     std::optional<std::vector<std::string>> startResources;
     ResourceProfiles resourceSettings;
+    ResourceBudgets resourceBudgets;
     void validate() const;
     static ServerConfig parse(std::string_view json);
     static ServerConfig load(const std::filesystem::path &path);

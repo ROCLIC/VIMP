@@ -76,6 +76,9 @@ void ServerConfig::validate() const {
             "resourceProfileIntervalMs: expected 0 or 1000..60000");
     if (startResources)
         validate_resource_names(*startResources);
+    require(resourceBudgets.size() <= max_resources, "Too many resource budgets");
+    for (const auto &[resource, budget] : resourceBudgets)
+        require(valid_resource_name(resource) && budget.valid(), "Invalid resource budget");
     require(resourceSettings.size() <= max_resources,
             "resourceSettings: too many resource profiles");
     for (const auto &[resource, settings] : resourceSettings) {
@@ -130,6 +133,7 @@ ServerConfig ServerConfig::parse(std::string_view text) {
                                                   "worldBytesPerSecond",
                                                   "resourceProfileIntervalMs",
                                                   "startResources",
+                                                  "resourceBudgets",
                                                   "resourceSettings"};
     for (auto it = json.begin(); it != json.end(); ++it)
         if (!allowed.contains(it.key()))
@@ -181,6 +185,28 @@ ServerConfig ServerConfig::parse(std::string_view text) {
             if (!value.is_string())
                 throw std::invalid_argument("startResources: expected a resource name");
             config.startResources->push_back(value.get<std::string>());
+        }
+    }
+    if (const auto budgets = json.find("resourceBudgets"); budgets != json.end()) {
+        if (!budgets->is_object() || budgets->size() > max_resources)
+            throw std::invalid_argument("Expected a map of resource budgets");
+        for (const auto &[name, row] : budgets->items()) {
+            if (!row.is_object() || row.empty())
+                throw std::invalid_argument("Expected resource budget limits");
+            auto &budget = config.resourceBudgets[name];
+            for (const auto &[field, value] : row.items()) {
+                if (!value.is_number_unsigned() || value.get<std::uint64_t>() > 1000000000)
+                    throw std::invalid_argument("Invalid resource budget value");
+                const auto n = value.get<std::uint32_t>();
+                if (field == "heapKiB")
+                    budget.heapKiB = n;
+                else if (field == "instructionBlocks")
+                    budget.instructionBlocks = n;
+                else if (field == "cpuUnitsPerTick")
+                    budget.cpuUnitsPerTick = n;
+                else
+                    throw std::invalid_argument("Unknown resource budget field");
+            }
         }
     }
     if (const auto profiles = json.find("resourceSettings"); profiles != json.end()) {

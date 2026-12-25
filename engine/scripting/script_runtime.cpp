@@ -20,9 +20,7 @@
 
 namespace vimp {
 namespace {
-constexpr std::size_t memory_limit = 2 * 1024 * 1024;
 constexpr unsigned hook_spacing = 1000;
-constexpr unsigned max_hook_calls = 25;
 constexpr unsigned max_world_operations = 8;
 constexpr unsigned max_log_messages = 8;
 constexpr std::size_t max_log_bytes = 240;
@@ -43,9 +41,9 @@ struct LuaCloser {
 struct ScriptRuntime::Context {
     explicit Context(IGameAdapter *adapter, const LogSink &output, const RequestSink &events,
                      const NetworkSink &network, const StorageSink &storageSink,
-                     ResourceSettings config, ResourceFiles assets)
+                     ResourceSettings config, ResourceFiles assets, ResourceBudget limits)
         : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
-          settings(std::move(config)), fileData(std::move(assets)) {
+          settings(std::move(config)), fileData(std::move(assets)), budget(limits) {
 #if LUA_VERSION_NUM >= 505
         vm.reset(lua_newstate(allocate, this, luaL_makeseed(nullptr)));
 #else
@@ -410,7 +408,7 @@ struct ScriptRuntime::Context {
             context.allocated -= current;
             return nullptr;
         }
-        if (newSize > memory_limit - (context.allocated - current))
+        if (newSize > context.budget.heapKiB * 1024u - (context.allocated - current))
             return nullptr;
         auto *resized = std::realloc(pointer, newSize);
         if (resized) {
@@ -433,7 +431,7 @@ struct ScriptRuntime::Context {
             context.deadline += ScriptClock::now() - start;
             return;
         }
-        if (++context.hookCalls >= max_hook_calls || ScriptClock::now() >= context.deadline)
+        if (++context.hookCalls >= context.budget.instructionBlocks || ScriptClock::now() >= context.deadline)
             luaL_error(lua, "Script execution budget exceeded");
     }
 
@@ -999,6 +997,7 @@ struct ScriptRuntime::Context {
     const StorageSink &storage;
     const ResourceSettings settings;
     const ResourceFiles fileData;
+    const ResourceBudget budget;
     const PlayerRoster *currentRoster = nullptr;
     std::span<const PlayerSession> sessions{};
     std::uint64_t rosterRevision = 0;
@@ -1048,7 +1047,9 @@ ScriptRuntime::~ScriptRuntime() = default;
 
 void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
                           std::string_view sharedSource, ResourceFiles assets,
-                          ScriptPermissions permissions, std::string uiOwner) {
+                          ScriptPermissions permissions, std::string uiOwner, ResourceBudget budget) {
+    if (!budget.valid())
+        throw std::invalid_argument("Invalid Lua resource budget");
     if (active())
         throw std::logic_error("Script already running");
     if (source.empty() || source.size() > max_script_bytes ||
@@ -1056,7 +1057,7 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
         throw std::invalid_argument("Each script must have 1..65536 bytes");
     auto staging =
         std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings),
-                                  std::move(assets));
+                                  std::move(assets), budget);
     staging->probe = probe_;
     staging->nativeAccess = {permissions.world && world_,
                              world_ ? natives::Side::Server : natives::Side::Client};

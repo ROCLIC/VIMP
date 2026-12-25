@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S27-01. Verificar el corpus de análisis, después las conversiones Lua, el monitor y el aislamiento por presupuesto. No iniciar el bloque 7.
+**Reanudar** S27-07. Asociar las diferencias de réplica con el instante, el observador y el identificador de entidad. No iniciar el bloque 7.
 
 ## Historial del bloque 5
 

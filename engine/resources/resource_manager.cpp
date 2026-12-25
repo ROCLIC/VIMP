@@ -304,6 +304,8 @@ void ResourceManager::start(const std::filesystem::path &root,
     if (!resources_.empty())
         throw std::logic_error("Resources already loaded");
     validate_resource_names(selected);
+    if (selected.empty() && !budgets_.empty())
+        throw std::invalid_argument("No resources selected for configured budgets");
     if (selected.empty())
         return;
     const auto directory = std::filesystem::canonical(root);
@@ -312,6 +314,9 @@ void ResourceManager::start(const std::filesystem::path &root,
     std::set<std::string> visiting;
     for (const auto &name : selected)
         visit(name, directory, manifests, visiting, order, world_ != nullptr);
+    for (const auto &entry : budgets_)
+        if (!manifests.contains(entry.first) || manifests.at(entry.first).source.empty())
+            throw std::invalid_argument("Budget does not match a selected resource: " + entry.first);
 
     for (const auto &name : order) {
         const auto &manifest = manifests.at(name);
@@ -341,6 +346,15 @@ void ResourceManager::start(const std::filesystem::path &root,
         stop();
         throw;
     }
+}
+
+void ResourceManager::set_budget(std::string name, ResourceBudget budget) {
+    if (!resources_.empty() || !valid_resource_name(name) || !budget.valid() ||
+        (!budgets_.contains(name) && budgets_.size() >= max_resources))
+        throw std::invalid_argument("Set valid budgets before loading resources");
+    if (budget.cpuUnitsPerTick && !thread_cost())
+        throw std::invalid_argument("Thread CPU accounting unavailable");
+    budgets_.insert_or_assign(std::move(name), budget);
 }
 
 void ResourceManager::set_permissions(std::string name, ScriptPermissions limit) {
@@ -405,12 +419,14 @@ void ResourceManager::activate(std::size_t index) {
     if (name == probeName_)
         resource.runtime->set_line_probe(probe_);
     try {
+        if (const auto it = budgets_.find(name); it != budgets_.end())
+            resource.budget = it->second;
         const auto profile = profiles_.find(name);
         resource.runtime->start(manifest.source,
                                 profile == profiles_.end() ? ResourceSettings{}
                                                            : profile->second,
                                 manifest.sharedSource, manifest.files, allowed,
-                                manifest.uiPage.empty() ? std::string{} : name);
+                                manifest.uiPage.empty() ? std::string{} : name, resource.budget);
     } catch (const std::exception &error) {
         throw std::runtime_error("Resource " + name + " failed: " + error.what());
     }
@@ -526,7 +542,8 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
             continue;
         using Clock = std::chrono::steady_clock;
         const auto tickStarted = profileTicks_ ? Clock::now() : Clock::time_point{};
-        const auto cpuStarted = profileTicks_ ? thread_cost() : std::nullopt;
+        const auto cpuLimit = resource.budget.cpuUnitsPerTick;
+        const auto cpuStarted = (profileTicks_ || cpuLimit) ? thread_cost() : std::nullopt;
         const auto recordTick = [&] {
             if (!profileTicks_)
                 return;
@@ -544,6 +561,13 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
         };
         try {
             resource.runtime->tick(resource.pendingTime, roster);
+            if (cpuLimit) {
+                const auto end = thread_cost();
+                if (!cpuStarted || !end || *end < *cpuStarted)
+                    throw std::runtime_error("Thread CPU accounting unavailable");
+                if (*end - *cpuStarted > cpuLimit)
+                    throw std::runtime_error("Resource CPU budget exceeded");
+            }
             resource.pendingTime = 0.0;
         } catch (const std::exception &error) {
             recordTick();

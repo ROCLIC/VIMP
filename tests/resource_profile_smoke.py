@@ -31,6 +31,7 @@ def main():
         config["resourceSettings"]["harbor-beacon"].update(height=9, amplitude=0.5, speed=1.3)
         if args.inject_failure:
             config["startResources"].append("runaway")
+            config["resourceBudgets"] = {"runaway": {"instructionBlocks": 2, "heapKiB": 512}}
         config_file = folder / "server.json"
         config_file.write_text(json.dumps(config), encoding="utf-8")
         resources = Path(shutil.copytree(args.scenario / "resources", folder / "resources"))

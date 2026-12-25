@@ -29,13 +29,13 @@
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S27-01 | El analizador automático identifica recursos incompatibles y señala las causas encontradas | IN_PROGRESS | Corpus de recursos con diagnósticos esperados |
-| S27-02 | Las herramientas de migración adaptan elementos portables de recursos Lua de orígenes previos y verifican el resultado en VIMP | PENDING | Casos de conversión, avisos y carga en el runtime de VIMP |
-| S27-03 | El monitor de rendimiento atribuye tiempo y memoria a cada recurso | PENDING | Perfil simultáneo de recursos con cargas diferentes |
-| S27-04 | El runtime detecta scripts problemáticos y registra el recurso y la condición observada | PENDING | Prueba con scripts que exceden condiciones configuradas |
-| S27-05 | Se pueden configurar y aplicar presupuestos de CPU y memoria por recurso | PENDING | Prueba de límites independientes y efecto sobre recursos vecinos |
-| S27-06 | La grabación y reproducción deterministas permiten repetir una sesión y comparar sus estados | PENDING | Grabación fija y verificación automática de la reproducción |
-| S27-07 | El diagnóstico de desincronización identifica el momento y las entidades donde difieren los estados autoritativo y observado | PENDING | Escenario con divergencia conocida y diagnóstico reproducible |
+| S27-01 | El analizador automático identifica recursos incompatibles y señala las causas encontradas | VERIFIED | [Análisis por archivo y línea](VERIFICATION_REPORT.md#s27-01) |
+| S27-02 | Las herramientas de migración adaptan elementos portables de recursos Lua de orígenes previos y verifican el resultado en VIMP | VERIFIED | [Conversión ejecutable](VERIFICATION_REPORT.md#s27-02) |
+| S27-03 | El monitor de rendimiento atribuye tiempo y memoria a cada recurso | VERIFIED | [Perfiles aislados](VERIFICATION_REPORT.md#s27-03) |
+| S27-04 | El runtime detecta scripts problemáticos y registra el recurso y la condición observada | VERIFIED | [Desactivación de scripts](VERIFICATION_REPORT.md#s27-04) |
+| S27-05 | Se pueden configurar y aplicar presupuestos de CPU y memoria por recurso | VERIFIED | [Cuotas por recurso](VERIFICATION_REPORT.md#s27-05) |
+| S27-06 | La grabación y reproducción deterministas permiten repetir una sesión y comparar sus estados | VERIFIED | [Sesiones reproducibles](VERIFICATION_REPORT.md#s27-06) |
+| S27-07 | El diagnóstico de desincronización identifica el momento y las entidades donde difieren los estados autoritativo y observado | IN_PROGRESS | Escenario con divergencia conocida y diagnóstico reproducible |
 | S27-08 | El inspector de entidades muestra en tiempo real el estado y los cambios de una entidad seleccionada | PENDING | Recorrido de inspección durante movimiento y actualización |
 | S27-09 | El simulador gráfico de red permite configurar perfiles y visualizar su efecto medido sobre las sesiones | PENDING | Recorrido de simulación con perfiles de latencia y pérdida distintos |
 | S27-10 | La visualización de áreas de interés refleja la relevancia que aplica el servidor | PENDING | Comparación de la vista con el conjunto de entidades replicadas |

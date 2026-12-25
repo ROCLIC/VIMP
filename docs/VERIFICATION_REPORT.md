@@ -111,6 +111,32 @@ El comparador devolvió 1 por los incrementos de RTT, CPU de proceso a 100 y 500
 
 Se conserva [el cambio 1921588](https://github.com/ROCLIC/VIMP/commit/1921588b47a5c3af4bc65fb629d5400c88e52b19). La selección consulta la vista previa solo en el anillo exterior, reserva según el tamaño conocido y usa partición cuando hay más candidatos que plazas. El orden estable por ID se aplica al final. [Antes](validation/S26-interest-before.csv) y [después](validation/S26-interest-after.csv) sobre 500 observadores, nueve repeticiones. De 981 a 699 ns para mundo pequeño, 1168 a 855 ns disperso y 17107 a 8885 ns denso. Todos coinciden con el barrido de referencia. Pasaron cinco casos WorldInterest, incluido el [corte con empate](../tests/position_tests.cpp), y vimp-view-jobs. No se introducen otros hilos de aplicación, un nuevo ECS ni conversiones SIMD en la ruta de producción. La simplificación aporta beneficio de tick repetido sin cambiar el contrato de visibilidad.
 
+### S27-01
+
+Revalidación de f6c7b6a en Release. Compilar vimp-resource, vimp-client y vimp-server. CTest vimp-sdk-smoke pasó en 3,77 s. [verify_analysis y verify_manifest_audit](../tests/sdk_smoke.py) distinguen invocaciones soportadas y parciales, funciones de juego, dependencias ausentes y declaraciones inválidas. El caso excluye literales, comentarios y funciones locales homónimas. El mensaje incluye ubicación y motivo para corregir la fuente.
+
+### S27-02
+
+[Corpus del migrador](../tests/migration_cases.py) y [prueba integral](../tests/migrated_resource_smoke.py). CTest vimp-migrated-resource-smoke pasó en 6,21 s. El recurso convertido ejecutó los comandos de ambos contextos, recibió los precios 7 y 19 y confirmó escritura, lectura y evento de ida y vuelta. Se conserva el alcance portátil documentado en el [SDK](SDK.md).
+
+### S27-03
+
+[verify_cpu](../tests/sdk_smoke.py) usa dos VM durante 180 ticks, una inactiva y otra con mil escrituras por paso. Se validan muestras de CPU por recurso, memoria actual y pico. [vimp-resource-profile-smoke](../tests/resource_profile_smoke.py) pasó en 4,15 s con los dos recursos del puerto y al menos dos observaciones de contadores crecientes. Permite identificar el recurso que consume tiempo sin atribuirle el proceso entero.
+
+### S27-04
+
+[Prueba del supervisor](../tests/resource_profile_smoke.py) en modo de fallo. CTest vimp-resource-failure-smoke pasó en 4,13 s. Una sola desactivación de runaway por exceso de ejecución, un tick, memoria liberada y baliza y marcador operativos para el visitante. El perfil conserva nombre y causa.
+
+### S27-05
+
+[Configuración](SCRIPTING.md#presupuestos-de-recursos-del-dedicado) en el dedicado. Los límites de instrucciones y heap se aplican en [ScriptRuntime](../engine/scripting/script_runtime.cpp). [ResourceManager](../engine/resources/resource_manager.cpp) conserva la política del operador al recargar y mide el trabajo de CPU del hilo por tick para cada recurso configurado. El control de CPU actúa al retorno del tick y se complementa con los límites cooperativos de Lua.
+
+Release windows-mingw, objetivos vimp-tests, vimp-server, vimp-client y vimp-resource. Pasaron Config.AcceptsOnlyBoundedResourceBudgets y [ResourceTest.IsolatesCpuInstructionAndHeapBudgetsAcrossReload](../tests/resource_tests.cpp). Se provocaron tres fallos distintos por ciclo en cinco VM y se comprobaron dos vecinas sanas antes y después de recargar. La configuración rechaza nombres sin script, campos desconocidos y excesos de rango. Los cuatro recorridos de S27-01 a S27-04 se repitieron sin fallos. El dedicado ejecutó la prueba de fallo del puerto con el presupuesto del recurso runaway reducido.
+
+### S27-06
+
+[Grabación y reproducción](../tests/scenario.py) con semilla 42, ocho pasos, conductor, pasajero y peatón. CTest [vimp-scenario-smoke](../tests/scenario_smoke.py) pasó en 5,50 s en la misma compilación con vimp-scenario. Se compararon tiempos simulados, recursos, posiciones, acciones, errores y reconexión. Los tiempos de pared se separan del estado determinista. La perturbación de un milímetro se detectó en el cuarto paso.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

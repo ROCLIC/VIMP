@@ -176,6 +176,8 @@ int main(int argc, char **argv) {
         const auto config = vimp::ServerConfig::load(args.get("--config", "configs/server.json"));
         if (config.startResources && !config.startResources->empty() && !args.has("--resources"))
             throw std::invalid_argument("startResources requires --resources directory");
+        if (!config.resourceBudgets.empty() && !args.has("--resources"))
+            throw std::invalid_argument("resourceBudgets requires --resources directory");
         if (!config.resourceSettings.empty() && !args.has("--resources"))
             throw std::invalid_argument("resourceSettings requires --resources directory");
         if (config.resourceProfileIntervalMs && !args.has("--resources"))
@@ -249,6 +251,8 @@ int main(int argc, char **argv) {
                 logger->info("[RESOURCE:{}] {}", name, message);
             },
             config.resourceSettings);
+        for (const auto &[name, budget] : config.resourceBudgets)
+            resources.set_budget(name, budget);
         if (args.has("--resource-db")) {
             resourceDatabase.emplace(separate_database_path(args, "--resource-db"));
             resources.set_storage(*resourceDatabase);

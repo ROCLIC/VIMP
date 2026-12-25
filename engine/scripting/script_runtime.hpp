@@ -71,7 +71,8 @@ class ScriptRuntime {
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
     void start(std::string_view source, ResourceSettings settings = {},
                std::string_view sharedSource = {}, ResourceFiles assets = {},
-               ScriptPermissions permissions = {}, std::string uiOwner = {});
+               ScriptPermissions permissions = {}, std::string uiOwner = {},
+               ResourceBudget budget = {});
     void tick(double elapsedSeconds, PlayerRoster roster = {});
     bool enqueue_event(ScriptEvent event);
     void discard_sender(std::string_view name);

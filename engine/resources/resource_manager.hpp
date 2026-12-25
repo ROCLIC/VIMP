@@ -77,6 +77,7 @@ class ResourceManager {
         probeName_ = std::move(name);
         probe_ = std::move(probe);
     }
+    void set_budget(std::string name, ResourceBudget budget);
     void set_permissions(std::string name, ScriptPermissions limit);
     void set_network_sender(NetworkSender sender) { networkSender_ = std::move(sender); }
     void set_storage(ResourceStorage &storage) { storage_ = &storage; }
@@ -99,6 +100,7 @@ class ResourceManager {
         double pendingTime = 0.0;
         ResourceTickMetrics ticks{};
         ScriptHeapUsage stoppedHeap{};
+        ResourceBudget budget{};
         void stop() noexcept {
             runtime->stop();
             stoppedHeap = runtime->heap_usage();
@@ -114,6 +116,7 @@ class ResourceManager {
     LogSink log_;
     std::map<std::string, ScriptPermissions, std::less<>> limits_;
     ResourceProfiles profiles_;
+    ResourceBudgets budgets_;
     NetworkSender networkSender_;
     ResourceStorage *storage_ = nullptr;
     std::uint64_t generation_ = 0;

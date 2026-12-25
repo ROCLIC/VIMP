@@ -145,6 +145,20 @@ TEST(Config, ValidatesOptionalInterestRadius) {
                                R"({"interestRadius":0.5})", R"({"interestRadius":"250"})"})
         EXPECT_THROW(vimp::ServerConfig::parse(invalid), std::invalid_argument);
 }
+TEST(Config, AcceptsOnlyBoundedResourceBudgets) {
+    const auto cfg = vimp::ServerConfig::parse(
+        R"({"resourceBudgets":{"dock":{"heapKiB":512,"instructionBlocks":2,"cpuUnitsPerTick":4000}}})");
+    const auto &limit = cfg.resourceBudgets.at("dock");
+    EXPECT_EQ(limit.heapKiB, 512u);
+    EXPECT_EQ(limit.instructionBlocks, 2u);
+    EXPECT_EQ(limit.cpuUnitsPerTick, 4000u);
+    for (auto row : {R"({})", R"({"heapKiB":511})", R"({"heapKiB":2049})",
+                     R"({"instructionBlocks":0})", R"({"instructionBlocks":26})",
+                     R"({"cpuUnitsPerTick":-1})", R"({"heapKiB":4294967808})", R"({"heap":1})"})
+        EXPECT_THROW(vimp::ServerConfig::parse(std::string(R"({"resourceBudgets":{"dock":)") + row + "}}"),
+                     std::invalid_argument);
+}
+
 TEST(Config, ValidatesOptionalResourceProfilingInterval) {
     EXPECT_EQ(vimp::ServerConfig::parse("{}").resourceProfileIntervalMs, 0U);
     EXPECT_EQ(vimp::ServerConfig::parse(R"({"resourceProfileIntervalMs":1000})")

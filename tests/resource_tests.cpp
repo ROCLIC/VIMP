@@ -305,6 +305,42 @@ TEST_F(ResourceTest, IntersectsResourcePermissionsWithHostAndSide) {
     }
 }
 
+TEST_F(ResourceTest, IsolatesCpuInstructionAndHeapBudgetsAcrossReload) {
+    const char *compute = "function on_tick() local n=0 for i=1,2000 do n=n+i end end";
+    const char *allocate = "function on_tick() local s='x' for i=1,19 do s=s..s end end";
+    add("cycles", compute);
+    add("instructions", compute);
+    add("heap", allocate);
+    add("neighbor", compute);
+    add("normal", allocate);
+    vimp::ResourceManager manager(world);
+    manager.set_budget("cycles", {2048, 25, 1});
+    manager.set_budget("instructions", {2048, 1, 0});
+    manager.set_budget("heap", {512, 25, 0});
+    EXPECT_THROW(manager.set_budget("normal", {0, 1, 1}), std::invalid_argument);
+    manager.start(root);
+    EXPECT_THROW(manager.set_budget("normal", {}), std::invalid_argument);
+    for (int pass = 0; pass < 2; ++pass) {
+        if (pass) {
+            for (const auto *name : {"cycles", "heap", "instructions"})
+                manager.reload_resource(name);
+        }
+        const auto failures = manager.tick(0.01);
+        ASSERT_EQ(failures.size(), 3u);
+        const auto rows = manager.resource_metrics();
+        ASSERT_EQ(rows.size(), 5u);
+        EXPECT_NE(rows[0].failure.find("CPU budget"), std::string::npos);
+        EXPECT_NE(rows[1].failure.find("memory"), std::string::npos);
+        EXPECT_NE(rows[2].failure.find("execution budget"), std::string::npos);
+        EXPECT_TRUE(rows[3].active);
+        EXPECT_TRUE(rows[4].active);
+        EXPECT_TRUE(manager.tick(0.01).empty());
+    }
+    manager.stop();
+    manager.set_budget("typo", {});
+    EXPECT_THROW(manager.start(root), std::invalid_argument);
+}
+
 TEST_F(ResourceTest, KeepsFailureVisibleAfterTheFailingTick) {
     add("bad", "function on_tick() missing_function() end");
     add("dependent", "ready=true", {"bad"});
