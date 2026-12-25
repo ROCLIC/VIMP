@@ -1,12 +1,12 @@
 # Bloque 06. Optimización, innovaciones, calidad y documentación
 
-La auditoría de entrada del bloque está pendiente. La última columna indica la evidencia que se deberá reunir para comprobar cada criterio.
+[Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-06). Los criterios abiertos indican la evidencia exigida. Solo cuenta VERIFIED.
 
 ## 26. Optimización profesional
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S26-01 | Perfiles periódicos identifican los cuellos de botella de VIMP y cuantifican el costo de las etapas relevantes | PENDING | Perfiles de CPU y memoria, escenarios y fecha de medición |
+| S26-01 | Perfiles periódicos identifican los cuellos de botella de VIMP y cuantifican el costo de las etapas relevantes | IN_PROGRESS | Perfiles de CPU y memoria, escenarios y fecha de medición |
 | S26-02 | La evaluación de multihilo mide rendimiento y consistencia con trabajo concurrente | PENDING | Comparación entre ejecución secuencial y concurrente en el mismo escenario |
 | S26-03 | La evaluación de planificación por trabajos mide costo de coordinar dependencias y tiempo de ejecución | PENDING | Medición del planificador con trabajos representativos |
 | S26-04 | La evaluación de grupos de hilos mide el efecto de reutilizarlos, su latencia de cola y su costo | PENDING | Escenario con tareas cortas y diferentes niveles de concurrencia |
@@ -132,3 +132,20 @@ Los nombres de referencia pueden corresponder a documentos equivalentes ya prese
 | S30-21 | Cada bloque importante de implementación actualiza los registros afectados dentro del repositorio | PENDING | Historial de revisiones y entradas de seguimiento por bloque |
 | S30-22 | Una sesión nueva puede retomar exactamente el último punto registrado después de una interrupción | PENDING | Ensayo de reanudación desde los documentos versionados |
 | S30-23 | Al reanudar, la auditoría previa se reutiliza y se reabre únicamente la parte afectada por nueva evidencia o cambios | PENDING | Registro de reanudación con revisiones previas y revisión incremental |
+
+## Controles de cierre
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-06) |
+| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G03 | Comprobar licencias y procedencia | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G05 | Pasar todas las pruebas aplicables de S26 a S30 y las regresiones de S01 a S25 | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G06 | Verificar integración, estabilidad y regresiones | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G09 | Actualizar documentación y contratos | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G12 | Consolidar y cotejar el acta de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |

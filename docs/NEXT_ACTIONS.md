@@ -3,9 +3,13 @@
 **Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Bloque activo** 5. [Lista y dependencias](BLOCK_05_CHECKLIST.md).
+**Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Bloque 5 revalidado** con 105/105 requisitos y 12/12 controles. [Resultados de la corrección](VERIFICATION_REPORT.md#revalidación-del-panel). [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05). Mantener el bloque 6 sin iniciar.
+**Reanudar** S26-01. Repetir las mediciones de CPU, memoria y etapas con clientes activos en Release sobre la base af0f168. No iniciar el bloque 7.
+
+## Historial del bloque 5
+
+**Bloque 5 revalidado** con 105/105 requisitos y 12/12 controles. [Resultados de la corrección](VERIFICATION_REPORT.md#revalidación-del-panel). [Acta y resultados](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05).
 
 ## Historial del bloque 4
 

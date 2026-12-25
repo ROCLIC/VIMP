@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.
+
 **25 de diciembre de 2026 · Sitio público de VIMP.** Se distinguen la Alpha descargable y los avances de los cinco bloques, con enlaces a las 587 verificaciones, capturas del launcher y el panel, guía del puerto, búsqueda y comparativa de [diez cargas simuladas](validation/S25-active.json). El ensayo de [500 bots durante diez minutos](validation/S25-500-600s.json) se presenta por separado. Se conservan las direcciones de las guías y la verificación de Google. La portada es arte conceptual. Las fuentes Barlow Condensed e Inter se sirven con sus licencias OFL.
 
 En Chromium local se probaron las tres rutas con anchos de 320, 390, 768, 1024, 1280 y 1440 píxeles. Se comprobaron navegación, búsqueda con y sin tildes, teclado, copia de dirección y comandos, contenido sin JavaScript y valores de la comparativa contra el JSON. Sin cambios en los binarios, el motor ni el alcance del bloque 5.

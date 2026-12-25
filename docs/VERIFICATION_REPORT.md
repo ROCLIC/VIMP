@@ -1,5 +1,19 @@
 # Informe de verificación de VIMP
 
+## Entrada del bloque 06
+
+25 de diciembre de 2026. La rama principal local y remota coincide en `af0f168`. El control `python scripts/check_blocks.py --close 5` confirmó el cierre antes de cambiar el bloque activo. Se conserva la aprobación funcional de `7bc550c`. Se cotejaron los apartados 26 a 30 de la directiva original con la [lista de 104 requisitos](BLOCK_06_CHECKLIST.md). Ningún resultado anterior se contabiliza automáticamente. La ejecución se limita al mundo simulado de VIMP.
+
+| Orden | Inventario inicial | Evidencia por obtener |
+| --- | --- | --- |
+| S26 · 18 | El laboratorio de escala ya observa los procesos, la duración del tick y la codificación. Hay bancos de interés y protocolo. | Medir periódicamente, comparar las 15 técnicas en escenarios equivalentes, documentar costes y contrastar el cambio con la base. |
+| S27 · 18 | Hay migrador, perfiles Lua, grabación de escenarios, panel y actualizador. | Comprobar recursos y aislamiento, desincronización, herramientas gráficas conectadas a datos efectivos, recuperación, compatibilidad y regresiones. |
+| S28 · 20 | CTest y flujos de construcción y almacenamiento, opciones de instrumentación. | Revalidar tras los cambios, análisis, entradas acotadas, sanitizadores compatibles, cobertura, dependencia y entrega trazables en entornos limpios. |
+| S29 · 25 | Guías y ejemplos existentes de instalación, protocolo, servicios y SDK. | Contrastar con implementaciones probadas y cubrir contratos, valores, límites y ejemplos que falten. |
+| S30 · 23 | Instrucciones, historial, decisiones, control de bloques y mediciones. | Completar matrices, deuda y decisiones, probar reanudación y auditoría incremental. |
+
+Dependencias transversales de cierre. Se requieren el historial completo de Git para G11 y los cierres previos, compiladores Windows y Linux, navegador para los recorridos gráficos, motores de almacenamiento en sus configuraciones y auditoría independiente de la revisión funcional. Los doce controles se comprueban por separado.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

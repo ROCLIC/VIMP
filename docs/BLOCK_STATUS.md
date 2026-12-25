@@ -1,8 +1,12 @@
 # Estado de VIMP por bloques
 
-**Bloque activo** 5
+**Bloque activo** 6
 
-**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
+**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+
+[Entrada del bloque 6](VERIFICATION_REPORT.md#entrada-del-bloque-06) · [104 requisitos y 12 controles](BLOCK_06_CHECKLIST.md) · [Reanudar](NEXT_ACTIONS.md).
+
+**Cierre archivado del bloque 05** `af0f168e5c0650eaac00125c96ecfcbfbb2937a6`
 
 Bloque 5 revalidado con 105 de 105 requisitos y 12 de 12 controles. [Corrección del panel](VERIFICATION_REPORT.md#revalidación-del-panel).
 [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · Código aprobado `d96370b`.
@@ -87,16 +91,16 @@ posteriores conservan sus criterios como inventario para la futura revisión de 
 
 Desde la raíz de VIMP, `python scripts/check_blocks.py` comprueba los 35 apartados,
 los identificadores, los enlaces de evidencias y el orden del bloque activo. Para intentar
-cerrar el bloque 5, ejecuta `python scripts/check_blocks.py --close 5`. El comando devuelve
+cerrar el bloque 6, ejecuta `python scripts/check_blocks.py --close 6`. El comando devuelve
 un código distinto de cero si falta un requisito, un control de cierre o un bloque previo.
 La segunda auditoría determina si la evidencia demuestra el criterio. Para verificar
 `G11`, registra el SHA completo revisado en su evidencia y una línea con el formato
-``**Auditoría independiente bloque 05** `APPROVED` `<SHA>` `` en el informe de verificación
+``**Auditoría independiente bloque 06** `APPROVED` `<SHA>` `` en el informe de verificación
 tras la aprobación independiente. La fila de `G11` debe enlazar la sección del informe.
 El control exige que el SHA aprobado esté en el historial de Git. Para cerrar el bloque
 activo, también comprueba que los archivos fuera de `docs/` coincidan con la revisión
 auditada.
-La sección del informe se titula `Auditoría independiente del bloque 05`. Al avanzar,
+La sección del informe se titula `Auditoría independiente del bloque 06`. Al avanzar,
 registra el commit donde el bloque anterior quedó cerrado con
 ``**Cierre archivado del bloque 01** `<SHA>` ``. El control verifica el estado histórico
 y comprueba que ese cierre se guardó con el código auditado.
