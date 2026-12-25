@@ -5,6 +5,7 @@ import sys
 
 from scale import aggregate, run, summary
 from tick_profile import summarize
+from compare_profiles import compare
 
 
 def main(tool):
@@ -37,6 +38,22 @@ def main(tool):
         pass
     else:
         raise AssertionError("Multi-world timing mixed into one tick")
+    size = workers[0]["clients"]
+    profile_pair = dict(environment={"clients": [size]}, revision="base", runs=[{}],
+                        medians={str(size): profile})
+    assert not any(row["investigate"] for row in compare(profile_pair, profile_pair, 0)["changes"])
+    slower = dict(profile, tick_p95_ms=profile["tick_p95_ms"] * 1.25)
+    candidate = dict(profile_pair, revision="test", medians={str(size): slower})
+    regression = compare(profile_pair, candidate, 10)
+    alerts = [row for row in regression["changes"] if row["investigate"]]
+    assert len(alerts) == 1 and alerts[0]["metric"] == "tick_p95_ms"
+    assert alerts[0]["clients"] == size and alerts[0]["percent"] == 25
+    try:
+        compare(profile_pair, dict(candidate, environment={"clients": [size + 1]}), 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Unrelated workloads compared")
     workers[0]["start_ms"] += 10000
     try:
         aggregate(workers)

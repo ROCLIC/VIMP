@@ -10,6 +10,8 @@
 
 **Bloque 6 · S26-13 a S26-16.** [Propiedad de mensajes](VERIFICATION_REPORT.md#s26-13). Se añadieron tests/wire_bench.cpp, su objetivo y prueba en CMakeLists.txt y S26-wire.csv. Pasaron protocolo y transferencia por UDP local.
 
+**Bloque 6 · S26-17 a S26-18.** [Comparativa integral](VERIFICATION_REPORT.md#s26-17). La revisión 1921588 redujo el p95 del tick en ambas series. Evidencias S26-after, S26-control-A/B y S26-comparison en docs/validation. Se añadieron tests/compare_profiles.py y comprobaciones en tests/scale_smoke.py y se actualizó docs/BENCHMARK_RESULTS.md.
+
 **25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.
 
 **25 de diciembre de 2026 · Sitio público de VIMP.** Se distinguen la Alpha descargable y los avances de los cinco bloques, con enlaces a las 587 verificaciones, capturas del launcher y el panel, guía del puerto, búsqueda y comparativa de [diez cargas simuladas](validation/S25-active.json). El ensayo de [500 bots durante diez minutos](validation/S25-500-600s.json) se presenta por separado. Se conservan las direcciones de las guías y la verificación de Google. La portada es arte conceptual. Las fuentes Barlow Condensed e Inter se sirven con sus licencias OFL.

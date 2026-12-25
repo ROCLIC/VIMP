@@ -715,3 +715,15 @@ ya adaptados. La ruta automática incluye crear el proceso y validar los
 archivos. La ejecución automática tarda más tiempo de máquina en este
 ensayo. No se midieron minutos de trabajo humano ni se extrapola a
 recursos que necesiten reescritura de dependencias o funciones del juego.
+
+## Selección de vistas y perfil de tick del bloque 6
+
+Se mantiene una referencia de CPU y memoria con tres pasadas por tamaño. Para reproducirla compila Release en el mismo equipo y sin otras cargas de prueba. En cada revisión emplea los [comandos y condiciones del primer perfil](VERIFICATION_REPORT.md#s26-01). Usa nombres de salida distintos. El perfil resume los tiempos de trabajo del servidor por separado del tiempo de ida y vuelta. Los contadores CPU y RSS pertenecen al proceso completo, incluidos los clientes.
+
+```sh
+python tests/compare_profiles.py docs/validation/S26-before.json docs/validation/S26-after.json --out cambios.json
+```
+
+La comparación exige la misma máquina declarada, duración, tamaños, ancho de instancia y número de pasadas. Para cada métrica de coste imprime los aumentos, guarda también las mejoras y devuelve 1 cuando hay señales que investigar. El umbral porcentual predeterminado es cero. Ante un aumento, repite en orden alternado sobre un mismo equipo y revisa la dispersión, los denominadores y la resolución del contador antes de atribuir la causa. Verifica además los resultados funcionales del escenario. Un aumento de RTT en bucle local no mide por sí solo el coste de selección del servidor.
+
+La serie se repite tras cambiar la ruta de sincronización. Las pruebas rápidas de CTest comprueban la contabilidad de las etapas sin exigir una velocidad de CPU concreta. Los bancos vimp-view-jobs, vimp-entity-bench, vimp-interest-bench y vimp-wire-bench se ejecutan sin argumentos para la medición completa. [Índice de datos y alcance](VERIFICATION_REPORT.md#s26-17).

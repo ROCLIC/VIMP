@@ -1,0 +1,164 @@
+{
+  "base": "af0f168",
+  "candidate": "1921588",
+  "environment": {
+    "system": "Windows-10-10.0.19045-SP0",
+    "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+    "threads": 12,
+    "duration_s": 8,
+    "width": 1024,
+    "clients": [
+      100,
+      500,
+      1024
+    ]
+  },
+  "repetitions": 3,
+  "tolerance_percent": 0,
+  "changes": [
+    {
+      "clients": 100,
+      "metric": "tick_p95_ms",
+      "baseline": 1.5535,
+      "candidate": 1.262,
+      "percent": -18.764,
+      "investigate": false
+    },
+    {
+      "clients": 100,
+      "metric": "tick_total_ms",
+      "baseline": 57.6092,
+      "candidate": 50.7487,
+      "percent": -11.909,
+      "investigate": false
+    },
+    {
+      "clients": 100,
+      "metric": "cpu_ms",
+      "baseline": 140.625,
+      "candidate": 203.125,
+      "percent": 44.444,
+      "investigate": true
+    },
+    {
+      "clients": 100,
+      "metric": "peak_mib",
+      "baseline": 19.8555,
+      "candidate": 19.5977,
+      "percent": -1.298,
+      "investigate": false
+    },
+    {
+      "clients": 100,
+      "metric": "rtt_p95_ms",
+      "baseline": 31.2525,
+      "candidate": 32.1291,
+      "percent": 2.805,
+      "investigate": true
+    },
+    {
+      "clients": 100,
+      "metric": "late_ticks",
+      "baseline": 0,
+      "candidate": 0,
+      "percent": null,
+      "investigate": false
+    },
+    {
+      "clients": 500,
+      "metric": "tick_p95_ms",
+      "baseline": 9.9317,
+      "candidate": 8.05,
+      "percent": -18.946,
+      "investigate": false
+    },
+    {
+      "clients": 500,
+      "metric": "tick_total_ms",
+      "baseline": 374.1656,
+      "candidate": 321.1262,
+      "percent": -14.175,
+      "investigate": false
+    },
+    {
+      "clients": 500,
+      "metric": "cpu_ms",
+      "baseline": 1906.25,
+      "candidate": 2093.75,
+      "percent": 9.836,
+      "investigate": true
+    },
+    {
+      "clients": 500,
+      "metric": "peak_mib",
+      "baseline": 57.7383,
+      "candidate": 58.0273,
+      "percent": 0.501,
+      "investigate": true
+    },
+    {
+      "clients": 500,
+      "metric": "rtt_p95_ms",
+      "baseline": 38.6738,
+      "candidate": 40.0529,
+      "percent": 3.566,
+      "investigate": true
+    },
+    {
+      "clients": 500,
+      "metric": "late_ticks",
+      "baseline": 0,
+      "candidate": 0,
+      "percent": null,
+      "investigate": false
+    },
+    {
+      "clients": 1024,
+      "metric": "tick_p95_ms",
+      "baseline": 28.4645,
+      "candidate": 21.6235,
+      "percent": -24.033,
+      "investigate": false
+    },
+    {
+      "clients": 1024,
+      "metric": "tick_total_ms",
+      "baseline": 1062.3919,
+      "candidate": 841.0809,
+      "percent": -20.831,
+      "investigate": false
+    },
+    {
+      "clients": 1024,
+      "metric": "cpu_ms",
+      "baseline": 6015.625,
+      "candidate": 5875.0,
+      "percent": -2.338,
+      "investigate": false
+    },
+    {
+      "clients": 1024,
+      "metric": "peak_mib",
+      "baseline": 116.3594,
+      "candidate": 116.0586,
+      "percent": -0.259,
+      "investigate": false
+    },
+    {
+      "clients": 1024,
+      "metric": "rtt_p95_ms",
+      "baseline": 70.7855,
+      "candidate": 75.9872,
+      "percent": 7.349,
+      "investigate": true
+    },
+    {
+      "clients": 1024,
+      "metric": "late_ticks",
+      "baseline": 2,
+      "candidate": 0,
+      "percent": -100.0,
+      "investigate": false
+    }
+  ]
+}

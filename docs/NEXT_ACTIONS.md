@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S26-17. Comparar selección y ticks de 100, 500 y 1024 clientes después de simplificar las consultas densas. No iniciar el bloque 7.
+**Reanudar** S27-01. Verificar el corpus de análisis, después las conversiones Lua, el monitor y el aislamiento por presupuesto. No iniciar el bloque 7.
 
 ## Historial del bloque 5
 

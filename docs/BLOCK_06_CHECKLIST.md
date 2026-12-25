@@ -22,14 +22,14 @@
 | S26-14 | La evaluación de SIMD se realiza donde el cálculo lo admite y verifica los resultados y la ganancia medida | VERIFIED | [Cálculo vectorial](VERIFICATION_REPORT.md#s26-14) |
 | S26-15 | La evaluación de compresión adaptativa mide bytes transmitidos, latencia y CPU en perfiles de tráfico diferentes | VERIFIED | [Compresión y transferencia](VERIFICATION_REPORT.md#s26-15) |
 | S26-16 | La evaluación de procesamiento asíncrono mide latencia, acumulación de tareas y consistencia bajo carga | VERIFIED | [Cola asíncrona](VERIFICATION_REPORT.md#s26-16) |
-| S26-17 | Cada optimización importante conserva benchmarks anteriores y posteriores con escenarios y recursos equivalentes | IN_PROGRESS | Procedimiento reproducible, datos y revisiones comparadas |
-| S26-18 | Las técnicas evaluadas se incorporan cuando su beneficio medible justifica el costo de complejidad y mantenimiento | PENDING | Decisiones técnicas respaldadas por perfiles, pruebas y benchmarks |
+| S26-17 | Cada optimización importante conserva benchmarks anteriores y posteriores con escenarios y recursos equivalentes | VERIFIED | [Comparativa integral](VERIFICATION_REPORT.md#s26-17) |
+| S26-18 | Las técnicas evaluadas se incorporan cuando su beneficio medible justifica el costo de complejidad y mantenimiento | VERIFIED | [Decisión de optimización](VERIFICATION_REPORT.md#s26-18) |
 
 ## 27. Innovaciones exclusivas de VIMP
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S27-01 | El analizador automático identifica recursos incompatibles y señala las causas encontradas | PENDING | Corpus de recursos con diagnósticos esperados |
+| S27-01 | El analizador automático identifica recursos incompatibles y señala las causas encontradas | IN_PROGRESS | Corpus de recursos con diagnósticos esperados |
 | S27-02 | Las herramientas de migración adaptan elementos portables de recursos Lua de orígenes previos y verifican el resultado en VIMP | PENDING | Casos de conversión, avisos y carga en el runtime de VIMP |
 | S27-03 | El monitor de rendimiento atribuye tiempo y memoria a cada recurso | PENDING | Perfil simultáneo de recursos con cargas diferentes |
 | S27-04 | El runtime detecta scripts problemáticos y registra el recurso y la condición observada | PENDING | Prueba con scripts que exceden condiciones configuradas |

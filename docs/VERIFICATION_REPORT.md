@@ -95,6 +95,22 @@ VIMP ya usa EnTT. [Comparación](validation/S26-entities.csv) con un vector dens
 
 [Cola asíncrona](../tests/view_jobs.cpp) con capacidad ocho y contrapresión. [Ensayo de saturación](validation/S26-jobs.csv). Con cuatro trabajadores y 9728 trabajos individuales, la cola llegó al límite, hubo 5165 esperas del productor, p95 de despacho de 31,8 µs y mediana de drenaje de 54,1 µs por ronda. Cada futuro concluyó antes de comparar las 512 vistas de esa ronda. La prueba corta CTest también cubre los grupos de uno y dos trabajadores.
 
+### S26-17
+
+Repetición del [perfil de entrada](#s26-01) sin variar equipo, preset, clientes, configuración ni duración. Tres ejecuciones en [af0f168](validation/S26-before.json) y tres con [1921588](validation/S26-after.json). El [informe](validation/S26-comparison.json) se reproduce con el [procedimiento de comparación](BENCHMARK_RESULTS.md#selección-de-vistas-y-perfil-de-tick-del-bloque-6). Los dos binarios completaron su movimiento, convergieron a cero mm y cerraron las sesiones.
+
+| Bots | Tick p95 antes y después en ms | Trabajo total antes y después en ms | RTT p95 antes y después en ms |
+| --- | --- | --- | --- |
+|100|1,55 → 1,26|57,61 → 50,75|31,25 → 32,13|
+|500|9,93 → 8,05|374,17 → 321,13|38,67 → 40,05|
+|1024|28,46 → 21,62|1062,39 → 841,08|70,79 → 75,99|
+
+El comparador devolvió 1 por los incrementos de RTT, CPU de proceso a 100 y 500 y pico de RAM a 500. Se investigó con una segunda serie ABBA. Se recompiló interest.cpp en [A](validation/S26-control-A.json) y [B](validation/S26-control-B.json) con la misma orden de compile_commands.json y se enlazó el objeto antes de las mismas bibliotecas de vimp-load-bots. A 500 y 1024 el tick p95 bajó de 9,83 a 7,73 y de 26,93 a 20,22 ms. La CPU total bajó de 2008 a 1859 y de 5414 a 5148 ms. Diferencias de RSS de 0,24 MiB. RTT de 39,36 a 36,47 y de 69,07 a 70,02 ms. La variación del RTT y la CPU no permiten concluir una mejora general de transporte o proceso. Con 100 la subida de CPU fue de 62,5 ms en ocho segundos. Mantener estas métricas visibles. CTest de escala pasó con el detector automático, caso de aumento del 25 % e incompatibilidad de perfiles.
+
+### S26-18
+
+Se conserva [el cambio 1921588](https://github.com/ROCLIC/VIMP/commit/1921588b47a5c3af4bc65fb629d5400c88e52b19). La selección consulta la vista previa solo en el anillo exterior, reserva según el tamaño conocido y usa partición cuando hay más candidatos que plazas. El orden estable por ID se aplica al final. [Antes](validation/S26-interest-before.csv) y [después](validation/S26-interest-after.csv) sobre 500 observadores, nueve repeticiones. De 981 a 699 ns para mundo pequeño, 1168 a 855 ns disperso y 17107 a 8885 ns denso. Todos coinciden con el barrido de referencia. Pasaron cinco casos WorldInterest, incluido el [corte con empate](../tests/position_tests.cpp), y vimp-view-jobs. No se introducen otros hilos de aplicación, un nuevo ECS ni conversiones SIMD en la ruta de producción. La simplificación aporta beneficio de tick repetido sin cambiar el contrato de visibilidad.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.
