@@ -6,6 +6,7 @@
 
 Bloque 5 revalidado con 105 de 105 requisitos y 12 de 12 controles. [Corrección del panel](VERIFICATION_REPORT.md#revalidación-del-panel).
 [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) · Código aprobado `d96370b`.
+[Revisión de la web](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05) · Sitio aprobado `7bc550c` con el mismo motor.
 [Lista verificada](BLOCK_05_CHECKLIST.md) · [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-05).
 
 **Cierre archivado del bloque 04** `c6804153b53a210765740f85b648de6a46766eae`

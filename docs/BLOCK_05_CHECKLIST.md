@@ -146,5 +146,5 @@ Se cotejaron los 105 requisitos con la directiva en la [revisión de entrada](VE
 | G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Mediciones reproducibles](VERIFICATION_REPORT.md#cierre-05-g08) · [Revalidación](VERIFICATION_REPORT.md#revalidación-del-panel) |
 | G09 | Actualizar documentación y contratos | VERIFIED | [Guías y contratos públicos](VERIFICATION_REPORT.md#cierre-05-g09) · [Revalidación](VERIFICATION_REPORT.md#revalidación-del-panel) |
 | G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Evidencias por requisito y revisión](VERIFICATION_REPORT.md#cierre-05-g10) · [Revalidación](VERIFICATION_REPORT.md#revalidación-del-panel) |
-| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05) `d96370bfb00c78ba27c35cddd4a37a1a57cdad3e` |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-05) `7bc550c9caeb64f4a5793878181180fb6a6f6e25` |
 | G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-05) |

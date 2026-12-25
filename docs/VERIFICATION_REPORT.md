@@ -753,7 +753,13 @@ El [inventario](validation/block05-inventory.json) reúne las revisiones desde c
 
 ## Auditoría independiente del bloque 05
 
-**Auditoría independiente bloque 05** `APPROVED` `d96370bfb00c78ba27c35cddd4a37a1a57cdad3e`
+**Auditoría independiente bloque 05** `APPROVED` `7bc550c9caeb64f4a5793878181180fb6a6f6e25`
+
+El 25 de diciembre de 2026 la revisión independiente de [la web de VIMP](https://github.com/ROCLIC/VIMP/commit/7bc550c9caeb64f4a5793878181180fb6a6f6e25) aprobó el cambio incremental. Desde `d96370b` solo variaron `website/` y `docs/`. Se mantiene el dictamen de los 105 criterios del bloque 5 sobre el mismo motor. El revisor verificó las tres rutas en Chromium con seis anchos, la navegación sin JavaScript, las anclas anteriores, el buscador, la copia, los medios bajo demanda y las capturas. Contrastó la versión publicada, los 587 requisitos y los resultados de carga con los registros del proyecto. La comprobación local adicional de las descargas para Windows y Ubuntu confirmó las dos sumas SHA-256 de la Alpha 0.1.10.
+
+### Dictamen anterior sobre d96370b
+
+Revisión aprobada del motor y del panel `d96370bfb00c78ba27c35cddd4a37a1a57cdad3e`.
 
 En la revalidación del 23 de diciembre de 2026 se revisaron los cambios de publicación en Windows y el control de revisión tras renovar el token. El auditor comprobó la cancelación al cambiar de generación, el límite de reintentos, la ausencia de reenvíos después de publicar y el rechazo de lecturas obsoletas. Aprobó `d96370b` sobre la base del dictamen previo. [Resultados integrales](#revalidación-del-panel).
 
