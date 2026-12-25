@@ -104,6 +104,24 @@ TEST(WorldInterest, UsesCircularDistanceAndRetainsPreviouslyVisibleKindsNearTheB
         interest.select(world, center, 0, entities.subspan(2), world.size()), entities.first(4)));
 }
 
+TEST(WorldInterest, EqualDistanceCutoffUsesIdAndPreservesWireOrder) {
+    using namespace vimp;
+    const std::vector<protocol::WorldEntity> world{
+        {{1, 0, -8000, 0}}, {{2, 8000, 0, 0}}, {{3, -8000, 0, 0}},
+        {{4, 0, 8000, 0}}, {{5, 9000, 0, 0}}, {{6, 9001, 0, 0}}};
+    WorldInterest index(8);
+    index.rebuild(world);
+    const auto all = std::span(world);
+    EXPECT_TRUE(std::ranges::equal(index.select(world, {}, 0, {}, 2), all.first(2)));
+    EXPECT_TRUE(std::ranges::equal(index.select(world, {}, 0, {}, 6), all.first(4)));
+    EXPECT_TRUE(std::ranges::equal(index.select(world, {}, 0, world, 6), all.first(5)));
+    const auto pinned = index.select(world, {}, 6, world, 3, 5);
+    ASSERT_EQ(pinned.size(), 3u);
+    EXPECT_EQ(pinned[0].position.id, 1u);
+    EXPECT_EQ(pinned[1].position.id, 5u);
+    EXPECT_EQ(pinned[2].position.id, 6u);
+}
+
 TEST(WorldInterest, BoundaryChurnAgainstFixedRadiusAtEqualCapacity) {
     constexpr std::size_t count = 48;
     constexpr int radius = 150;

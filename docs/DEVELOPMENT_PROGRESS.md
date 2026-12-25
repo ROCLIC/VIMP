@@ -6,6 +6,8 @@
 
 **Bloque 6 · S26-05 a S26-12.** [Memoria de las vistas](VERIFICATION_REPORT.md#s26-05). Se incorporó tests/entity_bench.cpp a CMakeLists.txt y se guardaron S26-entities.csv y S26-interest-before.csv. La suite central y el banco pasaron. Se conserva EnTT.
 
+**Bloque 6 · S26-17 en medición.** engine/synchronization/interest.cpp limita la búsqueda histórica al anillo de retención, reserva espacio con el tamaño previo y selecciona por distancia e identificador sin ordenar dos veces. tests/position_tests.cpp cubre empates, límites y plazas reservadas. Pasaron las cinco pruebas WorldInterest y vimp-view-jobs. Los CSV [anterior](validation/S26-interest-before.csv) y [posterior](validation/S26-interest-after.csv) registran 17107,2 y 8885,2 ns por consulta densa en el mismo banco. Queda contrastar el tick completo.
+
 **Bloque 6 · S26-13 a S26-16.** [Propiedad de mensajes](VERIFICATION_REPORT.md#s26-13). Se añadieron tests/wire_bench.cpp, su objetivo y prueba en CMakeLists.txt y S26-wire.csv. Pasaron protocolo y transferencia por UDP local.
 
 **25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.

@@ -43,6 +43,7 @@ WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint 
         const protocol::WorldEntity *entity;
     };
     std::vector<Candidate> candidates;
+    candidates.reserve(std::min({previous.size(), world.size(), limit}));
     const auto add = [&](const protocol::WorldEntity &entity) {
         if (entity.position.id == owned || entity.position.id == occupiedVehicle)
             return;
@@ -51,10 +52,10 @@ WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint 
         if (dx < -retention || dx > retention || dy < -retention || dy > retention)
             return;
         const auto distance = dx * dx + dy * dy;
-        const auto old = std::ranges::lower_bound(previous, entity.position.id, {}, entity_id);
-        const auto radius =
-            old != previous.end() && old->position.id == entity.position.id ? retention : radiusMm_;
-        if (distance <= radius * radius)
+        // Only the thin retention ring depends on the previous view.
+        if (distance <= radiusMm_ * radiusMm_ ||
+            (distance <= retention * retention &&
+             std::ranges::binary_search(previous, entity.position.id, {}, entity_id)))
             candidates.push_back({distance, &entity});
     };
     const auto lastX = cell(centerX + retention), lastY = cell(centerY + retention);
@@ -67,6 +68,7 @@ WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint 
     }
 
     std::vector<protocol::WorldEntity> visible;
+    visible.reserve(std::min(limit, candidates.size() + (owned != 0) + (occupiedVehicle != 0)));
     const auto pin = [&](EntityId id) {
         if (!id || visible.size() == limit)
             return;
@@ -79,12 +81,13 @@ WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint 
         pin(occupiedVehicle);
     const auto count = std::min(limit - visible.size(), candidates.size());
     const auto nearestEnd = candidates.begin() + static_cast<std::ptrdiff_t>(count);
-    std::partial_sort(candidates.begin(), nearestEnd, candidates.end(),
-                      [](const Candidate &a, const Candidate &b) {
-                          return std::tie(a.distance, a.entity->position.id) <
-                                 std::tie(b.distance, b.entity->position.id);
-                      });
-    visible.reserve(visible.size() + count);
+    // Only membership matters here. The final sort establishes wire order.
+    if (count && nearestEnd != candidates.end())
+        std::nth_element(candidates.begin(), nearestEnd, candidates.end(),
+                         [](const Candidate &a, const Candidate &b) {
+                             return std::tie(a.distance, a.entity->position.id) <
+                                    std::tie(b.distance, b.entity->position.id);
+                         });
     for (auto it = candidates.begin(); it != nearestEnd; ++it)
         visible.push_back(*it->entity);
     std::ranges::sort(visible, {}, entity_id);

@@ -1,0 +1,4 @@
+scene,entities,observers,repetitions,rebuild_ns,indexed_ns_per_query,linear_ns_per_query
+small,64,500,9,11700,699,787.8
+spread,1024,500,9,148200,855,1893
+dense,1024,500,9,11600,8885.2,14643.4
