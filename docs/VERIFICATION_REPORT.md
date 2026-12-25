@@ -35,6 +35,18 @@ Medianas independientes en ventanas de ocho segundos. Las tres etapas son tiempo
 
 El sondeo en Server::poll domina el coste. La preparación de fragmentos en el envío de vistas ya supone cerca del 19 % del tiempo de tick a 1024 clientes. El resto incluye transporte y selección por observador. El banco de interés inicial midió 17,43 µs por consulta densa frente a 14,41 µs de barrido. Se evaluará la selección sobre datos inmutables antes de cambiar el hilo de aplicación. La prueba de escala pasó y verifica la suma de fases y el rechazo de mezclar tiempos de mundos distintos. Se repetirá esta serie tras modificar la ruta de envío.
 
+### S26-02
+
+El [banco](../tests/view_jobs.cpp) ejecuta WorldInterest::select con 1024 jugadores cada 1,8 unidades y 512 observadores sobre el mismo índice inmutable. Cada salida se compara íntegramente con la serie. En Release sobre el equipo de S26-01, 19 vueltas por configuración, [medianas](validation/S26-jobs.csv) de 4151,6 µs en serie y 1319,1 µs con cuatro hilos nuevos. Compilar el objetivo vimp-view-jobs, ejecutar el binario sin argumentos y correr CTest vimp-view-jobs para la regresión corta. Ambos pasaron. La aplicación sigue mutando el mundo en un hilo.
+
+### S26-03
+
+[Planificador experimental](../tests/view_jobs.cpp). Una instantánea de entrada alimenta trabajos por intervalos disjuntos. La comparación depende de que todos terminen. El banco vacía los trabajos pendientes incluso al recibir una excepción. [Mediciones por fase](validation/S26-jobs.csv). Con cuatro trabajadores y cuatro tareas de 128, envío 5,6 µs, ejecución por tarea 1123,8 µs y espera de todas las dependencias tras publicar 1200,5 µs. La espera incluye trabajo concurrente. Con 512 tareas el productor pasa 1241,6 µs publicando y esperando espacio.
+
+### S26-04
+
+[Coste de creación, cola y reutilización](validation/S26-jobs.csv). Workers usa hasta ocho pendientes. Con cuatro hilos de vida larga y lotes de 128, crear el grupo cuesta 70,9 µs. La mediana por ronda baja a 1205,7 µs. El p95 desde el envío hasta el inicio pasa de 108 a 6,9 µs frente a cuatro hilos nuevos. Con tareas de un observador, los grupos de uno, dos y cuatro hilos tardan 5001,8, 2452,8 y 1303,9 µs. El contador incluye el bloqueo del productor. Preservar como laboratorio hasta demostrar beneficio en el tick completo.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

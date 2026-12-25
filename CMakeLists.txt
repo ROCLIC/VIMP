@@ -145,6 +145,11 @@ if(VIMP_BUILD_TESTS)
   target_link_libraries(vimp-audio-bench PRIVATE vimp_audio)
   add_executable(vimp-protocol-bench tests/protocol_bench.cpp)
   target_link_libraries(vimp-protocol-bench PRIVATE vimp_protocol)
+  add_executable(vimp-view-jobs tests/view_jobs.cpp)
+  target_link_libraries(vimp-view-jobs PRIVATE vimp_synchronization Threads::Threads)
+  add_test(NAME vimp-view-jobs COMMAND vimp-view-jobs --check)
+  set_tests_properties(vimp-view-jobs PROPERTIES TIMEOUT 60)
+
   add_executable(vimp-interest-bench tests/interest_bench.cpp)
   target_link_libraries(vimp-interest-bench PRIVATE vimp_synchronization)
 

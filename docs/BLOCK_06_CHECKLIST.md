@@ -7,10 +7,10 @@
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
 | S26-01 | Perfiles periódicos identifican los cuellos de botella de VIMP y cuantifican el costo de las etapas relevantes | VERIFIED | [Perfil periódico de los ticks](VERIFICATION_REPORT.md#s26-01) |
-| S26-02 | La evaluación de multihilo mide rendimiento y consistencia con trabajo concurrente | IN_PROGRESS | Comparación entre ejecución secuencial y concurrente en el mismo escenario |
-| S26-03 | La evaluación de planificación por trabajos mide costo de coordinar dependencias y tiempo de ejecución | PENDING | Medición del planificador con trabajos representativos |
-| S26-04 | La evaluación de grupos de hilos mide el efecto de reutilizarlos, su latencia de cola y su costo | PENDING | Escenario con tareas cortas y diferentes niveles de concurrencia |
-| S26-05 | La evaluación de grupos de memoria mide asignaciones, uso de RAM y tiempo de ejecución | PENDING | Banco de asignaciones con y sin memoria preasignada |
+| S26-02 | La evaluación de multihilo mide rendimiento y consistencia con trabajo concurrente | VERIFIED | [Consistencia multihilo](VERIFICATION_REPORT.md#s26-02) |
+| S26-03 | La evaluación de planificación por trabajos mide costo de coordinar dependencias y tiempo de ejecución | VERIFIED | [Dependencias de selección](VERIFICATION_REPORT.md#s26-03) |
+| S26-04 | La evaluación de grupos de hilos mide el efecto de reutilizarlos, su latencia de cola y su costo | VERIFIED | [Reutilización y cola](VERIFICATION_REPORT.md#s26-04) |
+| S26-05 | La evaluación de grupos de memoria mide asignaciones, uso de RAM y tiempo de ejecución | IN_PROGRESS | Banco de asignaciones con y sin memoria preasignada |
 | S26-06 | La evaluación de reutilización de objetos mide el costo del ciclo de vida y verifica que cada objeto se restablece | PENDING | Escenario de creación y retirada repetida de objetos |
 | S26-07 | La evaluación de estructuras de datos sensibles a caché mide accesos a memoria y tiempos de recorrido | PENDING | Perfil de acceso a datos con el mismo volumen de entidades |
 | S26-08 | La evaluación de ECS mide el costo de actualizar componentes y la escalabilidad de las consultas | PENDING | Escenario de componentes y sistemas con cantidades de entidades reproducibles |
