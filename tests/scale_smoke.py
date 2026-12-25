@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 from scale import aggregate, run, summary
+from tick_profile import summarize
 
 
 def main(tool):
@@ -26,6 +27,16 @@ def main(tool):
     assert stage["error_mm"] == 0 <= stage["active_mean_mm"] <= stage["active_max_mm"]
     assert stage["peak_bytes_per_bot"] > 0 and stage["active_positions"] >= 16
     assert all(p["clients"] == 8 for series in stage["series"] for p in series)
+    profile = summarize(aggregate(workers[:1]))
+    assert profile["cpu_ms"] >= 0 and profile["peak_mib"] > 0 and profile["encode_ms"] > 0
+    assert abs(sum(profile[k] for k in ("lua_roster_ms", "poll_without_encode_ms", "encode_ms"))
+               - sum(workers[0]["ticks_ms"])) < 1e-6
+    try:
+        summarize(stage)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Multi-world timing mixed into one tick")
     workers[0]["start_ms"] += 10000
     try:
         aggregate(workers)

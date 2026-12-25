@@ -14,6 +14,27 @@
 
 Dependencias transversales de cierre. Se requieren el historial completo de Git para G11 y los cierres previos, compiladores Windows y Linux, navegador para los recorridos gráficos, motores de almacenamiento en sus configuraciones y auditoría independiente de la revisión funcional. Los doce controles se comprueban por separado.
 
+### S26-01
+
+25 de diciembre de 2026. [Tres repeticiones con muestreo por segundo](validation/S26-before.json) sobre el motor af0f168, Windows x64, Ryzen 5 3600, 32 GiB, Release LLVM MinGW. El [laboratorio](SCALABILITY.md) ejecutó una instancia con clientes en movimiento y Lua. Repetir tres veces con salidas distintas A.json, B.json y C.json.
+
+```powershell
+cmake --build --preset windows-mingw --target vimp-load-bots
+python -B tests/scale.py --tool build/windows-mingw/bin/vimp-load-bots.exe --stages 100 500 1024 --duration 8 --out A.json
+python -B tests/tick_profile.py --revision af0f168 --out perfil.json A.json B.json C.json
+ctest --preset windows-mingw -R '^vimp-scale-smoke$'
+```
+
+Medianas independientes en ventanas de ocho segundos. Las tres etapas son tiempo transcurrido acumulado en ticks. La CPU y el pico de RAM incluyen clientes y transporte. El pico incluye la rampa.
+
+| Bots | Lua y lista ms | Sondeo sin codificación ms | Codificación ms | Tick p95 ms | CPU ms | Pico MiB | Tardíos |
+|---|---|---|---|---|---|---|---|
+|100|1,30|54,86|1,44|1,55|140,63|19,86|0|
+|500|1,44|312,85|60,09|9,93|1906,25|57,74|0|
+|1024|1,53|861,53|203,43|28,46|6015,63|116,36|2|
+
+El sondeo en Server::poll domina el coste. La preparación de fragmentos en el envío de vistas ya supone cerca del 19 % del tiempo de tick a 1024 clientes. El resto incluye transporte y selección por observador. El banco de interés inicial midió 17,43 µs por consulta densa frente a 14,41 µs de barrido. Se evaluará la selección sobre datos inmutables antes de cambiar el hilo de aplicación. La prueba de escala pasó y verifica la suma de fases y el rechazo de mezclar tiempos de mundos distintos. Se repetirá esta serie tras modificar la ruta de envío.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

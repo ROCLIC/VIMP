@@ -6,8 +6,8 @@
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S26-01 | Perfiles periódicos identifican los cuellos de botella de VIMP y cuantifican el costo de las etapas relevantes | IN_PROGRESS | Perfiles de CPU y memoria, escenarios y fecha de medición |
-| S26-02 | La evaluación de multihilo mide rendimiento y consistencia con trabajo concurrente | PENDING | Comparación entre ejecución secuencial y concurrente en el mismo escenario |
+| S26-01 | Perfiles periódicos identifican los cuellos de botella de VIMP y cuantifican el costo de las etapas relevantes | VERIFIED | [Perfil periódico de los ticks](VERIFICATION_REPORT.md#s26-01) |
+| S26-02 | La evaluación de multihilo mide rendimiento y consistencia con trabajo concurrente | IN_PROGRESS | Comparación entre ejecución secuencial y concurrente en el mismo escenario |
 | S26-03 | La evaluación de planificación por trabajos mide costo de coordinar dependencias y tiempo de ejecución | PENDING | Medición del planificador con trabajos representativos |
 | S26-04 | La evaluación de grupos de hilos mide el efecto de reutilizarlos, su latencia de cola y su costo | PENDING | Escenario con tareas cortas y diferentes niveles de concurrencia |
 | S26-05 | La evaluación de grupos de memoria mide asignaciones, uso de RAM y tiempo de ejecución | PENDING | Banco de asignaciones con y sin memoria preasignada |
