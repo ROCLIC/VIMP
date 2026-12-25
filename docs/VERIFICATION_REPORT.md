@@ -47,6 +47,38 @@ El [banco](../tests/view_jobs.cpp) ejecuta WorldInterest::select con 1024 jugado
 
 [Coste de creación, cola y reutilización](validation/S26-jobs.csv). Workers usa hasta ocho pendientes. Con cuatro hilos de vida larga y lotes de 128, crear el grupo cuesta 70,9 µs. La mediana por ronda baja a 1205,7 µs. El p95 desde el envío hasta el inicio pasa de 108 a 6,9 µs frente a cuatro hilos nuevos. Con tareas de un observador, los grupos de uno, dos y cuatro hilos tardan 5001,8, 2452,8 y 1303,9 µs. El contador incluye el bloqueo del productor. Preservar como laboratorio hasta demostrar beneficio en el tick completo.
 
+### S26-05
+
+[Objetivo vimp-entity-bench](../tests/entity_bench.cpp), sin argumentos en Release del equipo de S26-01. La prueba corta vimp-entity-bench y vimp-tests pasaron. [Contadores de la carga](validation/S26-entities.csv). Cien ciclos de 500 vistas completas de 64 entidades. Crecimiento dinámico, 350000 asignaciones y 96,26 ms. Reserva previa, 50000 y 68,22 ms. Mantener los vectores y vaciarlos, 500 y 11,63 ms. El pico de bytes vivos de los buffers se mantiene en unos 2 MB. El RSS de proceso muestreado al llenar las vistas fue de 5,36 a 5,74 MB, incluye el asignador y arrastre entre escenarios. Se comparan los mismos identificadores mediante suma de control.
+
+### S26-06
+
+[5000 ciclos de vehículo](validation/S26-entities.csv). Crear el almacén cada vez tardó 70,24 ms y reutilizar su ranura 0,93 ms. Se comprueban ID anterior, posición, estado, animación, salud y vehículo al renacer. La prueba de [actores](../tests/entity_tests.cpp) también escribe cada componente opcional y rechaza referencias caducadas. Conservar las generaciones actuales.
+
+### S26-07
+
+[Recorridos](validation/S26-entities.csv) por 64, 500 y 1024 entidades. Se leen 2048000 coordenadas en el último caso, con paso de 72 bytes en el vector de entidades frente a 24 en el de posiciones. 1494 y 1503 µs para la misma suma. No se observa una ventaja consistente al separar posiciones. El paso describe direcciones lógicas, sin atribuir fallos de caché por hardware.
+
+### S26-08
+
+[EntityStore](../engine/entities/entity_store.cpp). En 2000 rondas, actualizar 64, 500 y 1024 posiciones por ronda tomó 1,16, 9,16 y 18,89 ms. Consultar por identificador y verificar las coordenadas tardó 1,09, 8,44 y 17,40 ms. [Datos por tamaño](validation/S26-entities.csv) y prueba de igualdad en components.
+
+### S26-09
+
+VIMP ya usa EnTT. [Comparación](validation/S26-entities.csv) con un vector denso de objetos de idénticas posiciones, validación de coordenadas y salida materializada. A 1024 objetos, 28,72 ms para 2000 instantáneas con EnTT y 5,32 ms para copias densas. La base plana conoce los índices y carece de generaciones y composición opcional. Se conserva EnTT para el ciclo de vida y se trabaja sobre vectores para la lectura de vistas.
+
+### S26-10
+
+[Interés](../tests/interest_bench.cpp), ejecutar vimp-interest-bench. Se comparan las entidades completas con el barrido independiente para 500 observadores, alternando orden en nueve repeticiones. [Medianas](validation/S26-interest-before.csv). A 1024 entidades dispersas, reconstruir cuesta 147,2 µs y cada consulta 1,17 µs frente a 1,81 en barrido. En zona densa, 10,7 µs y 17,11 frente a 14,12. La clasificación por distancia y las consultas de retención son candidatas a simplificación.
+
+### S26-11
+
+[Resultados con cuatro hilos](validation/S26-jobs.csv). Para 512 vistas en lotes de 1, 16 y 128, medianas de 1304, 1197 y 1206 µs por ronda y p95 de 1477, 1390 y 1381 µs. Equivalen a unas 393, 428 y 425 mil vistas por segundo en la mediana. Cada tarea más gruesa reduce coordinación pero retrasa la entrega individual. La salida final se comprueba antes de cada nueva ronda.
+
+### S26-12
+
+[Counter y memory](../tests/entity_bench.cpp) instrumentan solicitudes al asignador subyacente. En [esta implementación](validation/S26-entities.csv) con vistas de 4096 bytes el pool PMR hizo 50000 solicitudes y pidió 206 MB acumulados en 76,37 ms. La reserva ordinaria pidió 204,8 MB en 68,22 ms y tuvo menor RSS muestreado. Conservar el asignador estándar. Evaluar en el camino real la eliminación de asignaciones temporales sin añadir un pool global.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

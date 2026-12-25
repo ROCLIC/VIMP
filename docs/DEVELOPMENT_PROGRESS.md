@@ -4,6 +4,8 @@
 
 **Bloque 6 · S26-02 a S26-04.** [Consistencia multihilo](VERIFICATION_REPORT.md#s26-02). Nuevos tests/view_jobs.cpp y docs/validation/S26-jobs.csv. CMakeLists.txt integra el banco y la prueba CTest que pasó en Release.
 
+**Bloque 6 · S26-05 a S26-12.** [Memoria de las vistas](VERIFICATION_REPORT.md#s26-05). Se incorporó tests/entity_bench.cpp a CMakeLists.txt y se guardaron S26-entities.csv y S26-interest-before.csv. La suite central y el banco pasaron. Se conserva EnTT.
+
 **25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.
 
 **25 de diciembre de 2026 · Sitio público de VIMP.** Se distinguen la Alpha descargable y los avances de los cinco bloques, con enlaces a las 587 verificaciones, capturas del launcher y el panel, guía del puerto, búsqueda y comparativa de [diez cargas simuladas](validation/S25-active.json). El ensayo de [500 bots durante diez minutos](validation/S25-500-600s.json) se presenta por separado. Se conservan las direcciones de las guías y la verificación de Google. La portada es arte conceptual. Las fuentes Barlow Condensed e Inter se sirven con sus licencias OFL.

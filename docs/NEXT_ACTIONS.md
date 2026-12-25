@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S26-05. Medir reservas de memoria para las vistas temporales y su vida útil. No iniciar el bloque 7.
+**Reanudar** S26-13. Validar préstamos de fragmentos, medir copia, SIMD y compresión por perfil antes de intervenir en interés. No iniciar el bloque 7.
 
 ## Historial del bloque 5
 

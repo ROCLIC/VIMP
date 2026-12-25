@@ -10,15 +10,15 @@
 | S26-02 | La evaluación de multihilo mide rendimiento y consistencia con trabajo concurrente | VERIFIED | [Consistencia multihilo](VERIFICATION_REPORT.md#s26-02) |
 | S26-03 | La evaluación de planificación por trabajos mide costo de coordinar dependencias y tiempo de ejecución | VERIFIED | [Dependencias de selección](VERIFICATION_REPORT.md#s26-03) |
 | S26-04 | La evaluación de grupos de hilos mide el efecto de reutilizarlos, su latencia de cola y su costo | VERIFIED | [Reutilización y cola](VERIFICATION_REPORT.md#s26-04) |
-| S26-05 | La evaluación de grupos de memoria mide asignaciones, uso de RAM y tiempo de ejecución | IN_PROGRESS | Banco de asignaciones con y sin memoria preasignada |
-| S26-06 | La evaluación de reutilización de objetos mide el costo del ciclo de vida y verifica que cada objeto se restablece | PENDING | Escenario de creación y retirada repetida de objetos |
-| S26-07 | La evaluación de estructuras de datos sensibles a caché mide accesos a memoria y tiempos de recorrido | PENDING | Perfil de acceso a datos con el mismo volumen de entidades |
-| S26-08 | La evaluación de ECS mide el costo de actualizar componentes y la escalabilidad de las consultas | PENDING | Escenario de componentes y sistemas con cantidades de entidades reproducibles |
-| S26-09 | La evaluación de EnTT mide sus costos y beneficios frente a la implementación vigente de entidades | PENDING | Benchmark equivalente y decisión de arquitectura |
-| S26-10 | La evaluación de índices espaciales mide consultas de proximidad y costo de mantener el índice | PENDING | Medición con distribución dispersa y densa de entidades |
-| S26-11 | La evaluación de procesamiento por lotes mide rendimiento, latencia y tamaños de lote | PENDING | Comparación con el recorrido por elemento en el mismo escenario |
-| S26-12 | La evaluación de asignadores optimizados mide costo y volumen de asignaciones y uso de memoria | PENDING | Perfil de asignación de la carga que motivó el cambio |
-| S26-13 | La evaluación sin copia valida propiedad y vida útil de los buffers y mide las copias evitadas | PENDING | Pruebas de vida útil y mediciones de transferencia |
+| S26-05 | La evaluación de grupos de memoria mide asignaciones, uso de RAM y tiempo de ejecución | VERIFIED | [Memoria de las vistas](VERIFICATION_REPORT.md#s26-05) |
+| S26-06 | La evaluación de reutilización de objetos mide el costo del ciclo de vida y verifica que cada objeto se restablece | VERIFIED | [Reciclaje de entidades](VERIFICATION_REPORT.md#s26-06) |
+| S26-07 | La evaluación de estructuras de datos sensibles a caché mide accesos a memoria y tiempos de recorrido | VERIFIED | [Disposición en memoria](VERIFICATION_REPORT.md#s26-07) |
+| S26-08 | La evaluación de ECS mide el costo de actualizar componentes y la escalabilidad de las consultas | VERIFIED | [Consultas por componente](VERIFICATION_REPORT.md#s26-08) |
+| S26-09 | La evaluación de EnTT mide sus costos y beneficios frente a la implementación vigente de entidades | VERIFIED | [Coste de EnTT](VERIFICATION_REPORT.md#s26-09) |
+| S26-10 | La evaluación de índices espaciales mide consultas de proximidad y costo de mantener el índice | VERIFIED | [Índice espacial](VERIFICATION_REPORT.md#s26-10) |
+| S26-11 | La evaluación de procesamiento por lotes mide rendimiento, latencia y tamaños de lote | VERIFIED | [Lotes de observadores](VERIFICATION_REPORT.md#s26-11) |
+| S26-12 | La evaluación de asignadores optimizados mide costo y volumen de asignaciones y uso de memoria | VERIFIED | [Asignador de vistas](VERIFICATION_REPORT.md#s26-12) |
+| S26-13 | La evaluación sin copia valida propiedad y vida útil de los buffers y mide las copias evitadas | IN_PROGRESS | Pruebas de vida útil y mediciones de transferencia |
 | S26-14 | La evaluación de SIMD se realiza donde el cálculo lo admite y verifica los resultados y la ganancia medida | PENDING | Comparación con resultados escalares y optimizados en hardware compatible |
 | S26-15 | La evaluación de compresión adaptativa mide bytes transmitidos, latencia y CPU en perfiles de tráfico diferentes | PENDING | Trazas de red y mediciones por perfil y configuración |
 | S26-16 | La evaluación de procesamiento asíncrono mide latencia, acumulación de tareas y consistencia bajo carga | PENDING | Pruebas de saturación y finalización de tareas pendientes |
