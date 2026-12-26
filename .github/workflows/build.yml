@@ -83,8 +83,8 @@ jobs:
         run: |
           cmake --preset linux -B build/linux-sanitizers -DVIMP_SANITIZERS=ON \
             -DVCPKG_OVERLAY_TRIPLETS="$PWD/cmake/triplets/asan"
-          cmake --build build/linux-sanitizers --parallel 3 --target vimp-tests vimp-protocol-tests vimp-storage-tests
-          UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-((protocol|storage)-)?tests$'
+          cmake --build build/linux-sanitizers --parallel 3 --target vimp-tests vimp-protocol-tests vimp-storage-tests vimp-state-properties
+          UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/linux-sanitizers --output-on-failure -R '^vimp-(((protocol|storage)-)?tests|state-properties)$'
       - name: Upload Linux x64 package
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7.0.2
@@ -109,6 +109,7 @@ jobs:
             build/${{ matrix.preset }}/storage-test-results.xml
             build/${{ matrix.preset }}/cli-smoke.json
             build/${{ matrix.preset }}/suite.xml
+            build/${{ matrix.preset }}/state-failures.txt
             build/${{ matrix.preset }}/scenario.json
             build/${{ matrix.preset }}/Testing/Temporary/LastTest.log
       - name: Linux sanitizer test report
@@ -120,4 +121,6 @@ jobs:
             build/linux-sanitizers/test-results.xml
             build/linux-sanitizers/protocol-test-results.xml
             build/linux-sanitizers/storage-test-results.xml
+            build/linux-sanitizers/state-failures.txt
+            build/linux-sanitizers/Testing/Temporary/LastTest.log
 # ROCLIC

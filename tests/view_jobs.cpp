@@ -27,7 +27,7 @@ class Workers {
   public:
     explicit Workers(std::size_t count) {
         for (std::size_t i = 0; i < count; ++i)
-            threads_.emplace_back([this](std::stop_token stop) {
+            threads_.emplace_back([this](const std::stop_token &stop) {
                 while (true) {
                     std::packaged_task<void()> task;
                     {
@@ -119,6 +119,7 @@ void trial(const Scene &scene, const Views &expected, std::size_t workers, std::
             times.front().execution = micros(start);
         } else if (!reuse) {
             std::vector<std::jthread> threads;
+            threads.reserve(workers);
             for (std::size_t i = 0; i < workers; ++i)
                 threads.emplace_back([&, i, sent = Clock::now()] {
                     times[i].wait = micros(sent);

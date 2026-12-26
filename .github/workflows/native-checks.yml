@@ -1,0 +1,82 @@
+# ROCLIC
+name: Native diagnostics
+on:
+  push:
+    paths:
+      - 'engine/**'
+      - 'tests/**'
+      - '.github/workflows/native-checks.yml'
+      - 'scripts/coverage_report.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prepare compiler and record environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14
+          mkdir evidence
+          g++-14 --version | tee evidence/compiler.txt
+          git rev-parse HEAD | tee evidence/revision.txt
+      - name: Exercise independent ASan and UBSan builds
+        run: |
+          for sanitizer in address undefined; do
+            g++-14 -std=c++23 -I. -O1 -g -fno-omit-frame-pointer -fsanitize="$sanitizer" \
+              tests/state_properties.cpp engine/protocol/protocol.cpp engine/synchronization/world_assembly.cpp \
+              -o "$RUNNER_TEMP/$sanitizer"
+            UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1 "$RUNNER_TEMP/$sanitizer" \
+              2>&1 | tee "evidence/$sanitizer.log"
+          done
+      # ROCLIC
+      - name: Verify concurrent selection under ThreadSanitizer
+        run: |
+          g++-14 -std=c++23 -I. -O1 -g -pthread -fno-omit-frame-pointer -fsanitize=thread \
+            tests/view_jobs.cpp engine/synchronization/interest.cpp -o "$RUNNER_TEMP/threads"
+          TSAN_OPTIONS=halt_on_error=1 "$RUNNER_TEMP/threads" --check 2>&1 | tee evidence/threads.log
+      - name: Measure line coverage for the native labs
+        run: |
+          mkdir "$RUNNER_TEMP/counters"
+          counters="$RUNNER_TEMP/counters"
+          g++-14 -std=c++23 -I. -O0 --coverage tests/state_properties.cpp \
+            engine/protocol/protocol.cpp engine/synchronization/world_assembly.cpp -o "$counters/states"
+          g++-14 -std=c++23 -I. -O0 --coverage -pthread tests/view_jobs.cpp \
+            engine/synchronization/interest.cpp -o "$counters/jobs"
+          "$counters/states"
+          "$counters/jobs" --check
+          gcov-14 --json-format "$counters"/*.gcno > evidence/gcov.log
+          python3 scripts/coverage_report.py > evidence/coverage.json
+          cat evidence/coverage.json
+      - name: Compare deterministic rebuilds in two fresh directories
+        run: |
+          for dir in one two; do
+            mkdir "$RUNNER_TEMP/$dir"
+            (
+              cd "$RUNNER_TEMP/$dir"
+              export SOURCE_DATE_EPOCH="$(git -C "$GITHUB_WORKSPACE" show -s --format=%ct HEAD)"
+              g++-14 -std=c++23 -I"$GITHUB_WORKSPACE" -O2 -pthread -frandom-seed=vimp \
+                "$GITHUB_WORKSPACE/tests/view_jobs.cpp" "$GITHUB_WORKSPACE/engine/synchronization/interest.cpp" \
+                -o vimp-view-jobs
+              ./vimp-view-jobs --check
+            )
+          done
+          sha256sum "$RUNNER_TEMP"/{one,two}/vimp-view-jobs | tee evidence/digests.txt
+          cmp "$RUNNER_TEMP/one/vimp-view-jobs" "$RUNNER_TEMP/two/vimp-view-jobs"
+      - name: Preserve diagnostics
+        uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: native-diagnostics
+          path: |
+            evidence/
+            state-failures.txt
+# ROCLIC

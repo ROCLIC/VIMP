@@ -199,6 +199,46 @@ CTest repite automáticamente la comprobación positiva y negativa de la candida
 | Fallos al operar y actualizar | [Recuperación](#s27-13) y [reversión](#s27-14) con daños controlados. |
 | Incorporar un cambio con degradación inadvertida | [Perfiles repetibles](#s27-15), [matriz de versiones](#s27-16) y [alertas de regresión](#s27-17). |
 
+### S28-01
+
+Sobre 293a9ab en Windows MinGW Release, cmake --build --preset windows-mingw --parallel 4 y ctest --preset windows-mingw. Los XML de GoogleTest registraron 322 casos en vimp-tests, 66 en vimp-protocol-tests y 15 en vimp-storage-tests, sin fallos ni desactivaciones. Los conjuntos se solapan. [Protocolo](../tests/protocol_tests.cpp), [reensamblado de estados](../tests/world_assembly_tests.cpp) y [códec de persistencia](../tests/resource_database_tests.cpp) se ejercitan aisladamente, con secuencias reproducibles. [CI de la base de cuotas](https://github.com/ROCLIC/VIMP/actions/runs/51762738226) y [CI del incremento](https://github.com/ROCLIC/VIMP/actions/runs/51880887767). La revalidación integral se comprueba al cierre.
+
+### S28-02
+
+El mismo XML principal recoge 134 casos [de red](../tests/network_tests.cpp) sobre las dos caras de la conexión y 32 [de recursos](../tests/resource_tests.cpp) con adaptador, ciclo de carga y comunicación Lua. Los 29 de [ScriptRuntime](../tests/script_tests.cpp) incluyen permisos, fallos y cuotas. Pasaron los tres grupos. Las pruebas de persistencia se ejecutan además en el [flujo de bases de datos](../.github/workflows/storage.yml).
+
+### S28-03
+
+Recorridos con binarios reales de este bloque. [Servidor y cliente de recursos migrados](#s27-02), [dos clientes y navegador](#s27-08), [operación mediante supervisor](#s27-13), [actualización y reversión](#s27-14) y [sesiones entre revisiones](#s27-16). Sus pruebas comprueban resultados de proceso además de los estados visibles.
+
+### S28-04
+
+Regresiones reproducidas. [Empate en el corte de proximidad](#s26-18) con cinco casos WorldInterest, [ciclo de vida de los presupuestos](#s27-05) con pérdida de VM y recarga, [diagnóstico alterado](#s27-07) con posición y entidad ausente. Para el panel se mantienen los [casos de publicación concurrente](#revalidación-del-panel) y la prueba completa de navegador, incluidos en la [CI de Windows](https://github.com/ROCLIC/VIMP/actions/runs/51762738226/job/160021504725).
+
+### S28-05
+
+[Prueba de estrés](#s26-17) hasta 1024 jugadores simulados en una instancia, con rechazo de cargas no admitidas por [el coordinador](../tests/scale_smoke.py). [Saturación asíncrona](#s26-16). Se preservan los tiempos fuera de plazo, picos de memoria y el coste de CPU junto al número de movimientos. No se extrapola a usuarios reales.
+
+### S28-06
+
+[Generador de estados](../tests/state_properties.cpp) en Release LLVM MinGW, objetivo vimp-state-properties. Pasaron 10000 semillas de 1447644496 a 1447654495 y se repitió la última individualmente. Cada semilla genera de 0 a 64 entidades con coordenadas extremas y ordinarias, negociación de compresión, orden y duplicados. Se exige publicar exactamente una vez la instantánea original. Complementa los 10000 buffers acotados de Protocol.RandomInputsStayBounded y la entrega parcial de WorldAssembly. El ejecutable registra cada tramo de 256 antes de ejecutarlo y añade la semilla fallida a state-failures.txt en caso de excepción. Reproducir con vimp-state-properties seguido por el número decimal. [CI](../.github/workflows/build.yml) conserva logs y semillas en caso de fallo.
+
+### S28-07
+
+Clang-Tidy 23.1.7, Windows x64, sobre 293a9ab más el generador anterior. Se analizaron seis unidades y sus cabeceras. Diez advertencias iniciales. Se corrigieron la reserva de hilos por ronda, el paso por referencia de stop_token, los paréntesis de lambda y el vaciado explícito de la salida del generador. Los dos bancos pasaron de nuevo. Se conservan seis avisos revisados en cabeceras. ErrorCode conserva sus 16 bits por el formato del protocolo. Cinco inicializadores redundantes de campos opcionales, texto y máscara mantienen valores predeterminados explícitos en tipos agregados.
+
+```sh
+clang-tidy --checks='-*,performance-*,modernize-use-nullptr,readability-redundant-*,bugprone-use-after-move,bugprone-branch-clone,bugprone-narrowing-conversions' engine/synchronization/interest.cpp engine/synchronization/world_assembly.cpp engine/protocol/protocol.cpp tests/state_properties.cpp tests/view_jobs.cpp tests/wire_bench.cpp -- -std=c++23 -I.
+```
+
+### S28-08
+
+[Linux 5f631ca](https://github.com/ROCLIC/VIMP/actions/runs/51762738226/job/160021504337). La etapa Test native suite with address and undefined behavior sanitizers terminó correctamente. ASan instrumentó la compilación de pruebas nativas, protocolo y almacenamiento con el preset Linux y los tripletes de cmake/triplets/asan. El [flujo](../.github/workflows/build.yml) ahora añade las propiedades de estado y conserva los resultados del nuevo generador. Revalidar en la revisión de cierre.
+
+### S28-09
+
+[Misma ejecución Linux](https://github.com/ROCLIC/VIMP/actions/runs/51762738226/job/160021504337). UBSan se activó con VIMP_SANITIZERS y UBSAN_OPTIONS=halt_on_error=1. La etapa completó CTest sin interrupción de UBSan. Cobertura limitada a las pruebas instrumentadas. El [flujo adicional](../.github/workflows/native-checks.yml) separa las dos herramientas en el banco de reensamblado.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

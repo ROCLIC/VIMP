@@ -52,16 +52,16 @@
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S28-01 | Las pruebas unitarias comprueban componentes de forma aislada con resultados deterministas | IN_PROGRESS | Suite unitaria y resultado en CI |
-| S28-02 | Las pruebas de integración verifican contratos entre componentes de VIMP | PENDING | Suite de integración y resultados por componente |
-| S28-03 | Las pruebas de extremo a extremo completan recorridos de usuario con los ejecutables de VIMP | PENDING | Recorridos automatizados y resultados de proceso |
-| S28-04 | Las pruebas de regresión reproducen fallos corregidos y verifican su comportamiento esperado | PENDING | Historial de fallos y pruebas correspondientes |
-| S28-05 | Las pruebas de estrés ejercitan límites de carga y comprueban el comportamiento al alcanzar esos límites | PENDING | Perfiles de estrés y métricas del resultado |
-| S28-06 | Las pruebas de fuzzing generan entradas acotadas para validar la robustez de los componentes de VIMP y conservan los casos que fallan | PENDING | Configuración, corpus de prueba y reporte de ejecución |
-| S28-07 | El análisis estático examina el código del proyecto y registra los hallazgos accionables | PENDING | Configuración analizada e informe por revisión |
-| S28-08 | La compilación de pruebas con AddressSanitizer ejecuta los escenarios aplicables y reporta hallazgos | PENDING | CI o informe reproducible de AddressSanitizer |
-| S28-09 | La compilación de pruebas con UndefinedBehaviorSanitizer ejecuta los escenarios aplicables y reporta hallazgos | PENDING | CI o informe reproducible de UndefinedBehaviorSanitizer |
-| S28-10 | ThreadSanitizer ejecuta las pruebas concurrentes en configuraciones compatibles y se documenta su alcance | PENDING | Soporte de la herramienta, artefactos y resultados por plataforma |
+| S28-01 | Las pruebas unitarias comprueban componentes de forma aislada con resultados deterministas | VERIFIED | [Pruebas unitarias](VERIFICATION_REPORT.md#s28-01) |
+| S28-02 | Las pruebas de integración verifican contratos entre componentes de VIMP | VERIFIED | [Contratos de integración](VERIFICATION_REPORT.md#s28-02) |
+| S28-03 | Las pruebas de extremo a extremo completan recorridos de usuario con los ejecutables de VIMP | VERIFIED | [Recorridos con binarios](VERIFICATION_REPORT.md#s28-03) |
+| S28-04 | Las pruebas de regresión reproducen fallos corregidos y verifican su comportamiento esperado | VERIFIED | [Pruebas de regresión](VERIFICATION_REPORT.md#s28-04) |
+| S28-05 | Las pruebas de estrés ejercitan límites de carga y comprueban el comportamiento al alcanzar esos límites | VERIFIED | [Estrés con movimiento](VERIFICATION_REPORT.md#s28-05) |
+| S28-06 | Las pruebas de fuzzing generan entradas acotadas para validar la robustez de los componentes de VIMP y conservan los casos que fallan | VERIFIED | [Generación acotada y reproducción](VERIFICATION_REPORT.md#s28-06) |
+| S28-07 | El análisis estático examina el código del proyecto y registra los hallazgos accionables | VERIFIED | [Análisis estático](VERIFICATION_REPORT.md#s28-07) |
+| S28-08 | La compilación de pruebas con AddressSanitizer ejecuta los escenarios aplicables y reporta hallazgos | VERIFIED | [Memoria nativa con ASan](VERIFICATION_REPORT.md#s28-08) |
+| S28-09 | La compilación de pruebas con UndefinedBehaviorSanitizer ejecuta los escenarios aplicables y reporta hallazgos | VERIFIED | [Comportamiento indefinido con UBSan](VERIFICATION_REPORT.md#s28-09) |
+| S28-10 | ThreadSanitizer ejecuta las pruebas concurrentes en configuraciones compatibles y se documenta su alcance | IN_PROGRESS | Soporte de la herramienta, artefactos y resultados por plataforma |
 | S28-11 | El informe de cobertura identifica qué código ejercita la suite y qué áreas quedan descubiertas | PENDING | Reporte de cobertura generado a partir de la ejecución publicada |
 | S28-12 | CI/CD ejecuta compilaciones, pruebas y los pasos de entrega configurados con resultados trazables | PENDING | Canalizaciones versionadas y evidencias de ejecución |
 | S28-13 | Las instrucciones y versiones fijadas permiten reproducir las compilaciones en entornos limpios equivalentes | PENDING | Comparación de artefactos y configuración de compilación |
