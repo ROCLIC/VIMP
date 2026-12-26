@@ -56,8 +56,8 @@ def main():
         listener = until(lambda: re.search(r"listening on 127\.0\.0\.1:(\d+)", registry_log.read_text()))
         origin = f"http://127.0.0.1:{listener[1]}"
 
-        def entries():
-            with urlopen(origin + "/v1/servers", timeout=3) as reply:
+        def entries(address=origin):
+            with urlopen(address + "/v1/servers", timeout=3) as reply:
                 return json.load(reply)["servers"]
 
         # ROCLIC
@@ -124,8 +124,49 @@ def main():
         )
         subprocess.run(agent, env=environment, check=True, timeout=6)
         assert not entries()
+        # Use a standalone fixture after testing actual dedicated shutdown.
+        secondary = [*registry[:-1], root / "secondary.sqlite"]
+        other_token = subprocess.check_output(
+            secondary + ["enroll", "local", "Local VIMP", "127.0.0.1", str(port)],
+            text=True, timeout=5,
+        ).strip()
+
+        def launch_secondary(log):
+            process, path = spawn(secondary + ["serve", "--port", "0"], log)
+            result = until(lambda: re.search(r"listening on 127\.0\.0\.1:(\d+)", path.read_text()))
+            return process, f"http://127.0.0.1:{result[1]}"
+
+        def report(count, url, expected, credential=other_token):
+            status.write_text(json.dumps({"sampled_at": int(time.time()), "capacity": 16,
+                                          "players": count, "online": count > 0}), encoding="utf-8")
+            result = subprocess.run(agent + ["--secondary-directory", url], capture_output=True,
+                                    env=dict(environment, VIMP_SECONDARY_DIRECTORY_TOKEN=credential),
+                                    timeout=8, text=True)
+            assert result.returncode == expected, result.stderr
+            assert all(secret not in result.stdout + result.stderr for secret in (token, other_token))
+            return result.stderr
+
+        standby, second_origin = launch_secondary("secondary.log")
+        report(1, origin, 2)
+        report(1, second_origin, 2, token)
+        report(1, second_origin, 2, "")
+        report(1, "http://example.invalid", 2)
+        report(1, "https://example.invalid:65536", 2)
+        assert not entries()
+        report(2, second_origin, 0)
+        assert entries()[0]["players"] == 2 and entries(second_origin) == entries()
+        stop(standby)
+        assert "secondary" in report(3, second_origin, 1)
+        assert entries()[0]["players"] == 3
+        _, second_origin = launch_secondary("recovered.log")
+        report(4, second_origin, 0)
+        assert entries(second_origin) == entries() and entries()[0]["players"] == 4
+        report(0, second_origin, 0)
+        assert not entries() and not entries(second_origin)
         subprocess.run(registry + ["remove", "local"], check=True, timeout=5)
         assert subprocess.run(agent, env=environment, timeout=6, capture_output=True).returncode == 1
+        assert "primary" in report(5, second_origin, 1)
+        assert entries(second_origin)[0]["players"] == 5
     print("Directory enrolled a live dedicated server, listed its player count, and removed its presence on shutdown")
 
 

@@ -94,3 +94,22 @@ python services/directory_server.py --database registry.sqlite player-grant reco
 ```
 
 These are separate operations. Registration requires an absent account. Recovery requires an existing one. The issuer stores only the digest in SQLite, with one grant per account. Reissuing or using the local password command invalidates the old code. A failed file creation rolls back the grant. The launcher submits an exact JSON object containing `name`, `password` and `code` to `POST /v1/player/activate` over HTTPS or loopback. The shared login throttle covers activation. Consumption, verifier replacement and session revocation are atomic. A successful activation returns `{"applied":true}` without a session. Use the normal login flow. This feature has no public email delivery service.
+
+## Dos directorios independientes
+
+Si administras dos directorios, registra el servidor por separado en ambos y asigna al agente un token distinto para cada uno. Mantén una base de datos por instancia. En el ejemplo local deja el primer directorio en 30201 y arranca el segundo en otra terminal.
+
+```powershell
+python .\services\directory_server.py --database .\secondary.sqlite serve --port 30202
+```
+
+Conserva el primer token en `VIMP_DIRECTORY_TOKEN` y ejecuta el agente con la segunda dirección.
+
+```powershell
+$env:VIMP_SECONDARY_DIRECTORY_TOKEN = python .\services\directory_server.py --database .\secondary.sqlite enroll local "VIMP Local" 127.0.0.1 30120
+python .\services\presence_agent.py --directory http://127.0.0.1:30201 --secondary-directory http://127.0.0.1:30202 --status-file .\server-status.json
+```
+
+El agente lee una muestra y hace los dos envíos en paralelo. Cada token solo se envía al destino configurado para él. Configura HTTPS para direcciones remotas. Si una publicación falla, el agente identifica el destino en el registro y vuelve a intentarlo en la siguiente ronda. `--once` y el último anuncio de cierre devuelven 1 si algún destino falla. Las entradas sin renovar caducan a los 40 segundos.
+
+Ante una caída, selecciona el directorio disponible en el launcher o utiliza conexión directa. El juego sigue funcionando de forma independiente. Las cuentas, los perfiles y las autorizaciones se gestionan por separado. El agente publica presencia y ocupación. No replica bases de datos.

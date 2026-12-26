@@ -4896,3 +4896,7 @@ Windows Release passed 15/15 cases in 4.664 s with `*Attachment*:WorldAssembly.*
 ## Runtime contract validation
 
 The Windows Release binary passed 62/62 cases in 421 ms with `--gtest_filter=ResourceTest.*:ScriptRuntime.*`. The new ownership case starts, ticks, stops and restarts a Lua instance through IResourceRuntime and verifies that destroying the interface releases its owned entities. The [extension plan](RESOURCE_SYSTEM.md#adding-another-language) explicitly leaves additional language engines unimplemented.
+
+## Directory recovery
+
+The [integration test](../tests/directory_smoke.py) passed locally with two HTTP services and separate SQLite databases. It first exercises the live dedicated process, then uses explicit status fixtures to verify dual publication, failure of one process, restart using its existing database, offline removal and rejection of the first credential while the second service still updates. Configuration errors fail before publication. This covers discovery availability on loopback. It does not prove cross-host database or identity failover.
