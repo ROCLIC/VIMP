@@ -204,6 +204,11 @@ function summary(server, available) {
     "Ocupación alta · Se ha alcanzado el umbral del " + server.threshold + " %" : "";
   const stats = available && active && server.metrics;
   const seconds = stats?.interval_s;
+  const memory = bytes => Number.isFinite(bytes) && bytes > 0 ? (bytes / 1048576).toFixed(1) + " MiB" : "—";
+  get("summary-cpu").textContent = Number.isFinite(stats?.cpu_cores) && stats.cpu_cores >= 0 ?
+    stats.cpu_cores.toFixed(2) + " núcleos" : "—";
+  get("summary-ram").textContent = memory(stats?.rss_bytes);
+  get("summary-peak").textContent = memory(stats?.peak_rss_bytes);
   get("summary-metrics").textContent = seconds > 0 ?
     "Últimos " + seconds.toFixed(3) + " s · Entrada " + (stats.messages / seconds).toFixed(1) +
     " mensajes/s · Mundo en cola " + (stats.world_bytes / seconds).toFixed(1) +

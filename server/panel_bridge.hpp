@@ -1,6 +1,7 @@
 // ROCLIC
 #pragma once
 #include "server/server.hpp"
+#include "engine/core/process_usage.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include <chrono>
 #include <filesystem>
@@ -35,7 +36,17 @@ class PanelBridge {
     std::uint64_t received_{}, sentBytes_{};
     std::jthread worker_;
 
-    void publish(const Frame &frame) const {
+    void publish(const Frame &frame, CpuMeter &meter) const {
+        const auto usage = process_usage();
+        const auto cores = meter.observe(Time::now(), usage.cpuMs);
+        Json metrics{{"interval_s", frame.interval}, {"messages", frame.received},
+                     {"world_bytes", frame.sentBytes}};
+        if (cores)
+            metrics["cpu_cores"] = *cores;
+        if (usage.resident)
+            metrics["rss_bytes"] = usage.resident;
+        if (usage.peakResidentBytes)
+            metrics["peak_rss_bytes"] = *usage.peakResidentBytes;
         Json players = Json::array();
         for (const auto &player : frame.roster) {
             Json row{{"session", player.id}, {"name", player.name}};
@@ -53,14 +64,14 @@ class PanelBridge {
         std::ofstream out(staging, std::ios::binary | std::ios::trunc);
         out.exceptions(std::ios::failbit | std::ios::badbit);
         out << Json{{"sequence", frame.sequence}, {"accepted", frame.accepted},
-                    {"metrics", {{"interval_s", frame.interval}, {"messages", frame.received},
-                                 {"world_bytes", frame.sentBytes}}},
+                    {"metrics", std::move(metrics)},
                     {"resources", std::move(resources)}, {"roster", std::move(players)}}.dump();
         out.close();
         std::filesystem::rename(staging, directory_ / "panel.json");
     }
 
     void exchange(std::stop_token stop) {
+        CpuMeter meter;
         std::uint64_t latest = 0;
         const auto path = directory_ / "request.json";
         while (!stop.stop_requested()) {
@@ -71,7 +82,7 @@ class PanelBridge {
             }
             if (frame) {
                 try {
-                    publish(*frame);
+                    publish(*frame, meter);
                 } catch (const std::exception &) {
                     // The next sample retries publication including the last acknowledgement.
                 }

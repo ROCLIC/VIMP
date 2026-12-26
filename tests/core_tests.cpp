@@ -2,6 +2,7 @@
 #include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/core/config.hpp"
 #include "engine/core/core.hpp"
+#include "engine/core/process_usage.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/runtime.hpp"
@@ -10,6 +11,21 @@
 #include <random>
 #include <thread>
 // ROCLIC
+
+TEST(Core, ProcessCpuUsesIndependentIntervalsAndRejectsMissingCounters) {
+    vimp::CpuMeter meter;
+    const vimp::Clock::time_point start{};
+    using namespace std::chrono_literals;
+    EXPECT_FALSE(meter.observe(start, 10));
+    EXPECT_EQ(meter.observe(start + 500ms, 760), 1.5);
+    EXPECT_FALSE(meter.observe(start + 500ms, 770));
+    EXPECT_FALSE(meter.observe(start + 1s, 0));
+    EXPECT_FALSE(meter.observe(start + 2s, std::nullopt));
+    EXPECT_FALSE(meter.observe(start + 3s, 100));
+    EXPECT_EQ(meter.observe(start + 4s, 100), 0.0);
+    vimp::CpuMeter restarted;
+    EXPECT_FALSE(restarted.observe(start + 5s, 1200));
+}
 
 TEST(Core, InitializationLoopAndShutdown) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));

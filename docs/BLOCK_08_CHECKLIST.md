@@ -42,7 +42,7 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 | S39-04 | §9. Verify service recovery, identities, invites, API availability and independent hosting | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-05 | §10. Verify roles, console, commands, restarts, statistics and moderation | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-06 | §10. Add persistent player allowlisting distinct from bans and one-use invitations | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
-| S39-07 | §10. Measure CPU and process RAM with network statistics for each managed instance | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S39-07 | §10. Measure CPU and process RAM with network statistics for each managed instance | VERIFIED | [Per-process counters](PANEL.md#dedicated-process-telemetry) · [Browser](../tests/panel_browser.py) |
 | S39-08 | §11. Verify migrations, storage providers, pool, binding, backups and restore procedures | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-09 | §12. Review identity boundaries, credential handling, event validation, replay, throttling, sandboxing, auditing and updates | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 

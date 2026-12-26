@@ -52,6 +52,8 @@ def journey(page, origin, password, screenshot, binary, port, config):
     expect(page.locator("#summary")).to_have_attribute("data-health", "warning")
     expect(page.locator("#summary-health")).to_contain_text("Sin comunicación")
     expect(page.locator("#summary-metrics")).to_be_empty()
+    for metric in ("cpu", "ram", "peak"):
+        expect(page.locator("#summary-" + metric)).to_have_text("—")
     page.unroute("**/v1/admin/overview")
     page.click("#refresh")
     expect(page.locator("#summary")).to_have_attribute("data-health", "ok")
@@ -91,6 +93,11 @@ def journey(page, origin, password, screenshot, binary, port, config):
             state = api.get(origin + "/v1/admin/managed").json()["managed"]
             expect(page.locator("#summary-metrics")).to_contain_text("mensajes/s")
             expect(page.locator("#summary-metrics")).to_contain_text("KiB")
+            expect(page.locator("#summary-cpu")).to_contain_text("núcleos")
+            for metric in ("ram", "peak"):
+                expect(page.locator("#summary-" + metric)).to_contain_text("MiB")
+            assert state["metrics"]["cpu_cores"] >= 0
+            assert state["metrics"]["rss_bytes"] > 0 and state["metrics"]["peak_rss_bytes"] > 0
             assert state["metrics"]["interval_s"] > 0
             assert state["metrics"]["world_bytes"] > 0
             assert state["resources"][0]["heap_bytes"] > 0

@@ -179,3 +179,9 @@ El [controlador](../services/panel_api.py) implementa las rutas siguientes bajo 
 | POST managed/moderate, managed/invite | Con moderate, suspender o readmitir en una entrada privada. Con invite, emitir una invitación temporal. |
 
 Ante 401, recuperar la sesión. Con 403, revisar origen, CSRF y permisos antes de reintentar. Si el comando devuelve 409 con `unconfirmed`, revisar estado y registro antes de repetir una operación con efectos. Ver [comprobación tras reiniciar](#cómo-comprobar-una-orden-tras-reiniciar-un-recurso).
+
+## Dedicated process telemetry
+
+The managed overview adds optional `metrics.cpu_cores`, `metrics.rss_bytes` and `metrics.peak_rss_bytes`. CPU is process CPU seconds per elapsed second on a monotonic clock. Values above one represent concurrent CPU use. The worker uses Windows process counters or Linux getrusage and /proc/self/statm. The first CPU observation, unavailable counters and interrupted connections display a dash. Each process starts a fresh meter. Process resident memory includes the runtime and native allocations. The Lua KiB value describes the resource heaps. File I/O and meter sampling stay off the simulation thread.
+
+On 26 December the Release build passed the five Core cases, seven managed and panel suites, and two load regressions. Browser checks require numeric CPU, current and peak resident memory and clearing the display if the overview cannot be reached.

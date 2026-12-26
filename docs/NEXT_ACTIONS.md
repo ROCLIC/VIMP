@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S39-07. Reutilizar los contadores del laboratorio en el panel para separar consumo del proceso y memoria de Lua.
+**Reanudar** S39-01. Verificar alta y recuperación mediante autorización local de un solo uso y probar el recorrido desde el launcher.
 
 ## Historial del bloque 7
 
