@@ -41,18 +41,18 @@
 | S27-10 | La visualización de áreas de interés refleja la relevancia que aplica el servidor | VERIFIED | [Interés recibido](VERIFICATION_REPORT.md#s27-10) |
 | S27-11 | El monitor de tráfico atribuye paquetes y bytes a cada jugador | VERIFIED | [Tráfico por jugador](VERIFICATION_REPORT.md#s27-11) |
 | S27-12 | Se pueden capturar, consultar y comparar snapshots de depuración | VERIFIED | [Consulta de capturas](VERIFICATION_REPORT.md#s27-12) |
-| S27-13 | Las herramientas de recuperación restablecen condiciones operativas tras un fallo contemplado | IN_PROGRESS | Ensayos de fallo y recuperación con estado esperado |
-| S27-14 | El actualizador verifica la procedencia e integridad de la actualización y recupera una versión utilizable mediante reversión | PENDING | Recorrido de actualización válida, inválida y fallida |
-| S27-15 | El laboratorio automatizado ejecuta perfiles de rendimiento y genera resultados reproducibles | PENDING | Ejecución automatizada y archivos de resultados |
-| S27-16 | Una comprobación automática valida la compatibilidad de las versiones declaradas | PENDING | Matriz de versiones y pruebas con clientes y servidores de revisiones diferentes |
-| S27-17 | Los informes automáticos de regresión muestran el cambio detectado, la comparación base y el escenario reproducible | PENDING | Ejecución automática con una regresión introducida en un entorno de ensayo |
-| S27-18 | Cada innovación de VIMP documenta el problema real que resuelve y la ventaja propia que aporta, con pruebas del resultado | PENDING | Casos de uso, criterios de aceptación y evidencia por innovación |
+| S27-13 | Las herramientas de recuperación restablecen condiciones operativas tras un fallo contemplado | VERIFIED | [Recuperación del dedicado](VERIFICATION_REPORT.md#s27-13) |
+| S27-14 | El actualizador verifica la procedencia e integridad de la actualización y recupera una versión utilizable mediante reversión | VERIFIED | [Reversión del launcher](VERIFICATION_REPORT.md#s27-14) |
+| S27-15 | El laboratorio automatizado ejecuta perfiles de rendimiento y genera resultados reproducibles | VERIFIED | [Laboratorio repetible](VERIFICATION_REPORT.md#s27-15) |
+| S27-16 | Una comprobación automática valida la compatibilidad de las versiones declaradas | VERIFIED | [Matriz de binarios](VERIFICATION_REPORT.md#s27-16) |
+| S27-17 | Los informes automáticos de regresión muestran el cambio detectado, la comparación base y el escenario reproducible | VERIFIED | [Alertas de regresión](VERIFICATION_REPORT.md#s27-17) |
+| S27-18 | Cada innovación de VIMP documenta el problema real que resuelve y la ventaja propia que aporta, con pruebas del resultado | VERIFIED | [Utilidad de las herramientas](VERIFICATION_REPORT.md#s27-18) |
 
 ## 28. Calidad de software
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S28-01 | Las pruebas unitarias comprueban componentes de forma aislada con resultados deterministas | PENDING | Suite unitaria y resultado en CI |
+| S28-01 | Las pruebas unitarias comprueban componentes de forma aislada con resultados deterministas | IN_PROGRESS | Suite unitaria y resultado en CI |
 | S28-02 | Las pruebas de integración verifican contratos entre componentes de VIMP | PENDING | Suite de integración y resultados por componente |
 | S28-03 | Las pruebas de extremo a extremo completan recorridos de usuario con los ejecutables de VIMP | PENDING | Recorridos automatizados y resultados de proceso |
 | S28-04 | Las pruebas de regresión reproducen fallos corregidos y verifican su comportamiento esperado | PENDING | Historial de fallos y pruebas correspondientes |

@@ -161,6 +161,44 @@ Release windows-mingw, objetivos vimp-tests, vimp-server, vimp-client y vimp-res
 
 [Recorrido de capturas](../tests/inspector_browser.py). Se captura el marcador primero dentro y después fuera del radio, se exige un cambio con identificador y se consulta la primera captura para distinguirla de la segunda. La herramienta separa las últimas 16 capturas locales de la grabación persistente del escenario.
 
+### S27-13
+
+En f5b6b75 se compiló windows-mingw completo. [vimp-managed-smoke](../tests/managed_smoke.py) pasó en 15,49 s. El supervisor detecta puerto 0, termina sin PID residual y conserva el diagnóstico. Restaurada la configuración, el proceso vuelve a running y se detiene limpiamente. El recorrido también reinicia una flota persistente de dos vehículos y verifica la base SQLite.
+
+### S27-14
+
+[vimp-launcher-update](../tests/launcher_update.py) pasó en 5,03 s. De la entrega firmada 2 alterada regresa a la 1 manteniendo el máximo 2. Reanuda una transferencia parcial a la 3, rechaza una imagen inválida, manifiestos alterados, llave ajena y datos dañados. Verifica la instalación final 7 y que los originales siguen idénticos. Es una prueba Windows con repositorio de ensayo.
+
+### S27-15
+
+[Laboratorio de medición](BENCHMARK_RESULTS.md#selección-de-vistas-y-perfil-de-tick-del-bloque-6). El mismo ejecutable genera series por segundo, exige movimiento, convergencia, cierre y perfiles de Lua y guarda datos de error si falla la ejecución. Tres repeticiones por carga, dos revisiones y serie alternada en [S26-17](#s26-17). Se volvió a ejecutar vimp-scale-smoke para validar la instrumentación con dos procesos independientes.
+
+### S27-16
+
+[Matriz de compatibilidad](validation/S27-compatibility.json). Se verificó el ZIP público de Windows x64 de la [Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha) contra su SHA-256 publicado. BUILD-INFO.json identifica el código e91b158. La candidata f5b6b75 y la publicada declaran 0.1.10 Alpha con artefactos distintos. [El comprobador](../tests/compatibility.py) contrasta VERSION.txt o los metadatos de la entrega con ambos ejecutables, comprueba el rechazo de una versión deliberadamente falsa y ejercita todas las parejas de cliente y servidor. Cada una produjo dos snapshots distintos durante 1400 ms de cliente, con desconexión limpia. El alcance es el modo de movimiento compartido entre estas revisiones.
+
+```powershell
+python -B tests/compatibility.py build/windows-mingw/bin --reference VIMP-0.1.10-windows-x64 --out matriz.json
+ctest --preset windows-mingw -R '^vimp-version-matrix$'
+```
+
+CTest repite automáticamente la comprobación positiva y negativa de la candidata en cada sistema. El cruce con la entrega histórica necesita además la referencia extraída con su BUILD-INFO.json.
+
+### S27-17
+
+[Informe automático](../tests/compare_profiles.py) con revisiones, escenario, tolerancia, valores de cada variante, variación y aviso. [Ejemplo real de comparación](validation/S26-comparison.json). En la regresión controlada de [vimp-scale-smoke](../tests/scale_smoke.py) se incrementa exclusivamente el p95 de tick del perfil de una instancia medida un 25 %. Con tolerancia 10 % solo se señala esa métrica y se comprueba el tamaño de la instancia. También se rechazan cargas incompatibles. Pasaron ambas pruebas CTest de matriz y escala.
+
+### S27-18
+
+| Problema | Ventaja de VIMP y comprobación |
+|---|---|
+| Scripts incompatibles y conversión manual | [Análisis por línea](#s27-01) y [conversión ejecutada en ambos lados](#s27-02). |
+| Un recurso consume el tiempo o la memoria de sus vecinos | [Perfiles](#s27-03), [supervisor](#s27-04) y [cuotas diferenciadas](#s27-05) con recarga. |
+| Diferencia difícil de reproducir | [Reproducción](#s27-06) y [diagnóstico por ID](#s27-07), con un milímetro de diferencia comprobado. |
+| Dudas sobre movimiento, visibilidad y coste por jugador | [Inspector](#s27-08), [simulación de red](#s27-09), [vistas reales](#s27-10), [tráfico](#s27-11) y [capturas](#s27-12) que separan estado y transporte. |
+| Fallos al operar y actualizar | [Recuperación](#s27-13) y [reversión](#s27-14) con daños controlados. |
+| Incorporar un cambio con degradación inadvertida | [Perfiles repetibles](#s27-15), [matriz de versiones](#s27-16) y [alertas de regresión](#s27-17). |
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

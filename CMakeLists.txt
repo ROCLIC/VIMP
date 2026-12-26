@@ -184,6 +184,9 @@ if(VIMP_BUILD_TESTS)
     "${PROJECT_SOURCE_DIR}/tests/install_provenance_smoke.py" --cmake "${CMAKE_COMMAND}"
     --build-dir "${CMAKE_BINARY_DIR}" --source-dir "${PROJECT_SOURCE_DIR}" --config "$<CONFIG>")
   set_tests_properties(vimp-install-provenance-smoke PROPERTIES TIMEOUT 20)
+  add_test(NAME vimp-version-matrix COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/compatibility.py" "$<TARGET_FILE_DIR:vimp-server>")
+  set_tests_properties(vimp-version-matrix PROPERTIES TIMEOUT 30)
   add_test(NAME vimp-cli-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/cli_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"
     --resources "${PROJECT_SOURCE_DIR}/examples/resources" --interactive)

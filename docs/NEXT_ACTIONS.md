@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S27-13. Reproducir la recuperación del supervisor y después la reversión de actualizaciones verificadas. No iniciar el bloque 7.
+**Reanudar** S28-01. Ejecutar y clasificar pruebas unitarias, integración, flujos y regresión. Recoger las series de estrés antes de instrumentar. No iniciar el bloque 7.
 
 ## Historial del bloque 5
 
