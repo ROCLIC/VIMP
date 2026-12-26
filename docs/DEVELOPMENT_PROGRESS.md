@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**25 de diciembre de 2026 · Bloque 6 cerrado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) y [dictamen independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06) de 2588d26. Se incorporaron los hallazgos documentales en 10a1fff. Los 104 criterios y doce controles se verificaron con 52/52 en Windows local, 51/51 en MSVC y 47/47 en Linux. Se mantienen los cierres previos y el bloque 7 sin iniciar.
+
 **Bloque 6 · S26-01 a S26-01.** [Perfil periódico de los ticks](VERIFICATION_REPORT.md#s26-01). Se añadieron tests/tick_profile.py y docs/validation/S26-before.json y se amplió tests/scale_smoke.py. La compilación Release estaba al día y pasó CTest de escala.
 
 **Bloque 6 · S26-02 a S26-04.** [Consistencia multihilo](VERIFICATION_REPORT.md#s26-02). Nuevos tests/view_jobs.cpp y docs/validation/S26-jobs.csv. CMakeLists.txt integra el banco y la prueba CTest que pasó en Release.

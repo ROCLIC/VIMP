@@ -5,7 +5,9 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** G04. Cotejar la ejecución 51886288457 de 2588d26 en Windows MSVC y Linux. Revisar los XML y las correcciones documentales antes de obtener dictamen independiente y emitir el acta. No iniciar el bloque 7.
+**Reanudar** Bloque 6 cerrado con 104/104 requisitos y 12/12 controles. Mantener el proyecto en este punto hasta recibir una instrucción expresa. No iniciar el bloque 7.
+
+[Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) · [Pruebas de la revisión aprobada](validation/S30-final.json) · [Auditoría de 2588d26](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06). Para comprobar el cierre, ejecutar `python scripts/check_blocks.py --close 6` con el historial completo.
 
 ## Protocolo de reanudación del bloque 6
 
@@ -16,7 +18,7 @@
 
 ### Seguimiento de incidencias
 
-La instalación de 8189dda falló en Windows local y en [Linux](https://github.com/ROCLIC/VIMP/actions/runs/51882271075/job/160404163104). Afectó a la comprobación de procedencia. a3e0ba9 incluye los avisos y verifica su contenido. Los resultados del cierre deciden si G04 y G05 pueden aprobarse. Conservar la ejecución anterior como diagnóstico.
+La instalación de 8189dda falló en Windows local y en [Linux](https://github.com/ROCLIC/VIMP/actions/runs/51882271075/job/160404163104). Afectó a la comprobación de procedencia. a3e0ba9 incluye los avisos y verifica su contenido. En MSVC también hubo un [error de evaluación en el navegador](VERIFICATION_REPORT.md#sincronización-del-panel-en-el-bloque-06). La [matriz de 2588d26](VERIFICATION_REPORT.md#matriz-final-del-bloque-06) confirma la resolución de ambas incidencias. No quedan bloqueos del bloque 6.
 
 ## Historial del bloque 5
 

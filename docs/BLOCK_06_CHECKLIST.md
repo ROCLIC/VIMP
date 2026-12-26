@@ -140,12 +140,12 @@ Los nombres de referencia pueden corresponder a documentos equivalentes ya prese
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-06) |
 | G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario del bloque](VERIFICATION_REPORT.md#inventario-del-bloque-06) |
 | G03 | Comprobar licencias y procedencia | VERIFIED | [Licencias y procedencia](VERIFICATION_REPORT.md#procedencia-del-bloque-06) |
-| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G05 | Pasar todas las pruebas aplicables de S26 a S30 y las regresiones de S01 a S25 | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G06 | Verificar integración, estabilidad y regresiones | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G09 | Actualizar documentación y contratos | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G12 | Consolidar y cotejar el acta de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | VERIFIED | [Compilaciones x64](VERIFICATION_REPORT.md#matriz-final-del-bloque-06) |
+| G05 | Pasar todas las pruebas aplicables de S26 a S30 y las regresiones de S01 a S25 | VERIFIED | [Matriz y resultados por prueba](validation/S30-final.json) |
+| G06 | Verificar integración, estabilidad y regresiones | VERIFIED | [Integración y estabilidad](VERIFICATION_REPORT.md#alcance-de-aceptación-del-bloque-06) |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | VERIFIED | [Revisión defensiva](VERIFICATION_REPORT.md#alcance-de-aceptación-del-bloque-06) |
+| G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Series alternadas](BENCHMARK_RESULTS.md#control-ampliado-en-ventanas-de-veinte-segundos) |
+| G09 | Actualizar documentación y contratos | VERIFIED | [Referencias comprobadas](INTERFACES.md) |
+| G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Inventario de cambios y evidencias](VERIFICATION_REPORT.md#alcance-de-aceptación-del-bloque-06) |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06) `2588d26c72ff9d48531a5b60695a0f9686b28c85` |
+| G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) |

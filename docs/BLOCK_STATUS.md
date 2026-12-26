@@ -2,7 +2,9 @@
 
 **Bloque activo** 6
 
-**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
+
+Bloque 6 cerrado el 25 de diciembre de 2026 con 104/104 requisitos y 12/12 controles verificados. Cero pendientes y cero bloqueados. [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) · [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06) · [Matriz de pruebas](VERIFICATION_REPORT.md#matriz-final-del-bloque-06). El bloque 7 permanece sin iniciar.
 
 [Entrada del bloque 6](VERIFICATION_REPORT.md#entrada-del-bloque-06) · [104 requisitos y 12 controles](BLOCK_06_CHECKLIST.md) · [Reanudar](NEXT_ACTIONS.md).
 

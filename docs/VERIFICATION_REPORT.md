@@ -517,6 +517,58 @@ La prueba marca el documento justo después de capturar la función que libera l
 
 La primera revisión independiente pidió separar la comparación entre revisiones de la comparación entre versiones. Se añadió [la prueba cruzada con 0.1.9](#s27-16). Se corrigieron también [la selección de recursos](RESOURCES.md#elegir-los-recursos-de-un-servidor), [el retardo adaptativo](ARCHITECTURE.md#adaptador-simulado) y [el significado de una vista vacía](PROTOCOL.md#snapshots-de-posiciones).
 
+### Matriz final del bloque 06
+
+Revisión funcional `2588d26c72ff9d48531a5b60695a0f9686b28c85`. [Resultados por prueba y artefactos](validation/S30-final.json). Las tres configuraciones x64 completaron compilación y pruebas con navegación habilitada. En GitHub, CMake 4.5.1 y Python 3.13 con el [flujo de compilación](../.github/workflows/build.yml). Se comprobó el SHA de cada trabajo y se compararon por nombre los casos de suite.xml. Los tiempos de CI son los segundos enteros registrados en JUnit.
+
+| Plataforma | CTest Release | Duración | Panel | Inspector |
+|---|---|---|---|---|
+| [Windows Server 2022 MSVC](https://github.com/ROCLIC/VIMP/actions/runs/51886288457/job/160417130135) | 51/51 | 393 s | 56,19 s | 14,72 s |
+| [Ubuntu 24.04 GCC 14](https://github.com/ROCLIC/VIMP/actions/runs/51886288457/job/160417130440) | 47/47 | 337 s | 55,83 s | 14,66 s |
+| Windows 10 LLVM-MinGW | 52/52 | 400,89 s | 60,08 s | 14,68 s |
+
+Los 47 casos de Linux están en ambas configuraciones de Windows. Windows suma cuatro del launcher. El entorno local tiene además instalado el compilador TypeScript para vimp-nui-types-smoke. Los tres XML nativos de cada entorno indican 322, 66 y 15 casos respectivamente, con solapamiento. Cero fallos, errores, omisiones y desactivaciones. Los casos de instalación, red, protocolo, recursos, flota, panel, SDK, persistencia y recuperación pasaron. [Resultados adicionales de la misma revisión](#comprobaciones-de-la-revisión-2588d26).
+
+### Alcance de aceptación del bloque 06
+
+- Integración y estabilidad. [Nueve cruces](validation/S30-movement.json), [aislamiento de Lua](#s27-05), [convergencia](#s27-07), [recuperación](#s27-13), [reversión](#s27-14) y las tres suites completas. El problema de instalación se cubre al verificar contenido y destino de las licencias. [El control de CSP](#sincronización-del-panel-en-el-bloque-06) pasó con el plazo original.
+- Revisión defensiva. Límites de datos, origen y espera del [inspector](#s28-15), revisión de [permisos](SECURITY.md), [análisis](#s28-07), instrumentación, registros de error y pruebas negativas. Sin nuevas dependencias de ejecución. La cobertura y los sanitizadores tienen los límites indicados en [las comprobaciones](#comprobaciones-de-la-revisión-2588d26).
+- Rendimiento. [Comparación original](#s26-17) y [24 recorridos ampliados](BENCHMARK_RESULTS.md#control-ampliado-en-ventanas-de-veinte-segundos). Se preservan las fluctuaciones y los límites del ensayo. No se ha establecido una regresión repetible de latencia atribuible al código. Queda registrada [su investigación entre máquinas](TECHNICAL_DEBT.md).
+- Documentación y evidencias. Se contrastaron los [contratos](INTERFACES.md) con código y ejemplos. En la comparación con af0f168 se mantienen los mismos 104 enunciados en el mismo orden y se añadieron doce controles. Los apartados S26 a S30 de este informe tienen una sección individual por identificador. [Inventario de revisiones](validation/S30-inventory.json) y [ampliaciones de documentación](https://github.com/ROCLIC/VIMP/commit/10a1fffa775515ee39d058ea1f7f4c04cb54bb5d).
+
+## Auditoría independiente del bloque 06
+
+**Auditoría independiente bloque 06** `APPROVED` `2588d26c72ff9d48531a5b60695a0f9686b28c85`
+
+La revisión independiente cotejó S26 a S30 con el código, los ensayos, los XML locales, los informes de GitHub y las revisiones de Git. Comprobó la conservación del texto y orden de los 104 requisitos, el inventario de 16 revisiones y 2008 referencias locales de 26 documentos en la pasada de auditoría. Confirmó las [correcciones de compatibilidad y documentación](#comprobaciones-de-la-revisión-2588d26) incorporadas en 10a1fff y la [matriz de las tres plataformas](#matriz-final-del-bloque-06). La revisión aprobó los 104 requisitos sin hallazgos pendientes. El alcance incluye el mundo simulado, el movimiento observado y la convergencia por separado, con la cobertura y los límites de medición declarados.
+
+## Acta de cierre del bloque 06
+
+25 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
+
+| Apartado | Originales | Verificados | Pendientes | Bloqueados |
+|---|---:|---:|---:|---:|
+| S26 · Optimización profesional | 18 | 18 | 0 | 0 |
+| S27 · Herramientas de VIMP | 18 | 18 | 0 | 0 |
+| S28 · Calidad del software | 20 | 20 | 0 | 0 |
+| S29 · Documentación | 25 | 25 | 0 | 0 |
+| S30 · Continuidad del desarrollo | 23 | 23 | 0 | 0 |
+| **Total** | **104** | **104** | **0** | **0** |
+
+[Lista de aceptación](BLOCK_06_CHECKLIST.md) con 12/12 controles. Se preservan los 104 criterios originales y los cinco cierres anteriores. El bloque 7 conserva su contenido y no se inicia.
+
+**Alcance.** Se optimizó la selección de entidades y se incorporaron límites por recurso Lua, diagnóstico de réplicas, inspección gráfica de dos jugadores y tráfico, pruebas de compatibilidad, generación de estados y comparación de regresiones. Se verificaron las herramientas de migración, recuperación y actualización existentes. Los ensayos de trabajadores, asignadores y SIMD permanecen en el laboratorio. [Decisiones](ARCHITECTURE_DECISIONS.md) y [contratos](INTERFACES.md).
+
+**Archivos y revisiones.** Desde af0f168 hay 40 archivos nuevos y 43 modificados, sin bajas. El [inventario de 16 revisiones](validation/S30-inventory.json) enumera los SHA y archivos por incremento hasta el código aprobado. [10a1fff](https://github.com/ROCLIC/VIMP/commit/10a1fffa775515ee39d058ea1f7f4c04cb54bb5d) agregó en docs/validation los archivos S30-compatibility-019.json, S30-movement.json, S30-inventory.json y S30-final.json y revisó también RESOURCES.md. Este cierre actualiza el estado, la lista, el progreso, la reanudación, el informe y la matriz final, todos dentro de docs. [Procedencia y licencias](#procedencia-del-bloque-06). Se conservaron las dependencias existentes y sus avisos. Sin código de terceros nuevo en el motor.
+
+**Compilación y pruebas.** [Matriz de 2588d26](#matriz-final-del-bloque-06) con 52/52 en Windows LLVM-MinGW, 51/51 en MSVC y 47/47 en Linux GCC. Contratos SQL, panel, instalación, voz virtual, recursos, SDK, red y casos de regresión correctos. [Diagnósticos y alcance](#comprobaciones-de-la-revisión-2588d26). Se corrigieron [los enlaces de instalación](#corrección-de-la-instalación-en-s29), [la espera del panel](#sincronización-del-panel-en-el-bloque-06) y [la validación de entradas del laboratorio](#s28-15). Los fallos anteriores permanecen registrados.
+
+**Rendimiento.** A 500 clientes, la mediana del p95 de tick pasó de 9,93 a 8,05 ms en la [serie de ocho segundos](#s26-17). A 1024, el [control aislado](BENCHMARK_RESULTS.md#control-ampliado-en-ventanas-de-veinte-segundos) pasó de 24,63 a 19,24 ms, con RTT de 72,82 a 74,00 ms. La variación de RTT cambió de signo entre parejas. El resultado de rendimiento se limita al tick local con clientes simulados. Los [límites documentados](TECHNICAL_DEBT.md) incluyen el entorno de red, la cobertura parcial y la integración futura con GTA VI.
+
+**Cierre.** [Dictamen independiente](#auditoría-independiente-del-bloque-06), sin hallazgos de aceptación pendientes. Validar con `python scripts/check_blocks.py --close 6` desde la raíz del árbol con el historial completo. El [punto de reanudación](NEXT_ACTIONS.md) queda detenido en el bloque 6.
+
+**Comprobación del acta.** El control --close 6 devolvió BLOCK COMPLETED — 100% VERIFIED. El control --close 7 rechazó el cierre porque el bloque activo sigue siendo el 6. Pasaron los once casos de la puerta, el control de marcas y git diff --check. Se cotejaron los 116 estados de la lista y las cifras de cada sección. La pasada previa a publicar verificó 2037 referencias locales de 26 documentos sin destinos ausentes.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.
