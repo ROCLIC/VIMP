@@ -478,6 +478,25 @@ El archivo [NEXT_ACTIONS](NEXT_ACTIONS.md) contiene identificador, operación y 
 [Historial de cambios](validation/S30-revisions.json) y [progreso](DEVELOPMENT_PROGRESS.md) registran perfilado, bancos, optimización, cuotas, inspector, compatibilidad, calidad y la corrección de instalación. Cada revisión de documentación apunta a los resultados del área que modifica.
 
 
+### S30-22
+
+Se clonó de nuevo origin desde GitHub en una ruta vacía. La [revisión cb4aa9e](https://github.com/ROCLIC/VIMP/commit/cb4aa9e0b0491b89ac2a5bdba33023c2f5d074df) tenía árbol limpio. El [control](../scripts/check_blocks.py) confirmó los cinco cierres históricos, 102/104 requisitos y 1/12 controles del bloque 6. La fila activa y Reanudar coincidían en S30-22. El intento --close 6 rechazó S30-22, S30-23 y G02 a G12. La lectura terminó sin cambios locales.
+
+### S30-23
+
+Se verificó en esa copia que git diff entre a3e0ba9 y cb4aa9e fuera de docs estaba vacío. La corrección de instalación motivó revalidar las pruebas aplicables. La nueva documentación requiere revisión de enlaces y contratos. Los cierres anteriores permanecen trazados en [estado](BLOCK_STATUS.md) y el árbol de la lista del bloque siguiente es idéntico al de af0f168. Se mantiene la [auditoría independiente](IMPLEMENTATION_PLAN.md) como condición de cierre del bloque actual.
+
+
+## Verificaciones de cierre del bloque 06
+
+### Inventario del bloque 06
+
+De af0f168 a cb4aa9e, git diff --name-status registra 35 altas, 41 modificaciones y ninguna baja. Se revisaron las 37 rutas fuera de docs, las declaraciones de compilación y los scripts de instrumentación. [Cambios por revisión hasta a3e0ba9](validation/S30-revisions.json) y [documentación de cb4aa9e](https://github.com/ROCLIC/VIMP/commit/cb4aa9e0b0491b89ac2a5bdba33023c2f5d074df). Sin cambios del manifiesto vcpkg, recetas, dependencias del SDK ni lista del bloque 7. El control de marcas verificó 261 archivos. git diff --check no comunicó errores.
+
+### Procedencia del bloque 06
+
+Sin incorporación de código externo nuevo al motor. Los ensayos se apoyan en las dependencias de VIMP, la biblioteca estándar, Chromium y Playwright. Los diagnósticos usan GCC y gcov del entorno de compilación. El [inventario de terceros](../THIRD_PARTY.md) incorpora los dos avisos OFL de la web ya existentes. La instalación conserva los textos y comprueba su contenido. [Once dependencias directas cotejadas](#s28-14), [prueba de instalación](#corrección-de-la-instalación-en-s29) y [suite local](validation/S30-suites.json).
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

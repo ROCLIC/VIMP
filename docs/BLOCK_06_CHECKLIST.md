@@ -130,16 +130,16 @@ Los nombres de referencia pueden corresponder a documentos equivalentes ya prese
 | S30-19 | Las decisiones técnicas conservan su contexto y razón de adopción | VERIFIED | [Contexto de decisiones](VERIFICATION_REPORT.md#s30-19) |
 | S30-20 | Cada punto de reanudación deja la próxima acción exacta y sus dependencias | VERIFIED | [Próximo paso inequívoco](VERIFICATION_REPORT.md#s30-20) |
 | S30-21 | Cada bloque importante de implementación actualiza los registros afectados dentro del repositorio | VERIFIED | [Incrementos enlazados](VERIFICATION_REPORT.md#s30-21) |
-| S30-22 | Una sesión nueva puede retomar exactamente el último punto registrado después de una interrupción | IN_PROGRESS | Ensayo de reanudación desde los documentos versionados |
-| S30-23 | Al reanudar, la auditoría previa se reutiliza y se reabre únicamente la parte afectada por nueva evidencia o cambios | PENDING | Registro de reanudación con revisiones previas y revisión incremental |
+| S30-22 | Una sesión nueva puede retomar exactamente el último punto registrado después de una interrupción | VERIFIED | [Reanudación limpia](VERIFICATION_REPORT.md#s30-22) |
+| S30-23 | Al reanudar, la auditoría previa se reutiliza y se reabre únicamente la parte afectada por nueva evidencia o cambios | VERIFIED | [Auditoría incremental](VERIFICATION_REPORT.md#s30-23) |
 
 ## Controles de cierre
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 |---|---|---|---|
 | G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-06) |
-| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Requiere comprobación sobre la revisión de cierre |
-| G03 | Comprobar licencias y procedencia | PENDING | Requiere comprobación sobre la revisión de cierre |
+| G02 | Revisar archivos modificados, nuevos y dependencias | VERIFIED | [Inventario del bloque](VERIFICATION_REPORT.md#inventario-del-bloque-06) |
+| G03 | Comprobar licencias y procedencia | VERIFIED | [Licencias y procedencia](VERIFICATION_REPORT.md#procedencia-del-bloque-06) |
 | G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Requiere comprobación sobre la revisión de cierre |
 | G05 | Pasar todas las pruebas aplicables de S26 a S30 y las regresiones de S01 a S25 | PENDING | Requiere comprobación sobre la revisión de cierre |
 | G06 | Verificar integración, estabilidad y regresiones | PENDING | Requiere comprobación sobre la revisión de cierre |
