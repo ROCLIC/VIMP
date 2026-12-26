@@ -4872,3 +4872,7 @@ separado en G04–G08. La aprobación se limita al código de ese SHA.
 ## Provider validation
 
 Release Windows LLVM MinGW, 26 December 2026. The three cases in `vimp-tests --gtest_filter=Adapter.*` passed. CTest passed all six selected suites in 98.43 s with `-R "^vimp-(vehicle-.*|cli-smoke|scenario-smoke|storage-tests|tests)$"`. The build exercises the provider through both empty and demo startup. Scope includes interrupted initialization, exception cleanup, vehicle state, storage and seating. [Provider API](ADAPTER.md#dedicated-provider-lifecycle).
+
+## Rate validation
+
+The Release build for 11b5fb6 passed `vimp-scale-smoke`, `vimp-load-bots`, `vimp-load-zones` and `vimp-load-dedicated` in 25.14 s. The synchronized harness now checks reported rates, rejects mismatched groups and preserves old 30 Hz worker compatibility. [Capacity measurements](BENCHMARK_RESULTS.md#paired-simulation-rates).

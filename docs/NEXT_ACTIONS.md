@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S37-02. Comparar 30 y 60 Hz en el laboratorio. El contrato de entrada y los estados adicionales de S36-04 se comprobarán con el trabajo de entidades.
+**Reanudar** S39-07. Reutilizar los contadores del laboratorio en el panel para separar consumo del proceso y memoria de Lua.
 
 ## Historial del bloque 7
 

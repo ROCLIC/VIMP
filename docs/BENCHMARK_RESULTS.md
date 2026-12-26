@@ -742,3 +742,18 @@ Desde la raíz usa `python -B tests/scale.py --tool RUTA_BINARIO --stages 100 50
 | Solo 1024 | 24,63 → 19,24 | 72,82 → 74,00 | 14633 → 14313 | 130,81 → 131,27 | 3 → 0 |
 
 En la segunda serie el p95 del tick bajó en 8 de 8 parejas. El máximo de B fue 20,40 ms y el mínimo de A fue 23,50 ms. El RTT subió en cuatro parejas y bajó en cuatro, con rangos de 70,71–79,68 ms para A y 71,09–82,07 para B. La diferencia entre medianas de RTT es +1,19 ms. El [banco](../tests/load_bots.cpp) atiende a los clientes después del servidor en el mismo hilo. Queda por aislar la contribución del transporte y la planificación entre procesos. La mejora repetida corresponde al trabajo del tick. Se conservan las subidas de RTT, memoria y CPU observadas en cada escenario.
+
+## Paired simulation rates
+
+26 December 2026, revision 11b5fb6. [Configuration, per-run results and binary hash](validation/master-capacity.json) · [Reproduction](SCALABILITY.md#paired-tick-rates). Each cell is a median of three runs. Rates are in Hz, times in ms, memory in MiB, throughput in decimal kB/s, packets per second. CPU is the process time divided by elapsed time in logical cores, including all local clients. Windows process accounting advanced in 15.625 ms steps during these short runs. Small CPU differences are inconclusive.
+
+| Clients | Target | Observed | Tick p95 | RTT p95 | CPU | Peak RSS | Up / down kB/s | Up / down packets/s |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 30 | 29.994 | 0.743 | 32.054 | 0.006 | 16.03 | 15.72 / 249.85 | 182 / 446 |
+| 64 | 60 | 59.997 | 0.642 | 17.053 | 0.008 | 16.18 | 15.70 / 256.93 | 181 / 457 |
+| 128 | 30 | 29.995 | 1.601 | 32.233 | 0.023 | 22.36 | 30.99 / 503.41 | 358 / 905 |
+| 128 | 60 | 59.994 | 1.387 | 18.394 | 0.021 | 22.63 | 31.14 / 519.03 | 360 / 932 |
+| 256 | 30 | 29.987 | 2.562 | 33.791 | 0.082 | 34.80 | 60.80 / 739.31 | 700 / 1594 |
+| 256 | 60 | 59.978 | 2.160 | 20.340 | 0.084 | 34.75 | 60.76 / 740.31 | 697 / 1611 |
+
+Across 18 independent eight-second holds, 2688 client sessions closed, each with at least 26 moves. No late ticks or missing application fragments were observed. Final error converged to zero in each run. During movement the displayed replica can lag. The 60 Hz configuration reduced local median p95 RTT in all three pairs of workload groups. Scheduling delay contributes to RTT. A lower per-tick time does not establish lower total CPU at twice the rate. Retain 30 Hz by default pending sustained, multi-host tests at deployment snapshot rates.
