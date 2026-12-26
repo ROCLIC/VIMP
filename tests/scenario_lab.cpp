@@ -82,6 +82,7 @@ Json run(std::string_view plan, const std::filesystem::path &root) {
     until([&] { return bots[1]->vehicle() == car; }, "Missing passenger");
 
     Json frames = Json::array();
+    Json replicas = Json::array();
     Json issues = Json::array();
     Json times = Json::array();
     std::array<std::uint64_t, 3> moves{}, pings{};
@@ -138,17 +139,37 @@ Json run(std::string_view plan, const std::filesystem::path &root) {
         }, "Input not acknowledged");
         const auto entities = world.entities();
         const auto truth = capture_positions(entities).value();
-        until([&] {
-            for (const auto &bot : bots)
-                if (!bot->latest_snapshot() || bot->latest_snapshot()->entities != truth)
-                    return false;
-            return true;
-        }, "Replica differs from authoritative world");
+        const auto positions = [](const auto &items) {
+            Json result = Json::array();
+            for (const auto &item : items)
+                result.push_back({{"id", item.id}, {"mm", {item.xMm, item.yMm, item.zMm}}});
+            return result;
+        };
+        const auto deadline = Clock::now() + 5s;
+        while (true) {
+            std::size_t i = 0;
+            for (; i < bots.size(); ++i) {
+                const auto &observed = bots[i]->latest_snapshot();
+                if (observed && observed->entities == truth)
+                    continue;
+                if (Clock::now() >= deadline) {
+                    Json error{{"time_ms", virtualMs}, {"observer", i}, {"expected", positions(truth)},
+                               {"observed", observed ? positions(observed->entities) : Json::array()}};
+                    throw std::runtime_error("Replica differs from authoritative world " + error.dump());
+                }
+                break;
+            }
+            if (i == bots.size())
+                break;
+            pump();
+        }
+        Json views = Json::array();
+        for (const auto &bot : bots)
+            views.push_back(positions(bot->latest_snapshot()->entities));
+        replicas.push_back(std::move(views));
         if (quantize_position(*world.position(car)) != expected)
             throw std::runtime_error("Vehicle position diverged");
-        Json snapshot = Json::array();
-        for (const auto &item : truth)
-            snapshot.push_back({{"id", item.id}, {"mm", {item.xMm, item.yMm, item.zMm}}});
+        const auto snapshot = positions(truth);
         Json actors = Json::array();
         for (std::size_t i = 0; i < bots.size(); ++i)
             actors.push_back({{"id", *bots[i]->player_entity()}, {"seat", bots[i]->vehicle_seat()},
@@ -169,7 +190,7 @@ Json run(std::string_view plan, const std::filesystem::path &root) {
         bot->disconnect();
     until([&] { return server->player_count() == 0; }, "Server did not release sessions");
     server->stop();
-    return {{"frames", frames}, {"failures", issues}, {"observed_ms", times},
+    return {{"frames", frames}, {"replicas", replicas}, {"failures", issues}, {"observed_ms", times},
             {"messages", messages}, {"reconnected", true}};
 }
 } // namespace

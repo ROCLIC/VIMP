@@ -1,0 +1,189 @@
+<!-- ROCLIC -->
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIMP · Laboratorio local</title>
+<style>
+*{box-sizing:border-box}
+body{margin:4% auto;padding:0 20px;max-width:1150px;background:#090b16;color:#e6eaf6;font:16px/1.5 system-ui}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:18px}
+section{min-width:0;background:#141826;border:1px solid #343853;border-radius:16px;padding:24px}
+h1,h2{margin:0 0 18px;line-height:1.2}
+h2{font-size:21px}
+b,output{color:#6be6ce}
+p,small,label{color:#c6cadb}
+button,select,input{color:inherit;font:inherit;background:#090b16;border:1px solid #474f67;border-radius:6px;padding:8px}
+button{cursor:pointer;background:#ff749b;color:#100715;font-weight:700;border:0}
+button:disabled{opacity:.5;cursor:wait}
+label{display:grid;gap:5px}
+input{width:95px}
+canvas{width:100%;display:block;background:#0c0f1b;border-radius:10px;margin:18px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:10px 3px;border-bottom:1px solid #38415b}
+output{display:block;margin:12px 0;overflow-wrap:anywhere}
+meter{display:block;width:100%;height:16px}
+#history{max-height:255px;overflow:auto}
+</style>
+<header><h1><b>VIMP</b> / Laboratorio local</h1><output id="status">Conectando…</output></header>
+<main>
+<section>
+<h2>Interés por jugador</h2>
+<div class="row">
+<label>Observador <select id="player"><option value="0">Jugador 1</option><option value="1">Jugador 2</option></select></label>
+<label>Entidad <select id="entity"></select></label>
+</div>
+<canvas width="720" height="380" aria-label="Mapa de entidades por observador"></canvas>
+<small>Verde indica réplica recibida. Gris indica entidad fuera de la vista. El anillo rosa marca tu selección.</small>
+<output id="position"></output>
+<button id="capture">Capturar estado</button>
+<label>Consultar capturas <select id="snapshots"><option value="">Aún sin capturas</option></select></label>
+<output id="snapshot"></output>
+<output id="difference">Captura dos estados para comparar sus posiciones.</output>
+</section>
+<section>
+<h2>Tráfico por conexión</h2>
+<table><thead><tr><th>Jugador</th><th>Mensajes ↓</th><th>Bytes ↓</th><th>Pong</th></tr></thead><tbody id="traffic"></tbody></table>
+<p id="speed"></p>
+<small>Los contadores acumulan mensajes de aplicación. Las tasas corresponden al transporte.</small>
+<hr>
+<h2>Simulador de red</h2>
+<p>Ejecuta otra sesión local de cuatro segundos con retardo y pérdida de datagramas en ambos sentidos.</p>
+<form class="row">
+<label>Retardo (ms)<input id="lag" type="number" required min="0" max="100" value="35"></label>
+<label>Pérdida (%)<input id="loss" type="number" required min="0" max="10" value="5"></label>
+<button id="run">Medir</button>
+</form>
+<output id="state" aria-live="polite"></output>
+<div id="history"></div>
+</section>
+</main>
+<!-- ROCLIC -->
+<script>
+const byId = id => document.getElementById(id)
+const ctx = document.querySelector('canvas').getContext('2d')
+let sample, previous, saved
+const captures = []
+function showCapture() {
+  const selected = captures[Number(byId('snapshots').value)]
+  if (selected) byId('snapshot').textContent = selected.entities.map(
+    e => '#' + e.id + ' (' + e.mm.join(', ') + ') mm').join(' · ')
+}
+byId('snapshots').onchange = showCapture
+function circle(x,y,r,color,fill) {
+  ctx.beginPath()
+  ctx.arc(x,y,r,0,2*Math.PI)
+  ctx.fillStyle = ctx.strokeStyle = color
+  ctx.lineWidth = 3
+  if (fill) ctx.fill()
+  else ctx.stroke()
+}
+function draw() {
+  if (!sample) return
+  const player = sample.players[Number(byId('player').value)]
+  const id = Number(byId('entity').value)
+  const origin = sample.entities.find(e => e.id === player.id).mm
+  ctx.clearRect(0,0,720,380)
+  circle(185,190,sample.radius*15,'#26665d',true)
+  for (const e of sample.entities) {
+    const x = 185 + (e.mm[0]-origin[0])*.015
+    const y = 190 - (e.mm[1]-origin[1])*.015
+    const visible = player.visible.includes(e.id)
+    circle(x,y,9,visible ? '#6be6ce' : '#9ca8c8',true)
+    if (id === e.id) {
+      circle(x,y,16,'#ff749b',false)
+      const old = previous?.entities.find(item => item.id === id)
+      const delta = old ? e.mm.map((value,i) => value-old.mm[i]) : []
+      byId('position').dataset.visible = String(visible)
+      byId('position').dataset.frame = String(sample.frame)
+      byId('position').textContent = '#' + id + ' · ' + e.mm.join(', ') + ' mm · ' +
+        (visible ? 'visible' : 'fuera de vista') + ' · Δ ' + delta.join(', ') + ' mm'
+    }
+    ctx.font = '20px system-ui'
+    ctx.fillText('#'+e.id,x-10,y-21)
+  }
+  const speed = p => Math.round(p)
+  byId('speed').textContent = 'Jugador #' + player.id + ' · ↑ ' + speed(player.up) +
+    ' B/s · ' + speed(player.upPackets) + ' paquetes/s · ↓ ' + speed(player.down) +
+    ' B/s · ' + speed(player.downPackets) + ' paquetes/s'
+  byId('traffic').replaceChildren()
+  for (const entry of sample.players) {
+    const row = byId('traffic').insertRow()
+    for (const value of [entry.id,entry.messages,entry.bytes,entry.pongs]) row.insertCell().textContent = value
+  }
+}
+byId('entity').onchange = byId('player').onchange = draw
+byId('capture').onclick = () => {
+  if (!sample) return
+  const changes = []
+  if (saved) {
+    for (const e of sample.entities) {
+      const old = saved.entities.find(item => item.id === e.id)
+      if (old && old.mm.some((v,i) => v !== e.mm[i]))
+        changes.push('#' + e.id + ' (' + old.mm.join(', ') + ') → (' + e.mm.join(', ') + ') mm')
+    }
+  }
+  byId('difference').textContent = saved
+    ? saved.time + ' → ' + sample.time + ' ms · ' + (changes.join(' · ') || 'sin cambios')
+    : 'Captura guardada · ' + sample.time + ' ms'
+  saved = sample
+  captures.unshift(sample)
+  if (captures.length > 16) captures.pop()
+  byId('snapshots').replaceChildren(...captures.map((item,index) =>
+    new Option('Estado ' + item.frame + ' · ' + item.time + ' ms',index)))
+  showCapture()
+}
+async function refresh() {
+  try {
+    const data = await (await fetch('sample')).json()
+    if (data.sample && data.sample.frame !== sample?.frame) {
+      previous = sample
+      sample = data.sample
+      if (!previous) {
+        for (const e of sample.entities) byId('entity').add(new Option('#'+e.id,e.id))
+        byId('entity').value = sample.marker
+      }
+      draw()
+      byId('status').textContent = 'En directo · ' + sample.time + ' ms'
+    }
+    if (data.done || data.error) {
+      byId('status').textContent = data.error || 'Sesión finalizada'
+      return
+    }
+    setTimeout(refresh,140)
+  } catch {
+    byId('status').textContent = 'Laboratorio desconectado'
+  }
+}
+document.querySelector('form').onsubmit = async event => {
+  event.preventDefault()
+  byId('run').disabled = true
+  byId('state').textContent = 'Midiendo…'
+  try {
+    const response = await fetch('measure',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({lag:byId('lag').valueAsNumber,loss:byId('loss').valueAsNumber})})
+    if (!response.ok) throw Error()
+    const result = await response.json()
+    const p = document.createElement('p')
+    p.textContent = result.lag_ms+' ms / '+result.loss_target_pct+' % · RTT mediano '+
+      result.rtt_median_ms.toFixed(1)+' ms · '+result.dropped+' de '+result.received+' descartados'
+    const bar = document.createElement('meter')
+    bar.max = Math.max(300,result.rtt_median_ms)
+    bar.value = result.rtt_median_ms
+    bar.setAttribute('aria-label','RTT en ms')
+    p.append(bar)
+    const history = byId('history')
+    history.prepend(p)
+    if (history.children.length > 8) history.lastElementChild.remove()
+    byId('state').textContent = 'Medición completada'
+  } catch {
+    byId('state').textContent = 'Medición fallida. Revisa la consola.'
+  } finally {
+    byId('run').disabled = false
+  }
+}
+refresh()
+</script>
+</html>
+<!-- ROCLIC -->

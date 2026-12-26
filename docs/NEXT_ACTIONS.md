@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S27-07. Asociar las diferencias de réplica con el instante, el observador y el identificador de entidad. No iniciar el bloque 7.
+**Reanudar** S27-13. Reproducir la recuperación del supervisor y después la reversión de actualizaciones verificadas. No iniciar el bloque 7.
 
 ## Historial del bloque 5
 

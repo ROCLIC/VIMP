@@ -44,3 +44,13 @@ Al comparar las herramientas se asignó un punto por cada capacidad acreditada. 
 | Diagnóstico | Métricas de red, resultados individuales, ruta al primer campo distinto | 3/3 |
 
 VIMP obtuvo 12 de 12 frente a un máximo de 10 en las dos revisiones externas. La diferencia se concentra en los informes descargables y la ubicación exacta de la discrepancia. Las fuentes y mediciones externas se conservan en el registro privado S24-22. El resultado corresponde a esta rúbrica y sus versiones. Evita extrapolarlo a velocidad de red, rendimiento en juego o cualquier otra dimensión no medida.
+
+## Inspector de sesiones locales
+
+Compila los objetivos vimp-inspect, vimp-server, vimp-client y vimp-scenario. Desde la raíz de VIMP en Windows ejecuta `python -B tests/inspector.py build/windows-mingw/bin`. En Linux usa `build/linux/bin`. Se abre una URL temporal de bucle local para el navegador. Pulsa Intro en la consola para cerrar. El mapa dura 600 muestras. Para iniciar otra sesión vuelve a lanzar la herramienta.
+
+Selecciona el jugador y el identificador de la entidad. El objeto móvil cruza el radio de seis unidades de dos observadores distintos. El mapa muestra el plano XY en milímetros, con marcas verdes para las entidades realmente recibidas. La zona circular es el radio de entrada. Las entidades previamente visibles pueden conservarse un octavo más lejos. El proceso coteja cada selección con la réplica y termina con error si no converge en dos segundos. Cada cliente mantiene contadores acumulados de mensajes de aplicación entrantes y bytes desde el inicio de la conexión. El transporte proporciona tasas de paquetes y bytes por segundo en ambos sentidos.
+
+La interfaz retiene en memoria las últimas 16 capturas hasta cerrar la página. Usa el selector para consultar las posiciones y compara las dos últimas en el resumen de cambios. El simulador crea una sesión local aparte de cuatro segundos. Prueba 0 ms y 0 % y después 35 ms y 5 %. La cola admite 0 a 100 ms por trayecto y 0 a 10 % de descarte determinista. El historial conserva las ocho mediciones más recientes.
+
+Para investigar diferencias de una grabación de escenario nueva, ejecuta `python tests/scenario.py diagnose sesion.json`. Se comparan por ID las posiciones autoritativas y cada réplica registrada. La salida JSON indica paso desde cero, milisegundo simulado, observador y coordenadas, con null para ausencias. El código de salida es 1 al detectar diferencias. Los comandos replay y diff siguen aceptando grabaciones antiguas sin réplicas.

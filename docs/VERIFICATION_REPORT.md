@@ -137,6 +137,30 @@ Release windows-mingw, objetivos vimp-tests, vimp-server, vimp-client y vimp-res
 
 [Grabación y reproducción](../tests/scenario.py) con semilla 42, ocho pasos, conductor, pasajero y peatón. CTest [vimp-scenario-smoke](../tests/scenario_smoke.py) pasó en 5,50 s en la misma compilación con vimp-scenario. Se compararon tiempos simulados, recursos, posiciones, acciones, errores y reconexión. Los tiempos de pared se separan del estado determinista. La perturbación de un milímetro se detectó en el cuarto paso.
 
+### S27-07
+
+[Diagnóstico](../tests/scenario.py) y [regresión](../tests/scenario_smoke.py). Las grabaciones guardan cada réplica al converger simultáneamente los clientes. Si se agota el plazo se emiten los estados esperado y observado con tiempo y destinatario. La prueba cambió un milímetro y retiró otra entidad del observador 1 en el paso 3. Se obtuvo código 1, ambos ID y el instante exacto. La referencia íntegra dio una lista vacía. vimp-scenario-smoke pasó en 5,48 s.
+
+### S27-08
+
+[Proceso del laboratorio](../tests/inspect_world.cpp) y [visor](../tests/inspector.html) sobre dos clientes locales. [Instrucciones](SCENARIOS.md#inspector-de-sesiones-locales). CTest vimp-inspect, vimp-scenario-smoke y vimp-inspector-browser pasaron en 21,88 s en Release con Chromium. El recorrido cambia de observador y entidad y verifica estados sucesivos dentro y fuera de la vista. En la primera ejecución la espera con evaluación de texto chocó con la política del navegador. [La prueba](../tests/inspector_browser.py) espera ahora elementos visibles sin relajar esa política.
+
+### S27-09
+
+[Medición de transporte](../tests/transport_conditions.py) desde el [servicio local](../tests/inspector.py). La interfaz ejecutó perfiles de 0 ms y 0 % con mediana RTT 30,5 ms y 0 descartes de 230 y de 35 ms y 5 % con RTT 100,1 ms y 11 de 231. Se comprobaron dos barras y los rechazos de origen ausente y parámetros fuera de rango.
+
+### S27-10
+
+[Selección real](../tests/inspect_world.cpp). El segundo jugador se desplaza dos unidades al este. Se compara cada lista de posiciones recibida con WorldInterest::select sobre el estado autoritativo, incluida la memoria de retención. Se exige que las dos vistas difieran al menos una vez y que el objeto lejano siga excluido. En la muestra del navegador el jugador 3 recibió 3 y 4 y el jugador 4 recibió 1, 3 y 4.
+
+### S27-11
+
+[Client::handle](../client/client.cpp) suma mensajes y bytes entrantes por conexión. El observador activo recibió 418 mensajes, 18844 bytes y 68 respuestas de latido. El segundo recibió 373 mensajes, 18286 bytes y 13 respuestas. Las tasas de transporte mostradas fueron 29,37 y 25,78 paquetes recibidos por segundo. Las cantidades varían con la ejecución.
+
+### S27-12
+
+[Recorrido de capturas](../tests/inspector_browser.py). Se captura el marcador primero dentro y después fuera del radio, se exige un cambio con identificador y se consulta la primera captura para distinguirla de la segunda. La herramienta separa las últimas 16 capturas locales de la grabación persistente del escenario.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

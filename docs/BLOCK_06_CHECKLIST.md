@@ -35,13 +35,13 @@
 | S27-04 | El runtime detecta scripts problemáticos y registra el recurso y la condición observada | VERIFIED | [Desactivación de scripts](VERIFICATION_REPORT.md#s27-04) |
 | S27-05 | Se pueden configurar y aplicar presupuestos de CPU y memoria por recurso | VERIFIED | [Cuotas por recurso](VERIFICATION_REPORT.md#s27-05) |
 | S27-06 | La grabación y reproducción deterministas permiten repetir una sesión y comparar sus estados | VERIFIED | [Sesiones reproducibles](VERIFICATION_REPORT.md#s27-06) |
-| S27-07 | El diagnóstico de desincronización identifica el momento y las entidades donde difieren los estados autoritativo y observado | IN_PROGRESS | Escenario con divergencia conocida y diagnóstico reproducible |
-| S27-08 | El inspector de entidades muestra en tiempo real el estado y los cambios de una entidad seleccionada | PENDING | Recorrido de inspección durante movimiento y actualización |
-| S27-09 | El simulador gráfico de red permite configurar perfiles y visualizar su efecto medido sobre las sesiones | PENDING | Recorrido de simulación con perfiles de latencia y pérdida distintos |
-| S27-10 | La visualización de áreas de interés refleja la relevancia que aplica el servidor | PENDING | Comparación de la vista con el conjunto de entidades replicadas |
-| S27-11 | El monitor de tráfico atribuye paquetes y bytes a cada jugador | PENDING | Prueba con distintos perfiles de actividad por jugador |
-| S27-12 | Se pueden capturar, consultar y comparar snapshots de depuración | PENDING | Capturas de un escenario y verificación de sus diferencias |
-| S27-13 | Las herramientas de recuperación restablecen condiciones operativas tras un fallo contemplado | PENDING | Ensayos de fallo y recuperación con estado esperado |
+| S27-07 | El diagnóstico de desincronización identifica el momento y las entidades donde difieren los estados autoritativo y observado | VERIFIED | [Diagnóstico por observador](VERIFICATION_REPORT.md#s27-07) |
+| S27-08 | El inspector de entidades muestra en tiempo real el estado y los cambios de una entidad seleccionada | VERIFIED | [Inspector en directo](VERIFICATION_REPORT.md#s27-08) |
+| S27-09 | El simulador gráfico de red permite configurar perfiles y visualizar su efecto medido sobre las sesiones | VERIFIED | [Simulador gráfico](VERIFICATION_REPORT.md#s27-09) |
+| S27-10 | La visualización de áreas de interés refleja la relevancia que aplica el servidor | VERIFIED | [Interés recibido](VERIFICATION_REPORT.md#s27-10) |
+| S27-11 | El monitor de tráfico atribuye paquetes y bytes a cada jugador | VERIFIED | [Tráfico por jugador](VERIFICATION_REPORT.md#s27-11) |
+| S27-12 | Se pueden capturar, consultar y comparar snapshots de depuración | VERIFIED | [Consulta de capturas](VERIFICATION_REPORT.md#s27-12) |
+| S27-13 | Las herramientas de recuperación restablecen condiciones operativas tras un fallo contemplado | IN_PROGRESS | Ensayos de fallo y recuperación con estado esperado |
 | S27-14 | El actualizador verifica la procedencia e integridad de la actualización y recupera una versión utilizable mediante reversión | PENDING | Recorrido de actualización válida, inválida y fallida |
 | S27-15 | El laboratorio automatizado ejecuta perfiles de rendimiento y genera resultados reproducibles | PENDING | Ejecución automatizada y archivos de resultados |
 | S27-16 | Una comprobación automática valida la compatibilidad de las versiones declaradas | PENDING | Matriz de versiones y pruebas con clientes y servidores de revisiones diferentes |

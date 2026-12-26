@@ -101,6 +101,8 @@ class Client {
     const std::optional<protocol::EnvironmentUpdate> &environment() const { return environment_; }
     ClientState state() const { return state_; }
     std::uint64_t session() const { return session_; }
+    std::uint64_t received_messages() const { return receivedMessages_; }
+    std::uint64_t received_bytes() const { return receivedBytes_; }
     std::uint64_t fragments_received() const { return fragmentsReceived_; }
     std::uint64_t pong_count() const { return pongs_; }
     std::optional<double> rtt_ms() const { return rttMs_; }
@@ -145,6 +147,7 @@ class Client {
     void receive_vehicle_result(const protocol::VehicleActionResult &result);
     void open_connection(ConnectOptions options);
     void finish(ClientState state, std::string reason, bool retryable = false);
+    std::uint64_t receivedMessages_ = 0, receivedBytes_ = 0;
     NetworkRuntime &network_;
     std::shared_ptr<spdlog::logger> logger_;
     HSteamNetConnection connection_ = k_HSteamNetConnection_Invalid;

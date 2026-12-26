@@ -115,6 +115,7 @@ void Client::open_connection(ConnectOptions options) {
     extensions_.reset();
     weather_.reset();
     worldClock_.reset();
+    receivedMessages_ = receivedBytes_ = 0;
     fragmentsReceived_ = 0;
     worldAssembly_ = {};
     interpolation_.reset();
@@ -377,6 +378,8 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         finish(ClientState::Failed, "Negative packet size");
         return;
     }
+    ++receivedMessages_;
+    receivedBytes_ += static_cast<std::uint64_t>(message.m_cbSize);
     if (message.m_idxLane == voice::lane) {
         if (state_ == ClientState::Active && (voiceSink_ || playbackSink_) && (extensions() & p::voice_extension)) {
             auto frame = voice::decode({static_cast<const std::uint8_t *>(message.m_pData),

@@ -61,6 +61,27 @@ def difference(left, right, path="$"):
 
 
 # ROCLIC
+def changes(expected, observed):
+    def index(positions):
+        points = {entry["id"]: entry["mm"] for entry in positions}
+        if len(points) != len(positions):
+            raise ValueError("Duplicate entity in snapshot")
+        return points
+    a, b = index(expected), index(observed)
+    return [{"entity": key, "expected": a.get(key), "observed": b.get(key)}
+            for key in sorted(a.keys() | b.keys()) if a.get(key) != b.get(key)]
+
+
+def diagnose(trace):
+    for step, (frame, views) in enumerate(zip(trace["frames"], trace["replicas"], strict=True)):
+        if len(views) != len(frame["actors"]):
+            raise ValueError("Missing replica")
+        for observer, view in enumerate(views):
+            delta = changes(frame["positions"], view)
+            if delta:
+                yield dict(step=step, time_ms=frame["time_ms"], observer=observer, differences=delta)
+
+
 def compare(left, right):
     for key in ("plan", "source_sha256", "frames", "failures", "reconnected"):
         diff = difference(left[key], right[key], key)
@@ -91,7 +112,12 @@ def main():
             cmd.add_argument("--seed", type=int, default=42)
             cmd.add_argument("--steps", type=int, default=8)
             cmd.add_argument("--traffic", choices=("burst", "cruise"), default="burst")
+    subs.add_parser("diagnose").add_argument("trace", type=Path)
     args = parser.parse_args()
+    if args.command == "diagnose":
+        differences = list(diagnose(read(args.trace)))
+        print(json.dumps(differences))
+        sys.exit(int(bool(differences)))
     if args.command == "record":
         result = execute(args.tool, plan(args.seed, args.traffic, args.steps))
         with args.trace.open("x", encoding="utf8") as out:

@@ -46,6 +46,21 @@ def main(tool):
         subprocess.run([*cli, "replay", trace, "--tool", tool], check=True)
         changed = copy.deepcopy(first)
         changed["frames"][3]["positions"][0]["mm"][1] += 1
+        assert not list(scenario.diagnose(first))
+        replica = copy.deepcopy(first)
+        frame = first["frames"][3]
+        points = replica["replicas"][3][1]
+        points[0]["mm"][1] += 1
+        removed = points.pop()
+        damaged = trace.with_name("replica.json")
+        damaged.write_text(json.dumps(replica))
+        result = subprocess.run([*cli, "diagnose", damaged], text=True, capture_output=True)
+        assert result.returncode == 1, result
+        issue, = json.loads(result.stdout)
+        assert (issue["step"], issue["time_ms"], issue["observer"]) == (3, frame["time_ms"], 1)
+        mismatch, missing = issue["differences"]
+        assert mismatch["entity"] == points[0]["id"] and mismatch["observed"][1] - mismatch["expected"][1] == 1
+        assert missing["entity"] == removed["id"] and missing["observed"] is None
         other = trace.with_name("changed.json")
         other.write_text(json.dumps(changed))
         diff = subprocess.run([*cli, "diff", trace, other], text=True, capture_output=True)

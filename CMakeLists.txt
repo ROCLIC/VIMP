@@ -254,6 +254,12 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-load-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/load_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-load-smoke PROPERTIES TIMEOUT 30)
+  add_executable(vimp-inspect tests/inspect_world.cpp)
+  target_link_libraries(vimp-inspect PRIVATE vimp_client vimp_server vimp_mock_adapter
+    vimp_synchronization nlohmann_json::nlohmann_json)
+  add_test(NAME vimp-inspect COMMAND vimp-inspect --check)
+  set_tests_properties(vimp-inspect PROPERTIES TIMEOUT 35)
+
   add_executable(vimp-scenario tests/scenario_lab.cpp)
   target_link_libraries(vimp-scenario PRIVATE vimp_client vimp_server vimp_mock_adapter
     vimp_resources nlohmann_json::nlohmann_json)
@@ -305,6 +311,9 @@ if(VIMP_BUILD_TESTS)
       "${PROJECT_SOURCE_DIR}/tests/sdk_editor.py" --tool "$<TARGET_FILE:vimp-resource>"
       --editor "${PROJECT_SOURCE_DIR}/sdk/editor/index.html" ${panel_browser_options})
     set_tests_properties(vimp-sdk-editor PROPERTIES TIMEOUT 60)
+    add_test(NAME vimp-inspector-browser COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/inspector_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
+    set_tests_properties(vimp-inspector-browser PROPERTIES TIMEOUT 70)
     add_test(NAME vimp-panel-browser COMMAND "${Python3_EXECUTABLE}" -B
       "${PROJECT_SOURCE_DIR}/tests/panel_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
     set_tests_properties(vimp-panel-browser PROPERTIES TIMEOUT 180)
