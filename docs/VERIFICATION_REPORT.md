@@ -8,6 +8,12 @@ El inventario de entrada contiene 404 archivos versionados y 52 casos CTest de W
 
 Las referencias de laboratorio son A `60ea182faa435df8e221008595c40b3746dcb779` y B `34287801c51896e4675709ab4ab105f2610c3714`. Se revisaron los inventarios privados S04-19, el arnés S07-31, las capturas de S07 y los cuatro binarios de comparación disponibles. A ordena entregas fiables y conserva poses por entidad. B trocea vistas y usa hora individual de pose. VIMP valida una vista fragmentada antes de reemplazar la anterior. Las tres alternativas resuelven problemas distintos. Las nuevas mediciones compararán solo el tráfico de la misma escena. Las referencias se tratan como cajas negras, sin incorporar su código.
 
+### Foco del launcher
+
+En Windows, la prueba recorría los controles de una ventana oculta en el escritorio interactivo. En 30 arranques del ejecutable de entrada, el hilo perdió el foco tres veces. GetGUIThreadInfo devolvió un control nulo al esperar los identificadores 101, 107 y 122. Eso descarta que el fallo se limite a un control incorrecto del orden de tabulación. El diagnóstico no permite identificar qué aplicación provocó cada pérdida.
+
+[Escritorio de ensayo](../tests/launcher_desktop.py) crea un escritorio Win32 temporal sin cambiar el escritorio visible. El primer intento de heredar solo un identificador dejó el proceso en Default. La versión final establece el nombre mediante STARTUPINFO.lpDesktop y asocia el hilo de prueba y el lector de accesibilidad al mismo escritorio. [La prueba](../tests/launcher_access.py) verifica Tab, el retorno al inicio y los nombres accesibles de los 18 controles. Conserva el plazo de dos segundos y añade diagnóstico del control observado. Los recorridos de conexión se mantienen en [launcher_connect.py](../tests/launcher_connect.py). Los 30 arranques aislados pasaron y el caso de conexión completo pasó en 8,17 s. Se cerraron los procesos y se restauró el escritorio del hilo en cada recorrido. Sin dependencias nuevas.
+
 ## Entrada del bloque 06
 
 25 de diciembre de 2026. La rama principal local y remota coincide en `af0f168`. El control `python scripts/check_blocks.py --close 5` confirmó el cierre antes de cambiar el bloque activo. Se conserva la aprobación funcional de `7bc550c`. Se cotejaron los apartados 26 a 30 de la directiva original con la [lista de 104 requisitos](BLOCK_06_CHECKLIST.md). Ningún resultado anterior se contabiliza automáticamente. La ejecución se limita al mundo simulado de VIMP.

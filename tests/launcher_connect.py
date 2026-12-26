@@ -34,12 +34,12 @@ def run(binary, quick):
         def click(identifier):
             send(window, 0x0111, identifier, field(identifier))
 
+        if quick:
+            check_access(binary, root)
         launcher = open_launcher("--vimp-status-4")
         server = None
         try:
             window = eventually(lambda: find_window(launcher.pid))
-            if quick:
-                check_access(window, field)
             assert "update.pub" in text(field(105))
             for identifier, value in [(101, "127.0.0.2"), (102, "0"), (103, "Guest")]:
                 set_text(field(109), "previous")

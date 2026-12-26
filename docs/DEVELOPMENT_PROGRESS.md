@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**Bloque 7 · S31-02.** [Regresión de foco](VERIFICATION_REPORT.md#foco-del-launcher). Se aisló la navegación de teclado en un escritorio de prueba. El [ejecutor de aceptación](../tests/acceptance.py) contrasta el inventario de CTest antes de ejecutar fases y conserva el resultado real de cada intento.
+
 **26 de diciembre de 2026 · Bloque 7.** [Auditoría de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07). Verificado el cierre anterior en e90060e y activados los controles de S31 a S35.
 
 **26 de diciembre de 2026 · Separación del sitio.** El [portal oficial](https://vimp-roclic.pages.dev/) dispone de un proyecto independiente. Se retiraron las fuentes web y el flujo de publicación del árbol del motor. Se conservaron los avisos históricos de tipografías en `licenses/fonts/`. La compilación Release de Windows y la prueba de procedencia de la instalación pasaron tras el traslado. Se ratificó G11 en `5df27d2`.

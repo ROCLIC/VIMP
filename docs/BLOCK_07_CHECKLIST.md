@@ -7,7 +7,7 @@
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
 | S31-01 | La fase 0 audita la revisión actual de VIMP y las referencias técnicas disponibles con revisiones identificables | VERIFIED | [Inventario inicial](VERIFICATION_REPORT.md#entrada-del-bloque-07) |
-| S31-02 | La fase 1 corrige los errores prioritarios y la deuda técnica crítica detectada en la auditoría | PENDING | Registro de hallazgos, correcciones y pruebas de regresión |
+| S31-02 | La fase 1 corrige los errores prioritarios y la deuda técnica crítica detectada en la auditoría | VERIFIED | [Aislamiento y repetición](VERIFICATION_REPORT.md#foco-del-launcher) |
 | S31-03 | La fase 2 verifica la red y el protocolo, incluidas conexiones, negociación y compatibilidad | PENDING | Suite de red y especificación versionada |
 | S31-04 | La fase 3 entrega sincronización avanzada del mundo con escenarios de consistencia y recuperación | PENDING | Pruebas de sincronización y métricas reproducibles |
 | S31-05 | La fase 4 desarrolla y verifica el ciclo de vida de entidades y el comportamiento de los vehículos | PENDING | Escenarios de entidades y vehículos con estado esperado |

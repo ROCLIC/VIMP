@@ -5,7 +5,7 @@
 
 **Bloque activo** 7. [Lista](BLOCK_07_CHECKLIST.md) · [Entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07).
 
-**Reanudar** S31-02. Aislar el fallo de navegación del launcher antes de validar las fases 2 a 19.
+**Reanudar** S31-03. Ejecutar en orden la validación de las fases 2 a 19 desde una compilación limpia de cambios locales.
 
 ## Historial del bloque 6
 
