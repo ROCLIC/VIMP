@@ -1,5 +1,8 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Caché de compilación.** La [ejecución de referencia](https://github.com/ROCLIC/VIMP/actions/runs/51956506745) recuperó la clave de Windows pero vcpkg no pudo reutilizar ningún paquete. Se incluye la versión de imagen del ejecutor, arquitectura, revisión fijada de vcpkg y configuración de CMake en la clave. Se conserva la recuperación por prefijo y solo se guardan resultados después de completar las comprobaciones.
+
+
 **26 de diciembre de 2026 · Operación del directorio.** Se incorporaron una [guía de recuperación](DIRECTORY_RECOVERY.md), copias consistentes de SQLite sin credenciales reutilizables y comprobaciones separadas de proceso y escritura. Pasó la prueba local con un escritor activo, recuperación en un archivo nuevo y renovación de accesos. Se reabre G11 para revisión del incremento.
 
 
