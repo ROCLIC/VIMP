@@ -1,0 +1,293 @@
+[
+  {
+    "commit": "557f29a908d67e5ba6afd7d319195cf61ee4f399",
+    "author": "ROCLIC",
+    "change": "VIMP archiva el cierre previo y abre la revisión de entrada del bloque 6",
+    "added": [],
+    "modified": [
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/BLOCK_STATUS.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "730b23964e4b40195042a66e3cbc2d0637f86143",
+    "author": "ROCLIC",
+    "change": "VIMP mide el coste de cada fase del tick en tres series de carga",
+    "added": [
+      "docs/validation/S26-before.json",
+      "tests/tick_profile.py"
+    ],
+    "modified": [
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md",
+      "tests/scale_smoke.py"
+    ]
+  },
+  {
+    "commit": "0b2662a38e8224839d14fd6367d874e82bb3f8b6",
+    "author": "ROCLIC",
+    "change": "VIMP compara trabajos concurrentes y mide la cola de selección de vistas",
+    "added": [
+      "docs/validation/S26-jobs.csv",
+      "tests/view_jobs.cpp"
+    ],
+    "modified": [
+      "CMakeLists.txt",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "3d881ced34a2753a8ecce1194a9a75943b1aa122",
+    "author": "ROCLIC",
+    "change": "VIMP contrasta memoria, reciclaje, EnTT y coste de las consultas de interés",
+    "added": [
+      "docs/validation/S26-entities.csv",
+      "docs/validation/S26-interest-before.csv",
+      "tests/entity_bench.cpp"
+    ],
+    "modified": [
+      "CMakeLists.txt",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "bf1244861be289b35deb525e7e9899ebd7e8e8ab",
+    "author": "ROCLIC",
+    "change": "VIMP comprueba préstamos, SIMD, compresión UDP y saturación del planificador",
+    "added": [
+      "docs/validation/S26-wire.csv",
+      "tests/wire_bench.cpp"
+    ],
+    "modified": [
+      "CMakeLists.txt",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "1921588b47a5c3af4bc65fb629d5400c88e52b19",
+    "author": "ROCLIC",
+    "change": "VIMP reduce búsquedas de retención y ordenaciones en la vista de cada jugador",
+    "added": [
+      "docs/validation/S26-interest-after.csv"
+    ],
+    "modified": [
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "engine/synchronization/interest.cpp",
+      "tests/position_tests.cpp"
+    ]
+  },
+  {
+    "commit": "f6c7b6a6c95d29c6d0db47178bb77839a94c67be",
+    "author": "ROCLIC",
+    "change": "VIMP registra la comparación de ticks y verifica las 18 evaluaciones de optimización",
+    "added": [
+      "docs/validation/S26-after.json",
+      "docs/validation/S26-comparison.json",
+      "docs/validation/S26-control-A.json",
+      "docs/validation/S26-control-B.json",
+      "tests/compare_profiles.py"
+    ],
+    "modified": [
+      "docs/BENCHMARK_RESULTS.md",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md",
+      "tests/scale_smoke.py"
+    ]
+  },
+  {
+    "commit": "5f631cad9bb418632bb8ad3d997c60473291b149",
+    "author": "ROCLIC",
+    "change": "VIMP configura límites de CPU, instrucciones y memoria por recurso Lua",
+    "added": [],
+    "modified": [
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/SCRIPTING.md",
+      "docs/VERIFICATION_REPORT.md",
+      "engine/core/config.cpp",
+      "engine/core/config.hpp",
+      "engine/core/resource_settings.hpp",
+      "engine/resources/resource_manager.cpp",
+      "engine/resources/resource_manager.hpp",
+      "engine/scripting/script_runtime.cpp",
+      "engine/scripting/script_runtime.hpp",
+      "server/main.cpp",
+      "tests/core_tests.cpp",
+      "tests/resource_profile_smoke.py",
+      "tests/resource_tests.cpp"
+    ]
+  },
+  {
+    "commit": "f5b6b756983a7ba3249a89d61a9c9c557f46c4d9",
+    "author": "ROCLIC",
+    "change": "VIMP inspecciona réplicas en vivo, áreas de interés y perfiles de tráfico por jugador",
+    "added": [
+      "tests/inspect_world.cpp",
+      "tests/inspector.html",
+      "tests/inspector.py",
+      "tests/inspector_browser.py"
+    ],
+    "modified": [
+      "CMakeLists.txt",
+      "client/client.cpp",
+      "client/client.hpp",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/SCENARIOS.md",
+      "docs/VERIFICATION_REPORT.md",
+      "tests/scenario.py",
+      "tests/scenario_lab.cpp",
+      "tests/scenario_smoke.py"
+    ]
+  },
+  {
+    "commit": "293a9abaea5dabae680ea1f92bb7ca009f8f03a7",
+    "author": "ROCLIC",
+    "change": "VIMP cruza las revisiones del cliente y servidor y verifica recuperación y regresiones",
+    "added": [
+      "docs/validation/S27-compatibility.json",
+      "tests/compatibility.py"
+    ],
+    "modified": [
+      "CMakeLists.txt",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "e0a0df45505c97149bf9acc93d3520d0c15a17a9",
+    "author": "ROCLIC",
+    "change": "VIMP añade generación reproducible, diagnósticos nativos y medición de cobertura",
+    "added": [
+      ".github/workflows/native-checks.yml",
+      "scripts/coverage_report.py",
+      "tests/state_properties.cpp"
+    ],
+    "modified": [
+      ".github/workflows/build.yml",
+      "CMakeLists.txt",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md",
+      "tests/view_jobs.cpp"
+    ]
+  },
+  {
+    "commit": "8189dda7e87832e36c39b8423e44f2a9614b8550",
+    "author": "ROCLIC",
+    "change": "VIMP valida compilaciones y entregas y acota las lecturas del inspector local",
+    "added": [
+      "docs/validation/S28-coverage.json",
+      "docs/validation/S28-releases.json"
+    ],
+    "modified": [
+      "CHANGELOG.md",
+      "THIRD_PARTY.md",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md",
+      "tests/inspector.py",
+      "tests/inspector_browser.py"
+    ]
+  },
+  {
+    "commit": "a3e0ba9a945365859030945b389258a4a0f0d1a1",
+    "author": "ROCLIC",
+    "change": "VIMP incluye los avisos enlazados en la instalación y actualiza los contratos de operación",
+    "added": [],
+    "modified": [
+      "CMakeLists.txt",
+      "docs/ARCHITECTURE.md",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/DIRECTORY.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/PANEL.md",
+      "docs/PROTOCOL.md",
+      "docs/SECURITY.md",
+      "docs/VERIFICATION_REPORT.md",
+      "tests/install_provenance_smoke.py"
+    ]
+  },
+  {
+    "commit": "cb4aa9e0b0491b89ac2a5bdba33023c2f5d074df",
+    "author": "ROCLIC",
+    "change": "VIMP documenta interfaces, decisiones y compatibilidad y registra las 52 pruebas de Windows local",
+    "added": [
+      "docs/ARCHITECTURE_DECISIONS.md",
+      "docs/COMPATIBILITY_MATRIX.md",
+      "docs/COMPETITIVE_MATRIX.md",
+      "docs/IMPLEMENTATION_PLAN.md",
+      "docs/INTERFACES.md",
+      "docs/TECHNICAL_DEBT.md",
+      "docs/validation/S29-installed.json",
+      "docs/validation/S30-revisions.json",
+      "docs/validation/S30-suites.json"
+    ],
+    "modified": [
+      "docs/ARCHITECTURE.md",
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/ROADMAP.md",
+      "docs/SDK.md",
+      "docs/TECHNICAL-AUDIT.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "67e431b0747e73eb84bc11d43dad52e0f8db562a",
+    "author": "ROCLIC",
+    "change": "VIMP comprueba la reanudación desde GitHub y concilia el inventario del bloque 6",
+    "added": [],
+    "modified": [
+      "docs/BLOCK_06_CHECKLIST.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/VERIFICATION_REPORT.md"
+    ]
+  },
+  {
+    "commit": "2588d26c72ff9d48531a5b60695a0f9686b28c85",
+    "author": "ROCLIC",
+    "change": "VIMP sincroniza la prueba del panel bajo CSP y amplía las mediciones alternadas de carga",
+    "added": [
+      "docs/validation/S26-extended.json"
+    ],
+    "modified": [
+      "docs/BENCHMARK_RESULTS.md",
+      "docs/DEVELOPMENT_PROGRESS.md",
+      "docs/NEXT_ACTIONS.md",
+      "docs/PANEL.md",
+      "docs/TECHNICAL_DEBT.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/validation/S30-suites.json",
+      "tests/panel_browser.py"
+    ]
+  }
+]

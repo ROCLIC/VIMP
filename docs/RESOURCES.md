@@ -54,7 +54,7 @@ También puedes validar el lado cliente con `vimp-resource check-client`.
 
 El archivo del servidor puede incluir una lista de arranque. El orden de la lista se
 respeta entre recursos independientes. Cada dependencia se activa antes del recurso
-que la pide, aunque la lista no la nombre. El máximo de ocho incluye las dependencias.
+que la pide, aunque la lista no la nombre. El límite es de ocho nombres iniciales y hasta 24 recursos resueltos al incluir las dependencias.
 
 ```json
 {"serverName":"VIMP Harbor Roleplay","startResources":["harbor-beacon"]}

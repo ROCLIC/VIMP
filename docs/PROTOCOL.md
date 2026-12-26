@@ -156,10 +156,10 @@ estas copias se requiere un cliente con la [API de estado](SCRIPTING.md#estado-r
 ## Snapshots de posiciones
 
 Solo el servidor publica POSITION_SNAPSHOT a sesiones que hayan negociado el bit 2.
-Cada mensaje representa el estado completo del adaptador en ese momento. Se admiten entre
+Cada mensaje representa la vista completa del destinatario en ese momento. Se admiten entre
 0 y 11 entidades con IDs estrictamente crecientes y distintos de cero. Cada coordenada usa
 milímetros de mundo, con rango cerrado de −1 000 000 000 a 1 000 000 000. Un mensaje vacío
-representa un mundo sin entidades.
+indica que no hay entidades visibles en esa vista. El filtro de interés puede excluir entidades presentes en el mundo.
 
 El servidor comparte la secuencia de mundo con todos los destinatarios, incluye la sesión
 de cada uno en su mensaje y envía sin reintentos. La cadencia máxima es configurable de 1 a

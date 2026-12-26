@@ -107,7 +107,7 @@ elige una vista por conexión a partir de su posición autoritativa.
 El servidor puede crear, eliminar y mover las entidades de jugador a través del adaptador.
 Si el estado excede el formato o contiene posiciones inválidas, se omite el snapshot completo.
 El cliente conserva hasta 32 snapshots aceptados con el instante monotónico local de llegada.
-La consola consulta ese búfer con un retardo de 150 ms. Las entidades presentes en dos
+La consola usa un margen inicial de 150 ms. [WorldInterpolation](../engine/synchronization/interpolation.cpp) suma la mitad del RTT suavizado y dos veces su variación, con un máximo de 300 ms. Las entidades presentes en dos
 snapshots adyacentes interpolan sus coordenadas. Las altas y bajas siguen los límites de
 cada snapshot. Un retraso superior al búfer mantiene el último estado recibido.
 

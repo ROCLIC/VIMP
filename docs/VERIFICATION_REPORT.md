@@ -184,6 +184,8 @@ ctest --preset windows-mingw -R '^vimp-version-matrix$'
 
 CTest repite automáticamente la comprobación positiva y negativa de la candidata en cada sistema. El cruce con la entrega histórica necesita además la referencia extraída con su BUILD-INFO.json.
 
+**Ampliación tras la auditoría.** Contra la Alpha 0.1.9 se repitió la misma prueba automática de [cuatro cruces](validation/S30-compatibility-019.json) entre versiones distintas y se verificó el [producto de tres servidores por tres clientes](COMPATIBILITY_MATRIX.md#cruce-de-dos-versiones-públicas-con-desarrollo). El comprobador exige sesiones, snapshots y salida limpia con movimiento solicitado. El control adicional observa el desplazamiento en la consola y no certifica por sí solo convergencia.
+
 ### S27-17
 
 [Informe automático](../tests/compare_profiles.py) con revisiones, escenario, tolerancia, valores de cada variante, variación y aviso. [Ejemplo real de comparación](validation/S26-comparison.json). En la regresión controlada de [vimp-scale-smoke](../tests/scale_smoke.py) se incrementa exclusivamente el p95 de tick del perfil de una instancia medida un 25 %. Con tolerancia 10 % solo se señala esa métrica y se comprueba el tamaño de la instancia. También se rechazan cargas incompatibles. Pasaron ambas pruebas CTest de matriz y escala.
@@ -493,6 +495,8 @@ Se verificó en esa copia que git diff entre a3e0ba9 y cb4aa9e fuera de docs est
 
 De af0f168 a cb4aa9e, git diff --name-status registra 35 altas, 41 modificaciones y ninguna baja. Se revisaron las 37 rutas fuera de docs, las declaraciones de compilación y los scripts de instrumentación. [Cambios por revisión hasta a3e0ba9](validation/S30-revisions.json) y [documentación de cb4aa9e](https://github.com/ROCLIC/VIMP/commit/cb4aa9e0b0491b89ac2a5bdba33023c2f5d074df). Sin cambios del manifiesto vcpkg, recetas, dependencias del SDK ni lista del bloque 7. El control de marcas verificó 261 archivos. git diff --check no comunicó errores.
 
+La revisión funcional final 2588d26 añade una serie de rendimiento y modifica la prueba del panel tras esa primera conciliación. El [inventario ampliado](validation/S30-inventory.json) identifica 16 commits de ROCLIC hasta la candidata, 36 archivos nuevos y 42 modificados respecto a af0f168. No se eliminó ningún archivo. Las diferencias posteriores se limitan a documentos y evidencias dentro de docs/.
+
 ### Procedencia del bloque 06
 
 Sin incorporación de código externo nuevo al motor. Los ensayos se apoyan en las dependencias de VIMP, la biblioteca estándar, Chromium y Playwright. Los diagnósticos usan GCC y gcov del entorno de compilación. El [inventario de terceros](../THIRD_PARTY.md) incorpora los dos avisos OFL de la web ya existentes. La instalación conserva los textos y comprueba su contenido. [Once dependencias directas cotejadas](#s28-14), [prueba de instalación](#corrección-de-la-instalación-en-s29) y [suite local](validation/S30-suites.json).
@@ -502,6 +506,16 @@ Sin incorporación de código externo nuevo al motor. Los ensayos se apoyan en l
 Al revisar el [trabajo de Windows de 8189dda](https://github.com/ROCLIC/VIMP/actions/runs/51882271075/job/160404163497) aparecieron dos fallos en 51 pruebas. El primero fue [la instalación](#corrección-de-la-instalación-en-s29). El segundo fue un EvalError de Chromium en la línea 247 de [panel_browser.py](../tests/panel_browser.py) durante la rotación de credenciales. El recorrido ya había pasado por Harbor y la comprobación de received hello. La traza muestra que el predicado de wait_for_function intentó evaluar una cadena y chocó con script-src 'self'. El plazo todavía no se había agotado.
 
 La prueba marca el documento justo después de capturar la función que libera la respuesta del resumen. Playwright observa el atributo con el mismo límite de 4000 ms. Se sigue exigiendo la revisión 2 durante la baja y el estado final sin la entrada retirada. El bloque finally libera la promesa y limpia la señal. Se comprueba además la cabecera CSP del panel. Sin cambios en el controlador, en los permisos, en los tiempos ni en los casos registrados. Los resultados anteriores de [Linux](validation/S30-suites.json) corresponden a la revisión previa de la prueba y se conservan como referencia.
+
+### Comprobaciones de la revisión 2588d26
+
+[Resultados por caso](validation/S30-final.json). El cambio de prueba del panel pasó tres recorridos consecutivos en Windows con `ctest --preset windows-mingw --output-on-failure -R '^vimp-panel-browser$' --repeat until-fail:3` en 62,15, 55,00 y 59,52 s. Al compilar de nuevo con `cmake --build --preset windows-mingw --parallel 4` y ejecutar el preset completo con salida JUnit pasaron las 52 pruebas en 400,89 s, incluido el panel en 60,08 s. Los 11 casos de block_gate_test.py y la comprobación de 261 marcas pasaron.
+
+[Linux GCC 14](https://github.com/ROCLIC/VIMP/actions/runs/51886288457/job/160417130440) pasó las 47 pruebas de Release, incluidas la de instalación y la del panel en 55,83 s. Se verificaron los XML de CTest y GoogleTest, la instalación desde una carpeta nueva y cuatro casos instrumentados en LastTest.log. El trabajo subió el paquete Linux x64 para comprobaciones de integración.
+
+[Diagnósticos nativos](https://github.com/ROCLIC/VIMP/actions/runs/51886288467) del SHA completo 2588d26c72ff9d48531a5b60695a0f9686b28c85. El artefacto 17888390302 conservó 10000 casos con ASan y otros 10000 con UBSan, el banco de trabajadores con TSan y los dos hashes coincidentes de vimp-view-jobs. La cobertura coincide con [el archivo de S28](validation/S28-coverage.json). Tres [contratos de almacenamiento](https://github.com/ROCLIC/VIMP/actions/runs/51886288486) correctos. No se cambió la configuración de protección de los servicios.
+
+La primera revisión independiente pidió separar la comparación entre revisiones de la comparación entre versiones. Se añadió [la prueba cruzada con 0.1.9](#s27-16). Se corrigieron también [la selección de recursos](RESOURCES.md#elegir-los-recursos-de-un-servidor), [el retardo adaptativo](ARCHITECTURE.md#adaptador-simulado) y [el significado de una vista vacía](PROTOCOL.md#snapshots-de-posiciones).
 
 ## Revisión del panel en Windows
 

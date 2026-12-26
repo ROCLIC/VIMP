@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** G04. Comprobar la compilación del ajuste de sincronización de panel_browser.py. Verificar la matriz completa, el control de rendimiento y la auditoría antes del acta. No iniciar el bloque 7.
+**Reanudar** G04. Cotejar la ejecución 51886288457 de 2588d26 en Windows MSVC y Linux. Revisar los XML y las correcciones documentales antes de obtener dictamen independiente y emitir el acta. No iniciar el bloque 7.
 
 ## Protocolo de reanudación del bloque 6
 

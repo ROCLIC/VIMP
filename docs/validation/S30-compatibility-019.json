@@ -1,0 +1,37 @@
+{
+  "binaries": {
+    "candidate": {
+      "version": "0.1.10",
+      "server": "934b20626307a075f4fa9f48e54beaca9dde5b0df98d678118a8f5ff21e49b30",
+      "client": "e7e6692b0223443d81e0c606345f24f2569184798994ecf071270f0b62cab5af"
+    },
+    "release": {
+      "version": "0.1.9",
+      "server": "d720eb94f79ba8a3b3e6157b70d97d7b9e138f62b05c6725cada53ca62055798",
+      "client": "de88dd22993418ae1e439e29b7a14ce87633b4e0f05448f3a058352890d9e73f",
+      "code_commit": "df3b2011c665b914ca18fe47f3168640d8fa5208"
+    }
+  },
+  "sessions": [
+    {
+      "server": "candidate",
+      "client": "candidate",
+      "snapshots": 2
+    },
+    {
+      "server": "candidate",
+      "client": "release",
+      "snapshots": 2
+    },
+    {
+      "server": "release",
+      "client": "candidate",
+      "snapshots": 2
+    },
+    {
+      "server": "release",
+      "client": "release",
+      "snapshots": 2
+    }
+  ]
+}

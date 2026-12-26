@@ -46,6 +46,8 @@
 
 **Bloque 6 · Revalidación del panel en G04 y G05.** [El navegador de MSVC rechazó la evaluación de texto](VERIFICATION_REPORT.md#sincronización-del-panel-en-el-bloque-06). Se mantiene el plazo y se observa una señal de la promesa retenida. La matriz debe repetirse con este cambio. Se agregan [24 recorridos de carga](BENCHMARK_RESULTS.md#control-ampliado-en-ventanas-de-veinte-segundos) y resultados de Linux en cb4aa9e y 67e431b.
 
+**Bloque 6 · Revisión de contratos tras 2588d26.** La [matriz](COMPATIBILITY_MATRIX.md) incorpora la Alpha 0.1.9 y los nueve cruces con 0.1.10 y desarrollo. Se corrigieron los límites de selección y dependencias, el intervalo adaptativo del cliente y la explicación de las vistas vacías. [Resultados de cierre por plataforma](validation/S30-final.json) e [inventario ampliado](validation/S30-inventory.json).
+
 **25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.
 
 **25 de diciembre de 2026 · Sitio público de VIMP.** Se distinguen la Alpha descargable y los avances de los cinco bloques, con enlaces a las 587 verificaciones, capturas del launcher y el panel, guía del puerto, búsqueda y comparativa de [diez cargas simuladas](validation/S25-active.json). El ensayo de [500 bots durante diez minutos](validation/S25-500-600s.json) se presenta por separado. Se conservan las direcciones de las guías y la verificación de Google. La portada es arte conceptual. Las fuentes Barlow Condensed e Inter se sirven con sus licencias OFL.
