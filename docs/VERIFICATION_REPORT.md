@@ -1,5 +1,13 @@
 # Informe de verificación de VIMP
 
+## Entrada del bloque 07
+
+26 de diciembre de 2026. `e90060e93c8b3684d40e916d7f4688b88e9280f4` coincide con origin/main. Se comprobó el árbol limpio y se ejecutó `python -B scripts/check_blocks.py --close 6` antes de activar el bloque 7. Se conservan los seis cierres y se confrontaron los 94 criterios registrados con las secciones 31 a 35 de la directiva original. La separación de la web se mantiene.
+
+El inventario de entrada contiene 404 archivos versionados y 52 casos CTest de Windows. El punto prioritario es la pérdida intermitente del foco en la prueba de conexión del launcher. Se repetirán la negociación, vistas, entidades, recursos, SDK, interfaz, persistencia, voz, controles defensivos, descubrimiento, panel, roleplay y paquetes antes del laboratorio y la comparación. Los [límites de validación](TECHNICAL_DEBT.md) se mantienen. El adaptador y las voces sintéticas cubren escenarios controlados.
+
+Las referencias de laboratorio son A `60ea182faa435df8e221008595c40b3746dcb779` y B `34287801c51896e4675709ab4ab105f2610c3714`. Se revisaron los inventarios privados S04-19, el arnés S07-31, las capturas de S07 y los cuatro binarios de comparación disponibles. A ordena entregas fiables y conserva poses por entidad. B trocea vistas y usa hora individual de pose. VIMP valida una vista fragmentada antes de reemplazar la anterior. Las tres alternativas resuelven problemas distintos. Las nuevas mediciones compararán solo el tráfico de la misma escena. Las referencias se tratan como cajas negras, sin incorporar su código.
+
 ## Entrada del bloque 06
 
 25 de diciembre de 2026. La rama principal local y remota coincide en `af0f168`. El control `python scripts/check_blocks.py --close 5` confirmó el cierre antes de cambiar el bloque activo. Se conserva la aprobación funcional de `7bc550c`. Se cotejaron los apartados 26 a 30 de la directiva original con la [lista de 104 requisitos](BLOCK_06_CHECKLIST.md). Ningún resultado anterior se contabiliza automáticamente. La ejecución se limita al mundo simulado de VIMP.

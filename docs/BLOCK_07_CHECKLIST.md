@@ -1,12 +1,12 @@
 # Bloque 07. Orden de ejecución, evaluación y cierre
 
-La auditoría de entrada del bloque está pendiente. La última columna indica la evidencia que se deberá reunir para comprobar cada criterio.
+[Revisión de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07). La sección 31 define el orden de las fases. Las secciones 32 a 35 aplican sus criterios transversales al mismo trabajo. El recuento separa los 94 requisitos de los 12 controles.
 
 ## 31. Orden de ejecución obligatorio
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S31-01 | La fase 0 audita la revisión actual de VIMP y las referencias técnicas disponibles con revisiones identificables | PENDING | Inventario inicial y registro de auditoría |
+| S31-01 | La fase 0 audita la revisión actual de VIMP y las referencias técnicas disponibles con revisiones identificables | VERIFIED | [Inventario inicial](VERIFICATION_REPORT.md#entrada-del-bloque-07) |
 | S31-02 | La fase 1 corrige los errores prioritarios y la deuda técnica crítica detectada en la auditoría | PENDING | Registro de hallazgos, correcciones y pruebas de regresión |
 | S31-03 | La fase 2 verifica la red y el protocolo, incluidas conexiones, negociación y compatibilidad | PENDING | Suite de red y especificación versionada |
 | S31-04 | La fase 3 entrega sincronización avanzada del mundo con escenarios de consistencia y recuperación | PENDING | Pruebas de sincronización y métricas reproducibles |
@@ -120,3 +120,20 @@ La auditoría de entrada del bloque está pendiente. La última columna indica l
 | S35-17 | VIMP conserva una identidad, arquitectura y experiencia de uso propias en las funcionalidades desarrolladas | PENDING | Revisión de arquitectura, procedencia y flujos de usuario |
 | S35-18 | La plataforma demuestra calidad profesional, escalabilidad, seguridad, ventajas técnicas medidas y valor para comunidades de roleplay | PENDING | Evidencia de aceptación funcional, carga, seguridad y casos de uso |
 | S35-19 | Cada entrega de ejecución incluye el trabajo realizado y su evidencia junto a las acciones planificadas | PENDING | Resultado de la entrega con implementación, pruebas y registro de avance |
+
+## Controles de cierre
+
+| ID | Criterio | Estado | Evidencia o dependencia |
+|---|---|---|---|
+| G01 | Identificar los requisitos originales y documentar sus dependencias | VERIFIED | [Inventario inicial](VERIFICATION_REPORT.md#entrada-del-bloque-07) |
+| G02 | Revisar archivos modificados, nuevos y dependencias | PENDING | Revisión final del bloque 7 |
+| G03 | Comprobar licencias y procedencia | PENDING | Revisión final del bloque 7 |
+| G04 | Compilar las configuraciones aplicables sobre la revisión de cierre | PENDING | Revisión final del bloque 7 |
+| G05 | Pasar todas las pruebas aplicables de S31 a S35 y las regresiones de S01 a S30 | PENDING | Revisión final del bloque 7 |
+| G06 | Verificar integración, estabilidad y regresiones | PENDING | Revisión final del bloque 7 |
+| G07 | Completar la revisión defensiva de seguridad y estabilidad | PENDING | Revisión final del bloque 7 |
+| G08 | Medir rendimiento con escenarios reproducibles | PENDING | Revisión final del bloque 7 |
+| G09 | Actualizar documentación y contratos | PENDING | Revisión final del bloque 7 |
+| G10 | Vincular evidencias con cada tarea y revisión | PENDING | Revisión final del bloque 7 |
+| G11 | Superar la auditoría independiente del SHA de cierre | PENDING | Revisión final del bloque 7 |
+| G12 | Consolidar y cotejar el acta de cierre | PENDING | Revisión final del bloque 7 |

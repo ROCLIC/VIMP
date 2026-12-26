@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Bloque 7.** [Auditoría de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07). Verificado el cierre anterior en e90060e y activados los controles de S31 a S35.
+
 **26 de diciembre de 2026 · Separación del sitio.** El [portal oficial](https://vimp-roclic.pages.dev/) dispone de un proyecto independiente. Se retiraron las fuentes web y el flujo de publicación del árbol del motor. Se conservaron los avisos históricos de tipografías en `licenses/fonts/`. La compilación Release de Windows y la prueba de procedencia de la instalación pasaron tras el traslado. Se ratificó G11 en `5df27d2`.
 
 **26 de diciembre de 2026 · Verificación del portal.** Google Search Console confirmó la propiedad de [VIMP](https://vimp-roclic.pages.dev/) mediante la etiqueta HTML de la portada. Se añadió un control en el generador y la verificación del sitio para preservarla en las publicaciones. El [mapa](https://vimp-roclic.pages.dev/sitemap.xml) contiene 58 direcciones distintas que respondieron por HTTPS con su URL canónica y sin directivas de exclusión. El informe de Google permite revisar las páginas que llegan a indexarse. La revisión independiente ratificó G11 en `ae98e92` sin cambios del motor.

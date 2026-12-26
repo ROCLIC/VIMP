@@ -3,9 +3,11 @@
 **Bloque 1 cerrado** con 60 requisitos y 12 controles verificados.
 [Acta de cierre](VERIFICATION_REPORT.md) · [Control de finalización](BLOCK_STATUS.md#control-de-finalización).
 
-**Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
+**Bloque activo** 7. [Lista](BLOCK_07_CHECKLIST.md) · [Entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07).
 
-**Reanudar** Bloque 6 cerrado con 104/104 requisitos y 12/12 controles. Mantener el proyecto en este punto hasta recibir una instrucción expresa. No iniciar el bloque 7.
+**Reanudar** S31-02. Aislar el fallo de navegación del launcher antes de validar las fases 2 a 19.
+
+## Historial del bloque 6
 
 [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) · [Pruebas de la revisión aprobada](validation/S30-final.json) · [Auditoría de 2588d26](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06). Para comprobar el cierre, ejecutar `python scripts/check_blocks.py --close 6` con el historial completo.
 
