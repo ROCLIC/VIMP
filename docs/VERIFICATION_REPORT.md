@@ -4884,3 +4884,7 @@ The Release build for 11b5fb6 passed `vimp-scale-smoke`, `vimp-load-bots`, `vimp
 ## Private admission
 
 Windows Release passed 10/11 selected suites on the first run. The browser detected a changed audit label. Restoring the original label preserved the assertion. The rerun of panel-browser, panel-lifecycle and managed-smoke passed 3/3 in 74.17 s. All eleven selected suites have passing results. [Managed smoke](../tests/managed_smoke.py) checks private roles, scope, empty restriction, case normalization, duplicate writes, pre-issued tickets, active removal, suspension precedence and restart. [Browser](../tests/panel_browser.py) checks all four list actions and the previous suspension workflow. [Refresh semantics](SECURITY.md#managed-admission-policy).
+
+## Client adapter validation
+
+Windows Release passed 10/10 native cases using `Adapter.*:NetworkTest.ClientAdapter*:NetworkTest.ActorActions*:NetworkTest.WorldClock*:NetworkTest.Weather*:NetworkTest.Environment*`. A connected test display receives a player, paused clock, rain and environment, rejects an invalid direction and verifies the first valid sequence at the authoritative world. Invalid event batches preserve the previous transform. See [core tests](../tests/core_tests.cpp) and [network tests](../tests/network_tests.cpp).

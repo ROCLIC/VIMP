@@ -312,11 +312,15 @@ bool MockGameAdapter::despawn_entity(EntityId id) {
 }
 void MockGameAdapter::process_events(std::span<const GameEvent> events) {
     require_initialized();
-    if (events.size() > 1024)
+    if (events.size() > max_simulated_entities)
         throw std::invalid_argument("Mock event batch exceeds 1024");
-    for (const auto &event : events)
-        if (!update_entity(event.entity, event.position))
+    for (const auto &event : events) {
+        EntityStore::validate_position(event.position);
+        if (!entities_.position(event.entity))
             throw std::invalid_argument("Unknown mock entity");
+    }
+    for (const auto &event : events)
+        update_entity(event.entity, event.position);
 }
 void MockGameAdapter::shutdown() noexcept {
     fuelDistance_.clear();

@@ -248,6 +248,18 @@ TEST(Adapter, EntityUpdatesAndEventsAreReal) {
     adapter.shutdown();
     EXPECT_THROW(adapter.position(1), std::logic_error);
 }
+TEST(Adapter, RejectsAnInvalidEventBatchBeforeMovingAnyActor) {
+    vimp::MockGameAdapter adapter;
+    adapter.initialize();
+    std::vector<vimp::GameEvent> events{{1, {3, 2, 1}}, {42, {}}};
+    EXPECT_THROW(adapter.process_events(events), std::invalid_argument);
+    events.back() = {1, {0, 0, std::numeric_limits<double>::quiet_NaN()}};
+    EXPECT_THROW(adapter.process_events(events), std::invalid_argument);
+    events.assign(vimp::max_simulated_entities + 1, vimp::GameEvent{1, {1, 1, 1}});
+    EXPECT_THROW(adapter.process_events(events), std::invalid_argument);
+    EXPECT_EQ(adapter.position(1), vimp::Position{});
+}
+
 TEST(Traffic, EnforcesMessageAndByteBudgets) {
     const auto now = vimp::Clock::now();
     vimp::TrafficLimiter limiter(2, 100, now);

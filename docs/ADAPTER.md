@@ -238,3 +238,9 @@ The dedicated application now uses [IServerAdapter and IServerScenario](../adapt
 4. Shut down consumers before the adapter. The scenario, resource runtimes and server are scoped inside the provider lifetime. A failed tick unwinds the same lifetime. The engine outlives the provider.
 
 [Contract tests](../tests/network_tests.cpp) exercise initialization failure, exception cleanup, empty-world startup, failed fleet creation, spawn rollback, invalid yaw and valid pose retention. The single-entity substitute exercises lifecycle behavior independently of the full simulation. It does not provide a second game integration.
+
+## Client presentation and intent
+
+[ClientFrame](../adapters/interface/client_adapter.hpp) is a synchronous view borrowed during `present`. Copy values that must survive the callback. The client owns the interpolated transforms and applies local prediction before presentation. Each frame carries at most 64 entities, the local assignment, optional vehicle and seat, and available day time, weather and environment. The scene uses VIMP protocol value types. Missing negotiated details remain optional. A running clock needs an offset estimate. Rendering before the first valid world or outside an active session returns false.
+
+`Client::sample_movement` reads at most one cardinal direction when prediction can accept input. Invalid directions do not consume sequence numbers. The server owns the actual transform. Continue to use the typed action, interaction and world event sinks on Client. Server actor state and vehicle operations belong to IServerAdapter. Mock transform batches now check all positions and IDs before writing up to 1024 changes. [Client and server tests](../tests/network_tests.cpp) run against the simulated provider. No game API is assumed.

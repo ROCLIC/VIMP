@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S36-04. Validar los contratos del cliente para entrada, estado de la escena y eventos antes de ampliar la replicación.
+**Reanudar** S37-04. Validar vínculos entre entidades, visibilidad y negociación con clientes anteriores.
 
 ## Historial del bloque 7
 

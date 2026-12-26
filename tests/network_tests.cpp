@@ -2127,6 +2127,48 @@ TEST_F(NetworkTest, PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition)
     EXPECT_FALSE(world.position(id));
 }
 
+TEST_F(NetworkTest, ClientAdapterReceivesBoundedViewsAndSubmitsOnlyValidIntent) {
+    struct Display final : vimp::IClientAdapter {
+        vimp::MoveDirection direction = static_cast<vimp::MoveDirection>(255);
+        unsigned reads = 0;
+        bool ready = false;
+        std::optional<vimp::MoveDirection> movement() override {
+            ++reads;
+            return direction;
+        }
+        void present(const vimp::ClientFrame &frame) override {
+            ASSERT_LE(frame.entities.size(), p::max_world_entities);
+            ready = frame.sequence && frame.player && !frame.vehicle && frame.dayMs == 1234 &&
+                    frame.weather == (p::Weather{p::WeatherKind::Rain, 25}) &&
+                    frame.environment == p::Environment{} &&
+                    std::ranges::any_of(frame.entities, [&](const auto &entity) {
+                        return frame.player == entity.id && entity.kind == vimp::EntityKind::Player;
+                    });
+        }
+    } display;
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    start(1, &world);
+    ASSERT_TRUE(server->set_world_clock(1234, 0));
+    ASSERT_TRUE(server->set_weather({p::WeatherKind::Rain, 25}));
+    vimp::Client player(network, logger);
+    EXPECT_FALSE(player.sample_movement(display));
+    EXPECT_FALSE(player.present(display, vimp::Clock::now()));
+    EXPECT_EQ(display.reads, 0u);
+    vimp::ConnectOptions options;
+    options.requestedCapabilities |= p::player_movement_capability;
+    connect(player, "Player", options);
+    ASSERT_TRUE(until([&] { return player.present(display, vimp::Clock::now()) && display.ready; }));
+    EXPECT_FALSE(player.sample_movement(display));
+    EXPECT_EQ(display.reads, 1u);
+    EXPECT_EQ(player.prediction()->next_sequence(), 1u);
+    display.direction = vimp::MoveDirection::East;
+    ASSERT_TRUE(player.sample_movement(display));
+    ASSERT_TRUE(until([&] { return player.prediction()->acknowledged() == 1; }));
+    EXPECT_EQ(world.position(*player.player_entity()), (vimp::Position{0.25, 0, 0}));
+}
+
 TEST_F(NetworkTest, ReplicatesAuthoritativeMovementThroughAnAlternateWorldAdapter) {
     SingleEntityWorld world;
     world.initialize();

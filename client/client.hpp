@@ -1,5 +1,6 @@
 // ROCLIC
 #pragma once
+#include "adapters/interface/client_adapter.hpp"
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/voice/mixer.hpp"
@@ -81,6 +82,8 @@ class Client {
     bool send_voice(const voice::Pcm &samples, voice::Channel channel = {});
     bool ping();
     bool move(MoveDirection direction);
+    bool sample_movement(IClientAdapter &adapter);
+    bool present(IClientAdapter &adapter, Clock::time_point now);
     using WorldEventSink = std::function<void(const protocol::WorldEvent &)>;
     void set_world_event_sink(WorldEventSink sink) { worldEventSink_ = std::move(sink); }
     std::uint32_t extensions() const { return extensions_.value_or(0); }

@@ -176,7 +176,33 @@ bool Client::ping() {
     }
     return result == HeartbeatSend::Queued;
 }
+bool Client::sample_movement(IClientAdapter &adapter) {
+    if (state_ != ClientState::Active || pendingVehicleAction_ || !prediction_ ||
+        !prediction_->ready_to_issue())
+        return false;
+    const auto direction = adapter.movement();
+    return direction && move(*direction);
+}
+
+bool Client::present(IClientAdapter &adapter, Clock::time_point now) {
+    if (state_ != ClientState::Active)
+        return false;
+    const auto world = render_buffered_world(now);
+    if (!world || world->entities.size() > p::max_world_entities)
+        return false;
+    ClientFrame frame{world->sequence, world->entities, playerEntity_, vehicle_, vehicleSeat_,
+                      world_millis(now), {}, {}};
+    if (weather_)
+        frame.weather = weather_->value;
+    if (environment_)
+        frame.environment = environment_->value;
+    adapter.present(frame);
+    return true;
+}
+
 bool Client::move(MoveDirection direction) {
+    if (direction < MoveDirection::North || direction > MoveDirection::West)
+        return false;
     if (state_ != ClientState::Active || pendingVehicleAction_ || !prediction_ ||
         !prediction_->ready_to_issue())
         return false;

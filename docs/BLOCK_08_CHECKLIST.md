@@ -9,7 +9,7 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 | S36-01 | §§1–2. Inventory, contracts, dependency and evidence audit with a private comparison | VERIFIED | [Baseline audit](MASTER_AUDIT.md) |
 | S36-02 | §§3,14. Remove concrete simulator dependencies from dedicated startup, preserving empty and demo modes | VERIFIED | [Contract and conformance tests](ADAPTER.md#dedicated-provider-lifecycle) · [Release checks](VERIFICATION_REPORT.md#provider-validation) |
 | S36-03 | §§3,14. Verify startup rollback, lifetime, explicit vehicle behavior and teardown of a substitute provider | VERIFIED | [Contract and conformance tests](ADAPTER.md#dedicated-provider-lifecycle) · [Release checks](VERIFICATION_REPORT.md#provider-validation) |
-| S36-04 | §§5,14. Define input, event, world state, actor and transformation contracts with bounded validation | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S36-04 | §§5,14. Define input, event, world state, actor and transformation contracts with bounded validation | VERIFIED | [Client presentation and intent](ADAPTER.md#client-presentation-and-intent) · [Tests](VERIFICATION_REPORT.md#client-adapter-validation) |
 | S36-05 | §§1,14. Implement the game adapter only through a supported, authorized PC integration and validate it on the game | BLOCKED | Supported game build, documented integration interface and authorization required |
 
 ## 37. Transport, scale and world
