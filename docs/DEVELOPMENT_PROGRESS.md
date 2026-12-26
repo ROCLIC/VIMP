@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Cierre del bloque 7.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-07). La [revisión independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-07) aprobó 149d6b3. Se cotejaron 52/52 pruebas de Windows local, 51/51 de MSVC y 47/47 de Linux, más los cuatro casos instrumentados de Linux. Los siete bloques suman 785 requisitos verificados y 84 controles.
+
+**26 de diciembre de 2026 · Bloque 7, fases 2 a 19.** [Aceptación](BLOCK_07_EVIDENCE.md) completada en Windows local con 52 pruebas, cuatro cruces de dos revisiones de los binarios, prueba de la entrega 0.1.10 y firma e instalación de un recurso. Se añadieron las instrucciones de preparación del manifiesto y de localización de la herramienta. En la carga de 5000 bots en cinco instancias hubo nueve ticks tardíos. La [comparación](COMPETITIVE_MATRIX.md) limita la ventaja a los bytes de cuatro clientes inmóviles. El [registro de CI](VERIFICATION_REPORT.md#matriz-final-del-bloque-07) distingue las pruebas por configuración.
+
 **Bloque 7 · S31-02.** [Regresión de foco](VERIFICATION_REPORT.md#foco-del-launcher). Se aisló la navegación de teclado en un escritorio de prueba. El [ejecutor de aceptación](../tests/acceptance.py) contrasta el inventario de CTest antes de ejecutar fases y conserva el resultado real de cada intento.
 
 **26 de diciembre de 2026 · Bloque 7.** [Auditoría de entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07). Verificado el cierre anterior en e90060e y activados los controles de S31 a S35.

@@ -1,6 +1,6 @@
 # Auditoría técnica de VIMP
 
-**Comparación vigente del bloque 6.** La [matriz técnica](COMPETITIVE_MATRIX.md) recoge las mediciones actuales. Las previsiones y tareas de la auditoría original que sigue se conservan para rastrear su evolución. Consulta la [deuda actual](TECHNICAL_DEBT.md) antes de reabrirlas.
+**Comparación vigente del bloque 7.** La [matriz técnica](COMPETITIVE_MATRIX.md) recoge las mediciones actuales. Las previsiones y tareas de la auditoría original que sigue se conservan para rastrear su evolución. Consulta la [deuda actual](TECHNICAL_DEBT.md) antes de reabrirlas.
 
 ## Punto de partida histórico
 

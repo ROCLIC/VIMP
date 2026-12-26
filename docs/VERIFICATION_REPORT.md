@@ -14,6 +14,60 @@ En Windows, la prueba recorría los controles de una ventana oculta en el escrit
 
 [Escritorio de ensayo](../tests/launcher_desktop.py) crea un escritorio Win32 temporal sin cambiar el escritorio visible. El primer intento de heredar solo un identificador dejó el proceso en Default. La versión final establece el nombre mediante STARTUPINFO.lpDesktop y asocia el hilo de prueba y el lector de accesibilidad al mismo escritorio. [La prueba](../tests/launcher_access.py) verifica Tab, el retorno al inicio y los nombres accesibles de los 18 controles. Conserva el plazo de dos segundos y añade diagnóstico del control observado. Los recorridos de conexión se mantienen en [launcher_connect.py](../tests/launcher_connect.py). Los 30 arranques aislados pasaron y el caso de conexión completo pasó en 8,17 s. Se cerraron los procesos y se restauró el escritorio del hilo en cada recorrido. Sin dependencias nuevas.
 
+### Matriz final del bloque 07
+
+Revisión funcional `149d6b3336eac4ff6816a91d7c23f49254cbc111`. Los [resultados de aceptación](validation/S31-phases.json) incluyen los 52 casos locales sin omisiones. [Compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/51920737658) por plataforma. Los conjuntos están definidos en [CMake](../CMakeLists.txt). Linux excluye las cuatro pruebas específicas del launcher de Windows. La prueba de tipos de NUI requiere TypeScript instalado en el SDK y se ejecutó localmente. Los 403 casos nativos (322 generales, 66 de protocolo y 15 de almacenamiento) están incluidos en tres suites, por lo que no se suman a CTest.
+
+| Configuración Release | Resultado CTest | Tiempo en segundos | Panel en segundos |
+|---|---:|---:|---:|
+| Windows 10 LLVM MinGW | 52/52 | 425,73 | 80,85 |
+| [Ubuntu 24.04](https://github.com/ROCLIC/VIMP/actions/runs/51920737658/job/160527119095) | 47/47 | 339 | 55,53 |
+| [Windows Server 2022 MSVC](https://github.com/ROCLIC/VIMP/actions/runs/51920737658/job/160527118903) | 51/51 | 397 | 56,59 |
+
+Se cotejaron los XML de los [artefactos de CI](validation/S35-final.json) con sus huellas SHA-256. El launcher de MSVC completó la conexión en 8,86 s. El inventario de MSVC difiere del local únicamente por el caso de tipos de NUI. Ningún caso registrado quedó omitido. En local se suma el tiempo de ejecución de los casos. En CI se usa la duración que registra CTest en el XML. Linux pasó además la instalación y las cuatro pruebas instrumentadas con ASan y UBSan. Los [diagnósticos](https://github.com/ROCLIC/VIMP/actions/runs/51920737653) comprobaron 10 000 mundos por instrumentación de memoria y comportamiento indefinido y ejecutaron el banco de trabajadores con TSan. Pasaron los contratos de [MySQL, MariaDB y PostgreSQL](https://github.com/ROCLIC/VIMP/actions/runs/51920737701).
+
+### Control de publicación del bloque 07
+
+Se revisaron los cambios desde `e90060e` y se limitaron los resultados públicos a los campos necesarios para reproducirlos. Se comprobaron el árbol de trabajo, la evidencia local, los registros de pruebas y los artefactos de diagnóstico disponibles con patrones de claves privadas, tokens de proveedores, datos de acceso en URL y autorizaciones literales. En el paquete Linux se inspeccionaron 165 archivos. Dos alertas en cliente y servidor correspondían a un texto de cabecera OpenSSH terminado en NUL sin cuerpo de clave. El cotejo de los datos de entrega no identificó credenciales expuestas. Este control de patrones no garantiza detectar todos los formatos de secreto. Las pruebas usan rutas temporales y datos efímeros. No se cambió la web, se preservó la alpha y no se añadieron bibliotecas al proyecto.
+
+## Acta de cierre del bloque 07
+
+26 de diciembre de 2026 · **BLOCK COMPLETED — 100% VERIFIED**
+
+94 de 94 requisitos y 12 de 12 controles verificados. Cero requisitos pendientes, bloqueados o parciales. Sin errores de compilación pendientes, pruebas aplicables fallidas ni regresiones conocidas introducidas por el bloque. Para cotejar los siete bloques desde la raíz con el historial completo, ejecuta `python -B scripts/check_blocks.py --close 7`. Los siete bloques reúnen 785 requisitos y 84 controles.
+
+| Apartado | Originales | Verificados | Pendientes | Bloqueados |
+|---|---:|---:|---:|---:|
+| S31 · Fases de ejecución | 22 | 22 | 0 | 0 |
+| S32 · Evaluación continua | 11 | 11 | 0 | 0 |
+| S33 · Criterios de aceptación | 25 | 25 | 0 | 0 |
+| S34 · Restricciones | 17 | 17 | 0 | 0 |
+| S35 · Ejecución y entrega | 19 | 19 | 0 | 0 |
+| Total | 94 | 94 | 0 | 0 |
+
+[Lista de control](BLOCK_07_CHECKLIST.md) · [Aceptación](BLOCK_07_EVIDENCE.md) · [Evaluación](COMPETITIVE_MATRIX.md) · [Perfiles](validation/S31-tick.json) · [Resultados de las tres configuraciones](validation/S35-final.json).
+
+La revisión de entrada en `e90060e` dio paso a `b0d94c0c723559d9c10192aaf77af9defc58201b` y al cambio funcional `149d6b3336eac4ff6816a91d7c23f49254cbc111`. El historial distingue la implementación de la consolidación documental. El bloque añade el control de inventario por fase y aísla el recorrido de accesibilidad. La pérdida de foco pasó de 3/30 a 0/30 en el ensayo controlado. Se documentaron la versión de un recurso distribuible y la ruta de la herramienta de instalación. Se preservan los contratos y módulos de la base. No se incorporó código externo ni se cambió la publicación 0.1.10.
+
+Se comprobó la instalación y el movimiento entre revisiones, la recuperación de recursos y datos, la navegación, los permisos, los ejemplos de roleplay y la distribución. El p95 de trabajo del tick con 1024 bots pasó de 27,54 a 21,62 ms en la comparación de variantes. El RTT p95 subió de 72,32 a 75,23 ms. Las cinco instancias de mil bots cerraron con nueve ticks tardíos y convergencia final. La menor cantidad de bytes ofrecidos solo se demostró en la escena inmóvil. Se mantienen los [límites de validación](TECHNICAL_DEBT.md), incluido el uso del adaptador simulado. La integración real con GTA VI queda fuera de esta aceptación.
+
+### Archivos del bloque 07
+
+| Cambio | Rutas |
+|---|---|
+| Pruebas nuevas | `tests/acceptance.py`, `tests/launcher_desktop.py` |
+| Pruebas modificadas | `tests/launcher_access.py`, `tests/launcher_connect.py` |
+| Documentación nueva | `docs/BLOCK_07_EVIDENCE.md` |
+| Resultados nuevos en `docs/validation/` | `S31-phases.json`, `S31-compat.json`, `S31-scale.json`, `S31-tick.json`, `S31-wire.csv`, `S31-interest.csv`, `S32-loopback.json`, `S35-final.json` |
+| Control y seguimiento en `docs/` | `BLOCK_STATUS.md`, `BLOCK_07_CHECKLIST.md`, `VERIFICATION_REPORT.md`, `DEVELOPMENT_PROGRESS.md`, `NEXT_ACTIONS.md` |
+| Referencias actualizadas en `docs/` | `IMPLEMENTATION_PLAN.md`, `COMPETITIVE_MATRIX.md`, `TECHNICAL-AUDIT.md`, `VALIDATION.md`, `SDK.md` |
+
+## Auditoría independiente del bloque 07
+
+**Auditoría independiente bloque 07** `APPROVED` `149d6b3336eac4ff6816a91d7c23f49254cbc111`
+
+El 26 de diciembre de 2026 el revisor independiente contrastó las secciones 31 a 35 con los enunciados conservados, el código y los resultados. Recalculó medianas, cotejó las 72 entradas y salidas y revisó los casos de rechazo del ejecutor y la procedencia. Tras finalizar MSVC comprobó los XML y las huellas en las tres configuraciones. Confirmó los 94 criterios y los controles previos sin detectar omisiones, fallos ni regresiones que impidan el cierre. Los cambios posteriores a la revisión funcional se limitan a documentación y evidencia en `docs/`.
+
 ## Entrada del bloque 06
 
 25 de diciembre de 2026. La rama principal local y remota coincide en `af0f168`. El control `python scripts/check_blocks.py --close 5` confirmó el cierre antes de cambiar el bloque activo. Se conserva la aprobación funcional de `7bc550c`. Se cotejaron los apartados 26 a 30 de la directiva original con la [lista de 104 requisitos](BLOCK_06_CHECKLIST.md). Ningún resultado anterior se contabiliza automáticamente. La ejecución se limita al mundo simulado de VIMP.

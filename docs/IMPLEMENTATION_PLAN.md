@@ -2,6 +2,12 @@
 
 [Estado de los bloques y cierres anteriores](BLOCK_STATUS.md) · [Próxima acción](NEXT_ACTIONS.md)
 
+## Bloque 7
+
+La [secuencia de aceptación](BLOCK_07_EVIDENCE.md) conserva las veinte fases de la sección 31. Primero se fijan las revisiones y se corrigen las regresiones. Se verifica el motor antes de comprobar los recorridos de usuario y después se mide el rendimiento. La [matriz](COMPETITIVE_MATRIX.md) delimita las comparaciones. El [control de cierre](BLOCK_STATUS.md) exige las secciones 31 a 35 y una revisión independiente del código.
+
+## Historial del bloque 6
+
 Los bloques 1 a 5 fijan la base funcional. Su última revisión archivada es af0f168. Los resultados históricos conservan los binarios y el alcance que se midieron. El plan actual trabaja sobre las interfaces existentes del dedicado, cliente, panel y SDK.
 
 | Orden dentro del bloque 6 | Entrada | Criterio de salida |

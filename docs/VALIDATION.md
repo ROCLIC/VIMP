@@ -1,5 +1,7 @@
 # Validación de VIMP 0.1.10
 
+La [aceptación del bloque 7](BLOCK_07_EVIDENCE.md) identifica la revisión comprobada, los ensayos del ZIP 0.1.10 y los resultados posteriores. Los recuentos de la revisión original que siguen son históricos.
+
 ## Incremento validado en la rama principal
 
 La compilación local de Windows del commit `78b3d07` completó 12 suites, con 103 casos

@@ -5,7 +5,9 @@
 
 **Bloque activo** 7. [Lista](BLOCK_07_CHECKLIST.md) · [Entrada](VERIFICATION_REPORT.md#entrada-del-bloque-07).
 
-**Reanudar** S31-03. Ejecutar en orden la validación de las fases 2 a 19 desde una compilación limpia de cambios locales.
+**Bloque 7 cerrado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-07) · [Resultados de aceptación](BLOCK_07_EVIDENCE.md) · [Auditoría](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-07).
+
+Para reproducir el cierre con el historial completo, ejecuta `python -B scripts/check_blocks.py --close 7`. Las siete listas quedan verificadas. El siguiente alcance requiere una nueva directiva. Antes de modificar código, conservar el commit de cierre como referencia y revalidar los contratos afectados. Los [límites de las pruebas](TECHNICAL_DEBT.md) siguen orientando la validación futura.
 
 ## Historial del bloque 6
 

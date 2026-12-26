@@ -1,0 +1,195 @@
+{
+  "revision": "149d6b3336eac4ff6816a91d7c23f49254cbc111",
+  "registered": 52,
+  "phases": {
+    "2": {
+      "started_utc": "2026-12-26T08:18:06+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-protocol-tests": 0.0452895,
+        "vimp-version-matrix": 3.16527,
+        "vimp-cli-smoke": 8.53689,
+        "vimp-transport-conditions": 4.81938
+      },
+      "finished_utc": "2026-12-26T08:18:23+00:00"
+    },
+    "3": {
+      "started_utc": "2026-12-26T08:18:36+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-state-properties": 0.144847,
+        "vimp-scenario-smoke": 5.52521
+      },
+      "finished_utc": "2026-12-26T08:18:42+00:00"
+    },
+    "4": {
+      "started_utc": "2026-12-26T08:18:42+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-vehicle-fleet-smoke": 11.3977,
+        "vimp-vehicle-seating-smoke": 4.65097
+      },
+      "finished_utc": "2026-12-26T08:18:58+00:00"
+    },
+    "5": {
+      "started_utc": "2026-12-26T08:18:58+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-resource-profile-smoke": 4.14419,
+        "vimp-resource-failure-smoke": 4.14186
+      },
+      "finished_utc": "2026-12-26T08:19:06+00:00"
+    },
+    "6": {
+      "started_utc": "2026-12-26T08:19:06+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-resource-lab": 0.95392,
+        "vimp-migrated-resource-smoke": 6.19325
+      },
+      "finished_utc": "2026-12-26T08:19:13+00:00"
+    },
+    "7": {
+      "started_utc": "2026-12-26T08:19:13+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-sdk-smoke": 3.62424,
+        "vimp-sdk-quickstart": 0.482976,
+        "vimp-sdk-reference": 0.576948,
+        "vimp-sdk-editor": 1.11522
+      },
+      "finished_utc": "2026-12-26T08:19:19+00:00"
+    },
+    "8": {
+      "started_utc": "2026-12-26T08:19:19+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-nui-preview-smoke": 0.919055,
+        "vimp-nui-types-smoke": 3.23024,
+        "vimp-nui-bridge-smoke": 4.01806,
+        "vimp-nui-demo-smoke": 0.896405
+      },
+      "finished_utc": "2026-12-26T08:19:28+00:00"
+    },
+    "9": {
+      "started_utc": "2026-12-26T08:19:28+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-storage-tests": 3.109,
+        "vimp-resource-storage-smoke": 7.05658
+      },
+      "finished_utc": "2026-12-26T08:19:39+00:00"
+    },
+    "10": {
+      "started_utc": "2026-12-26T08:19:39+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-tests": 65.2788
+      },
+      "finished_utc": "2026-12-26T08:20:44+00:00"
+    },
+    "11": {
+      "started_utc": "2026-12-26T08:20:44+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-invite-smoke": 13.6003
+      },
+      "finished_utc": "2026-12-26T08:20:58+00:00"
+    },
+    "12": {
+      "started_utc": "2026-12-26T08:20:58+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-directory-contract": 1.22495,
+        "vimp-directory-smoke": 4.77059,
+        "vimp-launcher-update": 4.87284,
+        "vimp-launcher-connect": 8.08484,
+        "vimp-launcher-account": 7.77137,
+        "vimp-launcher-smoke": 7.05059
+      },
+      "finished_utc": "2026-12-26T08:21:31+00:00"
+    },
+    "13": {
+      "started_utc": "2026-12-26T08:22:00+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-panel-browser": 80.848,
+        "vimp-panel-lifecycle": 1.11359,
+        "vimp-panel-contention": 1.08326,
+        "vimp-panel-concurrent": 1.89284,
+        "vimp-panel-rejection": 1.07825,
+        "vimp-panel-smoke": 3.05343,
+        "vimp-managed-smoke": 15.1828
+      },
+      "finished_utc": "2026-12-26T08:23:44+00:00"
+    },
+    "14": {
+      "started_utc": "2026-12-26T08:23:44+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-roleplay-smoke": 57.9417
+      },
+      "finished_utc": "2026-12-26T08:24:42+00:00"
+    },
+    "15": {
+      "started_utc": "2026-12-26T08:24:42+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-install-provenance-smoke": 0.359209,
+        "vimp-repository-smoke": 20.352
+      },
+      "finished_utc": "2026-12-26T08:25:03+00:00"
+    },
+    "16": {
+      "started_utc": "2026-12-26T08:25:39+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-load-smoke": 6.65323,
+        "vimp-scale-smoke": 5.68575,
+        "vimp-load-bots": 5.54892,
+        "vimp-load-zones": 4.86786,
+        "vimp-load-dedicated": 3.32362
+      },
+      "finished_utc": "2026-12-26T08:26:06+00:00"
+    },
+    "17": {
+      "started_utc": "2026-12-26T08:26:58+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-wire-bench": 0.0172978,
+        "vimp-entity-bench": 0.0252873,
+        "vimp-view-jobs": 0.0967968,
+        "vimp-dedicated-tick-profile": 3.59647,
+        "vimp-dedicated-adaptive-tick": 5.15004
+      },
+      "finished_utc": "2026-12-26T08:27:07+00:00"
+    },
+    "18": {
+      "started_utc": "2026-12-26T08:29:52+00:00",
+      "status": "passed",
+      "seconds": {
+        "vimp-inspect": 1.66756,
+        "vimp-inspector-browser": 14.7854
+      },
+      "finished_utc": "2026-12-26T08:30:08+00:00"
+    }
+  },
+  "focus": {
+    "initial_attempts": 30,
+    "initial_lost_focus": [
+      "miss 19 wanted 101 got None shift 0",
+      "miss 23 wanted 107 got None shift 0",
+      "miss 25 wanted 122 got None shift 0"
+    ],
+    "isolated_attempts": 30,
+    "isolated_passed": 30
+  },
+  "alpha_zip_sha256": "d5f2df0d70fe5955ab9552f6c1ba422d39c531dab924c390b320cdb91a1d24b6",
+  "alpha_launcher": "passed",
+  "package_test": {
+    "resource": "piloto",
+    "version": "1.0.0",
+    "bytes": 724,
+    "install": "passed"
+  }
+}

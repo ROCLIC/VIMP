@@ -1,0 +1,373 @@
+{
+  "date": "2026-12-26",
+  "harness_sha256": "5a3a014707234f3247dd41e77357986f2d7a751e5a84db56a6fe3ae16731d1aa",
+  "systems": {
+    "VIMP": {
+      "revision": "149d6b3336eac4ff6816a91d7c23f49254cbc111",
+      "server_sha256": "934b20626307a075f4fa9f48e54beaca9dde5b0df98d678118a8f5ff21e49b30",
+      "client_sha256": "e7e6692b0223443d81e0c606345f24f2569184798994ecf071270f0b62cab5af"
+    },
+    "A": {
+      "revision": "60ea182faa435df8e221008595c40b3746dcb779",
+      "server_sha256": "bc1ca5a7366c45dbc11047d3020fd359f148cd867dbbc1ca610d61aac1f0769c",
+      "client_sha256": "656d044ba05aa69b17b8ddb23e483efd873da4d9747c3e7c65b86f1496357cfa"
+    },
+    "B": {
+      "revision": "34287801c51896e4675709ab4ab105f2610c3714",
+      "server_sha256": "ceb955ff8ad74f47fe82db121e18a46eddd1574551a135fd2dfd14b5772f9830",
+      "client_sha256": "7125cecece4f071d733afabe5f064e17d499a4592666d42927120ff0b2290d2f"
+    }
+  },
+  "capture_s": [
+    1.25,
+    5.25
+  ],
+  "delayed_profile_outage_s": [
+    2.75,
+    2.9
+  ],
+  "results": [
+    {
+      "system": "VIMP",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 28,
+        "bytes": 1884,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 339,
+        "bytes": 26743,
+        "dropped": 0
+      },
+      "run": 1,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "A",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 328,
+        "bytes": 25720,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 63616,
+        "dropped": 0
+      },
+      "run": 1,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "B",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 337,
+        "bytes": 16226,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 44789,
+        "dropped": 0
+      },
+      "run": 1,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "VIMP",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 31,
+        "bytes": 1999,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 343,
+        "bytes": 26867,
+        "dropped": 12
+      },
+      "run": 1,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "A",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 328,
+        "bytes": 25720,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 63616,
+        "dropped": 12
+      },
+      "run": 1,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "B",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 335,
+        "bytes": 16126,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 47498,
+        "dropped": 12
+      },
+      "run": 1,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "B",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 336,
+        "bytes": 16176,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 44144,
+        "dropped": 0
+      },
+      "run": 2,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "A",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 328,
+        "bytes": 25720,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 63616,
+        "dropped": 0
+      },
+      "run": 2,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "VIMP",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 31,
+        "bytes": 1983,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 334,
+        "bytes": 26402,
+        "dropped": 0
+      },
+      "run": 2,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "B",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 337,
+        "bytes": 16226,
+        "dropped": 11
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 44144,
+        "dropped": 12
+      },
+      "run": 2,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "A",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 332,
+        "bytes": 26044,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 63616,
+        "dropped": 12
+      },
+      "run": 2,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "VIMP",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 28,
+        "bytes": 1893,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 332,
+        "bytes": 26310,
+        "dropped": 12
+      },
+      "run": 2,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "VIMP",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 32,
+        "bytes": 2016,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 334,
+        "bytes": 26238,
+        "dropped": 0
+      },
+      "run": 3,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "A",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 328,
+        "bytes": 25720,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 63616,
+        "dropped": 0
+      },
+      "run": 3,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "B",
+      "delay_ms": 0,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 335,
+        "bytes": 16126,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 44531,
+        "dropped": 0
+      },
+      "run": 3,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "VIMP",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 29,
+        "bytes": 1930,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 343,
+        "bytes": 27035,
+        "dropped": 12
+      },
+      "run": 3,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "A",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 328,
+        "bytes": 25720,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 63616,
+        "dropped": 12
+      },
+      "run": 3,
+      "joined": 4,
+      "exited": 4
+    },
+    {
+      "system": "B",
+      "delay_ms": 35,
+      "participants": 4,
+      "seconds": 4.0,
+      "up": {
+        "datagrams": 336,
+        "bytes": 16176,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 336,
+        "bytes": 50723,
+        "dropped": 8
+      },
+      "run": 3,
+      "joined": 4,
+      "exited": 4
+    }
+  ]
+}

@@ -300,6 +300,16 @@ Usa `--entry` para seleccionar la raíz de un grafo de dependencias. Las pruebas
 
 ## Paquetes portables
 
+Para publicar el ejemplo de `quickstart`, añade el campo de primer nivel `"version": "1.0.0"` al objeto existente de `recursos/piloto/resource.json`. Conserva sus scripts y permisos. La plantilla local puede ejecutarse sin este campo. La firma de un paquete distribuible lo requiere. Usa un directorio de trabajo privado, una semilla de firma de 32 bytes generada aleatoriamente fuera del recurso y nombres de salida nuevos.
+
+```text
+vimp-resource check recursos
+vimp-resource check-client recursos
+vimp-resource sign recursos/piloto seed editor.pub piloto.sig
+```
+
+En este ejemplo `seed` representa el archivo privado de tu directorio de trabajo. Mantenlo fuera de Git y de los archivos que distribuyas. Si usas el script `sdk/bundle.py` desde el código fuente, añade `--tool` con la ruta absoluta al ejecutable `vimp-resource` instalado. La ruta predeterminada presupone que existe `bin/` junto a `sdk/`.
+
 Con una carpeta versionada y su firma, ejecuta `vimp-resource pack recursos/piloto editor.pub piloto.sig piloto.vimp`. La herramienta verifica primero la clave de confianza y escribe en un archivo nuevo los 64 bytes de firma y la representación canónica VIMP-resource-v1. Para instalar un recurso independiente ejecuta `python sdk/bundle.py piloto.vimp editor.pub destino`. El instalador verifica la firma, los nombres y la igualdad de todos los bytes antes de publicar el destino. Usa una clave pública de procedencia conocida. Mantén la semilla privada fuera del directorio de distribución.
 
 ## Pruebas de recursos
