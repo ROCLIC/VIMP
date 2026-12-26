@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S39-06. Comprobar la lista de acceso persistente tanto al emitir una invitación como al entrar en el servidor privado.
+**Reanudar** S36-04. Validar los contratos del cliente para entrada, estado de la escena y eventos antes de ampliar la replicación.
 
 ## Historial del bloque 7
 

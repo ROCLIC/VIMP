@@ -411,7 +411,7 @@ int main(int argc, char **argv) {
                 if (measure)
                     phaseSample.lua = vimp::Clock::now() - luaStarted;
                 if (moderation)
-                    server.update_bans(moderation->snapshot());
+                    server.update_admission(moderation->snapshot());
                 server.poll(measure ? &phaseSample.poll : nullptr);
                 if (panel)
                     panel->poll(server, resources);

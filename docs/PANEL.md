@@ -185,3 +185,11 @@ Ante 401, recuperar la sesión. Con 403, revisar origen, CSRF y permisos antes d
 The managed overview adds optional `metrics.cpu_cores`, `metrics.rss_bytes` and `metrics.peak_rss_bytes`. CPU is process CPU seconds per elapsed second on a monotonic clock. Values above one represent concurrent CPU use. The worker uses Windows process counters or Linux getrusage and /proc/self/statm. The first CPU observation, unavailable counters and interrupted connections display a dash. Each process starts a fresh meter. Process resident memory includes the runtime and native allocations. The Lua KiB value describes the resource heaps. File I/O and meter sampling stay off the simulation thread.
 
 On 26 December the Release build passed the five Core cases, seven managed and panel suites, and two load regressions. Browser checks require numeric CPU, current and peak resident memory and clearing the display if the overview cannot be reached.
+
+## Private access list
+
+En **Acceso al servidor privado** añade los nombres de las invitaciones y pulsa **Activar lista**. El servidor expulsará a quienes queden fuera. Una lista activa vacía impide entrar a todos. Puedes desactivarla sin perder los nombres. Cada entrada privada administra su propia lista. Una suspensión vigente siempre prevalece. Un nombre aprobado todavía necesita su invitación.
+
+The existing `moderate` permission controls reading and writing the list. `POST /v1/admin/managed/moderate` accepts exactly `{"action":"restrict"}` or `{"action":"unrestrict"}` for policy changes and `{"action":"allow","name":"Harbor"}` or `{"action":"disallow","name":"Harbor"}` for membership. The service resolves the scope from the managed instance. Duplicate operations return 409. Writes use the existing CSRF checks and transactional audit trail. The private managed snapshot includes `allowlist.enabled` and sorted `allowlist.players` for moderators. Access reads share the existing moderation audit event `managed/bans/read`.
+
+Open the directory database with the current service before starting the dedicated reader. The migration adds two tables and keeps existing entries unrestricted. A scope accepts up to 1024 distinct names, trimmed and case-folded in printable ASCII.

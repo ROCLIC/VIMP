@@ -179,7 +179,7 @@ Server::~Server() {
     }
 }
 bool Server::blocked(std::string name) const {
-    if (!bans_)
+    if (!admission_)
         return false;
     const auto first = name.find_first_not_of(' ');
     if (first == std::string::npos)
@@ -188,7 +188,7 @@ bool Server::blocked(std::string name) const {
     for (char &c : name)
         if (c >= 'A' && c <= 'Z')
             c = static_cast<char>(c + ('a' - 'A'));
-    return bans_->contains(name);
+    return admission_->denies(name);
 }
 
 bool Server::dismiss(std::uint64_t session) {
@@ -204,13 +204,25 @@ bool Server::dismiss(std::uint64_t session) {
 }
 
 void Server::update_bans(std::shared_ptr<const std::set<std::string>> names) {
-    if (!names && !moderationUnavailable_)
+    if (!names)
+        return update_admission(nullptr);
+    auto policy = std::make_shared<AdmissionPolicy>();
+    if (admission_) {
+        policy->restricted = admission_->restricted;
+        policy->allowed = admission_->allowed;
+    }
+    policy->banned = *names;
+    update_admission(std::move(policy));
+}
+
+void Server::update_admission(std::shared_ptr<const AdmissionPolicy> policy) {
+    if (!policy && !moderationUnavailable_)
         logger_->warn("[AUTH] Moderation unavailable, admission paused");
-    moderationUnavailable_ = !names;
-    if (!names || names == bans_)
+    moderationUnavailable_ = !policy;
+    if (!policy || policy == admission_)
         return;
-    bans_ = std::move(names);
-    if (bans_->empty())
+    admission_ = std::move(policy);
+    if (admission_->banned.empty() && !admission_->restricted)
         return;
     std::set<std::uint64_t> denied;
     for (const auto &session : sessions_)

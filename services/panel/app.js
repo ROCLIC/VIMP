@@ -20,6 +20,8 @@ const activityLabels = {
   enroll: "Registró", edit: "Editó", rotate: "Renovó el token de", remove: "Retiró",
   start_requested: "Solicitó iniciar", restart_requested: "Solicitó reiniciar",
   ban: "Suspendió", unban: "Restituyó el acceso a",
+  allow: "Añadió a la lista", disallow: "Retiró de la lista",
+  restrict: "Activó la lista de", unrestrict: "Desactivó la lista de",
   stop_requested: "Solicitó detener", invite: "Emitió una invitación para",
 };
 const stateLabels = {
@@ -279,6 +281,15 @@ function renderManaged(server) {
   get("restart-server").disabled = runtimeBusy || server.state !== "running";
   get("stop-server").disabled = runtimeBusy || !["starting", "running"].includes(server.state);
   get("moderation").hidden = !server.invitations || !server.entry || !can("moderate");
+  const list = server.allowlist || { enabled: false, players: [] };
+  get("list-count").textContent = (list.enabled ? "Lista activa" : "Lista inactiva") + " · " + list.players.length;
+  get("toggle-list").textContent = list.enabled ? "Desactivar lista" : "Activar lista";
+  get("toggle-list").value = list.enabled ? "unrestrict" : "restrict";
+  get("allowed-players").replaceChildren(...list.players.map(name => {
+    const item = document.createElement("li");
+    item.textContent = name;
+    return item;
+  }));
   const bans = server.bans || [];
   get("ban-count").textContent = "Suspensiones vigentes · " + bans.length;
   get("active-bans").replaceChildren(...bans.map(ban => {
@@ -519,6 +530,27 @@ get("server-form").onsubmit = async (event) => {
   }
 };
 
+async function changeList(button, name) {
+  const action = button.value;
+  const prompt = {
+    allow: "Se añadirá a " + name + " a la lista de acceso.",
+    disallow: "Se retirará a " + name + ". Si la lista está activa se cerrará su sesión.",
+    restrict: "Se desconectará a quienes estén fuera de la lista. Si está vacía, nadie podrá entrar.",
+    unrestrict: "Podrá entrar cualquier persona con invitación válida y sin suspensión.",
+  }[action];
+  if (!await confirmAction("Lista de acceso", prompt, button.textContent)) return;
+  await run(button, async () => {
+    await request("managed/moderate", { action, name });
+    await refresh(true);
+    message("Lista de acceso actualizada.");
+  });
+}
+get("toggle-list").onclick = event => changeList(event.currentTarget);
+get("list-form").onsubmit = event => {
+  event.preventDefault();
+  return changeList(event.submitter, new FormData(event.currentTarget).get("name"));
+};
+
 for (const action of ["ban", "unban"]) {
   get(action + "-form").onsubmit = async (event) => {
     event.preventDefault();
@@ -529,13 +561,13 @@ for (const action of ["ban", "unban"]) {
     if (suspend) data.seconds = Number(fields.get("minutes")) * 60;
     const title = suspend ? "Suspender acceso" : "Restituir acceso";
     const prompt = suspend ? "Se cerrará la sesión de " + data.name + " y se bloqueará su acceso durante " +
-      fields.get("minutes") + " minutos." : "Se permitirá emitir invitaciones para " + data.name + ".";
+      fields.get("minutes") + " minutos." : "Se levantará la suspensión de " + data.name + ".";
     if (!await confirmAction(title, prompt, title)) return;
     await run(form.querySelector("button"), async () => {
       const { expires } = await request("managed/moderate", data);
       await refresh(true);
       message(expires ? "Acceso suspendido hasta " + new Date(expires * 1000).toLocaleString() :
-        "Acceso restituido.");
+        "Suspensión retirada.");
     });
   };
 }
@@ -545,7 +577,7 @@ const labels = {
   viewer: "Consulta", moderator: "Moderación", operator: "Operación", admin: "Administración",
   process: "Procesos y reinicios", resources: "Recursos", directory: "Directorio", logs: "Registro",
   config: "Configuración", audit: "Auditoría", console: "Consola", kick: "Expulsiones",
-  invite: "Invitaciones", moderate: "Baneos",
+  invite: "Invitaciones", moderate: "Control de acceso",
 };
 async function loadAccess() {
   const session = csrf;

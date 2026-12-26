@@ -73,6 +73,13 @@ class DirectoryStore:
                 CREATE TABLE IF NOT EXISTS panel_thresholds (
                     scope TEXT PRIMARY KEY, percent INTEGER NOT NULL CHECK(percent BETWEEN 1 AND 100)
                 );
+                CREATE TABLE IF NOT EXISTS restricted_servers (
+                    scope TEXT PRIMARY KEY REFERENCES servers(id) ON DELETE CASCADE
+                ) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS player_allowlist (
+                    scope TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+                    player TEXT NOT NULL, PRIMARY KEY(scope, player)
+                ) WITHOUT ROWID;
                 CREATE TABLE IF NOT EXISTS player_bans (
                     scope TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
                     player TEXT NOT NULL, expires INTEGER NOT NULL,
@@ -385,12 +392,48 @@ class DirectoryStore:
                 "SELECT player,expires FROM player_bans WHERE scope=? AND expires>? "
                 "ORDER BY expires,player LIMIT 1024", (scope, int(time.time())))]
 
+    def allowlist(self, scope):
+        self.validate_id(scope)
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN")
+            enabled = db.execute("SELECT 1 FROM restricted_servers WHERE scope=?", (scope,)).fetchone()
+            players = db.execute("SELECT player FROM player_allowlist WHERE scope=? ORDER BY player LIMIT 1024",
+                                 (scope,))
+            return {"enabled": bool(enabled), "players": [row[0] for row in players]}
+
+    def change_allowlist(self, scope, action, *, operator, name=None):
+        self.validate_id(scope)
+        member = action in ("allow", "disallow")
+        if not member and (action not in ("restrict", "unrestrict") or name is not None):
+            raise ValueError("Invalid list operation")
+        player = self.player_key(name) if member else None
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM servers WHERE id=?", (scope,)).fetchone():
+                raise DirectoryConflict("Unknown moderation scope")
+            if action == "restrict":
+                change = db.execute("INSERT OR IGNORE INTO restricted_servers VALUES (?)", (scope,))
+            elif action == "unrestrict":
+                change = db.execute("DELETE FROM restricted_servers WHERE scope=?", (scope,))
+            elif action == "allow":
+                size = db.execute("SELECT count(*) FROM player_allowlist WHERE scope=?", (scope,)).fetchone()[0]
+                if size >= 1024:
+                    raise DirectoryConflict("Allowlist limit reached")
+                change = db.execute("INSERT OR IGNORE INTO player_allowlist VALUES (?,?)", (scope, player))
+            else:
+                change = db.execute("DELETE FROM player_allowlist WHERE scope=? AND player=?", (scope, player))
+            if not change.rowcount:
+                raise DirectoryConflict("Access rule unchanged")
+            self._record(db, operator, action, scope + "/" + player if player else scope)
+
     def blocked(self, scope, name):
         self.validate_id(scope)
         player = self.player_key(name)
         with closing(self.connect()) as db:
             return db.execute(
-                "SELECT 1 FROM player_bans WHERE scope=? AND player=? AND expires>?",
+                "SELECT 1 WHERE EXISTS(SELECT 1 FROM player_bans WHERE scope=?1 AND player=?2 AND expires>?3) "
+                "OR (EXISTS(SELECT 1 FROM restricted_servers WHERE scope=?1) AND "
+                "NOT EXISTS(SELECT 1 FROM player_allowlist WHERE scope=?1 AND player=?2))",
                 (scope, player, int(time.time())),
             ).fetchone() is not None
 

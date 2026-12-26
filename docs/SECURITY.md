@@ -112,3 +112,9 @@ Usa el [inspector](SCENARIOS.md#inspector-de-sesiones-locales) solo en el equipo
 ## Player enrollment and recovery
 
 Only the local service operator may issue codes after verifying the user out of band. Follow the [directory procedure](DIRECTORY.md#player-lifecycle). The design uses expiring, single-use, account-bound codes and requires a new login after recovery, following [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html). Operator accounts and game invitations remain separate. Do not use display names as proof of ownership. A leaked unused code allows setting that account's password during its validity period. Issue a replacement immediately if delivery is uncertain.
+
+## Managed admission policy
+
+Private managed entries can require [list membership](PANEL.md#private-access-list). This filters names bound to valid invitation tickets. The issuing operator must verify who receives the ticket. A display name alone provides no proof of account ownership. Direct connections outside managed private mode do not acquire this protection.
+
+The issuer reads current database rules. The dedicated reader samples bans, allowlist mode and members together every 250 ms plus database and scheduling latency. Enforcement is asynchronous. A committed edit can race admission until the next successful refresh. When the policy changes, the server disconnects newly denied players and expires their suspended sessions. A read failure pauses admission and resume while preserving live connections. A removed scope or missing schema prevents initial policy loading.

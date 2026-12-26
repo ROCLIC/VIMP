@@ -156,6 +156,7 @@ class PanelRoutes:
             state["logs"] = []
         if "moderate" in identity["rights"] and self.managed.entry and self.managed.join_key:
             state["bans"] = self.store.active_bans(self.managed.entry)
+            state["allowlist"] = self.store.allowlist(self.managed.entry)
         return state
 
     def post(self, handler):
@@ -184,7 +185,8 @@ class PanelRoutes:
             raise ValueError("Invalid panel record")
         identity = self.access.rights(session["name"])
         permission = WRITES.get(operation)
-        if body.get("action") in ("start", "restart", "stop", "ban", "unban", "restore", "create"):
+        if body.get("action") in ("start", "restart", "stop", "ban", "unban", "restore", "create",
+                                   "allow", "disallow", "restrict", "unrestrict"):
             handler.audit_detail = body["action"]
         if not permission:
             return handler.reply(HTTPStatus.NOT_FOUND, {"error": "not_found"})
@@ -278,6 +280,11 @@ class PanelRoutes:
             scope = self.managed.entry
             if not scope or not self.managed.join_key:
                 return handler.reply(HTTPStatus.FORBIDDEN, {"error": "private_entry_required"})
+            action = body.get("action")
+            if ((action in ("restrict", "unrestrict") and set(body) == {"action"}) or
+                    (action in ("allow", "disallow") and set(body) == {"action", "name"})):
+                self.store.change_allowlist(scope, action, name=body.get("name"), operator=session["name"])
+                return handler.reply(HTTPStatus.OK, {"updated": True})
             if body.get("action") == "ban" and set(body) == {"action", "name", "seconds"}:
                 expires = self.store.ban(scope, body["name"], body["seconds"], operator=session["name"])
             elif body.get("action") == "unban" and set(body) == {"action", "name"}:

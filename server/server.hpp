@@ -1,6 +1,7 @@
 // ROCLIC
 #pragma once
 #include "engine/core/config.hpp"
+#include "server/admission.hpp"
 #include "engine/core/player_roster.hpp"
 #include "engine/networking/ping_tracker.hpp"
 #include "engine/voice/frame.hpp"
@@ -47,6 +48,7 @@ class Server {
     bool set_voice_permissions(std::uint64_t session, voice::Permissions permissions);
     bool manage_voice_channel(std::uint64_t actor, std::uint64_t target, voice::Channel channel);
     bool dismiss(std::uint64_t session);
+    void update_admission(std::shared_ptr<const AdmissionPolicy> policy);
     void update_bans(std::shared_ptr<const std::set<std::string>> names);
     void enable_voice(double radius);
     void start();
@@ -232,7 +234,7 @@ class Server {
     std::shared_ptr<spdlog::logger> logger_;
     IGameAdapter *world_;
     JoinTickets *tickets_;
-    std::shared_ptr<const std::set<std::string>> bans_;
+    std::shared_ptr<const AdmissionPolicy> admission_;
     bool moderationUnavailable_ = false;
     bool blocked(std::string name) const;
     ResourceEventSink resourceEventSink_;

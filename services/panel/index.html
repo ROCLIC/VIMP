@@ -161,6 +161,15 @@
           </form>
           <div id="moderation" hidden>
             <h3>Acceso al servidor privado</h3>
+            <p id="list-count" class="muted"></p>
+            <ul id="allowed-players"></ul>
+            <form id="list-form" class="inline-form">
+              <label>Nombre de la invitación<input name="name" maxlength="32" pattern="[ -~]{1,32}" required></label>
+              <button type="submit" value="allow" class="secondary">Añadir a la lista</button>
+              <button type="submit" value="disallow" class="secondary">Quitar de la lista</button>
+            </form>
+            <button type="button" id="toggle-list" class="secondary">Activar lista</button>
+            <p class="muted">La invitación sigue siendo obligatoria. Las suspensiones tienen prioridad.</p>
             <p id="ban-count" class="muted"></p>
             <ul id="active-bans"></ul>
             <form id="ban-form" class="inline-form">

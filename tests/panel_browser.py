@@ -63,6 +63,15 @@ def journey(page, origin, password, screenshot, binary, port, config):
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1360, "height": 900})
+    page.fill('#list-form [name="name"]', "Harbor")
+    for selector, result in (('#list-form [value="allow"]', "inactiva · 1"),
+                             ("#toggle-list", "Lista activa · 1"),
+                             ("#toggle-list", "Lista inactiva · 1"),
+                             ('#list-form [value="disallow"]', "inactiva · 0")):
+        page.click(selector)
+        page.click("#confirm-action")
+        expect(page.locator("#list-count")).to_contain_text(result)
+        expect(page.locator("#allowed-players")).to_have_text("harbor" if result.endswith("1") else "")
     for operation in ("ban", "unban"):
         page.fill(f'#{operation}-form [name="name"]', "Harbor")
         page.click(f"#{operation}-form button")

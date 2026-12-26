@@ -41,7 +41,7 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 | S39-03 | §§8–9. Expose region filtering through the launcher and directory | VERIFIED | [Account and region acceptance](VERIFICATION_REPORT.md#account-and-region-acceptance) |
 | S39-04 | §9. Verify service recovery, identities, invites, API availability and independent hosting | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-05 | §10. Verify roles, console, commands, restarts, statistics and moderation | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
-| S39-06 | §10. Add persistent player allowlisting distinct from bans and one-use invitations | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S39-06 | §10. Add persistent player allowlisting distinct from bans and one-use invitations | VERIFIED | [Private access list](PANEL.md#private-access-list) · [Acceptance](VERIFICATION_REPORT.md#private-admission) |
 | S39-07 | §10. Measure CPU and process RAM with network statistics for each managed instance | VERIFIED | [Per-process counters](PANEL.md#dedicated-process-telemetry) · [Browser](../tests/panel_browser.py) |
 | S39-08 | §11. Verify migrations, storage providers, pool, binding, backups and restore procedures | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-09 | §12. Review identity boundaries, credential handling, event validation, replay, throttling, sandboxing, auditing and updates | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |

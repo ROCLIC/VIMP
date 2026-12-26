@@ -108,6 +108,29 @@ def main():
                     request("managed/action", {"action": "start"}, status=409)
                     invite, _ = request("managed/invite", {"name": "Fixture", "seconds": 60}, status=201)
                     exe = args.bin_dir / ("vimp-client.exe" if os.name == "nt" else "vimp-client")
+                    former = managed.invite("Former", 60)
+                    def access(action, status=200, **fields):
+                        request("managed/moderate", dict(fields, action=action), status=status)
+                    access("allow", 400, name=" ")
+                    access("restrict", 400, scope="other")
+                    access("restrict")
+                    request("managed/invite", {"name": "Fixture", "seconds": 60}, status=409)
+                    access("allow", name=" Fixture ")
+                    access("allow", 409, name="fixture")
+                    access("restrict", 409)
+                    assert DirectoryStore(store.database).allowlist("local") == {
+                        "enabled": True, "players": ["fixture"]}
+                    assert not store.blocked("local", "FIXTURE")
+                    assert not store.blocked("other", "Former")
+                    request("managed/invite", {"name": "Former", "seconds": 60}, status=409)
+                    time.sleep(0.6)
+                    rejected = subprocess.run(
+                        [exe, "--port", str(port), "--name", "Former", "--run-for-ms", "700"],
+                        env=dict(os.environ, VIMP_JOIN_TICKET=former), capture_output=True,
+                        text=True, encoding="utf-8", timeout=5)
+                    assert rejected.returncode != 0 and "invitation is required" in (
+                        rejected.stdout + rejected.stderr), rejected.stdout
+                    access("unrestrict")
                     denied = managed.invite("Visitor", 60)
                     initial_time = int(time.time())
                     ban = {"action": "ban", "name": " visitor ", "seconds": 60}
@@ -129,6 +152,9 @@ def main():
                         refused.stdout + refused.stderr), refused.stdout
                     until(lambda: not store.blocked("local", "Short"))
                     assert managed.invite("Short", 30)
+                    access("allow", name="Live")
+                    access("restrict")
+                    time.sleep(0.6)
                     client = subprocess.Popen(
                         [exe, "--port", str(port), "--name", "Fixture", "--move", "east", "--run-for-ms", "1800"],
                         env=dict(os.environ, VIMP_JOIN_TICKET=invite["token"]),
@@ -146,6 +172,17 @@ def main():
                     store.ban("local", "Live", 60, operator="operator")
                     output, _ = client.communicate(timeout=5)
                     assert client.returncode != 0 and "Access suspended" in output, output
+                    assert store.blocked("local", "Live")
+                    ticket = managed.invite("Fixture", 30)
+                    client = subprocess.Popen(
+                        [exe, "--port", str(port), "--name", "Fixture", "--run-for-ms", "10000"],
+                        env=dict(os.environ, VIMP_JOIN_TICKET=ticket), stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+                    until(lambda: state()["players"] == 1)
+                    access("disallow", name="fixture")
+                    output, _ = client.communicate(timeout=5)
+                    assert client.returncode != 0 and "Access suspended" in output, output
+                    access("disallow", 409, name="fixture")
                     clock = [100.]
                     managed.schedule_clock = lambda: clock[0]
                     def schedule(delay):
@@ -161,7 +198,8 @@ def main():
                     denied = {a["action"] for a in store.recent_audit()
                               if a["operator"] == "helper" and a["result"] == 403}
                     assert denied == set(WRITES) | {"permissions/read", "security/read", "managed/config/read"}
-                    assert not state()["logs"] and "bans" not in state()
+                    assert not state()["logs"] and "bans" not in state() and "allowlist" not in state()
+                    access("unrestrict", 403)
                     service.panel.access.assign("operator", {"name": "helper", "role": "operator"})
                     def reads(actor):
                         return [a for a in store.recent_audit() if a["operator"] == actor and
@@ -205,6 +243,9 @@ def main():
                                a["operator"] == "operator" for a in store.recent_audit())
                     assert actions.count("scheduled_restart") == 1 and "reschedule" in actions and "cancel" in actions
                     assert {b["player"] for b in current["bans"]} == {"visitor", "live"}
+                    assert current["allowlist"] == {"enabled": True, "players": ["live"]}
+                    request("managed/invite", {"name": "Fixture", "seconds": 60}, status=409)
+                    access("unrestrict")
                     lift = {"action": "unban", "name": "Visitor"}
                     request("managed/moderate", dict(lift, scope="other"), status=400)
                     request("managed/moderate", lift)
