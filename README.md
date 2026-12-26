@@ -111,8 +111,7 @@ bash scripts/build.sh
 ```
 
 El script configura, compila y ejecuta CTest. Los binarios quedan en `build/<preset>/bin/`.
-En este espacio de trabajo, `../Build-VIMP.ps1` utiliza las herramientas portables preparadas
-en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico están en
+Las instrucciones de instalación, versiones y diagnóstico están en
 [DEVELOPMENT](docs/DEVELOPMENT.md).
 
 ## Alcance implementado
@@ -121,14 +120,14 @@ en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico 
 - Configuración JSON acotada y validada; valor predeterminado `127.0.0.1:30120`.
 - Servidor con conexiones pendientes limitadas, handshake, sesiones, heartbeat y timeouts.
 - Límites por conexión de tamaño de paquete, colas de transporte y tráfico de aplicación.
-- Mensajes CLIENT_HELLO, SERVER_WELCOME, CLIENT_DISCONNECT, PING, PONG, ERROR y POSITION_SNAPSHOT.
+- [Transporte y sincronización](docs/NETWORKING.md) con vistas por observador, compresión, fragmentos y deltas negociados.
 - Vistas autoritativas de hasta 64 entidades por observador y hasta 11 en el formato anterior.
   El mundo simulado admite hasta 1024 con relevancia espacial. La frecuencia predeterminada de publicación es 10 Hz.
 - Protocolo 2 con negociación de heartbeat y desconexión reconocida; requisitos incompatibles se rechazan.
 - Reconexión con sesión nueva y [reanudación negociada](docs/PROTOCOL.md#reanudación-de-una-sesión) con reserva temporal.
 - Ventana fija de 64 PING pendientes para respuestas retrasadas, reordenadas o perdidas.
 - Cliente sin GUI con sesión, RTT y desconexión reconocida por el servidor.
-- IGameAdapter y MockGameAdapter con consulta y actualización real de una entidad simulada.
+- [Adaptadores](docs/ADAPTER.md) de servidor y cliente con simulación, eventos, entrada y transformaciones.
 - Registro EnTT con creación, eliminación y referencias generacionales de entidades.
 - Pruebas unitarias, de integración y de ejecutables en procesos separados.
 
@@ -136,7 +135,20 @@ Las sesiones identifican conexiones dentro de una instancia. El modo privado exi
 el nombre del jugador y su invitación antes de asignar una sesión. La conexión IP directa
 emplea la configuración de transporte descrita en [Seguridad](docs/SECURITY.md).
 
+## Novedades de la rama principal
+
+Estas mejoras son posteriores al paquete 0.1.10 Alpha. Para probarlas, compila la rama principal.
+
+- El [launcher](docs/LAUNCHER.md) admite alta y recuperación asistidas por el administrador y filtros por región.
+- El [panel](docs/PANEL.md) muestra CPU y RAM por proceso y permite gestionar la lista de acceso de cada servidor privado.
+- El [agente de presencia](docs/DIRECTORY.md#dos-directorios-independientes) puede anunciar el servidor en dos directorios independientes.
+- En la simulación, los objetos pueden [seguir a otra entidad](docs/ADAPTER.md#server-owned-attachments). El cliente recibe el vínculo cuando ambas entidades son visibles y se negocia la extensión.
+
 ## Documentación
+
+- [API de VIMP](docs/API.md)
+- [Recursos y contrato de ejecución](docs/RESOURCE_SYSTEM.md)
+- [Auditoría de entrada](docs/MASTER_AUDIT.md) y [estado de la nueva directiva](docs/BLOCK_08_CHECKLIST.md)
 
 - [Arquitectura y dependencias](docs/ARCHITECTURE.md)
 - [Protocolo binario y estados](docs/PROTOCOL.md)

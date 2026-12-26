@@ -1,0 +1,23 @@
+# VIMP networking guide
+
+The [binary specification](PROTOCOL.md) defines the wire format. The [protocol header](../engine/protocol/protocol.hpp) is the reference for packet types, capabilities and limits. Distinguish a connection, a server session, an entity ID and a directory account.
+
+## Session and traffic
+
+- [NetworkRuntime](../engine/networking/runtime.cpp) owns GameNetworkingSockets. The application calls poll on the owning thread. Reliable control, world traffic and negotiated voice have distinct delivery and priority rules.
+- [Server](../server/server.cpp) validates pending connections, version, capability dependencies, invitation and per-session limits. A private managed entry may require [additional admission checks](SECURITY.md#managed-admission-policy). A directory profile does not authenticate a direct game connection.
+- [Client](../client/client.cpp) negotiates extensions, tracks application RTT and sends movement intent. The server selects the controlled entity. The client buffers confirmed transforms and replays outstanding local inputs after correction. Reconnection can resume a reserved session when both ends negotiate support and the server accepts the token.
+- Application packets are bounded to 256 bytes including the 12-byte header. Resource network messages have an additional limit of 12 events and 3072 bytes per second. These values exclude transport overhead.
+
+## From world to view
+
+1. [Capture](../engine/synchronization/positions.cpp) quantizes positions and checks IDs and state. [Interest selection](../engine/synchronization/interest.cpp) limits relevance per viewer when enabled.
+2. The server projects negotiated fields before encoding fragments. The [attachment extension](PROTOCOL.md#attachment-extension) hides missing parents. Older peers retain world positions.
+3. A full view establishes a baseline. When possible, the sender uses a smaller delta against that baseline. [Assembly](../engine/synchronization/world_assembly.cpp) validates complete views before publication. Missing baselines require a later complete refresh.
+4. [Playback](../engine/synchronization/interpolation.cpp) buffers transforms for remote actors. [Client presentation](ADAPTER.md#client-presentation-and-intent) exposes a borrowed view to the adapter.
+
+## Tuning and verification
+
+[Defaults](../engine/core/config.hpp) are 30 simulation ticks and 10 snapshot opportunities per second, with a 1 s heartbeat, 5 s handshake timeout and 10 s client timeout. The idle strategy can reduce the actual rate. A world bandwidth setting of zero disables the per-view byte budget. A nonzero budget starts at 2048 bytes/s. Neither setting reserves bandwidth on the network.
+
+See [paired measurements](BENCHMARK_RESULTS.md#paired-simulation-rates) for the separate 5 Hz experiment. Use [transport tests](../tests/network_tests.cpp), the [assembly suite](../tests/world_assembly_tests.cpp) and the [development commands](DEVELOPMENT.md) to reproduce the functional checks. Loopback clients establish no WAN service capacity.

@@ -6,6 +6,13 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 
 [Plan de implementación por bloques](IMPLEMENTATION_PLAN.md) · [Matriz de compatibilidad](COMPATIBILITY_MATRIX.md) · [Punto exacto de reanudación](NEXT_ACTIONS.md).
 
+## Prioridades de la rama principal
+
+1. Mantener la [matriz de pruebas](BLOCK_08_CHECKLIST.md) en Windows y Linux. Comparar las mediciones de carga con escenarios prolongados en equipos separados antes de recomendar una frecuencia.
+2. Validar la operación distribuida con identidades de confianza, recuperación de datos y seguimiento de incidentes. La publicación en dos directorios cubre la presencia.
+3. Probar un canal de actualizaciones con claves de producción bajo custodia del operador. Definir cómo admitir, revisar y revocar editores antes de abrir el catálogo.
+4. Validar el adaptador del juego cuando haya una versión de PC compatible y una interfaz autorizada. La [simulación](ADAPTER.md) permite continuar con las pruebas independientes.
+
 ## Estado de la plataforma
 
 El dedicado UDP sincroniza jugadores, vehículos y objetos en el mundo simulado.

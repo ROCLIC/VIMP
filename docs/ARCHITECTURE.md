@@ -24,7 +24,7 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `server/vehicle_position_store` | Persistencia en segundo plano de posiciones y estado de la flota simulada, esquema 2 | SQLite y tipos del protocolo de movimiento |
 | `server/world_checkpoint` | Guardado y restauración transaccional de entidades persistentes del simulador | SQLite y tipos de entidades |
 | `client` | Sesiones, RTT, snapshots y respuesta local al movimiento y a cambios de asiento | networking, synchronization, audio |
-| `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
+| `adapters/interface` | Contratos de proveedor y presentación | Tipos de entidades, valores de protocolo y biblioteca estándar |
 | `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
 | `sdk` | Creación, validación, análisis estático de manifiestos y perfil local de recursos | resources, mock, nlohmann-json |
 | `launcher` | Cliente Windows nativo para elegir un servidor y abrir vimp-client | Win32, WinHTTP, protocolo |
@@ -34,8 +34,14 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 ```mermaid
 flowchart TD
   ServerExecutable[vimp-server] --> Server
-  ServerExecutable --> MockGameAdapter
-  MockGameAdapter --> IGameAdapter
+  ServerExecutable --> Provider[vimp_server_provider]
+  Provider --> MockGameAdapter
+  MockGameAdapter --> IServerAdapter
+  IServerAdapter --> IStatefulGameAdapter
+  IStatefulGameAdapter --> IGameAdapter
+  Client --> IClientAdapter
+  ResourceManager --> IResourceRuntime
+  ScriptRuntime --> IResourceRuntime
   ClientExecutable[vimp-client] --> Client
   Server --> Networking
   Client --> Networking

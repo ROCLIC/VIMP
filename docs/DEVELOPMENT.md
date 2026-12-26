@@ -288,3 +288,33 @@ python -B tests/cli_smoke.py --bin-dir "dist/VIMP local/bin" --config "dist/VIMP
 ```
 
 El recorrido exige dos sesiones simultáneas, movimiento, ciclo de entidades, latido y desconexión limpia. Para comprobar el puerto con sus scripts y el evento de respuesta usa `python -B tests/resource_profile_smoke.py --bin-dir "dist/VIMP local/bin" --scenario "dist/VIMP local/examples/scenarios/harbor"`.
+
+## Reproducing production checks
+
+Use a fresh checkout of the [functional revision](BLOCK_08_EVIDENCE.md), the pinned dependency baseline and a configured Release preset. Enable browser tests and run the matching browser installation step from [CI](../.github/workflows/build.yml). Keep the preset name and output directory consistent with the platform.
+
+```powershell
+cmake --build build/windows-mingw --parallel 4
+ctest --test-dir build/windows-mingw -j 1 --output-on-failure --output-junit verification.xml
+cmake --install build/windows-mingw --prefix build/verification/install
+python -B scripts/check_source_marks.py
+python -B scripts/check_blocks.py
+python -B -m unittest discover -s tests -p block_gate_test.py
+```
+
+For Windows MSVC and Linux use the matching build and CTest presets from the workflow. The platform inventories differ. Check all registered names and statuses in the XML. The native protocol cases are included in two executables, so adding the executable totals double counts those cases. The [load harness](SCALABILITY.md#paired-tick-rates) runs separately after correctness checks. Use a new output path for each series.
+
+## Installed package smoke test
+
+Use an empty output directory. The example checks a fresh template and both sides of the packaged harbor scenario. The compatibility harness needs a previously published, extracted release with build information.
+
+```powershell
+$root = 'build/verification/install'
+$tool = "$root/bin/vimp-resource.exe"
+& $tool init 'build/verification/new resources' vimp_demo
+& $tool check 'build/verification/new resources'
+& $tool check "$root/examples/scenarios/harbor/resources"
+& $tool check-client "$root/examples/scenarios/harbor/resources"
+python -B scripts/lua_reference.py --tool $tool --check
+python -B tests/compatibility.py "$root/bin" --reference $env:VIMP_REFERENCE_RELEASE --out build/verification/matrix.json
+```

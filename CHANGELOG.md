@@ -2,6 +2,12 @@
 
 ## En desarrollo
 
+- Se negocia la relación entre objetos y entidades visibles. Los clientes anteriores conservan las posiciones absolutas.
+- El adaptador del cliente recibe escenas interpoladas y envía intenciones de movimiento. El simulador valida el lote completo antes de aplicar eventos.
+- El gestor controla el ciclo de vida de Lua mediante un contrato de ejecución independiente del lenguaje.
+- El agente puede publicar la ocupación en dos directorios con credenciales independientes.
+- Los servidores privados admiten listas de acceso por instancia. Las suspensiones tienen prioridad.
+
 - El launcher permite registrar y recuperar cuentas mediante códigos temporales del administrador y filtrar servidores por región.
 - El panel muestra CPU, RAM residente y pico de memoria de cada servidor supervisado.
 - El laboratorio compara 30 y 60 Hz con 64, 128 y 256 clientes en movimiento.

@@ -118,3 +118,17 @@ Only the local service operator may issue codes after verifying the user out of 
 Private managed entries can require [list membership](PANEL.md#private-access-list). This filters names bound to valid invitation tickets. The issuing operator must verify who receives the ticket. A display name alone provides no proof of account ownership. Direct connections outside managed private mode do not acquire this protection.
 
 The issuer reads current database rules. The dedicated reader samples bans, allowlist mode and members together every 250 ms plus database and scheduling latency. Enforcement is asynchronous. A committed edit can race admission until the next successful refresh. When the policy changes, the server disconnects newly denied players and expires their suspended sessions. A read failure pauses admission and resume while preserving live connections. A removed scope or missing schema prevents initial policy loading.
+
+## Production review
+
+Scope is defensive engineering and the regression cases in [the evidence index](BLOCK_08_EVIDENCE.md). This review covers application checks and deployment assumptions. It does not certify third-party software or a live public service.
+
+| Boundary | Control and residual exposure |
+|---|---|
+| Direct multiplayer | [Session and traffic checks](NETWORKING.md) bind inputs to a connection and controlled entity, enforce state and sequence rules, and limit message sizes and rates. An IP connection alone supplies no trusted player or server identity. |
+| Invitations and resume | [Invitations](INVITATIONS.md) and short-lived session reservations have distinct validation paths. Invalid and replayed resume credentials are tested. Private allowlisting still depends on secure ticket delivery and asynchronous policy refresh. |
+| Player accounts | [PlayerAuth](../services/player_auth.py) uses salted verifiers, expiring grants, throttling, a current-salt check on login and session revocation on recovery. The operator is responsible for verifying the recovery recipient. A compromised delivery channel can expose the grant. |
+| Operations | [Panel](PANEL.md) mutations require current permissions and CSRF checks. Audit and diagnostic data need restricted storage. Local database access remains privileged. |
+| Resource execution | [Host limits](RESOURCE_SYSTEM.md) constrain scripts, messages and resource ownership. A long native operation is not preempted by the Lua instruction budget. Review packages before allowing execution. |
+| Distribution | [Launcher](LAUNCHER.md) verifies its configured update policy and [resource distribution](SDK.md) uses its own trust configuration. Test keys establish no trust for a public channel. Protect and rotate production keys outside the repository. |
+| Availability | Two separately enrolled [presence destinations](DIRECTORY.md#dos-directorios-independientes) can receive the same public counters. Audit both endpoints before enrollment. Recovery of directory identities, secret storage and administrative roles requires a separate tested operator procedure. |
