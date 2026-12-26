@@ -1,6 +1,6 @@
 # VIMP — VI Multiplayer Platform
 
-[Sitio de VIMP](https://roclic.github.io/VIMP/) · [Comunidad de VIMP](https://github.com/ROCLIC/VIMP/discussions)
+[Sitio de VIMP](https://vimp-roclic.pages.dev/) · [Comunidad de VIMP](https://github.com/ROCLIC/VIMP/discussions)
 
 Prototipo **0.1.10 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
@@ -19,7 +19,7 @@ también incluye el paquete para Ubuntu 24.04 x64, el código fuente y las sumas
 
 Para probar el escenario del puerto en Windows, abre `Start-Puerto.cmd` en la carpeta
 extraída. Después abre `bin/vimp-launcher.exe`, conecta a `127.0.0.1:30120` y elige
-Observar o Caminar. [Guía del puerto para Windows y Ubuntu](https://roclic.github.io/VIMP/puerto/).
+Observar o Caminar. [Guía del puerto para Windows y Ubuntu](https://vimp-roclic.pages.dev/puerto/).
 
 La baliza se activa cuando hay visitantes y levanta el marcador de atraque mediante un
 mensaje entre recursos Lua. Puedes ajustar su altura, velocidad y retardo en
