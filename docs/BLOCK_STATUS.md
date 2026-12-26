@@ -6,6 +6,8 @@
 
 La nueva directiva se sigue en el [registro de desarrollo](BLOCK_08_CHECKLIST.md), después de los siete bloques originales. Los apartados 36–40 agrupan las secciones 1–19 de la nueva directiva. [Auditoría de entrada](MASTER_AUDIT.md).
 
+Revisión funcional [3ee394d](VERIFICATION_REPORT.md#cross-platform-verification-of-3ee394d). Hay 27 de 28 requisitos verificados y uno bloqueado, S36-05. Se verificaron 11 de 12 controles. G12 queda pendiente. [Dictamen funcional](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-08). La fracción mide esta lista de trabajo. La integración con el juego requiere un entorno de PC compatible y autorizado. [Evidencias y límites de producción](BLOCK_08_EVIDENCE.md).
+
 **Cierre archivado del bloque 07** `6512a17cda0ba6a862d0be387fc8cac9682c12fe`
 
 26 de diciembre de 2026. Bloque 7 cerrado con 94/94 requisitos y 12/12 controles. Los siete bloques reúnen 785/785 requisitos y 84/84 controles. [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-07) · [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-07).

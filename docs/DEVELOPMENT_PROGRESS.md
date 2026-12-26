@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Estado del bloque 8.** El revisor validó la trazabilidad y aprobó la revisión funcional 93c3498. El bloque permanece abierto con S36-05 bloqueado y G12 pendiente. [Informe y resultados](VERIFICATION_REPORT.md#estado-del-bloque-08).
+
 **Proveedor de mundo.** Se separó del arranque del dedicado la selección del mundo y su escenario de demostración. Las [pruebas de ciclo de vida](VERIFICATION_REPORT.md#provider-validation) y las seis suites afectadas pasaron.
 
 **Capacidad y frecuencia.** Tres rondas con 64, 128 y 256 bots a 30 y 60 Hz. [Mediciones](BENCHMARK_RESULTS.md#paired-simulation-rates). El p95 de RTT local bajó en las tres cargas. Se mantiene el valor de 30 Hz en el servidor.
@@ -23,6 +25,16 @@
 **26 de diciembre de 2026 · Predicción.** La revisión independiente detectó que el jugador avanzaba un paso antes que sus accesorios. El caso nuevo falló antes de corregir el cálculo y pasó después. También se verificaron los vínculos durante la negociación y la conducción en un proveedor sustituto. [Informe](VERIFICATION_REPORT.md#functional-review-corrections).
 
 **26 de diciembre de 2026 · Instalación del SDK.** La prueba de instalación detectó un enlace roto al nuevo documento de recursos. Se incluyó la guía y se extendió la comprobación a sus enlaces. [Corrección](VERIFICATION_REPORT.md#sdk-package-correction).
+
+**26 de diciembre de 2026 · Segunda revisión.** En 3ee394d se confirmaron las cuatro correcciones de la revisión funcional y los enlaces de las cinco guías incluidas en la instalación. [Alcance del dictamen](BLOCK_08_EVIDENCE.md#independent-follow-up).
+
+**26 de diciembre de 2026 · Regresión de Windows.** 52/52 pruebas en 442,47 segundos sobre 3ee394d. Pasaron 349 casos nativos distintos, las cuatro combinaciones de cliente y servidor y la validación del SDK instalado. [Resultados](VERIFICATION_REPORT.md#windows-regression-for-3ee394d).
+
+**26 de diciembre de 2026 · Frecuencias en 3ee394d.** 18 ensayos de 24 segundos, 2688 sesiones cerradas, un tick tardío de 19440 a 60 Hz. Se conservan 30 Hz por defecto. [Resultados y alcance](BENCHMARK_RESULTS.md#follow-up-on-3ee394d).
+
+**26 de diciembre de 2026 · Carga de cinco minutos.** Las 300 muestras registraron 500 clientes en una instancia local. Se confirmaron 500 cierres, 483500 movimientos, cero ticks tardíos y un pico de 71,34 MiB. [Serie y limitaciones](BENCHMARK_RESULTS.md#five-minutes-with-500-simulated-clients).
+
+**26 de diciembre de 2026 · Matriz de 3ee394d.** Windows local 52/52, MSVC 51/51, Linux 47/47 y sanitizadores 4/4. Las cuatro configuraciones ejecutaron los mismos 349 casos nativos. [Informe](VERIFICATION_REPORT.md#cross-platform-verification-of-3ee394d).
 
 **26 de diciembre de 2026 · Nueva directiva.** Se archivó 6512a17 y se [auditó el repositorio](MASTER_AUDIT.md) antes de editarlo. El desarrollo de producción se registra en una lista aparte, sin alterar los criterios anteriores.
 

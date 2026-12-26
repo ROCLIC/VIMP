@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S38-01. Cotejar la ejecución de recursos, el SDK, la seguridad y la distribución privada con las pruebas de la nueva revisión.
+**Reanudar** S36-05. Para validar el adaptador real se necesitan una versión de PC compatible, una interfaz de integración documentada y autorización. Mantener la simulación y repetir la matriz cuando se incorpore un proveedor autorizado. [Evaluación y otras prioridades](BLOCK_08_EVIDENCE.md#production-assessment).
 
 ## Historial del bloque 7
 

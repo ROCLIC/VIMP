@@ -757,3 +757,41 @@ En la segunda serie el p95 del tick bajó en 8 de 8 parejas. El máximo de B fue
 | 256 | 60 | 59.978 | 2.160 | 20.340 | 0.084 | 34.75 | 60.76 / 740.31 | 697 / 1611 |
 
 Across 18 independent eight-second holds, 2688 client sessions closed, each with at least 26 moves. No late ticks or missing application fragments were observed. Final error converged to zero in each run. During movement the displayed replica can lag. The 60 Hz configuration reduced local median p95 RTT in all three pairs of workload groups. Scheduling delay contributes to RTT. A lower per-tick time does not establish lower total CPU at twice the rate. Retain 30 Hz by default pending sustained, multi-host tests at deployment snapshot rates.
+
+## Follow-up on 3ee394d
+
+Windows Release with the final code changes, [18 runs with individual counters and binary fingerprint](validation/master-sustained.json). Each run held one simulated world with one active Lua script for 24 seconds with up to five snapshot opportunities per second. Three runs per cell. Values are medians of per-run statistics except the total late ticks. Traffic columns show client upload and download in decimal kB/s. PPS denotes packets per second. CPU covers the local process including clients, in equivalent cores. The short process-time samples have coarse resolution on Windows.
+
+| Clients | Target Hz | Actual Hz | Tick p95 ms | RTT p95 ms | CPU cores | Peak MiB | Up kB/s | Down kB/s | Up PPS | Down PPS | Late ticks |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 30 | 29.998 | 0.365 | 35.655 | 0.005 | 16.262 | 20.540 | 188.770 | 286.714 | 547.829 | 0 |
+| 64 | 60 | 59.996 | 0.309 | 20.253 | 0.008 | 16.438 | 20.574 | 195.082 | 287.300 | 558.586 | 0 |
+| 128 | 30 | 29.997 | 0.900 | 36.007 | 0.023 | 24.578 | 40.852 | 495.322 | 570.694 | 1141.410 | 0 |
+| 128 | 60 | 59.995 | 0.740 | 20.139 | 0.017 | 24.707 | 40.818 | 506.678 | 570.977 | 1177.423 | 0 |
+| 256 | 30 | 29.996 | 2.223 | 36.423 | 0.081 | 37.980 | 80.930 | 1239.017 | 1132.037 | 2672.713 | 0 |
+| 256 | 60 | 59.993 | 2.084 | 20.999 | 0.081 | 37.824 | 80.867 | 1246.786 | 1130.247 | 2731.865 | 1 |
+
+Across the 18 runs, 2688 sessions closed after 211120 moves. All 1310696 application fragments were accounted for, including ramp and drain. Final error was zero. A single late tick among 19440 occurred in the second 256-client run at 60 Hz. The higher rate reduced the measured application RTT p95 across all three client groups. This does not establish a deployment CPU advantage. Keep 30 Hz by default. Test realistic snapshot rates, remote machines, voice and workload diversity before increasing it.
+
+Reproduce with the [paired-rate harness](SCALABILITY.md#paired-tick-rates) using `--duration 24 --rounds 3`. The earlier eight-second comparison used a different binary and duration, so it is not a controlled before-and-after speedup test.
+
+## Five minutes with 500 simulated clients
+
+[Complete samples](validation/master-500.json) for the Windows Release build of 3ee394d. One local worker ran the server, one Lua resource and 500 moving bots. All 300 one-second samples reported 500 clients. There were 483500 movements with at least 967 per bot, and 500 confirmed closes. One process on loopback with a 5 Hz snapshot ceiling is the scope of this test.
+
+| Measurement | Result |
+|---|---|
+| Elapsed and simulation | 300.004 s, 9000 ticks, 29.9996 Hz, zero late ticks |
+| Tick work | 1.099 ms mean, 6.574 ms p95, 10.265 ms maximum |
+| Application RTT | 149724 observations, 23.031 ms mean, 42.652 ms p95, 52.491 ms p99 |
+| Process CPU | 67.703 processor seconds, 0.226 equivalent cores including clients |
+| Resident memory | 71.336 MiB peak, minute averages of 62.43, 67.60, 69.81, 70.14 and 70.38 MiB |
+| Aggregate client traffic | 172.01 kB/s sent, 2863.50 kB/s received, 2591 and 6380 packets/s respectively |
+| Application fragments | 3410544 sent, 3410544 received across ramp, hold and drain |
+| Positional differences | 9600000 active observations, 70.03 mm mean and 250 mm maximum. All 32000 final comparisons converged to zero within 157.92 ms. |
+
+Resident memory grew during the run. The harness retains measurement history. Five minutes cannot establish long-term memory stability or isolate server-only resource usage. The application fragment counters do not measure physical UDP packet loss.
+
+```text
+python -B tests/scale.py --tool build/windows-mingw/bin/vimp-load-bots.exe --stages 500 --duration 300 --out stress.json
+```

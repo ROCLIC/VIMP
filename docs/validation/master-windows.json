@@ -1,0 +1,119 @@
+{
+  "native": {
+    "test-results.xml": {
+      "count": 334,
+      "seconds": 67.763,
+      "sha256": "7de76721123dbfb813da04e775af2ce046be5f3a3ecd45acd52cbaf53326ff38"
+    },
+    "protocol-test-results.xml": {
+      "count": 68,
+      "seconds": 0.024,
+      "sha256": "79ed095ff1f90e273082a06a04eb4c0aca41ad895811c001768a02542e5395ff"
+    },
+    "storage-test-results.xml": {
+      "count": 15,
+      "seconds": 2.57,
+      "sha256": "e8836968e4c820bb5f355bcd379971ed12fedb8d6737740b1c89fb07d3937a4e"
+    }
+  },
+  "suites": {
+    "count": 52,
+    "seconds": 442.0,
+    "sha256": "0f1a020a89ca3b6e4ede9615a9e2fa7872d7ab0c2e84addbf242a6794a98e775"
+  },
+  "elapsed_s": {
+    "vimp-protocol-tests": 0.0403548,
+    "vimp-state-properties": 0.148419,
+    "vimp-wire-bench": 0.0182144,
+    "vimp-entity-bench": 0.0320442,
+    "vimp-view-jobs": 0.112381,
+    "vimp-storage-tests": 2.58778,
+    "vimp-tests": 67.8709,
+    "vimp-install-provenance-smoke": 0.340915,
+    "vimp-version-matrix": 3.18434,
+    "vimp-cli-smoke": 8.55109,
+    "vimp-sdk-smoke": 3.74334,
+    "vimp-sdk-quickstart": 0.510757,
+    "vimp-repository-smoke": 23.1594,
+    "vimp-resource-lab": 1.00154,
+    "vimp-sdk-reference": 0.583585,
+    "vimp-nui-preview-smoke": 0.911208,
+    "vimp-nui-types-smoke": 3.32744,
+    "vimp-nui-bridge-smoke": 4.13576,
+    "vimp-nui-demo-smoke": 1.01628,
+    "vimp-migrated-resource-smoke": 6.23076,
+    "vimp-resource-profile-smoke": 4.16705,
+    "vimp-resource-failure-smoke": 4.15701,
+    "vimp-resource-storage-smoke": 7.75176,
+    "vimp-roleplay-smoke": 70.0191,
+    "vimp-vehicle-fleet-smoke": 11.7636,
+    "vimp-vehicle-seating-smoke": 4.72432,
+    "vimp-load-smoke": 6.62783,
+    "vimp-inspect": 1.67408,
+    "vimp-transport-conditions": 4.85155,
+    "vimp-scenario-smoke": 5.71544,
+    "vimp-scale-smoke": 10.9397,
+    "vimp-load-bots": 5.62422,
+    "vimp-load-zones": 4.87116,
+    "vimp-load-dedicated": 3.33277,
+    "vimp-dedicated-tick-profile": 3.32425,
+    "vimp-dedicated-adaptive-tick": 5.13479,
+    "vimp-directory-contract": 6.78304,
+    "vimp-directory-smoke": 9.99049,
+    "vimp-sdk-editor": 1.10452,
+    "vimp-inspector-browser": 14.6662,
+    "vimp-panel-browser": 60.4194,
+    "vimp-panel-lifecycle": 1.09308,
+    "vimp-panel-contention": 1.06049,
+    "vimp-panel-concurrent": 1.89059,
+    "vimp-panel-rejection": 1.34892,
+    "vimp-panel-smoke": 3.59893,
+    "vimp-managed-smoke": 16.7327,
+    "vimp-invite-smoke": 13.6328,
+    "vimp-launcher-update": 4.98597,
+    "vimp-launcher-connect": 8.05332,
+    "vimp-launcher-account": 7.88026,
+    "vimp-launcher-smoke": 6.9963
+  },
+  "distinct_native": 349,
+  "identities_sha256": "7af71372beb0bfed13b795bb424f8d979e076474c7fd3e15f0e283fd9a881a24",
+  "revision": "3ee394d6297d4f39ba0ba318f9f46bba75d024a9",
+  "preset": "windows-mingw",
+  "compatibility": {
+    "binaries": {
+      "candidate": {
+        "version": "0.1.10",
+        "server": "c3535562c64ec1cd604b22e31cf28435525cba3dec9a558df8271ab32a0228fd",
+        "client": "a0bccb45e3341ae611500ca43559d4b79dc592ee760cd37e851602a124243f6b"
+      },
+      "release": {
+        "version": "0.1.10",
+        "server": "1b4af570797500303a94ba06f2323c1dec539c94a99d4417cd94442b4008d64e",
+        "client": "ea125c0939e6024ab2c9aaa14f9f69a083bd45022295523f24886b21d50f6848",
+        "code_commit": "e91b158c0b8d02afa7b14f9bc4c880f4646dc701"
+      }
+    },
+    "sessions": [
+      {
+        "server": "candidate",
+        "client": "candidate",
+        "snapshots": 2
+      },
+      {
+        "server": "candidate",
+        "client": "release",
+        "snapshots": 2
+      },
+      {
+        "server": "release",
+        "client": "candidate",
+        "snapshots": 2
+      },
+      {
+        "server": "release",
+        "client": "release",
+        "snapshots": 2
+      }
+    ]
+  }
+}

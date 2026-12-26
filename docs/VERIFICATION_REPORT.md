@@ -1,5 +1,17 @@
 # Informe de verificación de VIMP
 
+## Estado del bloque 08
+
+**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista) y 11 de 12 controles. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
+
+## Auditoría independiente del bloque 08
+
+**Auditoría independiente bloque 08** `APPROVED` `93c349842c8e38d8e52e16ec5da0cce973c1db2e`
+
+La aprobación se limita a la revisión funcional. El revisor cotejó las evidencias de los 27 requisitos verificados, los XML y las huellas de las cuatro configuraciones, los 349 casos nativos distintos, las 18 mediciones de rendimiento y la prueba de 500 clientes. Los nueve archivos que cambiaron entre el código probado en 3ee394d y la revisión aprobada son documentación. [Correcciones de la primera revisión](#functional-review-corrections).
+
+La integración con el juego, el lanzamiento público y el cierre del bloque quedan fuera del dictamen. Cualquier modificación funcional requiere otra revisión.
+
 ## Entrada del bloque 08
 
 La revisión de entrada 6512a17 coincidía con origin/main. Se cotejaron los [módulos y sus límites](MASTER_AUDIT.md), la [línea base](validation/master-baseline.json) y los controles del bloque 7 antes de editar el proyecto. La comparación externa se entregó por separado para conservar el alcance de la documentación pública.
@@ -4912,3 +4924,24 @@ Independent review of 86d107a identified four gaps. [Directory comparison](#dire
 ## SDK package correction
 
 The full regression run found a broken local link in the installed SDK manual. The installation now ships RESOURCE_SYSTEM.md. References to source and tests in that guide use repository URLs. The provenance test also checks the additional guide byte for byte and resolves its local links. A fresh Windows installation passed the expanded test. No existing check was removed.
+
+## Windows regression for 3ee394d
+
+The isolated Windows LLVM MinGW Release run passed 52/52 registered suites in 442.47 seconds. The [XML summary](validation/master-windows.json) retains individual timings, report hashes and all four [compatibility pairings](BLOCK_08_EVIDENCE.md#installed-sdk-and-compatibility). CTest rounded the suite XML time to whole seconds. Native executables reported 334 application cases, 68 protocol cases and 15 storage cases. The 68 protocol cases also ran in the application executable. Deduplication by suite and case yields 349 distinct native cases. The [pre-change run](validation/master-baseline.json) had 322, 66 and 15 respectively.
+
+The installed manual link defect reproduced locally and on Linux in the previous revision. The corrected package now passes vimp-install-provenance-smoke. No test was disabled and no timeout was increased.
+
+## Cross-platform verification of 3ee394d
+
+[Windows local results](validation/master-windows.json) · [Remote reports, job IDs and checksums](validation/master-ci.json) · [Build and test](https://github.com/ROCLIC/VIMP/actions/runs/51952810181) · [Storage](https://github.com/ROCLIC/VIMP/actions/runs/51952810222) · [Native diagnostics](https://github.com/ROCLIC/VIMP/actions/runs/51952810217).
+
+| Build | Passed / registered | Panel browser seconds | Distinct native cases |
+|---|---:|---:|---:|
+| Windows LLVM MinGW | 52 / 52 | 60.419 | 349 |
+| Windows 2022 MSVC | 51 / 51 | 54.637 | 349 |
+| Ubuntu 24.04 | 47 / 47 | 55.810 | 349 |
+| Linux ASan and UBSan | 4 / 4 | outside the instrumented subset | 349 |
+
+All three remote report archives matched their GitHub digests. The native case identities matched across all four configurations. No registered cases were skipped in the reported runs. The optional vimp-nui-types-smoke was registered locally. Linux additionally omits the four Windows launcher cases. The three provider jobs and the separate native diagnostics job passed. The Linux package job completed. The unsigned local Windows development archive and the downloaded Linux package are distinct from a new public release.
+
+The [evidence index](BLOCK_08_EVIDENCE.md) covers architecture, transport, simulation, runtime, services and SDK. The [capacity follow-up](BENCHMARK_RESULTS.md#follow-up-on-3ee394d) and [500-client stress run](BENCHMARK_RESULTS.md#five-minutes-with-500-simulated-clients) ran separately on Windows. Linux ran its registered load and adverse transport suites. The long Windows series must not be attributed to Linux. The only external game criterion, S36-05, remains blocked.
