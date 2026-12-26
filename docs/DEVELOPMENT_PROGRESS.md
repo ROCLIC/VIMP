@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**25 de diciembre de 2026 · Portal de VIMP.** [Web oficial](https://vimp-roclic.pages.dev/) y [guía de mantenimiento](PORTAL.md). Se incorporaron el generador estático, la biblioteca técnica, las descargas verificadas, los filtros del directorio y la publicación directa en Cloudflare Pages. En el primer despliegue se comprobaron por HTTPS las 57 páginas, 132 respuestas con huella coincidente, las redirecciones, el error 404 y los medios opcionales. La revisión independiente ratificó G11 en `972ed25`. La guía de mantenimiento amplía el catálogo a 46 artículos. Se conserva el motor y el bloque 7 sigue sin iniciar.
+
 **25 de diciembre de 2026 · Bloque 6 cerrado.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) y [dictamen independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06) de 2588d26. Se incorporaron los hallazgos documentales en 10a1fff. Los 104 criterios y doce controles se verificaron con 52/52 en Windows local, 51/51 en MSVC y 47/47 en Linux. Se mantienen los cierres previos y el bloque 7 sin iniciar.
 
 **Bloque 6 · S26-01 a S26-01.** [Perfil periódico de los ticks](VERIFICATION_REPORT.md#s26-01). Se añadieron tests/tick_profile.py y docs/validation/S26-before.json y se amplió tests/scale_smoke.py. La compilación Release estaba al día y pasó CTest de escala.

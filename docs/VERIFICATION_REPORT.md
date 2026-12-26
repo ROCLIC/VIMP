@@ -538,7 +538,11 @@ Los 47 casos de Linux están en ambas configuraciones de Windows. Windows suma c
 
 ## Auditoría independiente del bloque 06
 
-**Auditoría independiente bloque 06** `APPROVED` `2588d26c72ff9d48531a5b60695a0f9686b28c85`
+**Auditoría independiente bloque 06** `APPROVED` `972ed25f7bb3dbd675c1a285b50307eaf90755c3`
+
+El 25 de diciembre de 2026 se ratificó G11 para el [portal de VIMP](PORTAL.md) en `972ed25`. La revisión independiente del cambio desde `91cbdf8` confirmó que los doce archivos modificados o añadidos se limitan al generador y las herramientas del portal, el enlace principal y la exclusión de la caché de publicación. Se mantienen el motor, las pruebas nativas, los originales de la web y la aprobación funcional de `2588d26c72ff9d48531a5b60695a0f9686b28c85`. La revisión local comprobó las marcas en 268 archivos, las huellas de los cuatro paquetes y la navegación en Chromium, incluidos buscador, copia, filtros, datos inválidos, imágenes y reproducción de la portada a 1440 y 390 píxeles. La guía de publicación se añadió después de esta revisión documental. El verificador necesita Playwright incluso para su modo local.
+
+### Dictamen original del motor
 
 La revisión independiente cotejó S26 a S30 con el código, los ensayos, los XML locales, los informes de GitHub y las revisiones de Git. Comprobó la conservación del texto y orden de los 104 requisitos, el inventario de 16 revisiones y 2008 referencias locales de 26 documentos en la pasada de auditoría. Confirmó las [correcciones de compatibilidad y documentación](#comprobaciones-de-la-revisión-2588d26) incorporadas en 10a1fff y la [matriz de las tres plataformas](#matriz-final-del-bloque-06). La revisión aprobó los 104 requisitos sin hallazgos pendientes. El alcance incluye el mundo simulado, el movimiento observado y la convergencia por separado, con la cobertura y los límites de medición declarados.
 

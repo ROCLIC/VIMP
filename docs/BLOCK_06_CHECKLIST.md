@@ -147,5 +147,5 @@ Los nombres de referencia pueden corresponder a documentos equivalentes ya prese
 | G08 | Medir rendimiento con escenarios reproducibles | VERIFIED | [Series alternadas](BENCHMARK_RESULTS.md#control-ampliado-en-ventanas-de-veinte-segundos) |
 | G09 | Actualizar documentación y contratos | VERIFIED | [Referencias comprobadas](INTERFACES.md) |
 | G10 | Vincular evidencias con cada tarea y revisión | VERIFIED | [Inventario de cambios y evidencias](VERIFICATION_REPORT.md#alcance-de-aceptación-del-bloque-06) |
-| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06) `2588d26c72ff9d48531a5b60695a0f9686b28c85` |
+| G11 | Superar la auditoría independiente del SHA de cierre | VERIFIED | [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-06) `972ed25f7bb3dbd675c1a285b50307eaf90755c3` |
 | G12 | Consolidar y cotejar el acta de cierre | VERIFIED | [Acta de cierre](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-06) |
