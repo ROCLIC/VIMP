@@ -28,7 +28,7 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 |---|---|---|---|
 | S38-01 | §6. Verify resource manifests, ordering, permissions, profiles, lifecycle and isolation | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S38-02 | §7. Verify client, shared and server Lua, local and network events, exports, timers, callbacks and budgets | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
-| S38-03 | §7. Specify the future JavaScript and C# runtime boundary without changing Lua behavior | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S38-03 | §7. Specify the future JavaScript and C# runtime boundary without changing Lua behavior | VERIFIED | [Runtime contract and extension design](RESOURCE_SYSTEM.md#runtime-contract) · [Lua verification](VERIFICATION_REPORT.md#runtime-contract-validation) |
 | S38-04 | §13. Validate SDK templates, types, debugger, CLI, manifest tools and package workflow | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S38-05 | §§1,13. Prepare resource distribution and distinguish the private catalog from a public marketplace | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 

@@ -347,3 +347,7 @@ Para compartir el catálogo de prueba usa `python sdk/distribute.py serve catalo
 - Para reproducir una instalación con caché compartida usa `install nueva editor.pub catalogo --lock ruta/vimp.lock --cache instancia/cache --offline`. Se verifican nuevamente tamaño, SHA-256, firma y metadatos. Una entrada de caché inválida requiere un origen disponible. Conserva un bloqueo de confianza para impedir cambios de selección en un índice remoto.
 - La herramienta avisa sobre permisos implícitos, red junto a persistencia, interfaz web, dependencias abiertas o ausentes y versión de destino omitida. Revisa el código y las advertencias antes de usarlo en producción. Una firma identifica la clave que publicó el contenido. Para validar la ejecución se cargan los scripts firmados en el entorno de prueba del SDK.
 - Antes de cambiar el archivo activo se ejecutan las dos comprobaciones del grafo en una carpeta temporal. Un fallo mantiene la selección previa. La reversión reconstruye el grafo anterior desde sus archivos firmados y vuelve a validarlo. Los datos de juego y los cambios de esquema externos al recurso necesitan sus propias copias.
+
+## Runtime compatibility
+
+The [runtime contract](RESOURCE_SYSTEM.md#runtime-contract) defines what the host supplies to a resource. The SDK currently accepts Lua scripts. See the [API](LUA_API.md), [editor types](../sdk/types/vimp.lua) and [manifest schema](../sdk/resource.schema.json).

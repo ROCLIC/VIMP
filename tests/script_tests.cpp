@@ -30,6 +30,26 @@ TEST(ScriptRuntime, UpdatesItsOwnWorldObjectAndCleansUpOnStop) {
     EXPECT_EQ(world.entities().size(), 1);
 }
 
+TEST(ScriptRuntime, ContractOwnsLuaGenerationAndCleansUpOnDestruction) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    std::unique_ptr<vimp::IResourceRuntime> runtime = std::make_unique<vimp::ScriptRuntime>(world);
+    EXPECT_FALSE(runtime->active());
+    runtime->start("function on_start() world.spawn_object(1,2,3) end");
+    ASSERT_TRUE(runtime->active());
+    EXPECT_EQ(world.entities().size(), 1u);
+    runtime->begin_event_batch();
+    runtime->tick(0.01);
+    EXPECT_GT(runtime->heap_usage().bytes, 0u);
+    runtime->stop();
+    EXPECT_FALSE(runtime->active());
+    EXPECT_TRUE(world.entities().empty());
+    runtime->start("function on_start() world.spawn_object(4,5,6) end");
+    ASSERT_EQ(world.entities().size(), 1u);
+    runtime.reset();
+    EXPECT_TRUE(world.entities().empty());
+}
+
 TEST(ScriptRuntime, EnforcesOwnershipAndProvidesNoFileOrProcessAPIs) {
     vimp::MockGameAdapter world;
     world.initialize();

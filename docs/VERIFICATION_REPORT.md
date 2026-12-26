@@ -4892,3 +4892,7 @@ Windows Release passed 10/10 native cases using `Adapter.*:NetworkTest.ClientAda
 ## Attachment validation
 
 Windows Release passed 15/15 cases in 4.664 s with `*Attachment*:WorldAssembly.*:NetworkTest.VehiclePose*`. This includes mixed negotiated clients, hidden parent, removal, re-entry, late join, expiry of IDs, detached deltas, malformed graphs, and a 64-entity view at 2048 bytes/s with all fields and no compression. [Implementation scope](ADAPTER.md#server-owned-attachments).
+
+## Runtime contract validation
+
+The Windows Release binary passed 62/62 cases in 421 ms with `--gtest_filter=ResourceTest.*:ScriptRuntime.*`. The new ownership case starts, ticks, stops and restarts a Lua instance through IResourceRuntime and verifies that destroying the interface releases its owned entities. The [extension plan](RESOURCE_SYSTEM.md#adding-another-language) explicitly leaves additional language engines unimplemented.

@@ -376,7 +376,7 @@ void ResourceManager::activate(std::size_t index) {
     allowed.network = allowed.network && cap.network;
     allowed.files = allowed.files && cap.files;
     resource.generation = ++generation_;
-    ScriptRuntime::LogSink output;
+    IResourceRuntime::LogSink output;
     if (log_)
         output = [this, name](std::string_view message) { log_(name, message); };
     auto send = [this, index](ScriptEventKind kind, std::string_view target,
@@ -398,13 +398,13 @@ void ResourceManager::activate(std::size_t index) {
                destination->runtime->enqueue_event(
                    {source.name, std::string(topic), std::move(value), kind, 0, request});
     };
-    ScriptRuntime::NetworkSink sendNet;
+    IResourceRuntime::NetworkSink sendNet;
     if (allowed.network)
         sendNet = [this, name](std::uint64_t peer, std::string_view topic,
                                 ResourceSetting value) {
         return !stagingReload_ && networkSender_ && networkSender_(peer, name, topic, std::move(value));
     };
-    ScriptRuntime::StorageSink store;
+    IResourceRuntime::StorageSink store;
     if (allowed.storage) {
         store = [this, name, index](StorageOperation operation, std::string_view key,
                              std::optional<ResourceSetting> value) {
@@ -413,11 +413,12 @@ void ResourceManager::activate(std::size_t index) {
             return storage_->submit(resources_[index].generation, name, operation, key, std::move(value));
         };
     }
-    resource.runtime = std::make_unique<ScriptRuntime>(
-        world_, std::move(output), ScriptRuntime::EventSink{}, std::move(sendNet),
+    auto lua = std::make_unique<ScriptRuntime>(
+        world_, std::move(output), IResourceRuntime::EventSink{}, std::move(sendNet),
         std::move(store), std::move(send));
     if (name == probeName_)
-        resource.runtime->set_line_probe(probe_);
+        lua->set_line_probe(probe_);
+    resource.runtime = std::move(lua);
     try {
         if (const auto it = budgets_.find(name); it != budgets_.end())
             resource.budget = it->second;

@@ -14,6 +14,8 @@
 
 **26 de diciembre de 2026 · Vínculos de entidades.** Objetos y accesorios siguen la posición de otra entidad dentro de la simulación. Compatibilidad por negociación, retirada segura y visibilidad por jugador. [15 pruebas](VERIFICATION_REPORT.md#attachment-validation).
 
+**26 de diciembre de 2026 · Recursos.** El gestor utiliza un contrato de ejecución independiente de las estructuras internas de Lua. Se verificaron 62 casos de recursos y scripts. [Diseño de ampliación](RESOURCE_SYSTEM.md).
+
 **26 de diciembre de 2026 · Nueva directiva.** Se archivó 6512a17 y se [auditó el repositorio](MASTER_AUDIT.md) antes de editarlo. El desarrollo de producción se registra en una lista aparte, sin alterar los criterios anteriores.
 
 **26 de diciembre de 2026 · Cierre del bloque 7.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-07). La [revisión independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-07) aprobó 149d6b3. Se cotejaron 52/52 pruebas de Windows local, 51/51 de MSVC y 47/47 de Linux, más los cuatro casos instrumentados de Linux. Los siete bloques suman 785 requisitos verificados y 84 controles.

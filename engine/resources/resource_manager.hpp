@@ -91,7 +91,7 @@ class ResourceManager {
     struct Resource {
         std::string name;
         std::vector<std::size_t> dependencies;
-        std::unique_ptr<ScriptRuntime> runtime;
+        std::unique_ptr<IResourceRuntime> runtime;
         std::shared_ptr<const ResourceManifest> manifest{};
         std::uint64_t generation = 0;
         ScriptPermissions permissions{};
