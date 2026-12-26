@@ -16,5 +16,3 @@ __pycache__/
 *.sqlite-wal
 
 /sdk/nui/node_modules/
-
-/.wrangler/

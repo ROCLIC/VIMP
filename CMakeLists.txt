@@ -104,8 +104,8 @@ add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)
 target_link_libraries(vimp-resource PRIVATE unofficial::lua::lua OpenSSL::Crypto vimp_resources vimp_mock_adapter nlohmann_json::nlohmann_json)
 install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES THIRD_PARTY.md THIRD_PARTY_NOTICES.md DESTINATION .)
-install(FILES website/assets/barlow-condensed-LICENSE.txt website/assets/inter-LICENSE.txt
-        DESTINATION website/assets)
+install(FILES licenses/fonts/barlow-condensed-LICENSE.txt licenses/fonts/inter-LICENSE.txt
+        DESTINATION licenses/fonts)
 install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINATION cmake/vcpkg-ports)
 install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
