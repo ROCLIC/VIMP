@@ -4904,3 +4904,7 @@ The [integration test](../tests/directory_smoke.py) passed locally with two HTTP
 ### Directory origin comparison
 
 The independent review reproduced two equivalent loopback IPv6 spellings passing the origin comparison. The presence agent now compares parsed IP addresses and default ports. The extended directory test passed with both IPv6 representations rejected as duplicate destinations before publication. DNS aliases can still refer to the same infrastructure. Operators must verify that the two directories are independent.
+
+## Functional review corrections
+
+Independent review of 86d107a identified four gaps. [Directory comparison](#directory-origin-comparison) addresses the IPv6 case. The [substitute provider](../tests/network_tests.cpp) now implements IServerAdapter with simulated storage and its own drive boundary, testing refusal, pose, partial startup and teardown together. A new local movement regression failed before the correction with x = 1.00 instead of 1.25 for the carried prop. The client now translates attached objects with the predicted actor. [Playback tests](../tests/position_tests.cpp) present the same buffered frame with pending, denied and confirmed extension masks. All 16 targeted adapter, presentation, attachment and interpolation tests passed in 2.586 s. The live mixed-client tests exercise negotiation. The delayed-reply check is a deterministic presentation test.

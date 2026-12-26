@@ -71,21 +71,59 @@ class SingleEntityWorld : public vimp::IGameAdapter {
     vimp::EntityId nextId_ = 42;
 };
 
-class LifecycleWorld final : public SingleEntityWorld {
+class LifecycleWorld final : public vimp::IServerAdapter {
   public:
     LifecycleWorld(std::vector<int> &events, bool fail) : events_(events), fail_(fail) {}
     ~LifecycleWorld() override { events_.push_back(3); }
     void initialize() override {
         events_.push_back(1);
+        world_.initialize();
         if (fail_)
             throw std::runtime_error("Provider initialization failed");
     }
     void shutdown() noexcept override {
         events_.push_back(2);
-        SingleEntityWorld::shutdown();
+        world_.shutdown();
+    }
+    std::vector<vimp::Entity> entities() const override { return world_.entities(); }
+    std::optional<vimp::Position> position(vimp::EntityId id) const override {
+        return world_.position(id);
+    }
+    bool update_entity(vimp::EntityId id, vimp::Position point) override {
+        return world_.update_entity(id, point);
+    }
+    std::optional<vimp::EntityId> spawn_entity(vimp::Position point, vimp::EntityKind kind) override {
+        return world_.spawn_entity(point, kind);
+    }
+    bool despawn_entity(vimp::EntityId id) override { return world_.despawn_entity(id); }
+    void process_events(std::span<const vimp::GameEvent> batch) override { world_.process_events(batch); }
+    bool set_health(vimp::EntityId id, int n) override { return world_.set_health(id, n); }
+    bool set_equipment(vimp::EntityId id, vimp::Equipment gear) override {
+        return world_.set_equipment(id, gear);
+    }
+    bool set_state(vimp::EntityId id, vimp::EntityState state) override { return world_.set_state(id, state); }
+    std::size_t expire(std::chrono::steady_clock::time_point now) override { return world_.expire(now); }
+    bool attach(vimp::EntityId child, vimp::EntityId owner, vimp::Position offset) override {
+        return world_.attach(child, owner, offset);
+    }
+    bool detach(vimp::EntityId id) override { return world_.detach(id); }
+    bool interact_prop(vimp::EntityId actor, vimp::EntityId target, bool open) override {
+        return world_.interact_prop(actor, target, open);
+    }
+    std::optional<vimp::VehicleState> vehicle_state(vimp::EntityId id) const override {
+        return world_.vehicle_state(id);
+    }
+    bool set_vehicle(vimp::EntityId id, vimp::VehicleState state) override {
+        return world_.set_vehicle(id, state);
+    }
+    bool set_light(vimp::EntityId id, unsigned n, bool on) override { return world_.set_light(id, n, on); }
+    bool drive_vehicle(vimp::EntityId id, vimp::Position point, std::uint16_t yaw) override {
+        // The substitute has a smaller operating area than the default provider.
+        return point.x >= 0 && world_.drive_vehicle(id, point, yaw);
     }
 
   private:
+    vimp::MockGameAdapter world_{false};
     std::vector<int> &events_;
     bool fail_;
 };
@@ -93,7 +131,7 @@ class LifecycleWorld final : public SingleEntityWorld {
 TEST(Adapter, SessionReleasesFailedAndActiveProvidersExactlyOnce) {
     std::vector<int> events;
     events.reserve(3);
-    using Session = vimp::AdapterSession<vimp::IGameAdapter>;
+    using Session = vimp::AdapterSession<vimp::IServerAdapter>;
     EXPECT_THROW((void)Session(nullptr), std::invalid_argument);
     EXPECT_THROW((void)Session(std::make_unique<LifecycleWorld>(events, true)), std::runtime_error);
     EXPECT_EQ(events, (std::vector<int>{1, 2, 3}));
@@ -104,6 +142,11 @@ TEST(Adapter, SessionReleasesFailedAndActiveProvidersExactlyOnce) {
         const auto id = adapter.spawn_entity({1, 2, 3});
         EXPECT_TRUE(id.has_value());
         EXPECT_EQ(adapter.position(id.value()), (vimp::Position{1, 2, 3}));
+        const auto vehicle = adapter.spawn_entity({}, vimp::EntityKind::Vehicle).value();
+        EXPECT_TRUE(adapter.drive_vehicle(vehicle, {5, 1, 0}, 9000));
+        EXPECT_FALSE(adapter.drive_vehicle(vehicle, {-1, 1, 0}, 18000));
+        EXPECT_EQ(adapter.position(vehicle), (vimp::Position{5, 1, 0}));
+        EXPECT_EQ(adapter.vehicle_state(vehicle).value().yaw, 9000);
         throw std::runtime_error("Interrupted tick");
     };
     EXPECT_THROW(run(), std::runtime_error);
@@ -4056,6 +4099,34 @@ TEST_F(NetworkTest, ConcurrentSeatClaimsAndDisconnectPreserveWorldInvariants) {
     EXPECT_EQ(world.entities().size(), 3U);
     EXPECT_EQ(rider.vehicle_seat(), 1U);
     EXPECT_EQ(server->stats().disconnections, 1U);
+}
+
+TEST_F(NetworkTest, AttachedPropFollowsLocalPredictionBeforeAcknowledgement) {
+    config.snapshotRateHz = 20;
+    vimp::MockGameAdapter world(false);
+    const ResetServerOnExit cleanup{server};
+    world.initialize();
+    const auto prop = world.spawn_entity({}, vimp::EntityKind::Prop).value();
+    start(1, &world);
+    vimp::Client player(network, logger);
+    vimp::ConnectOptions options;
+    options.requestedCapabilities |= p::player_movement_capability;
+    connect(player, "Carrier", options);
+    ASSERT_TRUE(until([&] { return player.player_entity().has_value(); }));
+    const auto actor = *player.player_entity();
+    ASSERT_TRUE(world.attach(prop, actor, {1, 2, 3}));
+    ASSERT_TRUE(until([&] {
+        const auto item = rendered_entity(player, prop);
+        return item && item->parent == actor;
+    }));
+    ASSERT_TRUE(player.move(vimp::MoveDirection::East));
+    EXPECT_EQ(player.prediction()->acknowledged(), 0u);
+    EXPECT_EQ(rendered_entity(player, actor).value().position, (vimp::Position{0.25, 0, 0}));
+    EXPECT_EQ(rendered_entity(player, prop).value().position, (vimp::Position{1.25, 2, 3}));
+    EXPECT_EQ(world.position(prop), (vimp::Position{1, 2, 3}));
+    ASSERT_TRUE(until([&] { return player.prediction()->acknowledged() == 1; }));
+    EXPECT_EQ(world.position(prop), (vimp::Position{1.25, 2, 3}));
+    EXPECT_EQ(rendered_entity(player, prop).value().position, (vimp::Position{1.25, 2, 3}));
 }
 
 TEST_F(NetworkTest, AttachmentsRespectMixedClientsAndVisibility) {

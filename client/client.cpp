@@ -332,9 +332,11 @@ std::optional<InterpolatedWorld> Client::render_world(Clock::time_point renderAt
                 if (entry->kind != EntityKind::Vehicle)
                     entity.vehicle = entry->vehicle;
             }
-            if (prediction_ && entity.id == playerEntity_)
-                entity.position = world_units(prediction_->predicted());
         }
+        if (prediction_ && playerEntity_)
+            rendered->apply_view(extensions(), *playerEntity_, world_units(prediction_->predicted()));
+        else
+            rendered->apply_view(extensions());
     }
     return rendered;
 }

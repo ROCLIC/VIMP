@@ -194,6 +194,23 @@ TEST(WorldInterest, PinsOwnedAndOccupiedEntitiesWithinTheRecipientLimit) {
     EXPECT_EQ(interest.select(world, {}, 3, {}, 1, 4), (std::vector<p::WorldEntity>{world[2]}));
 }
 
+TEST(WorldInterpolation, PendingAndDeclinedExtensionsHideEarlyLinksWithoutLosingTheFrame) {
+    vimp::WorldInterpolation playback;
+    const auto origin = vimp::WorldInterpolation::TimePoint{};
+    p::CatalogEntity item{1, vimp::EntityKind::Object};
+    item.parent = 2;
+    playback.receive({1, 1, {{1, 1000, 0, 0}, {2, 0, 0, 0}}}, origin, {&item, 1});
+    for (auto mask : {0u, p::world_events_extension, p::attachment_extension}) {
+        auto view = playback.sample(origin).value();
+        view.apply_view(mask, 2, {0.25, 0, 0});
+        const bool accepted = mask == p::attachment_extension;
+        EXPECT_EQ(view.entities[0].parent, accepted ? 2u : 0u);
+        EXPECT_EQ(view.entities[0].position.x, accepted ? 1.25 : 1.0);
+        EXPECT_EQ(view.entities[1].position.x, 0.25);
+    }
+    EXPECT_EQ(playback.sample(origin)->entities[0].position.x, 1.0);
+}
+
 TEST(WorldInterpolation, VehicleBlendsShortestArcAndHoldsDiscretePartsUntilArrival) {
     using namespace std::chrono_literals;
     vimp::WorldInterpolation playback;

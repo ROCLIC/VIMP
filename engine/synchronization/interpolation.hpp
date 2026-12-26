@@ -10,6 +10,7 @@ namespace vimp {
 struct InterpolatedWorld {
     std::uint64_t sequence;
     std::vector<Entity> entities;
+    void apply_view(std::uint32_t confirmedExtensions, EntityId controlled = 0, Position predicted = {});
 };
 
 class WorldInterpolation {

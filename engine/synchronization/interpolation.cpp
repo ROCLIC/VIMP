@@ -17,6 +17,27 @@ std::uint16_t blend_angle(int from, int to, double mix) {
 }
 } // namespace
 
+void InterpolatedWorld::apply_view(std::uint32_t confirmedExtensions, EntityId controlled, Position predicted) {
+    // The world lane can arrive before the reliable extension reply.
+    if (!(confirmedExtensions & protocol::attachment_extension))
+        for (auto &item : entities)
+            item.parent = 0;
+    if (!controlled)
+        return;
+    const auto actor = std::ranges::find(entities, controlled, &Entity::id);
+    if (actor == entities.end())
+        return;
+    const auto previous = actor->position;
+    actor->position = predicted;
+    for (auto &item : entities) {
+        if (item.parent != controlled)
+            continue;
+        item.position.x += predicted.x - previous.x;
+        item.position.y += predicted.y - previous.y;
+        item.position.z += predicted.z - previous.z;
+    }
+}
+
 EntityId WorldInterpolation::Frame::parent(EntityId id) const {
     const auto it = std::ranges::lower_bound(parents, id, {}, &std::pair<EntityId, EntityId>::first);
     return it != parents.end() && it->first == id ? it->second : 0;
