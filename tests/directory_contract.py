@@ -38,6 +38,64 @@ class Client:
                                                 **extra), token)
 
 
+def player_grants(api, root):
+    from concurrent.futures import ThreadPoolExecutor
+    from operator_auth import LoginThrottle
+    import secrets
+    players = api.service.players
+    username = "port_account"
+    password = secrets.token_urlsafe(22)
+    updated = secrets.token_urlsafe(22)
+    endpoint = "/v1/player/activate"
+
+    def grant(action, filename):
+        output = root / filename
+        players.issue_grant(username, action, output)
+        code = output.read_text(encoding="ascii")
+        assert len(code) == 43
+        with closing(players.store.connect()) as db:
+            row = db.execute("SELECT digest FROM player_grants WHERE name=?", (username,)).fetchone()
+            assert row[0] == players.store.digest(code)
+        return code
+
+    def post(code, secret, status=200, name=username):
+        result = api.call(endpoint, status, dict(name=name, password=secret, code=code))
+        if status == 200:
+            assert result == {"applied": True}
+
+    old = grant("register", "first")
+    current = grant("register", "second")
+    post(old, password, 401)
+    post(current, password, 401, "other_account")
+    post(current, password)
+    post(current, password, 401)
+    login = api.call("/v1/player/login", body=dict(name=username, password=password))
+    token = login["token"]
+    api.call("/v1/player/profile", body=dict(name="Port", mode=1), token=token)
+    try:
+        grant("register", "exists")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Registration replaced an account")
+    expired = grant("recover", "expired")
+    with closing(players.store.connect()) as db, db:
+        db.execute("UPDATE player_grants SET expires=0 WHERE name=?", (username,))
+    post(expired, updated, 401)
+    players.throttle = LoginThrottle()
+    reset = grant("recover", "reset")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: players.redeem("127.0.0.1", username, updated, reset), range(2)))
+    assert results.count({"applied": True}) == results.count(None) == 1
+    api.call("/v1/player/session", 401, {}, token)
+    api.call("/v1/player/login", 401, dict(name=username, password=password))
+    token = api.call("/v1/player/login", body=dict(name=username, password=updated))["token"]
+    assert api.call("/v1/player/session", body={}, token=token)["profiles"] == [{"name": "Port", "mode": 1}]
+    superseded = grant("recover", "obsolete")
+    players.set_password(username, password)
+    post(superseded, updated, 401)
+
+
 def presence(store, api):
     from directory_store import DirectoryConflict, PRESENCE_TTL
     token = store.enroll("north", "Puerto Norte", "127.0.0.1", 30120)
@@ -215,6 +273,7 @@ if __name__ == "__main__":
             worker.start()
             try:
                 run(registry, Client(service))
+                player_grants(Client(service), Path(temp))
             finally:
                 service.shutdown()
                 worker.join()

@@ -4876,3 +4876,7 @@ Release Windows LLVM MinGW, 26 December 2026. The three cases in `vimp-tests --g
 ## Rate validation
 
 The Release build for 11b5fb6 passed `vimp-scale-smoke`, `vimp-load-bots`, `vimp-load-zones` and `vimp-load-dedicated` in 25.14 s. The synchronized harness now checks reported rates, rejects mismatched groups and preserves old 30 Hz worker compatibility. [Capacity measurements](BENCHMARK_RESULTS.md#paired-simulation-rates).
+
+## Account and region acceptance
+
+`ctest --test-dir build/windows-mingw -R "^vimp-(launcher-.*|directory-.*)$" --output-on-failure` passed 6/6 in 37.76 s. The first new test attempted WM_GETTEXT on a protected control and Windows rejected the read. The test now verifies the exact length before clearing and zero afterwards without extracting secret text. The 21-control traversal includes the new masked field, action and region filter. CLI testing confirmed the code file is private, silent and not overwritten. [Directory tests](../tests/directory_contract.py) exercise expiry, rotation, wrong account, concurrent redemption, revocation and profile preservation. [Launcher tests](../tests/launcher_account.py) exercise registration, recovery, login and logout. [Region combinations](../tests/launcher_catalog.py) include occupancy and missing metadata.

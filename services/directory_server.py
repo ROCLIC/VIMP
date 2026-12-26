@@ -164,6 +164,9 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_json()
             if self.path == "/v1/player/login" and isinstance(body, dict) and set(body) == {"name", "password"}:
                 result = self.server.players.login(self.client_address[0], **body)
+            elif (self.path == "/v1/player/activate" and isinstance(body, dict)
+                  and set(body) == {"name", "password", "code"}):
+                result = self.server.players.redeem(self.client_address[0], **body)
             elif ((self.path in ("/v1/player/session", "/v1/player/logout") and body == {}) or
                   (self.path == "/v1/player/profile" and isinstance(body, dict) and set(body) == {"name", "mode"})):
                 headers = self.headers.get_all("Authorization") or []
@@ -176,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(HTTPStatus.UNAUTHORIZED, {"error": "login_required"})
             self.reply(HTTPStatus.OK, result)
         except PermissionError:
-            self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"})
+            self.reply(HTTPStatus.TOO_MANY_REQUESTS, {"error": "rate_limited"}, [("Retry-After", "60")])
         except (ValueError, RecursionError, socket.timeout):
             self.reply(HTTPStatus.BAD_REQUEST, {"error": "invalid_data"})
         except sqlite3.Error:
@@ -309,6 +312,10 @@ def main():
     operator.add_argument("name")
     operator.add_argument("--role", choices=("admin", "viewer", "operator", "moderator"))
     operations.add_parser("player").add_argument("name")
+    grant = operations.add_parser("player-grant")
+    grant.add_argument("action", choices=("register", "recover"))
+    grant.add_argument("name")
+    grant.add_argument("output", type=pathlib.Path)
     args = parser.parse_args()
     try:
         if args.operation == "serve" and args.manage_vehicle_db is not None:
@@ -334,6 +341,9 @@ def main():
             store.set_language(args.id, args.code)
         elif args.operation == "list":
             print(json.dumps(store.list_servers(include_offline=True), indent=2))
+        elif args.operation == "player-grant":
+            PlayerAuth(store).issue_grant(args.name, args.action, args.output)
+            print("Private player code created. Expires in 10 minutes.")
         elif args.operation in ("operator", "player"):
             password = getpass("Password: ")
             if password != getpass("Repeat password: "):

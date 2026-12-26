@@ -108,3 +108,7 @@ El cliente de prueba necesita modo interactivo y selección expresa de `--voice-
 Una dependencia Lua fallida puede detener a quienes la necesitan. Ajusta [las cuotas](SCRIPTING.md#presupuestos-de-recursos-del-dedicado) en el dedicado según la medición del hilo en ese sistema. El límite de CPU se comprueba al retorno del tick y el contador de Lua es cooperativo. Ni el heap ni las operaciones nativas equivalen al consumo completo del proceso.
 
 Usa el [inspector](SCENARIOS.md#inspector-de-sesiones-locales) solo en el equipo de desarrollo. Su URL efímera concede acceso a la sesión. Evita copiarla a registros o compartir el puerto. El servicio exige el host local esperado y el origen exacto para medir. Acepta una medición simultánea y un máximo de 128 bytes por solicitud de medición. Cerrar la consola finaliza el laboratorio según el procedimiento de la guía.
+
+## Player enrollment and recovery
+
+Only the local service operator may issue codes after verifying the user out of band. Follow the [directory procedure](DIRECTORY.md#player-lifecycle). The design uses expiring, single-use, account-bound codes and requires a new login after recovery, following [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html). Operator accounts and game invitations remain separate. Do not use display names as proof of ownership. A leaked unused code allows setting that account's password during its validity period. Issue a replacement immediately if delivery is uncertain.

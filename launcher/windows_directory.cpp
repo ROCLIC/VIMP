@@ -123,7 +123,8 @@ PlayerProfiles save_profile(PlayerLogin login, std::wstring name, unsigned mode)
                           login.account);
 }
 
-PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password) {
+PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password,
+                                std::wstring activationCode) {
     if (account.empty() || account.size() > 32 || password.size() < 12 || password.size() > 128)
         throw std::invalid_argument("Invalid login");
     const auto utf8 = [](const std::wstring &value) {
@@ -139,6 +140,16 @@ PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::
     const auto name = utf8(account);
     nlohmann::json data{{"name", name}, {"password", utf8(password)}};
     SecureZeroMemory(password.data(), password.size() * sizeof(wchar_t));
+    if (!activationCode.empty()) {
+        if (activationCode.size() != 43)
+            throw std::invalid_argument("Invalid player code");
+        data["code"] = utf8(activationCode);
+        SecureZeroMemory(activationCode.data(), activationCode.size() * sizeof(wchar_t));
+        const auto applied = nlohmann::json::parse(download(origin, L"/v1/player/activate", data.dump()));
+        if (applied.at("applied") != true)
+            throw std::runtime_error("Activation not confirmed");
+        return {};
+    }
     const auto result = nlohmann::json::parse(download(origin, L"/v1/player/login", data.dump()));
     const auto token = result.at("token").get<std::string>();
     const auto duration = result.at("seconds").get<unsigned>();
@@ -188,6 +199,10 @@ std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
         if (!item.language.empty() && (item.language.size() != 2 ||
             item.language.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != std::string::npos))
             throw std::invalid_argument("Invalid language tag");
+        item.region = entry.value("region", "");
+        if (!item.region.empty() && (item.region.size() != 2 ||
+            item.region.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") != std::string::npos))
+            throw std::invalid_argument("Invalid region");
         item.category = entry.value("category", "");
         if (item.category.size() > 32 || item.category.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos)

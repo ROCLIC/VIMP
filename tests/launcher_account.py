@@ -104,6 +104,28 @@ def main():
                     assert send(control(104), 0x0147) == mode
                 submit()
                 assert sessions() == 0
+                def apply_code(action, new_password):
+                    output = root / (action + ".code")
+                    service.players.issue_grant("guest", action, output)
+                    set_text(control(113), "guest")
+                    set_text(control(114), new_password)
+                    set_text(control(125), output.read_text(encoding="ascii"))
+                    send(window, 0x0111, 126, control(126))
+                    eventually(lambda: user32.IsWindowEnabled(control(126)))
+                    assert "Cuenta actualizada" in text(control(105))
+                    assert send(control(125), 0x000E) == send(control(114), 0x000E) == 0
+                    assert sessions() == 0
+                    set_text(control(114), new_password)
+                    submit()
+                    assert sessions() == 1 and not user32.IsWindowEnabled(control(126))
+                    submit()
+
+                set_text(control(125), secrets.token_urlsafe(32))
+                assert send(control(125), 0x000E) == 43
+                set_text(control(113), "guest")
+                assert send(control(125), 0x000E) == 0
+                apply_code("register", secrets.token_urlsafe(24))
+                apply_code("recover", secrets.token_urlsafe(24))
                 check_catalog(window, control, text, store)
                 assert user32.PostMessageW(window, 0x0010, 0, 0)
                 assert process.wait(timeout=5) == 0

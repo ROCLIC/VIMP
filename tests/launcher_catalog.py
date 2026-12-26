@@ -15,6 +15,8 @@ def check_catalog(window, control, text, store):
     for i, (name, count) in enumerate(fixtures):
         token = store.enroll(f"port{i}", name, "127.0.0.1", 31001 + i)
         tokens.append(token)
+        if i != 3:
+            store.set_metadata(f"port{i}", ("CO", "ES", "CO")[i], [])
         assert store.heartbeat(token, count, 16, True)
 
     def refresh():
@@ -30,6 +32,15 @@ def check_catalog(window, control, text, store):
         return result
 
     refresh()
+    assert ports() == [31001, 31002, 31003, 31004]
+    set_text(control(124), "CO")
+    assert ports() == [31001, 31003]
+    choose(window, 118, 2)
+    assert ports() == [31003]
+    choose(window, 118, 0)
+    set_text(control(124), "ES")
+    assert ports() == [31002]
+    set_text(control(124), "")
     assert ports() == [31001, 31002, 31003, 31004]
     set_text(control(109), "previous")
     choose(window, 108, 0)

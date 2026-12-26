@@ -83,3 +83,14 @@ Estas operaciones están implementadas en [el servicio](../services/directory_se
 | `/v1/player/logout` | Objeto vacío con ese token. Invalida la sesión. |
 
 Una solicitud mal formada recibe 400, una sesión inválida 401, el acceso remoto sin TLS 403 y el exceso de intentos 429. Mantén separados los tokens de jugador, de publicación y de acceso privado. La identidad de administración se gestiona en el panel.
+
+## Player lifecycle
+
+The local operator issues a grant to a new private file on the directory host. Resolve account ownership independently before recovery. Use a unique destination outside the repository, public files, backups and served resources. Transfer the code through a trusted private channel and remove the transient copy after delivery.
+
+```text
+python services/directory_server.py --database registry.sqlite player-grant register player_a private/signup.code
+python services/directory_server.py --database registry.sqlite player-grant recover player_a private/reset.code
+```
+
+These are separate operations. Registration requires an absent account. Recovery requires an existing one. The issuer stores only the digest in SQLite, with one grant per account. Reissuing or using the local password command invalidates the old code. A failed file creation rolls back the grant. The launcher submits an exact JSON object containing `name`, `password` and `code` to `POST /v1/player/activate` over HTTPS or loopback. The shared login throttle covers activation. Consumption, verifier replacement and session revocation are atomic. A successful activation returns `{"applied":true}` without a session. Use the normal login flow. This feature has no public email delivery service.

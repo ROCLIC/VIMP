@@ -36,7 +36,7 @@ def traverse(window, desktop, root):
         assert user32.GetGUIThreadInfo(thread, byref(info))
         return info.focus
 
-    fields = [101, 102, 103, 104, 109, 1, 119, 113, 114, 115, 107, 106, 110, 111, 112, 118, 122, 123]
+    fields = [101, 102, 103, 104, 109, 1, 119, 113, 114, 115, 125, 126, 107, 106, 110, 124, 111, 112, 118, 122, 123]
     for item in fields:
         handle = field(item)
         try:

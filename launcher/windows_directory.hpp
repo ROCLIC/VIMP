@@ -10,7 +10,7 @@ struct DirectoryEntry {
     std::wstring port;
     unsigned players = 0, capacity = 0;
     bool online = true;
-    std::string language{}, category{};
+    std::string language{}, category{}, region{};
 };
 
 struct PlayerProfile {
@@ -25,7 +25,8 @@ struct PlayerLogin {
     PlayerProfiles profiles{};
 };
 
-PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password);
+PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::wstring password,
+                                std::wstring activationCode = {});
 PlayerProfiles save_profile(PlayerLogin login, std::wstring name, unsigned mode);
 PlayerLogin sign_out_player(PlayerLogin login);
 

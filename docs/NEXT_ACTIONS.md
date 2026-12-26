@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S39-01. Verificar alta y recuperación mediante autorización local de un solo uso y probar el recorrido desde el launcher.
+**Reanudar** S39-06. Comprobar la lista de acceso persistente tanto al emitir una invitación como al entrar en el servidor privado.
 
 ## Historial del bloque 7
 

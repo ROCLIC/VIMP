@@ -89,3 +89,13 @@ Ejecuta el launcher original con `--update-only` para aplicar la política sin a
 Los desplegables de modo, ocupación, idioma y categoría se guardan con los destinos locales en `launcher-servers.json` bajo LOCALAPPDATA/VIMP. Las instalaciones anteriores parten de los primeros valores. No se persisten claves, invitaciones ni contraseñas en ese archivo. Usa Tab y Mayús+Tab para desplazarte, flechas para seleccionar y Espacio para activar un botón con foco. Las etiquetas explícitas se publican a Windows UI Automation. Los diagnósticos del canal distinguen fallos de firma, descarga, integridad y arranque.
 
 Introduce primero la URL del directorio y el nombre de cuenta. Al editar esos campos VIMP vacía la contraseña para evitar que se envíe a otro servicio o con otra identidad.
+
+## Alta y recuperación de cuenta
+
+El alta es por invitación del administrador del directorio. Para recuperar la cuenta, el administrador debe verificar por un canal de confianza que la solicitud procede del titular antes de emitir el código. El código de la cuenta es distinto de la invitación a un servidor.
+
+1. Comprueba el directorio de la comunidad y escribe tu cuenta. El identificador empieza por una letra minúscula y admite hasta 32 letras minúsculas, números, guiones o guiones bajos.
+2. Escribe la nueva contraseña de 12 a 128 caracteres. Pega el código en **Código de alta o recuperación** y elige **Aplicar código**.
+3. Inicia sesión con tu contraseña. El código caduca a los diez minutos. Emitir otro reemplaza el anterior. La recuperación conserva los perfiles y cierra las sesiones anteriores del directorio.
+
+**Región** filtra los servidores del directorio por código de dos letras, por ejemplo CO o ES. Puedes combinarlo con búsqueda, ocupación, idioma y categoría. Borra el código para incluir las entradas sin región. Se mantiene fuera de las preferencias guardadas y se ignora en favoritos e historial.

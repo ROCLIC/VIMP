@@ -2,6 +2,7 @@
 
 ## En desarrollo
 
+- El launcher permite registrar y recuperar cuentas mediante códigos temporales del administrador y filtrar servidores por región.
 - El panel muestra CPU, RAM residente y pico de memoria de cada servidor supervisado.
 - El laboratorio compara 30 y 60 Hz con 64, 128 y 256 clientes en movimiento.
 - El dedicado inicializa y cierra el mundo mediante un contrato de proveedor. Se conserva la simulación de prueba.

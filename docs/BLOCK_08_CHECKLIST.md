@@ -36,9 +36,9 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 
 | ID | Requirement | State | Evidence or dependency |
 |---|---|---|---|
-| S39-01 | §8. Implement and test controlled registration and account recovery in the Windows launcher | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S39-01 | §8. Implement and test controlled registration and account recovery in the Windows launcher | VERIFIED | [Account and region acceptance](VERIFICATION_REPORT.md#account-and-region-acceptance) |
 | S39-02 | §8. Verify login, profiles, update integrity, incremental transfers, history, discovery, ping, direct connect, diagnostics and settings | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
-| S39-03 | §§8–9. Expose region filtering through the launcher and directory | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S39-03 | §§8–9. Expose region filtering through the launcher and directory | VERIFIED | [Account and region acceptance](VERIFICATION_REPORT.md#account-and-region-acceptance) |
 | S39-04 | §9. Verify service recovery, identities, invites, API availability and independent hosting | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-05 | §10. Verify roles, console, commands, restarts, statistics and moderation | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S39-06 | §10. Add persistent player allowlisting distinct from bans and one-use invitations | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |

@@ -17,6 +17,7 @@
 #include <string>
 #include <vimp/version.hpp>
 #include <windows.h>
+#include <commctrl.h>
 #include <objbase.h>
 #include <initguid.h>
 #include <oleacc.h>
@@ -34,7 +35,8 @@ constexpr LRESULT favorites_view = 1, history_view = 2;
 constexpr UINT_PTR client_timer = 1;
 constexpr auto window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 constexpr int layout_width = 900;
-constexpr int layout_height = 600;
+constexpr int account_row = 40;
+constexpr int layout_height = 600 + account_row;
 
 struct Accessibility {
     HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -64,12 +66,12 @@ struct Launcher {
     HWND window{}, host{}, port{}, player{}, mode{}, connect{}, status{};
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     HWND category{}, language{}, quick{}, occupancy{}, view{}, account{}, password{}, login{};
-    HWND profiles{}, saveProfile{};
+    HWND profiles{}, saveProfile{}, grant{}, activate{}, region{};
     std::future<vimp::PlayerProfiles> saving{};
     vimp::PlayerLogin session{};
     std::future<vimp::PlayerLogin> authenticating{};
     std::chrono::steady_clock::time_point expiry{};
-    bool signingOut = false;
+    bool signingOut = false, activating = false;
     std::future<std::vector<vimp::DirectoryEntry>> pending{};
     std::vector<vimp::DirectoryEntry> entries{};
     std::wstring pendingOrigin{}, loadedOrigin{};
@@ -119,7 +121,8 @@ const std::vector<vimp::DirectoryEntry> &listed_servers(const Launcher &launcher
 HWND add_control(const Launcher &launcher, const wchar_t *kind, const wchar_t *label, DWORD style,
                  int x, int y, int width, int height, int id = 0, DWORD extended = 0) {
     const auto control = CreateWindowExW(
-        extended, kind, label, WS_CHILD | WS_VISIBLE | style, launcher.scale(x), launcher.scale(y),
+        extended, kind, label, WS_CHILD | WS_VISIBLE | style, launcher.scale(x),
+        launcher.scale(y >= 98 ? y + account_row : y),
         launcher.scale(width), launcher.scale(height), launcher.window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), launcher.instance, nullptr);
     if (!control)
@@ -330,6 +333,8 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     EnableWindow(launcher.occupancy, browsing);
     EnableWindow(launcher.language, browsing);
     EnableWindow(launcher.category, browsing);
+    EnableWindow(launcher.region, browsing);
+    const auto region = browsing ? field_text(launcher.region) : std::wstring{};
     const auto category = browsing ? SendMessageW(launcher.category, CB_GETCURSEL, 0, 0) : 0;
     const auto language = browsing ? SendMessageW(launcher.language, CB_GETCURSEL, 0, 0) : 0;
     const auto population = browsing ? SendMessageW(launcher.occupancy, CB_GETCURSEL, 0, 0) : 0;
@@ -342,6 +347,8 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     bool selectedOnline = true;
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto &entry = entries[i];
+        if (!region.empty() && std::wstring(entry.region.begin(), entry.region.end()) != region)
+            continue;
         constexpr std::array categories{"", "rp", "racing", "sandbox"};
         if (category > 0 && entry.category != categories.at(static_cast<std::size_t>(category)))
             continue;
@@ -498,6 +505,9 @@ void initialize_controls(Launcher &launcher) {
     label(L"Contraseña", 504, 6, 200, 205);
     launcher.password = edit(L"", 504, 32, 210, 114, 128, ES_PASSWORD | ES_AUTOHSCROLL);
     launcher.login = button(L"Iniciar sesión", 728, 32, 150, 115);
+    label(L"Código de alta o recuperación", 42, 78, 258, 206);
+    launcher.grant = edit(L"", 310, 73, 404, 125, 43, ES_PASSWORD | ES_AUTOHSCROLL);
+    launcher.activate = button(L"Aplicar código", 728, 73, 150, 126);
     launcher.profiles = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
                                     310, 32, 180, 220, 116);
     launcher.saveProfile = button(L"Guardar perfil", 504, 32, 210, 117);
@@ -507,8 +517,10 @@ void initialize_controls(Launcher &launcher) {
     label(L"Directorio de servidores", 42, 162, 300);
     launcher.directory = edit(L"http://127.0.0.1:30201", 42, 188, 288, 107, 512);
     launcher.refresh = button(L"Consultar", 342, 188, 116, refresh_button_id);
-    label(L"Buscar por nombre, dirección o puerto", 42, 232, 410);
-    launcher.filter = edit(L"", 42, 258, 416, directory_filter_id, 80);
+    label(L"Buscar por nombre, dirección o puerto", 42, 232, 320);
+    launcher.filter = edit(L"", 42, 258, 320, directory_filter_id, 80);
+    label(L"Región", 374, 232, 84);
+    launcher.region = edit(L"", 374, 258, 84, 124, 2, ES_UPPERCASE);
     label(L"Mostrar", 42, 302, 180);
     launcher.view = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
                                 42, 328, 218, 150, server_view_id);
@@ -575,6 +587,9 @@ void initialize_controls(Launcher &launcher) {
     launcher.accessibility.name(launcher.profiles, L"Perfil de jugador");
     launcher.accessibility.name(launcher.account, L"Cuenta de jugador");
     launcher.accessibility.name(launcher.password, L"Contraseña");
+    launcher.accessibility.name(launcher.grant, L"Código de alta o recuperación");
+    launcher.accessibility.name(launcher.region, L"Región de dos letras");
+    SendMessageW(launcher.region, EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(L"ES, CO…"));
     EnableWindow(launcher.quick, FALSE);
     try {
         launcher.bookmarks.load();
@@ -622,24 +637,35 @@ void display_session(Launcher &launcher, const wchar_t *status) {
     EnableWindow(launcher.directory, !signedIn);
     EnableWindow(launcher.account, !signedIn);
     EnableWindow(launcher.password, !signedIn);
+    EnableWindow(launcher.grant, !signedIn);
+    EnableWindow(launcher.activate, !signedIn);
     SetWindowTextW(launcher.status, status);
 }
 
-void authenticate(Launcher &launcher) {
-    if (launcher.authenticating.valid())
+void authenticate(Launcher &launcher, bool activate) {
+    if (launcher.authenticating.valid() || (activate && !launcher.session.token.empty()))
         return;
+    launcher.activating = activate;
     launcher.signingOut = !launcher.session.token.empty();
     if (launcher.signingOut) {
         launcher.authenticating = std::async(std::launch::async, vimp::sign_out_player,
                                              std::move(launcher.session));
         launcher.session = {};
     } else {
+        auto code = field_text(launcher.grant);
+        if (activate != !code.empty()) {
+            SetWindowTextW(launcher.status, activate ? L"Introduce el código que te dio el administrador."
+                : L"Usa Aplicar código o borra el código para iniciar sesión.");
+            return;
+        }
+        SetWindowTextW(launcher.grant, L"");
         auto password = field_text(launcher.password);
         SetWindowTextW(launcher.password, L"");
         launcher.authenticating = std::async(std::launch::async, vimp::authenticate_player,
-            field_text(launcher.directory), field_text(launcher.account), std::move(password));
+            field_text(launcher.directory), field_text(launcher.account), std::move(password), std::move(code));
     }
-    for (HWND field : {launcher.directory, launcher.account, launcher.password, launcher.login})
+    for (HWND field : {launcher.directory, launcher.account, launcher.password, launcher.login,
+                       launcher.grant, launcher.activate})
         EnableWindow(field, FALSE);
     SetWindowTextW(launcher.status, L"Comprobando la sesión con el directorio…");
 }
@@ -651,11 +677,15 @@ void poll_session(Launcher &launcher) {
         try {
             launcher.session = launcher.authenticating.get();
             launcher.expiry = Clock::now() + std::chrono::seconds(launcher.session.seconds);
-            display_session(launcher, launcher.signingOut ? L"Sesión de jugador cerrada."
+            display_session(launcher, launcher.activating
+                ? L"Cuenta actualizada. Inicia sesión con tu nueva contraseña."
+                : launcher.signingOut ? L"Sesión de jugador cerrada."
                                                         : L"Cuenta de jugador verificada.");
         } catch (const std::exception &) {
             launcher.session = {};
-            display_session(launcher, launcher.signingOut
+            display_session(launcher, launcher.activating
+                ? L"Revisa el directorio, la cuenta, el código y la contraseña de 12 a 128 caracteres."
+                : launcher.signingOut
                 ? L"Sesión local cerrada. No se pudo confirmar el cierre remoto."
                 : L"No se pudo iniciar sesión. Revisa la cuenta, contraseña y directorio.");
         }
@@ -707,16 +737,16 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             FillRect(dc, &area, brush);
         };
         fill(0, 0, layout_width, layout_height, launcher->mist);
-        fill(0, 0, layout_width, 76, launcher->navy);
+        fill(0, 0, layout_width, 76 + account_row, launcher->navy);
         fill(23, 25, 30, 53, launcher->accent);
-        fill(20, 98, 480, 520, GetSysColorBrush(COLOR_WINDOW));
-        fill(500, 98, 880, 520, GetSysColorBrush(COLOR_WINDOW));
+        fill(20, 98 + account_row, 480, 520 + account_row, GetSysColorBrush(COLOR_WINDOW));
+        fill(500, 98 + account_row, 880, 520 + account_row, GetSysColorBrush(COLOR_WINDOW));
         return TRUE;
     }
     case WM_CTLCOLORSTATIC: {
         auto dc = reinterpret_cast<HDC>(wparam);
         const int id = GetDlgCtrlID(reinterpret_cast<HWND>(lparam));
-        const bool header = id == 201 || id == 202 || id == 204 || id == 205 || id == 121;
+        const bool header = id == 201 || id == 202 || id == 204 || id == 205 || id == 206 || id == 121;
         SetTextColor(dc, header ? (id == 201 ? RGB(255,255,255) : RGB(141,239,222))
                                 : (id == 105 ? RGB(22,50,77) : GetSysColor(COLOR_WINDOWTEXT)));
         SetBkMode(dc, TRANSPARENT);
@@ -753,7 +783,10 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case WM_COMMAND:
         if (HIWORD(wparam) == EN_CHANGE && launcher->password &&
             (LOWORD(wparam) == 107 || LOWORD(wparam) == 113) &&
-            GetWindowTextLengthW(launcher->password)) {
+            (GetWindowTextLengthW(launcher->password) ||
+             (launcher->grant && GetWindowTextLengthW(launcher->grant)))) {
+            if (launcher->grant)
+                SetWindowTextW(launcher->grant, L"");
             SetWindowTextW(launcher->password, L"");
             SetWindowTextW(launcher->status, L"Directorio o cuenta cambiados. Introduce la contraseña de nuevo.");
             return 0;
@@ -841,9 +874,9 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             }
             return 0;
         }
-        if (LOWORD(wparam) == 115 && HIWORD(wparam) == BN_CLICKED) {
+        if ((LOWORD(wparam) == 115 || LOWORD(wparam) == 126) && HIWORD(wparam) == BN_CLICKED) {
             try {
-                authenticate(*launcher);
+                authenticate(*launcher, LOWORD(wparam) == 126);
             } catch (const std::exception &) {
                 display_session(*launcher, L"No se pudo procesar la sesión.");
             }
@@ -885,7 +918,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             }
             return 0;
         }
-        if (((LOWORD(wparam) == directory_filter_id && HIWORD(wparam) == EN_CHANGE) ||
+        if ((((LOWORD(wparam) == directory_filter_id || LOWORD(wparam) == 124) && HIWORD(wparam) == EN_CHANGE) ||
              ((LOWORD(wparam) == 118 || LOWORD(wparam) == 122 || LOWORD(wparam) == 123) && HIWORD(wparam) == CBN_SELCHANGE)) && launcher->occupancy) {
             try {
                 filter_servers(*launcher, selected_server(*launcher));
