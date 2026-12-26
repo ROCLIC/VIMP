@@ -117,7 +117,7 @@ La instalación incluye el registro de procedencia, los avisos y los archivos de
 de compilación con su licencia. La prueba `vimp-install-provenance-smoke` compara esos
 archivos con el árbol fuente y comprueba los enlaces locales de los avisos.
 En Linux se puede activar `-DVIMP_SANITIZERS=ON` para AddressSanitizer y UndefinedBehaviorSanitizer.
-No se ha ejecutado esa variante en esta entrega.
+El [flujo de compilación](../.github/workflows/build.yml) ejecuta además esta variante sobre las pruebas nativas y el generador de estados. Para una instalación local completa de pruebas de navegador, instalar Playwright 1.59.0 en Python 3.13, ejecutar `python -m playwright install chromium --only-shell` y configurar el preset con `-DVIMP_PANEL_BROWSER_TEST=ON`. Las vistas previas NUI usan un navegador local detectado por CMake y la [variante TypeScript](SDK.md#ejemplos-nui-en-typescript) requiere también las dependencias indicadas en el SDK. Consultar los casos registrados con `ctest --preset windows-mingw -N` o el preset elegido.
 
 ## Configuración del servidor
 
@@ -264,3 +264,27 @@ foreach ($dir in 'build/repro-a','build/repro-b') {
 El enlazador omite la marca temporal PE. El directorio de dependencias se comparte por preset. La comparación cubre código compilado desde cero con la misma raíz y bibliotecas instaladas. Cambiar la ruta de origen, los símbolos, la plataforma o la cadena de herramientas requiere otra medición. La suite completa usa el preset normal con pruebas habilitadas.
 
 Para cambiar una dependencia, registrar versión, procedencia, licencia y motivo, revisar las transitivas y actualizar el baseline de [vcpkg](../vcpkg.json) y el checkout de [CI](../.github/workflows/build.yml) juntos. Comparar las recetas locales con el nuevo puerto y conservar sus avisos. Configurar en una copia limpia, comprobar por tripleta los campos Package, Version y Port-Version de `vcpkg_installed/vcpkg/status` frente a [los avisos](../THIRD_PARTY_NOTICES.md), revisar las licencias incluidas al instalar y repetir CTest y el contrato de compatibilidad. Conservar por separado las versiones de herramientas y de los clientes SQL opcionales que resuelve el sistema.
+
+## Arranque comprobable desde una instalación nueva
+
+En una copia de desarrollo compilada con el preset Windows, elige una carpeta de destino nueva. En Linux usa build/linux, omite .exe y sustituye el prefijo de ejecutables por ./bin/. En MSVC añade --config Release a cmake --install. Para copiar el árbol a otro equipo usa el empaquetado con sus bibliotecas y avisos.
+
+```powershell
+cmake --install build/windows-mingw --prefix "dist/VIMP local"
+Push-Location -LiteralPath "dist/VIMP local"
+try {
+    .\bin\vimp-resource.exe quickstart recursos piloto paired
+    .\bin\vimp-resource.exe native-json "[2,1,1,3,4]"
+    .\bin\vimp-server.exe --config configs/server.json --resources recursos --run-for-ms 3000
+} finally {
+    Pop-Location
+}
+```
+
+Se esperan dos verificaciones de piloto, un valor 5 y el arranque del dedicado en 127.0.0.1 por tres segundos con el puerto UDP 30120 libre. Para probar otra vez el mismo recurso, usa check y check-client sobre recursos. quickstart exige un nombre libre. Para comprobar dos conexiones con un puerto temporal, desde la raíz del repositorio ejecuta el siguiente recorrido sobre esa instalación.
+
+```powershell
+python -B tests/cli_smoke.py --bin-dir "dist/VIMP local/bin" --config "dist/VIMP local/configs/server.json" --resources "dist/VIMP local/examples/resources" --interactive
+```
+
+El recorrido exige dos sesiones simultáneas, movimiento, ciclo de entidades, latido y desconexión limpia. Para comprobar el puerto con sus scripts y el evento de respuesta usa `python -B tests/resource_profile_smoke.py --bin-dir "dist/VIMP local/bin" --scenario "dist/VIMP local/examples/scenarios/harbor"`.

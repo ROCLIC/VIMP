@@ -1,0 +1,13 @@
+# Deuda y límites de validación
+
+Este registro identifica los límites de las conclusiones actuales. Los errores de una suite aplicable al cierre se siguen además en el [informe de verificación](VERIFICATION_REPORT.md). Una regresión reproducida en el alcance del bloque exige reabrir el requisito correspondiente.
+
+| Área | Evidencia y efecto | Cómo resolver o ampliar la medición |
+|---|---|---|
+| RTT y coste de proceso | [Primera serie y control alternado](VERIFICATION_REPORT.md#s26-17). Con 1024 clientes el RTT p95 aumentó en ambas comparaciones aunque bajó el tick. Con 100 hubo mayor CPU de proceso. | Separar clientes y servidor en máquinas equivalentes, alternar revisiones con las mismas entradas y registrar colas, CPU de cada proceso, p95 y dispersión antes de atribuir el efecto. |
+| Capacidad sostenida | El [laboratorio](SCALABILITY.md) controla movimiento, visibilidad y cierre. El perfil de ocho segundos incluye los bots en el mismo proceso. | Para dimensionar un servicio repetir con red externa, duración representativa, recursos y conjunto de voces de la comunidad. Evitar usar el máximo configurable como aforo certificado. |
+| Cobertura | [Informe de líneas](validation/S28-coverage.json) de tres unidades. Los sanitizadores concurrentes ejercitan la lectura de vistas. | Priorizar mensajes y errores que faltan en el informe y añadir recorridos de servicios por separado. Mantener los denominadores por unidad e instrumento. |
+| Cuotas Lua | [Tiempo de CPU](SCRIPTING.md#presupuestos-de-recursos-del-dedicado) en ciclos o nanosegundos. Las llamadas nativas pueden prolongar un tick y el heap excluye memoria externa. | Medir las llamadas al anfitrión antes de aceptar presupuestos para otros equipos. Mantener recursos de procedencia revisada. |
+| Compatibilidad | [Matriz](COMPATIBILITY_MATRIX.md) centrada en movimiento compartido. Las capacidades opcionales y los paquetes completos necesitan pruebas adicionales por revisión. | Agregar una combinación por capacidad y comprobar negociación negativa, operaciones y cierre al publicar una versión nueva. |
+| Distribución e identidad | [Límites operativos](SECURITY.md) del transporte y de la firma. La prueba del actualizador utiliza claves de ensayo. | Validar confianza del servidor, canal de publicación y recuperación en el entorno de destino antes de anunciar servicio público. |
+| Integración con GTA VI | [Adaptador actual](ADAPTER.md) simulado. La interfaz de juego y el hardware real de voz no forman parte del entorno de comprobación. | Cuando exista una integración autorizada, repetir invariantes, sesiones y casos con dispositivos reales y publicar resultados separados. |

@@ -4,6 +4,8 @@ VIMP tiene como destino servidores personalizados y comunidades de roleplay para
 La Alpha independiente comprueba el núcleo con un mundo simulado. Cada versión requiere
 pruebas y documentación. La capacidad de jugadores se determinará mediante medición.
 
+[Plan de implementación por bloques](IMPLEMENTATION_PLAN.md) · [Matriz de compatibilidad](COMPATIBILITY_MATRIX.md) · [Punto exacto de reanudación](NEXT_ACTIONS.md).
+
 ## Estado de la plataforma
 
 El dedicado UDP sincroniza jugadores, vehículos y objetos en el mundo simulado.

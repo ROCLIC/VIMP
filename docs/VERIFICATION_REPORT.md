@@ -355,6 +355,129 @@ Se actualizaron [límites de recepción, credenciales, scripts, firmas y laborat
 
 En 8189dda, CTest Windows MinGW Release terminó con 51/52 en 407,05 s. vimp-install-provenance-smoke detectó que los enlaces relativos a las licencias de Barlow Condensed e Inter del inventario actualizado apuntaban fuera del conjunto instalado. Las fuentes pertenecen al sitio. [CMake](../CMakeLists.txt) instala ahora ambos avisos del repositorio con la misma estructura de rutas. Se amplió [la prueba](../tests/install_provenance_smoke.py) para comparar también su contenido byte a byte. Tras regenerar y compilar, la instalación aislada pasó en 0,35 s. La verificación completa de la corrección queda en G04 y G05.
 
+### S29-17
+
+[SDK](SDK.md#primer-recurso-en-una-operación) sobre una instalación nueva de a3e0ba9 en Windows. quickstart recursos piloto paired creó el manifiesto y confirmó Passed piloto en los dos contextos. La [prueba automática](../tests/sdk_quickstart.py) cubre el flujo del generador.
+
+### S29-18
+
+[Recorrido de instalación](DEVELOPMENT.md#arranque-comprobable-desde-una-instalación-nueva) en una ruta nueva con espacios. Tras la [corrección de licencias](#corrección-de-la-instalación-en-s29) el dedicado cargó piloto, escuchó en 127.0.0.1 puerto 30120 y terminó limpiamente tras 90 ticks en tres segundos. cli_smoke abrió dos sesiones. Harbor confirmó su evento de ida y vuelta. El [empaquetado Linux](../scripts/package_linux.sh) también prueba la instalación en [CI](https://github.com/ROCLIC/VIMP/actions/runs/51881486227/job/160401613986).
+
+### S29-19
+
+[Tabla de configuración](DEVELOPMENT.md#configuración-del-servidor) frente a [ServerConfig](../engine/core/config.hpp) y [validación](../engine/core/config.cpp). Faltaban cinco campos, incluido el radio de interés detectado al comparar las listas. Tras corregirlos, 20/20 nombres sin duplicados. Configuración predeterminada, escenario del puerto y [casos negativos de cuotas](#s27-05).
+
+### S29-20
+
+[Herramientas y presets](DEVELOPMENT.md) con las opciones adicionales de navegador, dependencias NUI y sanitizadores. [Dos árboles de construcción](#s28-13) y [checkout Linux con compilación, pruebas e instalación](https://github.com/ROCLIC/VIMP/actions/runs/51881486227/job/160401613986).
+
+### S29-21
+
+[Procedimiento](BENCHMARK_RESULTS.md#selección-de-vistas-y-perfil-de-tick-del-bloque-6). Se repitió compare_profiles sobre los datos publicados. Código 1 previsto por seis incrementos con tolerancia cero. SHA-256 del resultado idéntico al [archivo versionado](validation/S26-comparison.json), 387030a50846629591d8d0447caa0f7c0c00e7f36c266097eb90255b9711d448. [Control alternado](#s26-17) y alcance del RTT.
+
+### S29-22
+
+[Matriz de viabilidad](SDK.md#matriz-de-viabilidad-de-migración) y [ejemplo con proceso](../tests/migrated_resource_smoke.py). En a3e0ba9 vimp-migrated-resource-smoke pasó en 6,19 s, con consultas, comandos, estado compartido y valor almacenado. Los casos de aplicación completa no se certifican.
+
+### S29-23
+
+[Primer arranque](#s29-18), [llamadas nativas](#s29-08), [conversión](#s29-22) y [ejemplos de integración](INTERFACES.md#probar-un-cambio-de-contrato). En la nueva instalación las cuatro combinaciones servidor y cliente con la referencia publicada dieron dos snapshots cada una. Los fragmentos de referencia Lua exigen el contexto de cada función.
+
+### S29-24
+
+[Interfaces, estados y límites](INTERFACES.md) vincula cada familia al contrato y ejemplo correspondiente. Comprobados los [símbolos](#s29-07), [mensajes](#s29-02), [rutas de sesión](DIRECTORY.md#sesiones-de-jugador-de-la-api-v1) y [acciones del operador](PANEL.md#operaciones-http-del-panel-en-desarrollo).
+
+### S29-25
+
+[Cambios en desarrollo](../CHANGELOG.md), cuotas en [scripting](SCRIPTING.md), diagnóstico y tráfico en [escenarios](SCENARIOS.md), vistas y convergencia en [arquitectura](ARCHITECTURE.md), [mediciones](BENCHMARK_RESULTS.md) y [contratos](INTERFACES.md). Comprobación de destino y ancla en 1758 referencias locales de 18 archivos Markdown modificados, sin destinos rotos en esa pasada.
+
+
+### S30-01
+
+Se contrastaron [AGENTS.md](../AGENTS.md) y [desarrollo](DEVELOPMENT.md) con el árbol actual. C++23, separación de dependencias, mundo simulado, firma de fuente en 261 archivos y pruebas con CTest siguen vigentes.
+
+### S30-02
+
+[Comparación de VIMP](COMPETITIVE_MATRIX.md) con bases, revisiones y fuentes locales. Se identificó el carácter histórico de [la primera auditoría](TECHNICAL-AUDIT.md).
+
+### S30-03
+
+[Entradas y salidas de los incrementos](IMPLEMENTATION_PLAN.md) enlazadas desde [la hoja de ruta](ROADMAP.md). Las decisiones posteriores al bloque requieren instrucción independiente.
+
+### S30-04
+
+[Registro de desarrollo](DEVELOPMENT_PROGRESS.md) y [correspondencia de cambios con Git](validation/S30-revisions.json) desde la entrada hasta la corrección de instalación.
+
+### S30-05
+
+[Decisiones](ARCHITECTURE_DECISIONS.md) con alternativas medidas, efecto sobre los contratos y condiciones para revisarlas.
+
+### S30-06
+
+[Deuda técnica](TECHNICAL_DEBT.md) separa errores de aceptación de límites del ensayo e identifica mediciones necesarias por área.
+
+### S30-07
+
+[Resultados](BENCHMARK_RESULTS.md) y [perfiles de entrada](validation/S26-before.json) y [salida](validation/S26-after.json). [Regeneración del informe](#s29-21).
+
+### S30-08
+
+[Pasos para retomar](NEXT_ACTIONS.md#protocolo-de-reanudación-del-bloque-6) por estado del árbol, requisito, matriz de integración y auditoría.
+
+### S30-09
+
+[Matriz de compatibilidad](COMPATIBILITY_MATRIX.md) por área, contexto, versión y binarios. Los cuatro cruces se reprodujeron en la [instalación de a3e0ba9](validation/S29-installed.json).
+
+### S30-10
+
+[Inventario](../THIRD_PARTY.md), [licencias y versiones](../THIRD_PARTY_NOTICES.md) e [instalación](#corrección-de-la-instalación-en-s29). Sin incorporación de nuevas bibliotecas al motor durante el bloque.
+
+
+### S30-11
+
+El [comprobador](../scripts/check_blocks.py) reconoció 91/104 requisitos verificados hasta S30-10, uno activo y doce pendientes. Cada fila cerrada tenía enlace a evidencia. Se revisaron también 1908 referencias locales en 25 documentos sin destinos ausentes.
+
+### S30-12
+
+Las filas [pendientes](BLOCK_06_CHECKLIST.md) conservan el resultado que se debe demostrar. Los controles de cierre tienen dependencias de historial, auditoría, compilación y entorno descritas en [la entrada](#entrada-del-bloque-06).
+
+### S30-13
+
+Al cotejar la primera fila IN_PROGRESS con [Reanudar](NEXT_ACTIONS.md), ambas indicaron S30-11 y la conciliación con Git. La referencia cambia al guardar cada incremento.
+
+### S30-14
+
+[Incidencias y controles afectados](NEXT_ACTIONS.md#seguimiento-de-incidencias). Cero requisitos bloqueados en la conciliación. La espera de CI mantiene G04 y G05 abiertos. La instalación incorrecta de 8189dda se conserva como antecedente.
+
+### S30-15
+
+[13 revisiones](validation/S30-revisions.json) desde af0f168 hasta a3e0ba9 con SHA completo, autor y cambio obtenido mediante git show. Los 13 commits llevan la identidad ROCLIC.
+
+### S30-16
+
+Se cotejaron las rutas de cada [revisión](validation/S30-revisions.json) obtenidas con git diff-tree con las de git show --name-only. Coincidieron las 13 listas, 64 rutas distintas, altas y modificaciones sin bajas. Las revisiones de documentación posteriores se identifican en el acta.
+
+### S30-17
+
+[Informe local por prueba](validation/S30-suites.json). a3e0ba9 Windows Release con LLVM-MinGW y navegador. CTest 52/52 en 391,93 s, suite principal 322 casos, protocolo 66 y almacenamiento 15 con solapamiento. Cero fallos, errores, desactivaciones u omisiones en XML. El tiempo global de CTest en XML está truncado a segundos enteros.
+
+### S30-18
+
+[CSP del visor](#s27-08), [análisis estático](#s28-07), [envoltorio de CMake](#s28-19), [lecturas del inspector](#s28-15) y [licencias del paquete](#corrección-de-la-instalación-en-s29). El fallo de instalación de Windows también se reprodujo en [Linux, 46 de 47](https://github.com/ROCLIC/VIMP/actions/runs/51882271075/job/160404163104). La nueva suite local íntegra pasó.
+
+### S30-19
+
+[Siete decisiones](ARCHITECTURE_DECISIONS.md) enlazan el problema medido con el efecto esperado y las condiciones que justifican revisarlo.
+
+### S30-20
+
+El archivo [NEXT_ACTIONS](NEXT_ACTIONS.md) contiene identificador, operación y límites de alcance. Comprobar historial, árbol y resultado del control antes de continuar.
+
+### S30-21
+
+[Historial de cambios](validation/S30-revisions.json) y [progreso](DEVELOPMENT_PROGRESS.md) registran perfilado, bancos, optimización, cuotas, inspector, compatibilidad, calidad y la corrección de instalación. Cada revisión de documentación apunta a los resultados del área que modifica.
+
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

@@ -1,6 +1,6 @@
 # SDK de recursos de VIMP
 
-`vimp-resource` crea y comprueba recursos Lua de servidor. Usa el mismo cargador Lua
+`vimp-resource` crea y comprueba recursos Lua de servidor y cliente. Usa el mismo cargador Lua
 y el mismo adaptador simulado que el servidor dedicado. El paquete de distribución
 incluye el ejecutable en `bin/` y el esquema del manifiesto en `sdk/resource.schema.json`.
 

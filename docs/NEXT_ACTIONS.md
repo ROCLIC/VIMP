@@ -5,7 +5,18 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S29-17. Reproducir SDK e instalación y cotejar opciones de configuración. No iniciar el bloque 7.
+**Reanudar** S30-22. Abrir una copia nueva del último commit, cotejar estado, primera tarea abierta y evidencia previa con el comprobador. No iniciar el bloque 7.
+
+## Protocolo de reanudación del bloque 6
+
+1. Confirmar rama y cambios con `git status -sb` y `git log -1 --format="%H %an"`. Conservar el árbol local. Comparar la revisión remota antes de publicar.
+2. Ejecutar `python scripts/check_blocks.py` y leer la primera fila abierta de [la lista](BLOCK_06_CHECKLIST.md) junto a [la evidencia](VERIFICATION_REPORT.md). Si todas están verificadas, comprobar el acta y detenerse.
+3. Para G04 y G05 usar la [revisión funcional a3e0ba9](https://github.com/ROCLIC/VIMP/actions/runs/51883077419), sus informes por plataforma y [la instalación corregida](VERIFICATION_REPORT.md#corrección-de-la-instalación-en-s29). Revisar fallos de las suites antes de actualizar estados. Si cambia el código, repetir la matriz sobre la revisión nueva.
+4. Para G11 y G12 usar el [contrato del comprobador](BLOCK_STATUS.md#control-de-finalización) y registrar el SHA realmente auditado. Verificar con `python scripts/check_blocks.py --close 6`. Mantener el bloque siguiente intacto.
+
+### Seguimiento de incidencias
+
+La instalación de 8189dda falló en Windows local y en [Linux](https://github.com/ROCLIC/VIMP/actions/runs/51882271075/job/160404163104). Afectó a la comprobación de procedencia. a3e0ba9 incluye los avisos y verifica su contenido. Los resultados del cierre deciden si G04 y G05 pueden aprobarse. Conservar la ejecución anterior como diagnóstico.
 
 ## Historial del bloque 5
 

@@ -1,0 +1,75 @@
+{
+  "revision": "a3e0ba9a945365859030945b389258a4a0f0d1a1",
+  "windows-mingw": {
+    "suite.xml": {
+      "tests": 52,
+      "seconds": 391.0,
+      "passed": {
+        "vimp-protocol-tests": 0.0391862,
+        "vimp-state-properties": 0.143885,
+        "vimp-wire-bench": 0.017146,
+        "vimp-entity-bench": 0.0261864,
+        "vimp-view-jobs": 0.0911345,
+        "vimp-storage-tests": 3.06357,
+        "vimp-tests": 64.8589,
+        "vimp-install-provenance-smoke": 0.308132,
+        "vimp-version-matrix": 3.17679,
+        "vimp-cli-smoke": 8.54169,
+        "vimp-sdk-smoke": 4.04563,
+        "vimp-sdk-quickstart": 0.512865,
+        "vimp-repository-smoke": 15.8978,
+        "vimp-resource-lab": 0.846443,
+        "vimp-sdk-reference": 0.550706,
+        "vimp-nui-preview-smoke": 0.930672,
+        "vimp-nui-types-smoke": 3.163,
+        "vimp-nui-bridge-smoke": 3.93333,
+        "vimp-nui-demo-smoke": 0.935502,
+        "vimp-migrated-resource-smoke": 6.19244,
+        "vimp-resource-profile-smoke": 4.13714,
+        "vimp-resource-failure-smoke": 4.13378,
+        "vimp-resource-storage-smoke": 7.29213,
+        "vimp-roleplay-smoke": 57.8324,
+        "vimp-vehicle-fleet-smoke": 11.4003,
+        "vimp-vehicle-seating-smoke": 4.6466,
+        "vimp-load-smoke": 6.61624,
+        "vimp-inspect": 1.66839,
+        "vimp-transport-conditions": 4.55319,
+        "vimp-scenario-smoke": 5.62462,
+        "vimp-scale-smoke": 5.65275,
+        "vimp-load-bots": 5.61956,
+        "vimp-load-zones": 4.86307,
+        "vimp-load-dedicated": 3.32862,
+        "vimp-dedicated-tick-profile": 3.60072,
+        "vimp-dedicated-adaptive-tick": 5.1591,
+        "vimp-directory-contract": 1.20002,
+        "vimp-directory-smoke": 4.75969,
+        "vimp-sdk-editor": 1.06079,
+        "vimp-inspector-browser": 14.6874,
+        "vimp-panel-browser": 55.1335,
+        "vimp-panel-lifecycle": 1.06606,
+        "vimp-panel-contention": 1.12113,
+        "vimp-panel-concurrent": 1.85162,
+        "vimp-panel-rejection": 1.32117,
+        "vimp-panel-smoke": 3.0761,
+        "vimp-managed-smoke": 14.7379,
+        "vimp-invite-smoke": 13.629,
+        "vimp-launcher-update": 4.72915,
+        "vimp-launcher-connect": 7.81236,
+        "vimp-launcher-account": 5.22554,
+        "vimp-launcher-smoke": 7.07847
+      }
+    },
+    "test-results.xml": {
+      "tests": 322,
+      "seconds": 64.809
+    },
+    "protocol-test-results.xml": {
+      "tests": 66,
+      "seconds": 0.023
+    },
+    "storage-test-results.xml": {
+      "tests": 15,
+      "seconds": 3.048
+    }
+  }
+}

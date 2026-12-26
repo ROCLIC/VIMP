@@ -93,15 +93,15 @@
 | S29-14 | La documentación del launcher explica instalación, conexión y gestión de servidores | VERIFIED | [Gestión de servidores](VERIFICATION_REPORT.md#s29-14) |
 | S29-15 | La documentación del directorio de servidores explica registro, consulta y operación | VERIFIED | [Registro y presencia](VERIFICATION_REPORT.md#s29-15) |
 | S29-16 | La documentación de administración explica el panel, roles y operaciones habituales | VERIFIED | [Permisos del panel](VERIFICATION_REPORT.md#s29-16) |
-| S29-17 | La documentación del SDK explica sus herramientas, configuración y uso | IN_PROGRESS | Guía del SDK y proyecto de ejemplo |
-| S29-18 | La documentación de instalación permite instalar y arrancar VIMP desde un entorno limpio | PENDING | Instalación reproducida en plataformas compatibles |
-| S29-19 | La documentación de configuración identifica opciones, valores predeterminados y restricciones | PENDING | Esquemas y validación de ejemplos de configuración |
-| S29-20 | La documentación de desarrollo permite preparar el entorno, compilar y ejecutar pruebas | PENDING | Recorrido de contribución verificado desde una copia limpia |
-| S29-21 | La documentación de rendimiento permite repetir mediciones y delimitar las conclusiones | PENDING | Procedimientos, escenarios y datos de los benchmarks |
-| S29-22 | La guía de migración de recursos Lua documenta conversiones, incompatibilidades y adaptaciones comprobadas | PENDING | Casos de migración reproducibles y matriz de compatibilidad |
-| S29-23 | Los ejemplos de la documentación se pueden ejecutar y producen los resultados descritos | PENDING | Suite o recorrido de validación de ejemplos |
-| S29-24 | Cada API pública documenta su comportamiento y estado de implementación en la versión correspondiente | PENDING | Inventario de APIs públicas contrastado con la documentación |
-| S29-25 | Los cambios que afectan las áreas documentadas actualizan sus guías y referencias para la versión correspondiente | PENDING | Revisión de cambios funcionales frente a la documentación de entrega |
+| S29-17 | La documentación del SDK explica sus herramientas, configuración y uso | VERIFIED | [Proyecto de ejemplo](VERIFICATION_REPORT.md#s29-17) |
+| S29-18 | La documentación de instalación permite instalar y arrancar VIMP desde un entorno limpio | VERIFIED | [Instalación limpia](VERIFICATION_REPORT.md#s29-18) |
+| S29-19 | La documentación de configuración identifica opciones, valores predeterminados y restricciones | VERIFIED | [Opciones del servidor](VERIFICATION_REPORT.md#s29-19) |
+| S29-20 | La documentación de desarrollo permite preparar el entorno, compilar y ejecutar pruebas | VERIFIED | [Preparación del entorno](VERIFICATION_REPORT.md#s29-20) |
+| S29-21 | La documentación de rendimiento permite repetir mediciones y delimitar las conclusiones | VERIFIED | [Repetición del perfil](VERIFICATION_REPORT.md#s29-21) |
+| S29-22 | La guía de migración de recursos Lua documenta conversiones, incompatibilidades y adaptaciones comprobadas | VERIFIED | [Conversión de Lua](VERIFICATION_REPORT.md#s29-22) |
+| S29-23 | Los ejemplos de la documentación se pueden ejecutar y producen los resultados descritos | VERIFIED | [Ejemplos ejecutados](VERIFICATION_REPORT.md#s29-23) |
+| S29-24 | Cada API pública documenta su comportamiento y estado de implementación en la versión correspondiente | VERIFIED | [Inventario de contratos](VERIFICATION_REPORT.md#s29-24) |
+| S29-25 | Los cambios que afectan las áreas documentadas actualizan sus guías y referencias para la versión correspondiente | VERIFIED | [Revisión de guías](VERIFICATION_REPORT.md#s29-25) |
 
 ## 30. Memoria persistente del desarrollo
 
@@ -109,28 +109,28 @@ Los nombres de referencia pueden corresponder a documentos equivalentes ya prese
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S30-01 | El repositorio mantiene instrucciones vigentes para el trabajo y la contribución | PENDING | `AGENTS.md` o documento equivalente |
-| S30-02 | El repositorio mantiene la matriz de evaluación técnica con sus fuentes y alcance de comparación | PENDING | `docs/COMPETITIVE_MATRIX.md` o documento equivalente |
-| S30-03 | El repositorio mantiene el plan de implementación y el orden de los incrementos | PENDING | `docs/IMPLEMENTATION_PLAN.md` o documento equivalente |
-| S30-04 | El repositorio conserva un registro de progreso del desarrollo por incremento | PENDING | `docs/DEVELOPMENT_PROGRESS.md` o documento equivalente |
-| S30-05 | El repositorio conserva las decisiones de arquitectura y su justificación | PENDING | `docs/ARCHITECTURE_DECISIONS.md` o documento equivalente |
-| S30-06 | El repositorio registra la deuda técnica identificada con contexto para resolverla | PENDING | `docs/TECHNICAL_DEBT.md` o documento equivalente |
-| S30-07 | El repositorio conserva resultados de benchmarks con configuración y alcance | PENDING | `docs/BENCHMARK_RESULTS.md` o documento equivalente |
-| S30-08 | El repositorio mantiene la lista ordenada de próximas acciones | PENDING | `docs/NEXT_ACTIONS.md` o documento equivalente |
-| S30-09 | El repositorio mantiene una matriz de compatibilidad por área y versión | PENDING | `docs/COMPATIBILITY_MATRIX.md` o documento equivalente |
-| S30-10 | El repositorio mantiene avisos, licencias y procedencia de los componentes de terceros | PENDING | `THIRD_PARTY.md` o documento equivalente |
-| S30-11 | Cada tarea completada tiene estado de cierre y referencia a su evidencia | PENDING | Registro de tareas completadas |
-| S30-12 | Las tareas pendientes conservan alcance y dependencias identificables | PENDING | Registro de tareas pendientes |
-| S30-13 | Las tareas en ejecución conservan el punto de avance para retomarlas | PENDING | Registro de tareas activas |
-| S30-14 | Cada bloqueo registra qué impide avanzar y a qué tarea afecta | PENDING | Registro de bloqueos vigentes |
-| S30-15 | Cada incremento registra los cambios realizados | PENDING | Entrada de progreso enlazada a su revisión |
-| S30-16 | Cada incremento identifica los archivos afectados | PENDING | Registro de progreso y archivos de la revisión |
-| S30-17 | Las verificaciones realizadas conservan los resultados y condiciones de ejecución | PENDING | Registros de pruebas y artefactos de CI |
-| S30-18 | Los errores observados conservan contexto de reproducción y estado de resolución | PENDING | Registro de errores y correcciones |
-| S30-19 | Las decisiones técnicas conservan su contexto y razón de adopción | PENDING | Registro de decisiones actualizado |
-| S30-20 | Cada punto de reanudación deja la próxima acción exacta y sus dependencias | PENDING | Entrada de la acción siguiente en el registro de trabajo |
-| S30-21 | Cada bloque importante de implementación actualiza los registros afectados dentro del repositorio | PENDING | Historial de revisiones y entradas de seguimiento por bloque |
-| S30-22 | Una sesión nueva puede retomar exactamente el último punto registrado después de una interrupción | PENDING | Ensayo de reanudación desde los documentos versionados |
+| S30-01 | El repositorio mantiene instrucciones vigentes para el trabajo y la contribución | VERIFIED | [Normas de contribución](VERIFICATION_REPORT.md#s30-01) |
+| S30-02 | El repositorio mantiene la matriz de evaluación técnica con sus fuentes y alcance de comparación | VERIFIED | [Evaluación técnica](VERIFICATION_REPORT.md#s30-02) |
+| S30-03 | El repositorio mantiene el plan de implementación y el orden de los incrementos | VERIFIED | [Plan ordenado](VERIFICATION_REPORT.md#s30-03) |
+| S30-04 | El repositorio conserva un registro de progreso del desarrollo por incremento | VERIFIED | [Progreso por incremento](VERIFICATION_REPORT.md#s30-04) |
+| S30-05 | El repositorio conserva las decisiones de arquitectura y su justificación | VERIFIED | [Decisiones justificadas](VERIFICATION_REPORT.md#s30-05) |
+| S30-06 | El repositorio registra la deuda técnica identificada con contexto para resolverla | VERIFIED | [Límites y seguimiento](VERIFICATION_REPORT.md#s30-06) |
+| S30-07 | El repositorio conserva resultados de benchmarks con configuración y alcance | VERIFIED | [Configuración de los bancos](VERIFICATION_REPORT.md#s30-07) |
+| S30-08 | El repositorio mantiene la lista ordenada de próximas acciones | VERIFIED | [Secuencia de reanudación](VERIFICATION_REPORT.md#s30-08) |
+| S30-09 | El repositorio mantiene una matriz de compatibilidad por área y versión | VERIFIED | [Compatibilidad por revisión](VERIFICATION_REPORT.md#s30-09) |
+| S30-10 | El repositorio mantiene avisos, licencias y procedencia de los componentes de terceros | VERIFIED | [Procedencia y avisos](VERIFICATION_REPORT.md#s30-10) |
+| S30-11 | Cada tarea completada tiene estado de cierre y referencia a su evidencia | VERIFIED | [Estados y pruebas](VERIFICATION_REPORT.md#s30-11) |
+| S30-12 | Las tareas pendientes conservan alcance y dependencias identificables | VERIFIED | [Dependencias pendientes](VERIFICATION_REPORT.md#s30-12) |
+| S30-13 | Las tareas en ejecución conservan el punto de avance para retomarlas | VERIFIED | [Punto en ejecución](VERIFICATION_REPORT.md#s30-13) |
+| S30-14 | Cada bloqueo registra qué impide avanzar y a qué tarea afecta | VERIFIED | [Seguimiento de bloqueos](VERIFICATION_REPORT.md#s30-14) |
+| S30-15 | Cada incremento registra los cambios realizados | VERIFIED | [Registro de cambios](VERIFICATION_REPORT.md#s30-15) |
+| S30-16 | Cada incremento identifica los archivos afectados | VERIFIED | [Inventario por cambio](VERIFICATION_REPORT.md#s30-16) |
+| S30-17 | Las verificaciones realizadas conservan los resultados y condiciones de ejecución | VERIFIED | [Condiciones de prueba](VERIFICATION_REPORT.md#s30-17) |
+| S30-18 | Los errores observados conservan contexto de reproducción y estado de resolución | VERIFIED | [Historial de incidencias](VERIFICATION_REPORT.md#s30-18) |
+| S30-19 | Las decisiones técnicas conservan su contexto y razón de adopción | VERIFIED | [Contexto de decisiones](VERIFICATION_REPORT.md#s30-19) |
+| S30-20 | Cada punto de reanudación deja la próxima acción exacta y sus dependencias | VERIFIED | [Próximo paso inequívoco](VERIFICATION_REPORT.md#s30-20) |
+| S30-21 | Cada bloque importante de implementación actualiza los registros afectados dentro del repositorio | VERIFIED | [Incrementos enlazados](VERIFICATION_REPORT.md#s30-21) |
+| S30-22 | Una sesión nueva puede retomar exactamente el último punto registrado después de una interrupción | IN_PROGRESS | Ensayo de reanudación desde los documentos versionados |
 | S30-23 | Al reanudar, la auditoría previa se reutiliza y se reabre únicamente la parte afectada por nueva evidencia o cambios | PENDING | Registro de reanudación con revisiones previas y revisión incremental |
 
 ## Controles de cierre
