@@ -37,8 +37,7 @@ del servidor dedicado local. En Linux x64, extrae el paquete de la misma publica
 y ejecuta `./bin/vimp-server --config ./configs/server.json` en Ubuntu 24.04.
 Un servidor privado puede exigir [invitaciones de un solo uso](docs/INVITATIONS.md).
 
-En este espacio de trabajo se entrega un paquete Windows x64 en `dist/windows-x64/`.
-Desde esa carpeta, abre dos terminales PowerShell:
+Desde la carpeta extraída del paquete Windows x64, abre dos terminales PowerShell.
 
 ```powershell
 # Terminal 1: servidor local. Ctrl+C solicita el cierre ordenado.
@@ -123,10 +122,10 @@ en `work/tooling/`. Las instrucciones de instalación, versiones y diagnóstico 
 - Servidor con conexiones pendientes limitadas, handshake, sesiones, heartbeat y timeouts.
 - Límites por conexión de tamaño de paquete, colas de transporte y tráfico de aplicación.
 - Mensajes CLIENT_HELLO, SERVER_WELCOME, CLIENT_DISCONNECT, PING, PONG, ERROR y POSITION_SNAPSHOT.
-- Snapshots autoritativos de hasta 64 entidades con capacidad ampliada y hasta 11 en el
-  formato anterior. La frecuencia predeterminada es 10 Hz.
+- Vistas autoritativas de hasta 64 entidades por observador y hasta 11 en el formato anterior.
+  El mundo simulado admite hasta 1024 con relevancia espacial. La frecuencia predeterminada de publicación es 10 Hz.
 - Protocolo 2 con negociación de heartbeat y desconexión reconocida; requisitos incompatibles se rechazan.
-- Reconexión del mismo objeto cliente con una sesión nueva y métricas reiniciadas.
+- Reconexión con sesión nueva y [reanudación negociada](docs/PROTOCOL.md#reanudación-de-una-sesión) con reserva temporal.
 - Ventana fija de 64 PING pendientes para respuestas retrasadas, reordenadas o perdidas.
 - Cliente sin GUI con sesión, RTT y desconexión reconocida por el servidor.
 - IGameAdapter y MockGameAdapter con consulta y actualización real de una entidad simulada.

@@ -2,6 +2,7 @@
 
 ## En desarrollo
 
+- El dedicado inicializa y cierra el mundo mediante un contrato de proveedor. Se conserva la simulación de prueba.
 - El bloque 6 reduce el trabajo de selección por relevancia y mide coste y memoria bajo carga.
 - El operador puede acotar por recurso la memoria, las instrucciones y el consumo de CPU de Lua.
 - El laboratorio muestra tráfico de dos clientes, vistas y diferencias de estado, y mide retardo y pérdidas.

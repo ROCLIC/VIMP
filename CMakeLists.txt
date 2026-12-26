@@ -54,7 +54,9 @@ add_library(vimp_networking engine/networking/runtime.cpp)
 target_link_libraries(vimp_networking PUBLIC vimp_core vimp_protocol GameNetworkingSockets::static)
 add_library(vimp_entities engine/entities/entity_store.cpp)
 target_link_libraries(vimp_entities PUBLIC vimp_options EnTT::EnTT)
-add_library(vimp_mock_adapter adapters/mock/mock_game_adapter.cpp adapters/mock/mock_scenario.cpp)
+add_library(vimp_mock_adapter adapters/mock/mock_game_adapter.cpp adapters/mock/mock_scenario.cpp
+  adapters/mock/server_provider.cpp)
+add_library(vimp_server_provider ALIAS vimp_mock_adapter)
 target_link_libraries(vimp_mock_adapter PUBLIC vimp_entities PRIVATE vimp_protocol)
 add_library(vimp_synchronization engine/synchronization/positions.cpp
   engine/synchronization/interest.cpp
@@ -96,7 +98,7 @@ target_link_libraries(vimp_audio PUBLIC vimp_options PRIVATE Opus::opus Threads:
 add_library(vimp_client client/client.cpp)
 target_link_libraries(vimp_client PUBLIC vimp_audio vimp_networking vimp_synchronization)
 add_executable(vimp-server server/main.cpp server/status_file.cpp)
-target_link_libraries(vimp-server PRIVATE unofficial::sqlite3::sqlite3 vimp_server vimp_mock_adapter vimp_resources
+target_link_libraries(vimp-server PRIVATE unofficial::sqlite3::sqlite3 vimp_server vimp_server_provider vimp_resources
   vimp_resource_database vimp_vehicle_store vimp_world_checkpoint nlohmann_json::nlohmann_json)
 add_executable(vimp-client client/main.cpp client/console_input.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)

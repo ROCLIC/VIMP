@@ -4868,3 +4868,7 @@ y las pruebas de regresión en `46300da` y aprobó esa revisión sin otros
 impedimentos en el alcance simulado. La auditoría fue estática y documental.
 La compilación, ejecución y comprobación de resultados se registran por
 separado en G04–G08. La aprobación se limita al código de ese SHA.
+
+## Provider validation
+
+Release Windows LLVM MinGW, 26 December 2026. The three cases in `vimp-tests --gtest_filter=Adapter.*` passed. CTest passed all six selected suites in 98.43 s with `-R "^vimp-(vehicle-.*|cli-smoke|scenario-smoke|storage-tests|tests)$"`. The build exercises the provider through both empty and demo startup. Scope includes interrupted initialization, exception cleanup, vehicle state, storage and seating. [Provider API](ADAPTER.md#dedicated-provider-lifecycle).

@@ -27,7 +27,7 @@ struct ResetServerOnExit {
 };
 
 // Voice tests below use the same transport runtime as the dedicated server.
-class SingleEntityWorld final : public vimp::IGameAdapter {
+class SingleEntityWorld : public vimp::IGameAdapter {
   public:
     void initialize() override { shutdown(); }
     std::vector<vimp::Entity> entities() const override {
@@ -70,6 +70,62 @@ class SingleEntityWorld final : public vimp::IGameAdapter {
     std::optional<vimp::Entity> entity_;
     vimp::EntityId nextId_ = 42;
 };
+
+class LifecycleWorld final : public SingleEntityWorld {
+  public:
+    LifecycleWorld(std::vector<int> &events, bool fail) : events_(events), fail_(fail) {}
+    ~LifecycleWorld() override { events_.push_back(3); }
+    void initialize() override {
+        events_.push_back(1);
+        if (fail_)
+            throw std::runtime_error("Provider initialization failed");
+    }
+    void shutdown() noexcept override {
+        events_.push_back(2);
+        SingleEntityWorld::shutdown();
+    }
+
+  private:
+    std::vector<int> &events_;
+    bool fail_;
+};
+
+TEST(Adapter, SessionReleasesFailedAndActiveProvidersExactlyOnce) {
+    std::vector<int> events;
+    events.reserve(3);
+    using Session = vimp::AdapterSession<vimp::IGameAdapter>;
+    EXPECT_THROW((void)Session(nullptr), std::invalid_argument);
+    EXPECT_THROW((void)Session(std::make_unique<LifecycleWorld>(events, true)), std::runtime_error);
+    EXPECT_EQ(events, (std::vector<int>{1, 2, 3}));
+    events.clear();
+    const auto run = [&] {
+        Session session(std::make_unique<LifecycleWorld>(events, false));
+        auto &adapter = session.get();
+        const auto id = adapter.spawn_entity({1, 2, 3});
+        EXPECT_TRUE(id.has_value());
+        EXPECT_EQ(adapter.position(id.value()), (vimp::Position{1, 2, 3}));
+        throw std::runtime_error("Interrupted tick");
+    };
+    EXPECT_THROW(run(), std::runtime_error);
+    EXPECT_EQ(events, (std::vector<int>{1, 2, 3}));
+}
+
+TEST(Adapter, DedicatedProviderOwnsScenarioAndPreservesYaw) {
+    vimp::AdapterSession session(vimp::make_server_adapter(4));
+    auto &adapter = session.get();
+    EXPECT_TRUE(adapter.entities().empty());
+    EXPECT_THROW((void)vimp::make_demo_scenario(adapter, 4, {}), std::runtime_error);
+    EXPECT_TRUE(adapter.entities().empty());
+    const auto demo = vimp::make_demo_scenario(adapter, 2, {});
+    ASSERT_NE(demo, nullptr);
+    ASSERT_EQ(demo->vehicles().size(), 2u);
+    const auto vehicle = demo->vehicle_for_slot(1).value();
+    EXPECT_FALSE(adapter.drive_vehicle(vehicle, {}, 36000));
+    EXPECT_TRUE(adapter.drive_vehicle(vehicle, {2, 3, 4}, 1234));
+    demo->tick(std::chrono::seconds(1));
+    EXPECT_EQ(demo->fleet_states().at(0).yaw, 1234u);
+    EXPECT_EQ(demo->fleet_positions().at(0), (vimp::Position{2, 3, 4}));
+}
 
 class NetworkTest : public ::testing::Test {
   protected:

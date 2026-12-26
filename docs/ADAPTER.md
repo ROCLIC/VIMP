@@ -4,7 +4,7 @@ El servidor dedicado usa `IGameAdapter` para consultar entidades, cambiar posici
 crear o retirar objetos y aplicar eventos. El transporte, el directorio, el panel y
 la verificación de invitaciones operan fuera del adaptador.
 
-El ejecutable compone `MockGameAdapter` y el escenario de demostración. `--world empty`
+El proveedor enlazado crea `MockGameAdapter` y el escenario de demostración. `--world empty`
 omite el escenario para que los clientes y los recursos creen sus propias entidades.
 El escenario conoce sus propios identificadores y mantiene por separado los objetos de
 jugadores y recursos. El servidor recibe la referencia del vehículo demostrativo desde
@@ -227,3 +227,14 @@ sus propias unidades, disponibilidad, ciclo de vida y errores.
 | 3 | owned_exists | ScriptRuntime resuelve un identificador propio mediante IGameAdapter::position | Servidor simulado con permiso world |
 
 Los identificadores son internos de VIMP. El catálogo de producción solo admite los contratos de esta tabla y se verifica desde el SDK. El punto de extensión C++ está reservado al anfitrión de confianza. No se registran direcciones de memoria, desplazamientos ni funciones internas de GTA VI. Para evaluar cualquier futura incorporación se exige fuente autorizada verificable, versión concreta, permiso de uso, revisión de procedencia y una prueba reproducible separada del simulador. Sin esas evidencias queda fuera del catálogo.
+
+## Dedicated provider lifecycle
+
+The dedicated application now uses [IServerAdapter and IServerScenario](../adapters/interface/server_adapter.hpp). The current [build](../CMakeLists.txt) selects one provider via `vimp_server_provider`. The [mock provider](../adapters/mock/server_provider.cpp) is the only implementation shipped here. A replacement must supply both factory functions, preserve the existing server-facing contracts and pass the same conformance tests. This is a C++ source boundary, not a binary plugin ABI. No code or libraries are loaded from resources.
+
+1. Construct a fresh, uninitialized adapter for the configured entity capacity. `AdapterSession` holds exclusive ownership and initializes it on the simulation thread. A null provider is rejected. After a failed start, shutdown must tolerate partial initialization.
+2. The demo factory receives a borrowed adapter and an optional slot-ordered position list. An empty world skips this factory. Restore persistent state before exposing the server. All hosts must implement vehicle orientation, state, lights, prop interactions and expiry explicitly.
+3. Network input is validated by the session owner. Resource calls retain their permissions. Read positions and actors through the existing stateful interface. Expire temporary handles before stepping the scenario. Observers consume validated views through the existing protocol.
+4. Shut down consumers before the adapter. The scenario, resource runtimes and server are scoped inside the provider lifetime. A failed tick unwinds the same lifetime. The engine outlives the provider.
+
+[Contract tests](../tests/network_tests.cpp) exercise initialization failure, exception cleanup, empty-world startup, failed fleet creation, spawn rollback, invalid yaw and valid pose retention. The single-entity substitute exercises lifecycle behavior independently of the full simulation. It does not provide a second game integration.

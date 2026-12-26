@@ -1,6 +1,5 @@
 // ROCLIC
-#include "adapters/mock/mock_game_adapter.hpp"
-#include "adapters/mock/mock_scenario.hpp"
+#include "adapters/interface/server_adapter.hpp"
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_database.hpp"
 #include "engine/resources/resource_manager.hpp"
@@ -219,16 +218,18 @@ int main(int argc, char **argv) {
         vimp::Engine engine(logger);
         engine.initialize();
         vimp::NetworkRuntime network(logger);
-        vimp::MockGameAdapter adapter(false, worldCapacity);
-        adapter.initialize();
+        vimp::AdapterSession world(vimp::make_server_adapter(worldCapacity));
+        auto &adapter = world.get();
         std::optional<vimp::VehiclePositionStore> vehicleDatabase;
         if (args.has("--vehicle-db"))
             vehicleDatabase.emplace(separate_database_path(args, "--vehicle-db"), vehicleCount);
-        std::optional<vimp::MockScenario> scenario;
+        std::unique_ptr<vimp::IServerScenario> scenario;
         if (worldMode == "demo") {
             const auto positions = vehicleDatabase ? vehicleDatabase->initial_positions()
                                                    : std::span<const std::optional<vimp::Position>>{};
-            scenario.emplace(adapter, vehicleCount, positions);
+            scenario = vimp::make_demo_scenario(adapter, vehicleCount, positions);
+            if (!scenario)
+                throw std::runtime_error("World provider did not create the demo scenario");
             if (vehicleDatabase) {
                 std::size_t slot = 1;
                 for (const auto &state : vehicleDatabase->initial_states()) {
@@ -484,8 +485,6 @@ int main(int argc, char **argv) {
         }
         resources.stop();
         script.stop();
-        adapter.shutdown();
-        engine.shutdown();
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "[FATAL] " << error.what() << '\n';

@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**Proveedor de mundo.** Se separó del arranque del dedicado la selección del mundo y su escenario de demostración. Las [pruebas de ciclo de vida](VERIFICATION_REPORT.md#provider-validation) y las seis suites afectadas pasaron.
+
 **26 de diciembre de 2026 · Nueva directiva.** Se archivó 6512a17 y se [auditó el repositorio](MASTER_AUDIT.md) antes de editarlo. El desarrollo de producción se registra en una lista aparte, sin alterar los criterios anteriores.
 
 **26 de diciembre de 2026 · Cierre del bloque 7.** [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-07). La [revisión independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-07) aprobó 149d6b3. Se cotejaron 52/52 pruebas de Windows local, 51/51 de MSVC y 47/47 de Linux, más los cuatro casos instrumentados de Linux. Los siete bloques suman 785 requisitos verificados y 84 controles.

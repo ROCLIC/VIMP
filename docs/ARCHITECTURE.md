@@ -1,5 +1,7 @@
 # Arquitectura de VIMP 0.1.10
 
+The dedicated binary now selects its world implementation through a [provider contract](ADAPTER.md#dedicated-provider-lifecycle). The [entry audit](MASTER_AUDIT.md) describes the earlier revision and the remaining deployment limits.
+
 La aplicación funciona sin un videojuego. El servidor decide cuándo una conexión obtiene
 una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan identificadores.
 

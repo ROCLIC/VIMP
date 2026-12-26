@@ -1,6 +1,6 @@
 // ROCLIC
 #pragma once
-#include "adapters/interface/game_adapter.hpp"
+#include "adapters/interface/server_adapter.hpp"
 #include "engine/entities/entity_store.hpp"
 #include <chrono>
 #include <map>
@@ -8,11 +8,14 @@
 namespace vimp {
 enum class VehicleMotion { Parked, Idling, Powered, Coasting, Disabled };
 
-class MockGameAdapter final : public IStatefulGameAdapter {
+class MockGameAdapter final : public IServerAdapter {
   public:
     explicit MockGameAdapter(bool seedObject = true);
     MockGameAdapter(bool seedObject, std::size_t capacity);
-    ~MockGameAdapter() override { shutdown(); }
+    ~MockGameAdapter() override {
+        if (initialized_)
+            shutdown();
+    }
     void initialize() override;
     bool initialized() const noexcept { return initialized_; }
     std::vector<Entity> entities() const override;
@@ -25,9 +28,9 @@ class MockGameAdapter final : public IStatefulGameAdapter {
     using Clock = std::chrono::steady_clock;
     std::optional<EntityId> spawn_temporary(Position position, EntityKind kind,
                                              Clock::duration lifetime, Clock::time_point now);
-    std::size_t expire(Clock::time_point now);
+    std::size_t expire(Clock::time_point now) override;
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
-    bool interact_prop(EntityId actor, EntityId target, bool open);
+    bool interact_prop(EntityId actor, EntityId target, bool open) override;
     std::optional<VehicleMotion> vehicle_motion(EntityId id) const;
     bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override;
     bool set_door(EntityId id, unsigned index, bool open);
