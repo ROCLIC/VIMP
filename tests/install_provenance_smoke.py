@@ -16,6 +16,8 @@ PROVENANCE_FILES = (
     "docs/LUA_API.md",
     "THIRD_PARTY.md",
     "THIRD_PARTY_NOTICES.md",
+    "website/assets/barlow-condensed-LICENSE.txt",
+    "website/assets/inter-LICENSE.txt",
     "cmake/vcpkg-ports/LICENSE.txt",
     "cmake/vcpkg-ports/README.md",
     "cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake",

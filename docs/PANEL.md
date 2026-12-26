@@ -155,3 +155,25 @@ La renovación del token devuelve también la revisión confirmada de la entrada
 Configura CMake con `-DVIMP_PANEL_BROWSER_TEST=ON`. El entorno de integración instala `playwright==1.59.0` y ejecuta `python -m playwright install chromium --only-shell`. En local puedes indicar el ejecutable con `-DVIMP_PANEL_BROWSER:FILEPATH=ruta`. CTest registra `vimp-panel-browser` y levanta servicios temporales exclusivamente en la interfaz local.
 
 La autorización de un reinicio pendiente se vuelve a evaluar al vencer el plazo. Si se revoca el permiso de procesos, el supervisor cancela el reinicio y registra la denegación.
+
+## Operaciones HTTP del panel en desarrollo
+
+El [controlador](../services/panel_api.py) implementa las rutas siguientes bajo `/v1/admin/`. Las acciones del navegador requieren el origen configurado. Después de iniciar sesión, las escrituras exigen la cookie de sesión y una cabecera `X-VIMP-CSRF` con el valor recibido para esa sesión. El servidor revisa los [permisos efectivos](../services/panel_roles.py) en cada operación. Las rutas managed requieren un supervisor configurado para operar sobre el dedicado.
+
+| Método y ruta relativa | Resultado y condiciones |
+|---|---|
+| POST login, GET session, POST logout | Abrir sesión, obtener nombre y CSRF, cerrar y retirar cookie. |
+| GET servers, GET overview | Ver entradas, incluidas las desconectadas, y resumen. El permiso audit habilita actividad y auditoría. |
+| GET security | Historial de seguridad con audit. |
+| GET permissions, POST permissions | Ver y modificar permisos con roles. |
+| POST enroll, edit, rotate, remove | Alta, edición, renovación de credencial o baja con directory. Editar y rotar exigen revisión vigente. Guardar en privado el token devuelto. |
+| GET managed | Estado de la instancia. Logs con logs y suspensiones con moderate en la entrada privada. |
+| GET managed/config, POST managed/config | Consultar configuración y copias, guardar ajustes con config. |
+| POST managed/backup, managed/threshold | Crear o restaurar copia, o ajustar el umbral de ocupación del 1 al 100 % con config. |
+| POST managed/action, managed/schedule | Iniciar, detener o reiniciar y programar reinicio con process. Una respuesta 202 indica aceptación. Confirmar el estado posterior con GET managed. |
+| POST managed/resource | Con resources, enviar generation, resource y action igual a start, stop o restart. Esperar la nueva publicación de estado. |
+| POST managed/command | Con console, enviar generation, name con formato `recurso:comando` y argument de hasta 128 bytes. La secuencia confirma encolado. Comprobar el efecto en el registro. |
+| POST managed/kick | Con kick, expulsar por generation e identificador de sesión positivo. |
+| POST managed/moderate, managed/invite | Con moderate, suspender o readmitir en una entrada privada. Con invite, emitir una invitación temporal. |
+
+Ante 401, recuperar la sesión. Con 403, revisar origen, CSRF y permisos antes de reintentar. Si el comando devuelve 409 con `unconfirmed`, revisar estado y registro antes de repetir una operación con efectos. Ver [comprobación tras reiniciar](#cómo-comprobar-una-orden-tras-reiniciar-un-recurso).

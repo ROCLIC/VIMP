@@ -1,6 +1,6 @@
 # Protocolo VIMP, versión 2
 
-GameNetworkingSockets delimita los mensajes sobre UDP. Cada mensaje de aplicación contiene
+GameNetworkingSockets delimita los mensajes sobre UDP. La [voz](#extensión-de-voz-de-vimp) usa tramas propias en el canal 2. En los canales de control y mundo cada mensaje de aplicación contiene
 exactamente un paquete VIMP; no se concatenan paquetes ni se transmiten estructuras C++.
 Los enteros se codifican en **big endian** sin alineación ni padding. Las coordenadas
 del snapshot son enteros con signo en complemento a dos. Los demás campos son sin signo.
@@ -11,7 +11,7 @@ del snapshot son enteros con signo en complemento a dos. Los demás campos son s
 |---|---|---|---|
 | 0 | 4 | Magic | `56 49 4D 50` (ASCII `VIMP`) |
 | 4 | 2 | Version | `00 02` |
-| 6 | 1 | Message type | 1..16 |
+| 6 | 1 | Message type | 1..26 según [Type](../engine/protocol/protocol.hpp) |
 | 7 | 1 | Flags | 0. El valor 1 identifica un WORLD_FRAGMENT comprimido cuando se negoció el bit 11 |
 | 8 | 4 | Payload length | Exactamente `tamaño recibido - 12` |
 
@@ -445,7 +445,7 @@ ejes X e Y. El valor 0, que también se aplica al omitir la opción, conserva la
 
 El centro de la vista es la posición autoritativa del personaje o vehículo asignado.
 Los observadores sin una entidad asignada reciben la vista alrededor del origen.
-Cada vista prioriza la entidad controlada y después las más cercanas. Una entidad que
+Cada vista reserva lugar para la entidad controlada y el vehículo ocupado si son distintos y están presentes. Completa el cupo por distancia XY al cuadrado, con el menor ID primero en los empates. Una entidad que
 ya estaba visible puede permanecer hasta un 12,5 % más lejos del centro. Dentro del
 límite de cada formato, se ordena por ID antes de serializar.
 
@@ -492,7 +492,7 @@ reloj y el ritmo de ticks.
 PLAYER_STATE confirma periódicamente la última entrada aplicada. El valor 0 indica que aún
 no se aplicó ninguna. El cliente conserva la posición confirmada y reaplica las entradas
 pendientes para predecir su posición. Ignora confirmaciones antiguas y descarta actualizaciones
-que lleguen antes de la asignación. Una desconexión elimina la entidad asignada.
+que lleguen antes de la asignación. El cierre definitivo libera la entidad de jugador. Una pérdida de transporte con reanudación negociada puede reservarla temporalmente.
 
 ## Catálogo y vehículos
 

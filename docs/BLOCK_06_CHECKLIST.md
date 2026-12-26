@@ -69,31 +69,31 @@
 | S28-15 | Las auditorías defensivas de seguridad registran alcance, hallazgos, correcciones y comprobaciones posteriores | VERIFIED | [Auditoría del laboratorio](VERIFICATION_REPORT.md#s28-15) |
 | S28-16 | Las versiones publicadas siguen el esquema semántico y se corresponden con revisiones identificables | VERIFIED | [Histórico de versiones](VERIFICATION_REPORT.md#s28-16) |
 | S28-17 | El changelog enumera cambios comprobables por versión y los identifica con sus entregas | VERIFIED | [Correspondencia del historial](VERIFICATION_REPORT.md#s28-17) |
-| S28-18 | Los componentes declarados multiplataforma compilan y pasan las comprobaciones aplicables en Windows y Linux | IN_PROGRESS | Matriz por componente, plataforma y resultado de compilación |
-| S28-19 | Los reportes conservan los errores y fallos reales, con justificación y seguimiento para cualquier exclusión de pruebas | PENDING | Revisión de configuración, resultados fallidos y cambios de CI |
-| S28-20 | El cierre de una tarea exige comportamiento real y evidencia de aceptación, y mantiene pendientes los stubs, mocks presentados como funcionalidad, TODO e implementaciones vacías | PENDING | Revisión de código y evidencia funcional por tarea cerrada |
+| S28-18 | Los componentes declarados multiplataforma compilan y pasan las comprobaciones aplicables en Windows y Linux | VERIFIED | [Matriz de plataformas](VERIFICATION_REPORT.md#s28-18) |
+| S28-19 | Los reportes conservan los errores y fallos reales, con justificación y seguimiento para cualquier exclusión de pruebas | VERIFIED | [Incidencias visibles](VERIFICATION_REPORT.md#s28-19) |
+| S28-20 | El cierre de una tarea exige comportamiento real y evidencia de aceptación, y mantiene pendientes los stubs, mocks presentados como funcionalidad, TODO e implementaciones vacías | VERIFIED | [Aceptación funcional](VERIFICATION_REPORT.md#s28-20) |
 
 ## 29. Documentación profesional
 
 | ID | Criterio | Estado | Evidencia o dependencia |
 | --- | --- | --- | --- |
-| S29-01 | La documentación de arquitectura describe módulos, límites y dependencias que se pueden rastrear en el código | PENDING | Diagrama, decisiones y revisión de dependencias |
-| S29-02 | La documentación del protocolo coincide con la codificación, las capacidades y la compatibilidad comprobadas | PENDING | Especificación y pruebas del formato de red |
-| S29-03 | La documentación de red describe conexiones, sesiones, transporte y observabilidad implementados | PENDING | Referencia de red y pruebas de conexión |
-| S29-04 | La documentación de entidades describe sus tipos, ciclo de vida y operaciones disponibles | PENDING | Referencia de entidades y pruebas de ciclo de vida |
-| S29-05 | La documentación de vehículos describe las operaciones, la autoridad y los límites probados | PENDING | Guía de vehículos y escenarios verificados |
-| S29-06 | La documentación de sincronización explica alcance, frecuencia y reglas de convergencia | PENDING | Especificación y escenarios reproducibles de sincronización |
-| S29-07 | La documentación de Lua describe runtimes, restricciones y APIs observables | PENDING | Referencia Lua y pruebas de scripts |
-| S29-08 | La documentación de natives describe firmas, disponibilidad y comportamiento | PENDING | Registro versionado de natives y casos de uso |
-| S29-09 | La documentación de recursos explica manifiestos, dependencias y ciclo de vida | PENDING | Esquemas, referencia del gestor y ejemplos |
-| S29-10 | La documentación de NUI describe la integración, sus permisos y comportamiento observable | PENDING | Referencia de NUI y recurso de ejemplo |
-| S29-11 | La documentación de voz describe la configuración, alcance y modos cuya implementación se ha comprobado | PENDING | Guía de voz y escenarios de operación |
-| S29-12 | La documentación de bases de datos describe persistencia, esquemas y operación | PENDING | Guía de persistencia y pruebas de migración y restauración |
-| S29-13 | La documentación de seguridad describe controles, permisos y límites vigentes de VIMP | PENDING | Guía de seguridad y pruebas de los controles descritos |
-| S29-14 | La documentación del launcher explica instalación, conexión y gestión de servidores | PENDING | Guía del launcher y sus recorridos probados |
-| S29-15 | La documentación del directorio de servidores explica registro, consulta y operación | PENDING | Especificación del directorio y pruebas de integración |
-| S29-16 | La documentación de administración explica el panel, roles y operaciones habituales | PENDING | Guía del operador y recorridos de administración |
-| S29-17 | La documentación del SDK explica sus herramientas, configuración y uso | PENDING | Guía del SDK y proyecto de ejemplo |
+| S29-01 | La documentación de arquitectura describe módulos, límites y dependencias que se pueden rastrear en el código | VERIFIED | [Grafo de módulos](VERIFICATION_REPORT.md#s29-01) |
+| S29-02 | La documentación del protocolo coincide con la codificación, las capacidades y la compatibilidad comprobadas | VERIFIED | [Tablas de red](VERIFICATION_REPORT.md#s29-02) |
+| S29-03 | La documentación de red describe conexiones, sesiones, transporte y observabilidad implementados | VERIFIED | [Sesiones y contadores](VERIFICATION_REPORT.md#s29-03) |
+| S29-04 | La documentación de entidades describe sus tipos, ciclo de vida y operaciones disponibles | VERIFIED | [Ciclo de entidades](VERIFICATION_REPORT.md#s29-04) |
+| S29-05 | La documentación de vehículos describe las operaciones, la autoridad y los límites probados | VERIFIED | [Asientos y autoridad](VERIFICATION_REPORT.md#s29-05) |
+| S29-06 | La documentación de sincronización explica alcance, frecuencia y reglas de convergencia | VERIFIED | [Convergencia](VERIFICATION_REPORT.md#s29-06) |
+| S29-07 | La documentación de Lua describe runtimes, restricciones y APIs observables | VERIFIED | [Referencia Lua](VERIFICATION_REPORT.md#s29-07) |
+| S29-08 | La documentación de natives describe firmas, disponibilidad y comportamiento | VERIFIED | [Registro nativo](VERIFICATION_REPORT.md#s29-08) |
+| S29-09 | La documentación de recursos explica manifiestos, dependencias y ciclo de vida | VERIFIED | [Gestor y manifiesto](VERIFICATION_REPORT.md#s29-09) |
+| S29-10 | La documentación de NUI describe la integración, sus permisos y comportamiento observable | VERIFIED | [Puente de interfaz](VERIFICATION_REPORT.md#s29-10) |
+| S29-11 | La documentación de voz describe la configuración, alcance y modos cuya implementación se ha comprobado | VERIFIED | [Voz en loopback](VERIFICATION_REPORT.md#s29-11) |
+| S29-12 | La documentación de bases de datos describe persistencia, esquemas y operación | VERIFIED | [Almacenamiento y recuperación](VERIFICATION_REPORT.md#s29-12) |
+| S29-13 | La documentación de seguridad describe controles, permisos y límites vigentes de VIMP | VERIFIED | [Fronteras de confianza](VERIFICATION_REPORT.md#s29-13) |
+| S29-14 | La documentación del launcher explica instalación, conexión y gestión de servidores | VERIFIED | [Gestión de servidores](VERIFICATION_REPORT.md#s29-14) |
+| S29-15 | La documentación del directorio de servidores explica registro, consulta y operación | VERIFIED | [Registro y presencia](VERIFICATION_REPORT.md#s29-15) |
+| S29-16 | La documentación de administración explica el panel, roles y operaciones habituales | VERIFIED | [Permisos del panel](VERIFICATION_REPORT.md#s29-16) |
+| S29-17 | La documentación del SDK explica sus herramientas, configuración y uso | IN_PROGRESS | Guía del SDK y proyecto de ejemplo |
 | S29-18 | La documentación de instalación permite instalar y arrancar VIMP desde un entorno limpio | PENDING | Instalación reproducida en plataformas compatibles |
 | S29-19 | La documentación de configuración identifica opciones, valores predeterminados y restricciones | PENDING | Esquemas y validación de ejemplos de configuración |
 | S29-20 | La documentación de desarrollo permite preparar el entorno, compilar y ejecutar pruebas | PENDING | Recorrido de contribución verificado desde una copia limpia |

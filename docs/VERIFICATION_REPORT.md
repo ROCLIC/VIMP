@@ -272,6 +272,89 @@ Las 19 publicaciones devueltas por GitHub tienen forma vM.m.p-alpha, etiqueta en
 Se verificó para cada etiqueta la presencia del encabezado de versión en el [historial](../CHANGELOG.md) y el commit de entrega. Se documentó 0.0.1 como antecedente sin etiqueta pública y se separaron los cambios en desarrollo de la descarga publicada. [Correspondencia de revisiones y paquetes](validation/S28-releases.json).
 
 
+### S28-18
+
+Matriz de 293a9ab. Se compararon los nombres de caso y los contadores de fallo, omisión y desactivación en los XML de Windows MinGW Release y del [trabajo Linux Release](https://github.com/ROCLIC/VIMP/actions/runs/51880887767/job/160399729791) (artefacto 17886625204). Las 46 pruebas de Linux pasaron también en Windows. Incluyen núcleo, protocolo, recursos, persistencia, CLI, SDK, NUI, panel, servicios, red, herramientas y navegador. Windows pasó además las cuatro del launcher nativo y vimp-nui-types-smoke con TypeScript instalado, 51/51. [Condiciones de registro](../CMakeLists.txt). El motor y los ejecutables de distribución siguen iguales desde esa revisión. El banco de propiedades añadido después pasó en [Windows](#s28-06) y en [Linux](https://github.com/ROCLIC/VIMP/actions/runs/51882271001). El cierre G04 y G05 requiere volver a cotejar la matriz final, incluido MSVC.
+
+### S28-19
+
+La diferencia de [build.yml](../.github/workflows/build.yml) desde af0f168 amplía el filtro de instrumentación y guarda semillas y LastTest.log aun si falla el trabajo. La suite principal se ejecuta sin filtro. CMake mantiene todos los casos anteriores y añade siete. [Incidencia del navegador](#s27-08), [avisos de análisis](#s28-07) y [hallazgos de entrada](#s28-15) con corrección o justificación. Un intento de recompilación invocó el envoltorio de Python de CMake sin su módulo. Al anteponer el directorio del binario de CMake 4.5.1 se completaron ambas construcciones. Las diferencias de plataforma y herramientas están identificadas en [S28-18](#s28-18).
+
+### S28-20
+
+Comparación de af0f168 a 8189dda en motor, ejecutables, scripts, pruebas y CI. Sin TODO, FIXME ni casos desactivados añadidos. El [adaptador](ADAPTER.md) representa un mundo simulado, las conexiones y los procesos de [inspección](#s27-08) se ejecutan realmente. Los pass del servidor local suprimen la traza de la URL privada, esperan el fin de la medida bajo cerrojo o cierran al interrumpir la consola. Los experimentos de [rendimiento](BENCHMARK_RESULTS.md) se distinguen del cambio en [selección de vistas](../engine/synchronization/interest.cpp). El [control de cierre](../scripts/check_blocks.py) exige evidencias y auditoría antes de aceptar el bloque.
+
+
+### S29-01
+
+[Arquitectura](ARCHITECTURE.md) contrastada con [objetivos CMake](../CMakeLists.txt). Se identificaron voz, controladores opcionales de almacenamiento, enlace directo de OpenSSL y la frontera entre bibliotecas, ejecutables y laboratorio.
+
+### S29-02
+
+Se corrigió la cabecera desactualizada de 16 tipos a 26. Comparación por ordinal de [Type y ErrorCode](../engine/protocol/protocol.hpp) con las tablas de [mensajes](PROTOCOL.md#mensajes) y errores, 26/26 y 12/12. Las 32 máscaras base equivalen a 1 desplazado por el bit de la fila. El formato binario sigue en versión 2. [Pruebas de protocolo](#s28-01) y [matriz entre revisiones](#s27-16).
+
+### S29-03
+
+[Recorrido de la red](ARCHITECTURE.md#seguir-una-actualización-de-extremo-a-extremo) desde la negociación hasta el receptor. Cotejado con Server::poll, grupos de 32 y límite de 256, ventana de PingTracker y [dos observadores](#s27-11).
+
+### S29-04
+
+[EntityStore](../engine/entities/entity_store.cpp) y [tipos](../engine/entities/kind.hpp) frente a creación, actualización, reciclado y visibilidad en [la guía](ARCHITECTURE.md#adaptador-simulado). El [banco](../tests/entity_bench.cpp) comprueba el ciclo y los resultados antes de informar tiempos.
+
+### S29-05
+
+[Acciones y respuestas](PROTOCOL.md#entrada-salida-y-pasajeros) frente a [servidor](../server/server.cpp). vimp-vehicle-fleet-smoke y vimp-vehicle-seating-smoke pasaron en ambas plataformas en [la matriz inicial](#s28-18). Conductor, tres plazas, radio de seis unidades y secuencia de solicitud por sesión.
+
+### S29-06
+
+[Frecuencia objetivo, límite por observador y recuperación](ARCHITECTURE.md#seguir-una-actualización-de-extremo-a-extremo). [Retención y desempate](PROTOCOL.md#relevancia-por-observador) cotejados con [el índice](../engine/synchronization/interest.cpp) y la [regresión](#s26-18). [Detección de réplicas distintas](#s27-07).
+
+
+### S29-07
+
+[Lua](LUA_API.md) y [restricciones](SCRIPTING.md) contrastadas con scripts/lua_reference.py --check sobre vimp-resource Release. 60 símbolos Lua y 3 natives coinciden con el binario. Cuotas y recarga en [S27-05](#s27-05).
+
+### S29-08
+
+[Contratos](SDK.md#registro-de-funciones-nativas) cotejados con vimp-resource natives. runtime_name 1.0 y length_2d 1.1 públicos en ambos lados, owned_exists 1.0 de servidor con world. En native-json, [2,1,1,3,4] devolvió 5 y [3,1,0,1] devolvió wrong_context.
+
+### S29-09
+
+[Selección y ciclo de vida](RESOURCES.md) y [esquema](../sdk/resource.schema.json). Se probaron inicio, comandos, permisos y desactivación de dependientes con [recarga](#s27-05) y [migración](#s27-02).
+
+### S29-10
+
+[NUI](SDK.md#puente-local-de-prueba) describe propietario, temas, tipos, foco y vista previa. vimp-nui-preview-smoke, vimp-nui-bridge-smoke, vimp-nui-demo-smoke y la variante TypeScript local pasaron en [S28-18](#s28-18). La vista previa tiene su propio host de prueba.
+
+### S29-11
+
+[Voz](PROTOCOL.md#extensión-de-voz-de-vimp), extensión 4, tramas PCM y Opus, habilitación, pulsador, permisos, mezcla y pérdida. [Pruebas de audio](../tests/voice_tests.cpp) y [sesiones](../tests/network_tests.cpp) en el ejecutable principal. Cobertura virtual, sin evaluación acústica del equipo del usuario.
+
+### S29-12
+
+[Migración, versiones, copia y restauración](RESOURCES.md#contrato-de-adaptadores-de-almacenamiento) frente a [pruebas SQLite](../tests/resource_database_tests.cpp) y [contratos PostgreSQL, MySQL y MariaDB](https://github.com/ROCLIC/VIMP/actions/runs/51882271569) aprobados. Distinguir esquema de recursos versión 1 y flota versión 2.
+
+### S29-13
+
+Se actualizaron [límites de recepción, credenciales, scripts, firmas y laboratorio](SECURITY.md). [Comprobaciones del inspector](#s28-15), [presupuestos](#s27-05) y [reversión](#s27-14).
+
+### S29-14
+
+[Launcher](LAUNCHER.md) desde el paquete Windows, selección, acceso directo, cuenta, favoritos y recientes. Cuatro recorridos locales de [S28-18](#s28-18) y [actualización](#s27-14).
+
+### S29-15
+
+[Directorio](DIRECTORY.md) y contratos de publicación, descubrimiento y jugador frente al [servicio](../services/directory_server.py). vimp-directory-contract y vimp-directory-smoke pasaron en [ambas plataformas](#s28-18).
+
+### S29-16
+
+[Mapa de rutas](PANEL.md#operaciones-http-del-panel-en-desarrollo) frente a [permisos](../services/panel_roles.py) y [controlador](../services/panel_api.py). El navegador, contención, rechazo y ciclo de vida pasaron en [S28-18](#s28-18). Se distingue aceptación de efecto comprobado.
+
+
+### Corrección de la instalación en S29
+
+En 8189dda, CTest Windows MinGW Release terminó con 51/52 en 407,05 s. vimp-install-provenance-smoke detectó que los enlaces relativos a las licencias de Barlow Condensed e Inter del inventario actualizado apuntaban fuera del conjunto instalado. Las fuentes pertenecen al sitio. [CMake](../CMakeLists.txt) instala ahora ambos avisos del repositorio con la misma estructura de rutas. Se amplió [la prueba](../tests/install_provenance_smoke.py) para comparar también su contenido byte a byte. Tras regenerar y compilar, la instalación aislada pasó en 0,35 s. La verificación completa de la corrección queda en G04 y G05.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

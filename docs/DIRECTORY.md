@@ -70,3 +70,16 @@ Cada proceso admite 24 conexiones de trabajo al mismo tiempo. Mantiene hasta 409
 `GET /v1/health` comprueba el acceso a la base y devuelve status ok y metrics con respuestas previas, errores HTTP, excesos de cuota, saturación y aciertos y fallos de caché. Si SQLite no está disponible, responde 503 sin detalles internos. Los contadores son del proceso actual. La caché solo contiene el listado público y dura como máximo cinco segundos o hasta el próximo vencimiento. Cada lectura comprueba una generación en la misma transacción SQLite que la consulta. Los cambios publicados por otras instancias también la invalidan.
 
 Se mantiene un proceso HTTP, una base SQLite WAL y una instantánea local. En la [medición de 500 anuncios](validation/directory-S20-20.json) la caché local redujo el p95 de lectura y el servicio completó 100 solicitudes mixtas con cuatro trabajadores sin rechazos. No se propone añadir una caché remota, cola ni réplicas para esta escala. El ensayo no mide alta disponibilidad, red de Internet, TLS, ni un máximo sostenido. Antes de cambiar de arquitectura mide por separado latencia de escritura, saturación y demanda concurrente en el despliegue real. Reproduce con `python tests/directory_capacity.py --services services`.
+
+## Sesiones de jugador de la API v1
+
+Estas operaciones están implementadas en [el servicio](../services/directory_server.py) y las utiliza el [launcher](LAUNCHER.md#cuentas-de-jugador). Fuera del equipo local requieren TLS. Los cuerpos son objetos JSON enviados por POST.
+
+| Ruta | Entrada y efecto |
+|---|---|
+| `/v1/player/login` | name y password de la cuenta. Devuelve la sesión autenticada. |
+| `/v1/player/session` | Objeto vacío y token Bearer de jugador. Consulta la sesión vigente. |
+| `/v1/player/profile` | name y mode con ese token. Modifica el perfil de conexión. |
+| `/v1/player/logout` | Objeto vacío con ese token. Invalida la sesión. |
+
+Una solicitud mal formada recibe 400, una sesión inválida 401, el acceso remoto sin TLS 403 y el exceso de intentos 429. Mantén separados los tokens de jugador, de publicación y de acceso privado. La identidad de administración se gestiona en el panel.

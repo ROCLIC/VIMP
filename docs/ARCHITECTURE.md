@@ -13,12 +13,13 @@ una sesión, qué mensajes admite y cuándo la cierra. Los clientes no asignan i
 | `engine/entities` | Identificadores generacionales, ciclo de vida y componentes de posición | EnTT |
 | `engine/scripting` | VMs Lua de servidor y cliente, watchdog, eventos y acceso a operaciones por contexto | Lua, sol2, contratos de recurso y adaptador |
 | `engine/resources` | Manifiestos, selección, dependencias y ciclo de vida de recursos | scripting, nlohmann-json |
-| `engine/resources/resource_database` | Persistencia asíncrona con espacio de claves por recurso | SQLite y contratos de almacenamiento |
+| `engine/resources/resource_database` | Persistencia asíncrona con espacio de claves por recurso | SQLite y contratos de almacenamiento, libpq o Connector/C opcionales |
+| `engine/voice` | Captura, códec y salida de voz | miniaudio, Opus y Threads |
 | `engine/synchronization` | Captura, cuantización, relevancia, ensamblado de estados e interpolación | protocol, tipos de entidades |
 | `server` | Admisión, sesiones, invitaciones, estado autoritativo y asientos | networking, synchronization, OpenSSL Crypto |
 | `server/vehicle_position_store` | Persistencia en segundo plano de posiciones y estado de la flota simulada, esquema 2 | SQLite y tipos del protocolo de movimiento |
 | `server/world_checkpoint` | Guardado y restauración transaccional de entidades persistentes del simulador | SQLite y tipos de entidades |
-| `client` | Sesiones, RTT, snapshots y respuesta local al movimiento y a cambios de asiento | networking, synchronization |
+| `client` | Sesiones, RTT, snapshots y respuesta local al movimiento y a cambios de asiento | networking, synchronization, audio |
 | `adapters/interface` | Contrato C++ de adaptación | Biblioteca estándar |
 | `adapters/mock` | Estado simulado en memoria y eventos | interface, entities, límite de protocolo |
 | `sdk` | Creación, validación, análisis estático de manifiestos y perfil local de recursos | resources, mock, nlohmann-json |
@@ -113,8 +114,8 @@ dirección cardinal y una distancia de 250 mm. El servidor procesa hasta una ent
 con un intervalo objetivo de 50 ms. El cliente aplica sus entradas de inmediato y las
 reconcilia con la posición del servidor y las últimas entradas confirmadas.
 
-EnTT registra si la entidad es objeto, jugador o vehículo. El servidor distribuye esa
-información en un catálogo fiable separado de las posiciones. Envía un catálogo al nuevo
+EnTT registra el tipo de cada entidad. Además de objetos, jugadores y vehículos se representan peatones, NPC, tráfico, agentes, animales y props. En el formato compacto el servidor distribuye esa
+información en un catálogo fiable separado de las posiciones. En el fragmentado viaja con el estado. Envía un catálogo al nuevo
 observador y otro cuando cambia el conjunto de entidades. Los clientes asocian tipo e ID
 cuando presentan los snapshots.
 
@@ -128,7 +129,7 @@ pasos cardinales de 500 mm. [Negociación y asientos](PROTOCOL.md#entrada-salida
 
 Se fija el baseline de vcpkg `0e54c56a29db185d784a3afeb864b8ca822c1866`. Sus puertos actuales
 son GameNetworkingSockets 1.6.1, spdlog 1.17.0#1, nlohmann-json 3.12.0#2 y GoogleTest 1.18.0.
-OpenSSL, Protobuf, Abseil, fmt y utf8-range son dependencias transitivas de esos puertos.
+OpenSSL también se enlaza directamente desde servidor, SDK y launcher. Protobuf, Abseil, fmt y utf8-range llegan de forma transitiva.
 No se usa Protobuf para el protocolo VIMP: lo requiere GNS internamente.
 
 `vcpkg-configuration.json` aplica una receta local de GNS 1.6.1, revisión 1, para pasar
@@ -179,3 +180,13 @@ para el siguiente reenvío en reposo.
 mundo simulado. `launcher` inicia sesiones desde Windows. El directorio y el panel operan
 por HTTP con sus propias credenciales y sesiones de administración. El transporte de la
 partida usa UDP y negocia capacidades e invitaciones en su propio protocolo.
+
+## Seguir una actualización de extremo a extremo
+
+El [grafo de compilación](../CMakeLists.txt) separa las bibliotecas de los ejecutables. `vimp-server` compone red, mundos, recursos y almacenamiento en [main](../server/main.cpp). `vimp-client` combina la sesión, la voz y el runtime de recursos. El inspector utiliza ambas bibliotecas y el adaptador en un proceso de ensayo. Los trabajadores de selección de vistas solo se emplean en el banco comparativo.
+
+1. Tras negociar la [sesión](PROTOCOL.md#estados-y-direcciones), [Server](../server/server.cpp) recibe lotes de hasta 32 mensajes, máximo 256 por sondeo. La sesión vincula la orden al jugador. Se comprueban secuencia, permisos y cuotas antes de aplicar cambios.
+2. [EntityStore](../engine/entities/entity_store.cpp) valida clase y posición en `spawn`. La falta de espacio devuelve una opción vacía. `find` y `position` consultan por ID generacional. `update` mueve una entidad. Los setters de estado, salud, equipo, animación y vehículo validan las [combinaciones admisibles](../engine/entities/kind.hpp). `despawn` invalida el ID. Salir de la zona visible solo cambia la réplica.
+3. Un [cambio de asiento](PROTOCOL.md#entrada-salida-y-pasajeros) debe confirmarse antes del siguiente. Para comprobarlo con procesos locales, ejecutar `ctest --preset windows-mingw -R '^vimp-vehicle-(fleet|seating)-smoke$'`. Verificar también el estado tras desconectar al conductor.
+4. El servidor intenta capturar el mundo cada `ceil(1000 / snapshotRateHz)` ms, sujeto a los ticks y al presupuesto. [WorldInterest](../engine/synchronization/interest.cpp) recorta la vista y ordena por ID. El refresco en reposo negociado tiene un intervalo de 500 ms. La pérdida de un fragmento impide publicar esa vista incompleta. El cliente necesita la base correspondiente para usar un delta y puede converger con un nuevo estado completo.
+5. Para investigar divergencias, [comparar por observador](SCENARIOS.md#inspector-de-sesiones-locales) secuencia, entidad y visibilidad antes de comparar coordenadas. Los contadores de [Client](../client/client.cpp) representan mensajes y bytes recibidos por la aplicación. Las tasas del transporte y el RTT incluyen efectos del sondeo y tienen unidades distintas.

@@ -28,6 +28,14 @@
 
 **Bloque 6 · S28-13 a S28-17.** [Compilación repetida](VERIFICATION_REPORT.md#s28-13). Compilaciones idénticas por par, once dependencias, control de entradas del inspector y 19 entregas revisadas.
 
+**Bloque 6 · S28-18 a S28-20.** [Matriz de plataformas](VERIFICATION_REPORT.md#s28-18). Se cotejaron los XML por nombre. La nueva ronda completa y MSVC siguen como condiciones de G04 y G05.
+
+**Bloque 6 · S29-01 a S29-06.** [Grafo de módulos](VERIFICATION_REPORT.md#s29-01). Se corrigió el rango de la cabecera y se cotejaron 26 mensajes, 12 errores y 32 máscaras.
+
+**Bloque 6 · S29-07 a S29-16.** [Referencia Lua](VERIFICATION_REPORT.md#s29-07). Se comprobaron Lua, natives, recursos, NUI, voz, persistencia, seguridad, launcher, directorio y panel.
+
+**Bloque 6 · Instalación durante S29.** [Se detectaron enlaces rotos en el paquete](VERIFICATION_REPORT.md#corrección-de-la-instalación-en-s29). Se incluyeron ambos avisos y se amplió la comprobación de contenido. La prueba específica pasó. Repetir la matriz completa.
+
 **25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.
 
 **25 de diciembre de 2026 · Sitio público de VIMP.** Se distinguen la Alpha descargable y los avances de los cinco bloques, con enlaces a las 587 verificaciones, capturas del launcher y el panel, guía del puerto, búsqueda y comparativa de [diez cargas simuladas](validation/S25-active.json). El ensayo de [500 bots durante diez minutos](validation/S25-500-600s.json) se presenta por separado. Se conservan las direcciones de las guías y la verificación de Google. La portada es arte conceptual. Las fuentes Barlow Condensed e Inter se sirven con sus licencias OFL.

@@ -121,7 +121,7 @@ No se ha ejecutado esa variante en esta entrega.
 
 ## Configuración del servidor
 
-Todos los campos son opcionales; su ausencia aplica los valores de `configs/server.json`.
+Todos los campos son opcionales. [ServerConfig](../engine/core/config.hpp) fija los valores predeterminados y [validate](../engine/core/config.cpp) comprueba los rangos. El [ejemplo mínimo](../configs/server.json) deja algunas opciones implícitas.
 Las claves desconocidas o repetidas fallan y el proceso termina con código 1. El archivo
 se lee antes de inicializar la red y no admite recarga dinámica.
 
@@ -134,6 +134,7 @@ se lee antes de inicializar la red y no admite recarga dinámica.
 | `tickRate` | 30 | Entero 10..240; ticks por segundo |
 | `idleTickRate` | 0 | `0` usa una cadencia fija. Para activar el reposo, elige una frecuencia de al menos 10 Hz y `snapshotRateHz`, por debajo de `tickRate` |
 | `snapshotRateHz` | 10 | Entero 1..20 y hasta `tickRate`. Frecuencia máxima de envío de posiciones |
+| `interestRadius` | 0 | 0 mantiene la vista común. De 1 a 5000 unidades de mundo activa [relevancia en XY](PROTOCOL.md#relevancia-por-observador). |
 | `logLevel` | debug | trace, debug, info, warn, error, critical u off |
 | `heartbeatIntervalMs` | 1000 | Entero 100..10000; frecuencia de PING |
 | `clientTimeoutMs` | 10000 | Entero >= 3 × heartbeat y <= 60000; inactividad válida |
@@ -142,9 +143,12 @@ se lee antes de inicializar la red y no admite recarga dinámica.
 | `maxBytesPerSecond` | 16384 | Entero 256..1048576; bytes VIMP por conexión y ventana fija de 1 s |
 | `abandonedVehicleMs` | 0 | 0 conserva la flota. De 1 a 86400000 ms retira la instancia tras quedar vacía. Se excluyen vehículos sin estrenar y asientos reservados. Volver a ocupar cancela el contador. La plaza configurada vuelve a estar disponible al reiniciar |
 | `worldBytesPerSecond` | 0 | `0` desactiva la cuota de réplica. Valores de 2.048 a 1.048.576 reservan bytes VIMP por conexión y ventana de 1 s. Una vista indivisible mayor que la cuota puede acumular saldo y enviarse en una ráfaga [según el protocolo](PROTOCOL.md#presupuesto-de-réplica-por-conexión) |
+| `resourceProfileIntervalMs` | 0 | 0 desactiva el informe periódico. De 1000 a 60000 ms habilita el perfil del gestor. |
+| `startResources` | ausente | Con --resources descubre las carpetas. Una lista vacía inicia sin paquetes y una selección admite hasta ocho nombres distintos. [Dependencias](RESOURCES.md#elegir-los-recursos-de-un-servidor) |
+| `resourceSettings` | objeto vacío | Hasta ocho recursos con 16 opciones cada uno. Nombres válidos de recurso y valores booleanos, números finitos o cadenas de hasta 128 bytes. |
+| `resourceBudgets` | objeto vacío | Hasta ocho scripts de servidor, cada uno con al menos una [cuota de VM](SCRIPTING.md#presupuestos-de-recursos-del-dedicado). La selección se verifica al cargar el gestor. |
 
-Se rechazan booleanos, flotantes y cadenas en campos numéricos, números negativos, cadenas con
-caracteres de control, archivos mayores de 16 KiB y puertos fuera de rango antes de convertir
+En los campos enteros sin signo se rechazan booleanos, flotantes, cadenas y números negativos. El servidor rechaza archivos mayores de 16 KiB y puertos fuera de rango antes de convertir
 al tipo de 16 bits. No se aceptan nombres DNS, IPv6 ni direcciones IPv4 con ceros iniciales.
 
 Las rutas de `--config` se resuelven desde el directorio de ejecución. Para usar otra carpeta,

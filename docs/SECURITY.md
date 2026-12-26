@@ -13,14 +13,14 @@ en loopback. La operación pública requiere validar el despliegue y la capacida
 - Rechazo de mensajes en dirección o estado incorrectos y sesiones ligadas a su conexión.
 - Capacidades requeridas verificadas antes de asignar sesión; capacidades opcionales desconocidas ignoradas.
 - Estados de mundo en dirección servidor a cliente, asociados a sesión y secuencia.
-  Los fragmentos no superan 241 bytes. El cliente guarda un estado incompleto de hasta
+  Los fragmentos caben en el límite de 256 bytes del [protocolo](PROTOCOL.md#mensajes). El cliente guarda un estado incompleto de hasta
   64 entidades y valida su orden antes de publicarlo.
 - Cadencia máxima de 20 snapshots por segundo por cliente y búfer de hasta 32 snapshots.
 - Cola de movimiento de 32 entradas y control limitado a la entidad asignada por el servidor.
 - El servidor autoriza una sola sesión conductora por vehículo y valida el catálogo por sesión.
-- Lua carga texto indicado por el operador y expone únicamente matemáticas y operaciones sobre objetos propios.
+- Lua carga texto aprobado por el operador. El contexto, el manifiesto y los permisos del anfitrión delimitan el [catálogo de funciones](LUA_API.md). Las operaciones de mundo sobre objetos requieren titularidad.
 - Cada script tiene límites de memoria, instrucciones, tamaño y operaciones por llamada.
-- Ventana fija de 64 muestras RTT; PONG duplicados, no solicitados, caducados o sobrescritos no renuevan actividad.
+- Ventana de hasta 64 muestras RTT; PONG duplicados, no solicitados, caducados o sobrescritos no renuevan actividad.
 - Límite de plazas que incluye conexiones pendientes de handshake.
 - Timeout para conexiones sin saludo y sesiones sin actividad válida.
 - Cuotas por conexión y ventana fija de un segundo para mensajes y bytes recibidos.
@@ -51,7 +51,7 @@ uso y se dirige a entornos de confianza. [Invitaciones de acceso](INVITATIONS.md
 
 Los identificadores son monotónicos dentro de un objeto Server y no se reutilizan tras una
 desconexión. No persisten entre procesos, no son globalmente únicos y no permiten restaurar
-una sesión anterior. Reconectar el mismo objeto cliente crea una sesión distinta y limpia
+una sesión anterior por sí solos. La [reanudación](PROTOCOL.md#reanudación-de-una-sesión) exige una credencial temporal y una reserva válida. Reconectar explícitamente con connect crea una sesión distinta y limpia
 su estado anterior. En el modo privado, el nombre debe coincidir con la invitación firmada.
 El directorio administra sus propios tokens por servidor. El panel verifica sus credenciales
 de operador y protege sus mutaciones con comprobaciones de origen y CSRF. [Panel de administración](PANEL.md).
@@ -59,7 +59,7 @@ de operador y protege sus mutaciones con comprobaciones de origen y CSRF. [Panel
 ## Límites pendientes
 
 Quedan pendientes la defensa anti-cheat, la mitigación de DDoS, las cuotas por IP en el
-transporte de juego, la reputación, el aislamiento de scripts en procesos y la firma de la distribución.
+transporte de juego, la reputación, el aislamiento de scripts en procesos y el despliegue de una cadena de firma de producción. El [actualizador de Windows](LAUNCHER.md#canal-de-actualización-para-windows-x64) se prueba con entregas firmadas de laboratorio.
 Las conexiones que están negociando dentro de GNS antes del callback siguen sujetas a los
 controles internos de esa biblioteca; las cuotas VIMP comienzan cuando la aplicación acepta.
 La prueba local de dos clientes no mide resistencia frente a un atacante ni escalabilidad.
@@ -102,3 +102,9 @@ Usa una carpeta exclusiva de la cuenta de servicio, incluidos los ficheros auxil
 ### Privacidad del cliente de referencia
 
 El cliente de prueba necesita modo interactivo y selección expresa de `--voice-input` para abrir una entrada de voz. La moderación usa la identidad de la invitación dentro de la entrada privada. No se instala un controlador propio ni se necesita un identificador de hardware. En Windows MinGW se revisaron los fuentes propios, la lista de archivos y las importaciones directas con `llvm-readobj --coff-imports`. La referencia a `DeviceIoControl` procede de `libc++.a:operations.cpp.obj` y la de `GetAdaptersAddresses` de `libGameNetworkingSockets_s.a:steamnetworkingsockets_socketthread.cpp.obj`, trazadas con `llvm-nm -A -u`. El alcance es estático sobre esta compilación.
+
+### Cuotas del operador y diagnóstico local
+
+Una dependencia Lua fallida puede detener a quienes la necesitan. Ajusta [las cuotas](SCRIPTING.md#presupuestos-de-recursos-del-dedicado) en el dedicado según la medición del hilo en ese sistema. El límite de CPU se comprueba al retorno del tick y el contador de Lua es cooperativo. Ni el heap ni las operaciones nativas equivalen al consumo completo del proceso.
+
+Usa el [inspector](SCENARIOS.md#inspector-de-sesiones-locales) solo en el equipo de desarrollo. Su URL efímera concede acceso a la sesión. Evita copiarla a registros o compartir el puerto. El servicio exige el host local esperado y el origen exacto para medir. Acepta una medición simultánea y un máximo de 128 bytes por solicitud de medición. Cerrar la consola finaliza el laboratorio según el procedimiento de la guía.
