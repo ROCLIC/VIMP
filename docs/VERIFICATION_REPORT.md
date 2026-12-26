@@ -538,7 +538,9 @@ Los 47 casos de Linux están en ambas configuraciones de Windows. Windows suma c
 
 ## Auditoría independiente del bloque 06
 
-**Auditoría independiente bloque 06** `APPROVED` `ae98e92c14eaaaae53a6bd109af7b9f739586019`
+**Auditoría independiente bloque 06** `APPROVED` `5df27d290a0ddb82ad0093f4b754c04ad61318be`
+
+El 26 de diciembre de 2026 la revisión independiente ratificó G11 tras separar el portal en `5df27d2`. Se conserva el dictamen anterior sobre `ae98e92c14eaaaae53a6bd109af7b9f739586019`. Se cotejaron las fuentes originales y la copia del flujo desactivado en el proyecto web independiente. La prueba de instalación comprobó los dos avisos históricos de tipografía en `licenses/fonts/` sin cambios de contenido. Se conservan los 104 criterios del motor, los controles y la lista del bloque 7 intacta.
 
 El 26 de diciembre de 2026 se ratificó G11 en `ae98e92` tras la revisión independiente del cambio desde `5681f68`. Se mantiene la aprobación anterior del portal en `972ed25f7bb3dbd675c1a285b50307eaf90755c3`. El generador conserva la etiqueta anterior y añade la de la propiedad de Cloudflare exclusivamente en la portada de producción. La revisión local comprobó la presencia única de la nueva etiqueta, su ausencia en los otros 58 HTML, las 58 páginas del mapa y 8561 destinos internos. No hubo cambios en el motor ni en el bloque 7. El dictamen técnico es independiente del estado de indexación de Google.
 
