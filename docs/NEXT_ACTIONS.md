@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S37-04. Validar vínculos entre entidades, visibilidad y negociación con clientes anteriores.
+**Reanudar** S38-01. Cotejar la ejecución de recursos, el SDK, la seguridad y la distribución privada con las pruebas de la nueva revisión.
 
 ## Historial del bloque 7
 

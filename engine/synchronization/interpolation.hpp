@@ -34,6 +34,8 @@ class WorldInterpolation {
         TimePoint blendNotBefore;
         protocol::PositionSnapshot snapshot;
         std::vector<std::pair<EntityId, VehicleState>> vehicles;
+        std::vector<std::pair<EntityId, EntityId>> parents;
+        EntityId parent(EntityId id) const;
         const VehicleState *vehicle(EntityId id) const;
     };
     struct Playback {

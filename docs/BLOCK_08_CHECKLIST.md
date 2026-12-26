@@ -19,7 +19,7 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 | S37-01 | §4. Verify transport, admission, reliable lanes, snapshots, interpolation, prediction and recovery | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 | S37-02 | §§4,15. Compare 30 and 60 Hz at 64, 128 and 256 moving clients with repeatable CPU, memory, RTT, traffic and stability measurements | VERIFIED | [Paired measurements](BENCHMARK_RESULTS.md#paired-simulation-rates) · [Tests](VERIFICATION_REPORT.md#rate-validation) |
 | S37-03 | §5. Exercise entity lifecycle, persistence, disconnection, players, vehicles, NPCs, props and animation state | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
-| S37-04 | §5. Replicate general entity attachments with lifecycle, ownership and compatibility tests | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
+| S37-04 | §5. Replicate general entity attachments with lifecycle, ownership and compatibility tests | VERIFIED | [Wire contract](PROTOCOL.md#attachment-extension) · [Validation](VERIFICATION_REPORT.md#attachment-validation) |
 | S37-05 | §§4,12. Verify congestion handling, event limits and server authority under adverse network conditions | PENDING | [Acceptance plan](MASTER_AUDIT.md#priorities-and-acceptance) |
 
 ## 38. Resources and SDK

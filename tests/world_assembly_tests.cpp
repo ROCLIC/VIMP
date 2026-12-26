@@ -17,6 +17,52 @@ p::WorldFragment last(std::uint64_t sequence) {
     return {1, sequence, 11, 10, {{{11, 1200, 0, 0}, vimp::EntityKind::Vehicle}}};
 }
 
+TEST(WorldAssembly, AttachmentNegotiationPreservesFullAndDeltaGraphs) {
+    constexpr auto caps = p::view_capabilities(p::extension_capability, p::attachment_extension);
+    static_assert((caps & p::attachment_view) && !(caps & p::extension_capability));
+    using enum vimp::EntityKind;
+    p::WorldFragment frame{3, 1, 2, 0, {{{1, 0, 0, 0}, Object}, {{2, 3, 0, 0}, Object}},
+                           p::attachment_field};
+    frame.entities[1].parent = 1;
+    const auto bytes = p::encode(frame);
+    EXPECT_FALSE(p::decode(bytes, false, p::supported_capabilities));
+    const auto decoded = p::decode(bytes, false, caps);
+    ASSERT_TRUE(decoded);
+    ASSERT_EQ(std::get<p::WorldFragment>(*decoded), frame);
+    vimp::WorldAssembly receiver;
+    const auto received = receiver.accept(frame, true);
+    ASSERT_TRUE(received && *received);
+    EXPECT_EQ((*received)->catalog[1].parent, 1u);
+    const vimp::WorldBaseline base{1, frame.entities};
+    auto changed = frame.entities;
+    changed[1].position.xMm = 7;
+    const auto delta = vimp::make_world_delta(3, 2, base, changed);
+    ASSERT_TRUE(delta);
+    const auto encoded = p::encode(*delta);
+    EXPECT_FALSE(p::decode(encoded, false, p::supported_capabilities));
+    const auto result = p::decode(encoded, false, caps);
+    ASSERT_TRUE(result);
+    const auto moved = receiver.accept_delta(std::get<p::WorldDelta>(*result));
+    ASSERT_TRUE(moved && *moved);
+    EXPECT_EQ((*moved)->catalog[1].parent, 1u);
+    EXPECT_FALSE(receiver.accept_delta({3, 3, 1, {{1, std::nullopt}}}));
+    changed[1].parent = 0;
+    const auto detached = receiver.accept_delta(vimp::make_world_delta(3, 4, base, changed).value());
+    ASSERT_TRUE(detached && *detached);
+    EXPECT_EQ((*detached)->catalog[1].parent, 0u);
+    frame.sequence = 5;
+    frame.entities[0].parent = 2;
+    EXPECT_FALSE(receiver.accept(frame));
+    frame.sequence = 6;
+    frame.entities[0].parent = 0;
+    frame.entities[1].parent = 54;
+    EXPECT_FALSE(receiver.accept(frame));
+    frame.sequence = 7;
+    frame.entities[1].parent = 1;
+    frame.entities[1].kind = Player;
+    EXPECT_FALSE(receiver.accept(frame));
+}
+
 TEST(WorldAssembly, GeneratedDeliverySchedulesMatchCompleteFrames) {
     std::mt19937 generator(18026);
     vimp::WorldAssembly assembly;

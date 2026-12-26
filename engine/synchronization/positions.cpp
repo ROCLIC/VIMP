@@ -34,12 +34,14 @@ capture_world(std::span<const Entity> entities, std::size_t limit) {
             return std::unexpected("World contains an invalid entity state");
         world.push_back(
             {{entity.id, position->xMm, position->yMm, position->zMm}, kind, entity.state,
-             entity.animation, entity.status, entity.vehicle});
+             entity.animation, entity.status, entity.vehicle, entity.parent});
     }
     const auto id = [](const protocol::WorldEntity &entity) { return entity.position.id; };
     std::ranges::sort(world, {}, id);
     if (std::ranges::adjacent_find(world, {}, id) != world.end())
         return std::unexpected("World contains duplicate entity IDs");
+    if (!protocol::valid_attachments(world))
+        return std::unexpected("Invalid world attachment graph");
     return world;
 }
 

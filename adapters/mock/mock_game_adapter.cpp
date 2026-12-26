@@ -287,6 +287,14 @@ std::optional<int> MockGameAdapter::apply_damage(EntityId id, int amount) {
     return remaining;
 }
 
+bool MockGameAdapter::attach(EntityId child, EntityId parent, Position offset) {
+    require_initialized();
+    return entities_.attach(child, parent, offset);
+}
+bool MockGameAdapter::detach(EntityId child) {
+    require_initialized();
+    return entities_.detach(child);
+}
 bool MockGameAdapter::interact_prop(EntityId actor, EntityId target, bool open) {
     require_initialized();
     const auto player = entities_.find(actor);
@@ -316,8 +324,8 @@ void MockGameAdapter::process_events(std::span<const GameEvent> events) {
         throw std::invalid_argument("Mock event batch exceeds 1024");
     for (const auto &event : events) {
         EntityStore::validate_position(event.position);
-        if (!entities_.position(event.entity))
-            throw std::invalid_argument("Unknown mock entity");
+        if (!entities_.position(event.entity) || entities_.parent(event.entity))
+            throw std::invalid_argument("Unknown or attached mock entity");
     }
     for (const auto &event : events)
         update_entity(event.entity, event.position);

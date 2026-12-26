@@ -190,6 +190,8 @@ std::pair<EntityKind, EntityState> read_tag(std::uint64_t tag, std::uint64_t cap
 constexpr std::uint8_t deltaExtended = 0xfe;
 
 void read_fields(Reader &reader, std::uint8_t fields, std::uint64_t capabilities, auto &entity) {
+    if ((fields & attachment_field) && !(capabilities & attachment_view))
+        throw std::invalid_argument("Unnegotiated attachment");
     if ((fields & dynamics_field) && (!(fields & vehicle_field) || !(capabilities & dynamics_view)))
         throw std::invalid_argument("Unnegotiated vehicle dynamics");
     if ((fields & ~known_fields) || ((fields & animation_field) && !(capabilities & animation_capability)) ||
@@ -228,6 +230,8 @@ void read_fields(Reader &reader, std::uint8_t fields, std::uint64_t capabilities
             (has_vehicle_details(entity.vehicle) && !(capabilities & details_view)))
             throw std::invalid_argument("Unknown vehicle fields");
     }
+    if (fields & attachment_field)
+        entity.parent = reader.integer(8);
     if (!valid_vehicle(entity.kind, entity.vehicle) ||
         !valid_animation(entity.kind, entity.animation) || !valid_status(entity.kind, entity.status))
         throw std::invalid_argument("Invalid entity fields");
@@ -265,6 +269,8 @@ void write_fields(Writer &writer, std::uint8_t fields, const auto &entity) {
         writer.integer(entity.vehicle.finish, 1);
         writer.integer(0, 1);
     }
+    if (fields & attachment_field)
+        writer.integer(entity.parent, 8);
 }
 
 WorldDelta read_world_delta(Reader &reader, std::uint64_t capabilities) {
@@ -360,6 +366,20 @@ Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); 
 bool reliable(Type value) {
     return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot &&
            value != Type::PlayerState && value != Type::WorldFragment && value != Type::WorldDelta;
+}
+
+bool valid_attachments(std::span<const WorldEntity> sorted) {
+    for (const auto &item : sorted) {
+        if (!item.parent)
+            continue;
+        if (item.kind != EntityKind::Object && item.kind != EntityKind::Prop)
+            return false;
+        const auto owner = std::ranges::lower_bound(sorted, item.parent, {},
+            [](const WorldEntity &entity) { return entity.position.id; });
+        if (owner == sorted.end() || owner->position.id != item.parent || owner->parent)
+            return false;
+    }
+    return true;
 }
 
 bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count,
@@ -560,13 +580,15 @@ std::expected<Packet, std::string> decode(std::span<const std::uint8_t> bytes,
         case Type::WorldFragment: {
             const auto session = reader.integer(8);
             const auto sequence = reader.integer(8);
-            const auto total = static_cast<std::uint8_t>(reader.integer(1));
+            const auto rawTotal = reader.integer(1);
+            const auto total = static_cast<std::uint8_t>(rawTotal & 0x7f);
             const auto start = static_cast<std::uint8_t>(reader.integer(1));
             const auto layout = reader.integer(1);
             // A pose-only fragment fits at most eight entries. Counts 9..15 encode
             // a dynamics fragment of 1..7 entries without changing older layouts.
             const bool dynamics = (layout & vehicle_field) && (layout & 0x0f) > 8;
-            const auto fields = static_cast<std::uint8_t>(layout & (dynamics ? 0xf8 : 0xf0));
+            const auto fields = static_cast<std::uint8_t>(
+                (layout & (dynamics ? 0xf8 : 0xf0)) | ((rawTotal & attached_total) ? attachment_field : 0));
             const auto count = static_cast<std::uint8_t>(layout & (dynamics ? 0x07 : 0x0f));
             if (!session || !sequence || !valid_world_fragment_shape(total, start, count, fields) ||
                 bytes.size() - reader.offset != count * (world_entity_size + field_bytes(fields)))
@@ -810,9 +832,9 @@ std::vector<std::uint8_t> encode(const Packet &packet) {
                     throw std::invalid_argument("Invalid world fragment sizes");
                 payload.integer(value.session, 8);
                 payload.integer(value.sequence, 8);
-                payload.integer(value.total, 1);
+                payload.integer(value.total | ((value.fields & attachment_field) ? attached_total : 0), 1);
                 payload.integer(value.start, 1);
-                payload.integer(value.entities.size() | value.fields, 1);
+                payload.integer(value.entities.size() | (value.fields & ~attachment_field), 1);
                 for (const auto &entry : value.entities) {
                     const auto &entity = entry.position;
                     payload.integer(entity.id, 8);

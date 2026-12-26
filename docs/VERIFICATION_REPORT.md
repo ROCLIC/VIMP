@@ -4888,3 +4888,7 @@ Windows Release passed 10/11 selected suites on the first run. The browser detec
 ## Client adapter validation
 
 Windows Release passed 10/10 native cases using `Adapter.*:NetworkTest.ClientAdapter*:NetworkTest.ActorActions*:NetworkTest.WorldClock*:NetworkTest.Weather*:NetworkTest.Environment*`. A connected test display receives a player, paused clock, rain and environment, rejects an invalid direction and verifies the first valid sequence at the authoritative world. Invalid event batches preserve the previous transform. See [core tests](../tests/core_tests.cpp) and [network tests](../tests/network_tests.cpp).
+
+## Attachment validation
+
+Windows Release passed 15/15 cases in 4.664 s with `*Attachment*:WorldAssembly.*:NetworkTest.VehiclePose*`. This includes mixed negotiated clients, hidden parent, removal, re-entry, late join, expiry of IDs, detached deltas, malformed graphs, and a 64-entity view at 2048 bytes/s with all fields and no compression. [Implementation scope](ADAPTER.md#server-owned-attachments).

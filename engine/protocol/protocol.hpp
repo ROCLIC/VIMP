@@ -53,17 +53,22 @@ inline constexpr std::uint32_t vehicle_state_extension = 1U << 1;
 inline constexpr std::uint32_t vehicle_dynamics_extension = 1U << 2;
 inline constexpr std::uint32_t vehicle_details_extension = 1U << 3;
 inline constexpr std::uint32_t voice_extension = 1U << 4;
+inline constexpr std::uint32_t attachment_extension = 1U << 5;
 inline constexpr std::uint32_t supported_extensions =
     world_events_extension | vehicle_state_extension | vehicle_dynamics_extension | vehicle_details_extension |
-    voice_extension;
+    voice_extension | attachment_extension;
 inline constexpr std::uint64_t dynamics_view = 1ULL << 32;
 inline constexpr std::uint64_t details_view = 1ULL << 33;
+inline constexpr std::uint64_t attachment_view = 1ULL << 34;
 constexpr std::uint64_t view_capabilities(std::uint32_t base, std::uint32_t extensions) {
-    if (!(base & extension_capability) || !(extensions & vehicle_state_extension))
-        return base & ~extension_capability;
-    if (!(extensions & vehicle_dynamics_extension))
+    if (!(base & extension_capability))
         return base;
-    return base | dynamics_view | ((extensions & vehicle_details_extension) ? details_view : 0);
+    const std::uint64_t view = base | ((extensions & attachment_extension) ? attachment_view : 0);
+    if (!(extensions & vehicle_state_extension))
+        return view & ~std::uint64_t{extension_capability};
+    if (!(extensions & vehicle_dynamics_extension))
+        return view;
+    return view | dynamics_view | ((extensions & vehicle_details_extension) ? details_view : 0);
 }
 inline constexpr std::uint32_t scene_capabilities =
     environment_capability | world_clock_capability | weather_capability;
@@ -252,6 +257,7 @@ struct CatalogEntity {
     Animation animation{};
     ActorStatus status{};
     VehicleState vehicle{};
+    std::uint64_t parent = 0;
     bool operator==(const CatalogEntity &) const = default;
 };
 struct WorldCatalog {
@@ -274,15 +280,20 @@ struct WorldEntity {
     Animation animation{};
     ActorStatus status{};
     VehicleState vehicle{};
+    std::uint64_t parent = 0;
     bool operator==(const WorldEntity &) const = default;
 };
+bool valid_attachments(std::span<const WorldEntity> sorted);
 inline constexpr std::uint8_t animation_field = 0x10;
 inline constexpr std::uint8_t health_field = 0x20;
 inline constexpr std::uint8_t equipment_field = 0x40;
 inline constexpr std::uint8_t vehicle_field = 0x80;
 inline constexpr std::uint8_t dynamics_field = 0x08;
+inline constexpr std::uint8_t attachment_field = 0x04;
+inline constexpr std::uint8_t attached_total = 0x80;
+static_assert(max_world_entities < attached_total);
 inline constexpr std::uint8_t known_fields =
-    animation_field | health_field | equipment_field | vehicle_field | dynamics_field;
+    animation_field | health_field | equipment_field | vehicle_field | dynamics_field | attachment_field;
 constexpr std::uint8_t fields_for(const auto &entity) {
     std::uint8_t fields = 0;
     if (entity.animation != Animation{})
@@ -295,12 +306,14 @@ constexpr std::uint8_t fields_for(const auto &entity) {
         fields |= vehicle_field;
     if (has_dynamics(entity.vehicle))
         fields |= dynamics_field;
+    if (entity.parent)
+        fields |= attachment_field;
     return fields;
 }
 constexpr std::size_t field_bytes(std::uint8_t fields) {
     return ((fields & animation_field) ? 2U : 0U) + ((fields & health_field) ? 1U : 0U) +
            ((fields & equipment_field) ? 1U : 0U) + ((fields & vehicle_field) ? 6U : 0U) +
-           ((fields & dynamics_field) ? 16U : 0U);
+           ((fields & dynamics_field) ? 16U : 0U) + ((fields & attachment_field) ? 8U : 0U);
 }
 constexpr std::size_t fragment_capacity(std::uint8_t fields) {
     return (max_packet_size - header_size - world_fragment_header_size) /
@@ -329,6 +342,7 @@ struct WorldDeltaEntry {
     Animation animation{};
     ActorStatus status{};
     VehicleState vehicle{};
+    std::uint64_t parent = 0;
     bool operator==(const WorldDeltaEntry &) const = default;
 };
 struct WorldDelta {

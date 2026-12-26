@@ -30,6 +30,8 @@ class MockGameAdapter final : public IServerAdapter {
                                              Clock::duration lifetime, Clock::time_point now);
     std::size_t expire(Clock::time_point now) override;
     bool is_temporary(EntityId id) const override { return deadlines_.contains(id); }
+    bool attach(EntityId child, EntityId parent, Position offset) override;
+    bool detach(EntityId child) override;
     bool interact_prop(EntityId actor, EntityId target, bool open) override;
     std::optional<VehicleMotion> vehicle_motion(EntityId id) const;
     bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override;

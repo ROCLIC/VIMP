@@ -70,9 +70,16 @@ std::vector<p::PreparedWorldFragment> prepare_fragments(std::span<const p::World
 
 std::uint64_t project_entities(std::span<p::WorldEntity> world, std::uint64_t capabilities) {
     std::uint64_t projected = 0;
+    for (auto &entity : world) {
+        if (entity.parent && (!(capabilities & p::attachment_view) ||
+            !std::ranges::binary_search(world, entity.parent, {}, world_entity_id))) {
+            entity.parent = 0;
+            projected |= p::attachment_view;
+        }
+    }
     if ((capabilities & p::entity_capabilities) == p::entity_capabilities &&
         (capabilities & p::details_view))
-        return 0;
+        return projected;
     for (auto &entity : world) {
         const auto missing = p::required_entity_capability(entity.kind, entity.state) & ~capabilities;
         const bool hideKind = missing && entity.kind > EntityKind::Vehicle;
@@ -787,6 +794,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         if ((*peer.extensions & p::vehicle_state_extension) &&
             std::ranges::any_of(lastWorld_, [](const auto &item) { return item.vehicle != VehicleState{}; }))
             peer.worldRevisionSent = 0;
+        if ((*peer.extensions & p::attachment_extension) &&
+            std::ranges::any_of(lastWorld_, [](const auto &item) { return item.parent != 0; }))
+            peer.worldRevisionSent = 0;
         if (!network_.send(connection, p::Extensions{peer.session, *peer.extensions}))
             close(connection, "Extension reply failed", false);
     } else if (const auto *prop = std::get_if<p::PropRequest>(&*decoded);
@@ -1200,6 +1210,8 @@ void Server::broadcast_fragmented_world(Clock::time_point now, std::uint64_t seq
 
     std::uint64_t present = 0;
     for (const auto &entity : lastWorld_) {
+        if (entity.parent)
+            present |= p::attachment_view;
         present |= p::required_entity_capability(entity.kind, entity.state);
         if (entity.animation != Animation{})
             present |= p::animation_capability;

@@ -14,7 +14,7 @@ CompleteWorld complete_world(std::uint64_t session, std::uint64_t sequence,
     for (const auto &entry : entities) {
         world.positions.entities.push_back(entry.position);
         if (entry.kind != EntityKind::Unknown)
-            world.catalog.push_back({entry.position.id, entry.kind, entry.state, entry.animation, entry.status, entry.vehicle});
+            world.catalog.push_back({entry.position.id, entry.kind, entry.state, entry.animation, entry.status, entry.vehicle, entry.parent});
     }
     return world;
 }
@@ -38,7 +38,7 @@ std::optional<p::WorldDelta> make_world_delta(
                 const auto &position = next->position;
                 delta.changes.push_back(
                     {position.id, MotionPoint{position.xMm, position.yMm, position.zMm},
-                     next->kind, next->state, next->animation, next->status, next->vehicle});
+                     next->kind, next->state, next->animation, next->status, next->vehicle, next->parent});
                 bytes += p::world_delta_update_size;
                 if (const auto fields = p::fields_for(*next))
                     bytes += 2 + p::field_bytes(fields);
@@ -91,6 +91,8 @@ WorldAssembly::accept(const protocol::WorldFragment &fragment, bool retainBaseli
             return std::unexpected("World IDs must increase across fragments");
         previousId = entry.position.id;
     }
+    if (!p::valid_attachments(entities))
+        return std::unexpected("Invalid attachment graph");
     auto world = complete_world(fragment.session, fragment.sequence, entities);
     if (retainBaseline) {
         baseline_ = WorldBaseline{fragment.sequence, {entities.begin(), entities.end()}};
@@ -126,7 +128,7 @@ WorldAssembly::accept_delta(const p::WorldDelta &delta) {
         if (change.position) {
             const auto point = *change.position;
             entities.push_back({{change.id, point.xMm, point.yMm, point.zMm}, change.kind,
-                                change.state, change.animation, change.status, change.vehicle});
+                                change.state, change.animation, change.status, change.vehicle, change.parent});
         } else if (!existing) {
             return std::unexpected("World delta removes an unknown entity");
         }
@@ -136,6 +138,8 @@ WorldAssembly::accept_delta(const p::WorldDelta &delta) {
     entities.insert(entities.end(), old, end);
     if (entities.size() > p::max_world_entities)
         return std::unexpected("World delta exceeds the accepted entity count");
+    if (!p::valid_attachments(entities))
+        return std::unexpected("Invalid attachment graph");
     auto world = complete_world(delta.session, delta.sequence, entities);
     sequence_ = delta.sequence;
     pending_.reset();

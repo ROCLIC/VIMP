@@ -17,6 +17,11 @@ std::uint16_t blend_angle(int from, int to, double mix) {
 }
 } // namespace
 
+EntityId WorldInterpolation::Frame::parent(EntityId id) const {
+    const auto it = std::ranges::lower_bound(parents, id, {}, &std::pair<EntityId, EntityId>::first);
+    return it != parents.end() && it->first == id ? it->second : 0;
+}
+
 const VehicleState *WorldInterpolation::Frame::vehicle(EntityId id) const {
     const auto it = std::ranges::lower_bound(vehicles, id, {}, &std::pair<EntityId, VehicleState>::first);
     return it != vehicles.end() && it->first == id ? &it->second : nullptr;
@@ -26,9 +31,13 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
                                  std::span<const protocol::CatalogEntity> catalog) {
     const auto capture = [&](Frame &frame) {
         frame.vehicles.clear();
-        for (const auto &entry : catalog)
+        frame.parents.clear();
+        for (const auto &entry : catalog) {
             if (entry.kind == EntityKind::Vehicle)
                 frame.vehicles.emplace_back(entry.id, entry.vehicle);
+            if (entry.parent)
+                frame.parents.emplace_back(entry.id, entry.parent);
+        }
     };
     auto blendNotBefore = arrival;
     if (!frames_.empty()) {
@@ -45,7 +54,7 @@ void WorldInterpolation::receive(const protocol::PositionSnapshot &snapshot, Tim
         if (playback_)
             blendNotBefore = std::clamp(playback_->position, blendNotBefore, arrival);
     }
-    frames_.push_back({arrival, blendNotBefore, snapshot, {}});
+    frames_.push_back({arrival, blendNotBefore, snapshot, {}, {}});
     capture(frames_.back());
     if (frames_.size() > capacity)
         frames_.pop_front();
@@ -100,6 +109,7 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
     if (right == left || right == frames_.end()) {
         for (const auto &entity : left->snapshot.entities) {
             auto &item = world.entities.emplace_back(Entity{entity.id, units(entity)});
+            item.parent = left->parent(entity.id);
             if (const auto *vehicle = left->vehicle(entity.id)) {
                 item.kind = EntityKind::Vehicle;
                 item.vehicle = *vehicle;
@@ -125,6 +135,7 @@ std::optional<InterpolatedWorld> WorldInterpolation::sample(TimePoint time,
                         std::lerp(position.z, target.z, mix)};
         }
         auto &item = world.entities.emplace_back(Entity{entity.id, position});
+        item.parent = left->parent(entity.id);
         if (const auto *from = left->vehicle(entity.id)) {
             item.kind = EntityKind::Vehicle;
             auto &state = item.vehicle;

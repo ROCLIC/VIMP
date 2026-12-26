@@ -1,16 +1,21 @@
 // ROCLIC
 #include "engine/entities/entity_store.hpp"
 #include <cmath>
+#include <algorithm>
 #include <limits>
 #include <stdexcept>
 
 namespace vimp {
+namespace {
+constexpr double worldLimit = 1'000'000.0;
+bool within_bounds(Position p, double limit) {
+    return std::abs(p.x) <= limit && std::abs(p.y) <= limit && std::abs(p.z) <= limit;
+}
+} // namespace
+
 void EntityStore::validate_position(Position position) {
-    constexpr double limit = 1'000'000.0;
-    for (const auto value : {position.x, position.y, position.z}) {
-        if (!std::isfinite(value) || std::abs(value) > limit)
-            throw std::invalid_argument("Invalid entity position");
-    }
+    if (!within_bounds(position, worldLimit))
+        throw std::invalid_argument("Invalid entity position");
 }
 
 EntityId EntityStore::external_id(Handle handle) {
@@ -65,9 +70,37 @@ bool EntityStore::despawn(EntityId id) {
     const auto handle = handle_from_id(id);
     if (!registry_.valid(handle) || !registry_.all_of<Position>(handle))
         return false;
+    std::erase_if(attachments_, [id](const auto &link) {
+        return link.first == id || link.second.parent == id;
+    });
     recycle(handle);
     --size_;
     return true;
+}
+
+EntityId EntityStore::parent(EntityId child) const {
+    const auto link = attachments_.find(child);
+    return link == attachments_.end() ? 0 : link->second.parent;
+}
+
+bool EntityStore::attach(EntityId child, EntityId owner, Position offset) {
+    const auto item = find(child);
+    const auto origin = position(owner);
+    if (!item || !origin || child == owner || parent(child) || parent(owner) ||
+        (item->kind != EntityKind::Object && item->kind != EntityKind::Prop) ||
+        !within_bounds(offset, 32.0) ||
+        std::ranges::any_of(attachments_, [child](const auto &link) { return link.second.parent == child; }))
+        return false;
+    const Position next{origin->x + offset.x, origin->y + offset.y, origin->z + offset.z};
+    if (!within_bounds(next, worldLimit))
+        return false;
+    attachments_.emplace(child, Attachment{owner, offset});
+    registry_.get<Position>(handle_from_id(child)) = next;
+    return true;
+}
+
+bool EntityStore::detach(EntityId child) {
+    return attachments_.erase(child) != 0;
 }
 
 bool EntityStore::set_vehicle(EntityId id, VehicleState state) {
@@ -140,9 +173,21 @@ bool EntityStore::update(EntityId id, Position position) {
     if (!registry_.valid(handle))
         return false;
     auto *current = registry_.try_get<Position>(handle);
-    if (!current)
+    if (!current || parent(id))
         return false;
     *current = position;
+    for (auto it = attachments_.begin(); it != attachments_.end();) {
+        const auto &[owner, offset] = it->second;
+        if (owner == id) {
+            const Position next{position.x + offset.x, position.y + offset.y, position.z + offset.z};
+            if (!within_bounds(next, worldLimit)) {
+                it = attachments_.erase(it);
+                continue;
+            }
+            registry_.get<Position>(handle_from_id(it->first)) = next;
+        }
+        ++it;
+    }
     return true;
 }
 
@@ -156,7 +201,7 @@ std::optional<Entity> EntityStore::find(EntityId id) const {
     const auto *vehicle = registry_.try_get<VehicleState>(handle);
     return Entity{id, registry_.get<Position>(handle), registry_.get<EntityKind>(handle),
                   state ? *state : EntityState::Idle, animation ? *animation : Animation{},
-                  status ? *status : ActorStatus{}, vehicle ? *vehicle : VehicleState{}};
+                  status ? *status : ActorStatus{}, vehicle ? *vehicle : VehicleState{}, parent(id)};
 }
 
 std::optional<Position> EntityStore::position(EntityId id) const {
@@ -180,7 +225,8 @@ std::vector<Entity> EntityStore::entities() const {
         const auto *status = registry_.try_get<ActorStatus>(handle);
         const auto *vehicle = registry_.try_get<VehicleState>(handle);
         result.push_back({external_id(handle), view.get<const Position>(handle), kind, state,
-                          animation ? *animation : Animation{}, status ? *status : ActorStatus{}, vehicle ? *vehicle : VehicleState{}});
+                          animation ? *animation : Animation{}, status ? *status : ActorStatus{}, vehicle ? *vehicle : VehicleState{},
+                          parent(external_id(handle))});
     }
     return result;
 }

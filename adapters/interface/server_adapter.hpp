@@ -13,6 +13,8 @@ inline constexpr std::size_t max_demo_vehicles = 32;
 class IServerAdapter : public IStatefulGameAdapter {
   public:
     virtual std::size_t expire(std::chrono::steady_clock::time_point now) = 0;
+    virtual bool attach(EntityId child, EntityId parent, Position offset) = 0;
+    virtual bool detach(EntityId child) = 0;
     virtual bool interact_prop(EntityId actor, EntityId target, bool open) = 0;
     bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) override = 0;
     std::optional<VehicleState> vehicle_state(EntityId id) const override = 0;

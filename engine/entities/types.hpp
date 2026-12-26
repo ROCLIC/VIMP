@@ -22,6 +22,7 @@ struct Entity {
     Animation animation{};
     ActorStatus status{};
     VehicleState vehicle{};
+    EntityId parent = 0;
 };
 } // namespace vimp
 // ROCLIC

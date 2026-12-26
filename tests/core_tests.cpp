@@ -260,6 +260,39 @@ TEST(Adapter, RejectsAnInvalidEventBatchBeforeMovingAnyActor) {
     EXPECT_EQ(adapter.position(1), vimp::Position{});
 }
 
+TEST(Adapter, AttachmentOwnershipAndRecycledIds) {
+    vimp::MockGameAdapter world(false);
+    world.initialize();
+    const auto player = world.spawn_entity({}, vimp::EntityKind::Player).value();
+    const auto item = world.spawn_entity({}, vimp::EntityKind::Prop).value();
+    const auto other = world.spawn_entity({}).value();
+    EXPECT_FALSE(world.attach(player, item, {}));
+    EXPECT_FALSE(world.attach(item, item, {}));
+    EXPECT_FALSE(world.attach(item, player, {33, 0, 0}));
+    EXPECT_FALSE(world.attach(item, player, {0, std::numeric_limits<double>::infinity(), 0}));
+    ASSERT_TRUE(world.attach(item, player, {1, 0, 0}));
+    EXPECT_FALSE(world.attach(other, item, {}));
+    EXPECT_FALSE(world.attach(item, other, {}));
+    EXPECT_FALSE(world.update_entity(item, {}));
+    const vimp::GameEvent batch[]{{player, {1, 1, 1}}, {item, {}}};
+    EXPECT_THROW(world.process_events(batch), std::invalid_argument);
+    EXPECT_EQ(world.position(player), vimp::Position{});
+    EXPECT_TRUE(world.update_entity(player, {5, 1, 2}));
+    EXPECT_EQ(world.position(item), (vimp::Position{6, 1, 2}));
+    EXPECT_TRUE(world.despawn_entity(player));
+    const auto fresh = world.spawn_entity({}).value();
+    EXPECT_NE(fresh, player);
+    EXPECT_FALSE(world.attach(item, player, {}));
+    EXPECT_FALSE(world.detach(item));
+    EXPECT_TRUE(world.attach(item, fresh, {1, 0, 0}));
+    EXPECT_TRUE(world.update_entity(fresh, {1000000, 0, 0}));
+    EXPECT_EQ(world.position(item), (vimp::Position{1, 0, 0}));
+    EXPECT_FALSE(world.detach(item));
+    EXPECT_TRUE(world.attach(item, other, {}));
+    EXPECT_TRUE(world.despawn_entity(item));
+    EXPECT_TRUE(world.update_entity(other, {1, 2, 3}));
+}
+
 TEST(Traffic, EnforcesMessageAndByteBudgets) {
     const auto now = vimp::Clock::now();
     vimp::TrafficLimiter limiter(2, 100, now);
