@@ -239,3 +239,24 @@ garantía. Los timestamps de logs usan la hora local del sistema que ejecuta el 
 ### Comprobación de memoria de NUI
 
 La compilación Linux con sanitizadores de CI añade `-DVCPKG_OVERLAY_TRIPLETS="$PWD/cmake/triplets/asan"` al configurar. Activa UBSan también en la variante Debug del transporte para conservar la información de tipos necesaria en las llamadas virtuales. El trabajo detiene las pruebas ante un diagnóstico de comportamiento indefinido. La carga de archivos de interfaz usa almacenamiento propiedad del contexto de Lua. La regresión `DeliversUiOnlyToItsClientOwner` verifica la lectura al iniciar y el cierre de dos recursos.
+
+## Repetir una compilación y actualizar dependencias
+
+Desde la misma revisión, con las herramientas de la tabla, Ninja en PATH y dos directorios de salida nuevos, ejecutar en PowerShell desde la raíz. Guardar los hashes de ambos pares y contrastar por nombre.
+
+```powershell
+$env:SOURCE_DATE_EPOCH = git show -s --format=%ct HEAD
+foreach ($dir in 'build/repro-a','build/repro-b') {
+    cmake --preset windows-mingw -B $dir -DVIMP_BUILD_TESTS=OFF "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--no-insert-timestamp"
+    if ($LASTEXITCODE) { throw 'configure' }
+    cmake --build $dir --parallel 3 --target vimp-server vimp-client
+    if ($LASTEXITCODE) { throw 'build' }
+    Get-FileHash "$dir/bin/vimp-*.exe"
+    python -B tests/compatibility.py "$dir/bin"
+    if ($LASTEXITCODE) { throw 'session' }
+}
+```
+
+El enlazador omite la marca temporal PE. El directorio de dependencias se comparte por preset. La comparación cubre código compilado desde cero con la misma raíz y bibliotecas instaladas. Cambiar la ruta de origen, los símbolos, la plataforma o la cadena de herramientas requiere otra medición. La suite completa usa el preset normal con pruebas habilitadas.
+
+Para cambiar una dependencia, registrar versión, procedencia, licencia y motivo, revisar las transitivas y actualizar el baseline de [vcpkg](../vcpkg.json) y el checkout de [CI](../.github/workflows/build.yml) juntos. Comparar las recetas locales con el nuevo puerto y conservar sus avisos. Configurar en una copia limpia, comprobar por tripleta los campos Package, Version y Port-Version de `vcpkg_installed/vcpkg/status` frente a [los avisos](../THIRD_PARTY_NOTICES.md), revisar las licencias incluidas al instalar y repetir CTest y el contrato de compatibilidad. Conservar por separado las versiones de herramientas y de los clientes SQL opcionales que resuelve el sistema.

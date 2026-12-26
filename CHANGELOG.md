@@ -2,6 +2,14 @@
 
 ## En desarrollo
 
+- El bloque 6 reduce el trabajo de selección por relevancia y mide coste y memoria bajo carga.
+- El operador puede acotar por recurso la memoria, las instrucciones y el consumo de CPU de Lua.
+- El laboratorio muestra tráfico de dos clientes, vistas y diferencias de estado, y mide retardo y pérdidas.
+- Se añaden sesiones de compatibilidad, generación de casos con semilla y diagnósticos nativos en Linux.
+
+Las entregas públicas quedan vinculadas por etiqueta, revisión y archivos en el [inventario](docs/validation/S28-releases.json). La entrada histórica 0.0.1 carece de etiqueta pública en ese inventario. Los incrementos en desarrollo aún no forman parte de una nueva descarga.
+
+
 - Conductor y hasta tres pasajeros pueden entrar y salir del vehículo durante la misma sesión.
 - La demo admite una flota configurable con control exclusivo por vehículo y reasignación al desconectarse el conductor.
 - El dedicado puede guardar las posiciones de la flota en SQLite y recuperarlas al arrancar.

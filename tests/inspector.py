@@ -23,6 +23,10 @@ def laboratory(binary):
     page = Path(__file__).with_name("inspector.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(10)
+            super().setup()
+
         def log_message(self, *args):
             pass
 
@@ -41,7 +45,7 @@ def laboratory(binary):
             self.wfile.write(raw)
 
         def allowed(self, path):
-            return self.headers.get("Host") == host and self.path == "/" + token + "/" + path
+            return self.headers.get_all("Host") == [host] and self.path == "/" + token + "/" + path
 
         def do_GET(self):
             if self.allowed(""):
@@ -52,14 +56,20 @@ def laboratory(binary):
                 self.send_error(404)
 
         def do_POST(self):
-            if not self.allowed("measure") or self.headers.get("Origin") != "http://" + host:
+            if not self.allowed("measure") or self.headers.get_all("Origin") != ["http://" + host]:
                 self.send_error(403)
                 return
             try:
-                size = int(self.headers.get("Content-Length", "0"))
+                lengths = self.headers.get_all("Content-Length", [])
+                if "Transfer-Encoding" in self.headers or len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit():
+                    raise ValueError()
+                size = int(lengths[0])
                 if not 1 <= size <= 128:
                     raise ValueError()
-                args = json.loads(self.rfile.read(size))
+                body = self.rfile.read(size)
+                if len(body) != size:
+                    raise ValueError()
+                args = json.loads(body)
                 lag, loss = args["lag"], args["loss"]
                 if type(lag) is not int or type(loss) is not int or not 0 <= lag <= 100 or not 0 <= loss <= 10:
                     raise ValueError()

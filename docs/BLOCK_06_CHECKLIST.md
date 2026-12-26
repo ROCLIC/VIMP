@@ -61,15 +61,15 @@
 | S28-07 | El análisis estático examina el código del proyecto y registra los hallazgos accionables | VERIFIED | [Análisis estático](VERIFICATION_REPORT.md#s28-07) |
 | S28-08 | La compilación de pruebas con AddressSanitizer ejecuta los escenarios aplicables y reporta hallazgos | VERIFIED | [Memoria nativa con ASan](VERIFICATION_REPORT.md#s28-08) |
 | S28-09 | La compilación de pruebas con UndefinedBehaviorSanitizer ejecuta los escenarios aplicables y reporta hallazgos | VERIFIED | [Comportamiento indefinido con UBSan](VERIFICATION_REPORT.md#s28-09) |
-| S28-10 | ThreadSanitizer ejecuta las pruebas concurrentes en configuraciones compatibles y se documenta su alcance | IN_PROGRESS | Soporte de la herramienta, artefactos y resultados por plataforma |
-| S28-11 | El informe de cobertura identifica qué código ejercita la suite y qué áreas quedan descubiertas | PENDING | Reporte de cobertura generado a partir de la ejecución publicada |
-| S28-12 | CI/CD ejecuta compilaciones, pruebas y los pasos de entrega configurados con resultados trazables | PENDING | Canalizaciones versionadas y evidencias de ejecución |
-| S28-13 | Las instrucciones y versiones fijadas permiten reproducir las compilaciones en entornos limpios equivalentes | PENDING | Comparación de artefactos y configuración de compilación |
-| S28-14 | Las dependencias tienen versiones controladas y un proceso verificable de incorporación y actualización | PENDING | Manifiestos, archivos de resolución y revisión de cambios |
-| S28-15 | Las auditorías defensivas de seguridad registran alcance, hallazgos, correcciones y comprobaciones posteriores | PENDING | Registro de auditorías y pruebas de verificación |
-| S28-16 | Las versiones publicadas siguen el esquema semántico y se corresponden con revisiones identificables | PENDING | Etiquetas, artefactos y política de versiones de VIMP |
-| S28-17 | El changelog enumera cambios comprobables por versión y los identifica con sus entregas | PENDING | Revisión del changelog frente a etiquetas y commits |
-| S28-18 | Los componentes declarados multiplataforma compilan y pasan las comprobaciones aplicables en Windows y Linux | PENDING | Matriz por componente, plataforma y resultado de compilación |
+| S28-10 | ThreadSanitizer ejecuta las pruebas concurrentes en configuraciones compatibles y se documenta su alcance | VERIFIED | [Concurrencia con TSan](VERIFICATION_REPORT.md#s28-10) |
+| S28-11 | El informe de cobertura identifica qué código ejercita la suite y qué áreas quedan descubiertas | VERIFIED | [Cobertura por línea](VERIFICATION_REPORT.md#s28-11) |
+| S28-12 | CI/CD ejecuta compilaciones, pruebas y los pasos de entrega configurados con resultados trazables | VERIFIED | [Automatización y entrega](VERIFICATION_REPORT.md#s28-12) |
+| S28-13 | Las instrucciones y versiones fijadas permiten reproducir las compilaciones en entornos limpios equivalentes | VERIFIED | [Compilación repetida](VERIFICATION_REPORT.md#s28-13) |
+| S28-14 | Las dependencias tienen versiones controladas y un proceso verificable de incorporación y actualización | VERIFIED | [Resolución de dependencias](VERIFICATION_REPORT.md#s28-14) |
+| S28-15 | Las auditorías defensivas de seguridad registran alcance, hallazgos, correcciones y comprobaciones posteriores | VERIFIED | [Auditoría del laboratorio](VERIFICATION_REPORT.md#s28-15) |
+| S28-16 | Las versiones publicadas siguen el esquema semántico y se corresponden con revisiones identificables | VERIFIED | [Histórico de versiones](VERIFICATION_REPORT.md#s28-16) |
+| S28-17 | El changelog enumera cambios comprobables por versión y los identifica con sus entregas | VERIFIED | [Correspondencia del historial](VERIFICATION_REPORT.md#s28-17) |
+| S28-18 | Los componentes declarados multiplataforma compilan y pasan las comprobaciones aplicables en Windows y Linux | IN_PROGRESS | Matriz por componente, plataforma y resultado de compilación |
 | S28-19 | Los reportes conservan los errores y fallos reales, con justificación y seguimiento para cualquier exclusión de pruebas | PENDING | Revisión de configuración, resultados fallidos y cambios de CI |
 | S28-20 | El cierre de una tarea exige comportamiento real y evidencia de aceptación, y mantiene pendientes los stubs, mocks presentados como funcionalidad, TODO e implementaciones vacías | PENDING | Revisión de código y evidencia funcional por tarea cerrada |
 

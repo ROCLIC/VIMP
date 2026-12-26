@@ -5,7 +5,7 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** S28-10. Recoger el resultado del grupo concurrente bajo ThreadSanitizer y el informe por línea del flujo Native diagnostics. No iniciar el bloque 7.
+**Reanudar** S28-18. Contrastar las suites Windows y Linux en la última revisión funcional. No iniciar el bloque 7.
 
 ## Historial del bloque 5
 

@@ -239,6 +239,39 @@ clang-tidy --checks='-*,performance-*,modernize-use-nullptr,readability-redundan
 
 [Misma ejecución Linux](https://github.com/ROCLIC/VIMP/actions/runs/51762738226/job/160021504337). UBSan se activó con VIMP_SANITIZERS y UBSAN_OPTIONS=halt_on_error=1. La etapa completó CTest sin interrupción de UBSan. Cobertura limitada a las pruebas instrumentadas. El [flujo adicional](../.github/workflows/native-checks.yml) separa las dos herramientas en el banco de reensamblado.
 
+### S28-10
+
+[Native diagnostics en e0a0df4](https://github.com/ROCLIC/VIMP/actions/runs/51881486260/job/160401613863) pasó en Ubuntu 24.04 con GCC 14.2.0. Se compiló tests/view_jobs.cpp con el selector real de interés, -pthread y -fsanitize=thread. TSAN_OPTIONS=halt_on_error=1. Se completaron las trece variantes de vimp-view-jobs --check sin avisos, incluyendo saturación, creación y destrucción de trabajadores y comparación de resultados. Alcance del control de carreras limitado al banco concurrente Linux. En el mismo trabajo se ejecutaron por separado las 10000 semillas con ASan y UBSan.
+
+### S28-11
+
+[Informe de líneas ejecutadas y ausentes](validation/S28-coverage.json), extraído del [artefacto 17886301014](https://github.com/ROCLIC/VIMP/actions/runs/51881486260/artifacts/17886301014). Los bancos de entrega de fragmentos y trabajo concurrente ejecutaron 189 de 745 líneas instrumentables de protocol.cpp, 41 de 110 de world_assembly.cpp y 62 de 64 de interest.cpp. La medición no representa la suite completa. El informe detalla los huecos por número de línea, entre ellos las rutas de deltas y mensajes ajenos a las posiciones. Se regenera con gcov-14 y [coverage_report.py](../scripts/coverage_report.py) en el [flujo](../.github/workflows/native-checks.yml). Si falta una unidad o ningún contador se ejecutó, falla.
+
+### S28-12
+
+[Construcción y pruebas publicadas](https://github.com/ROCLIC/VIMP/actions/runs/51762738226) con Windows y Linux, empaquetado, recorridos sobre la instalación Linux y carga del artefacto. [Diagnósticos](https://github.com/ROCLIC/VIMP/actions/runs/51881486260), [tres servicios SQL](https://github.com/ROCLIC/VIMP/actions/runs/51881486269) y [despliegue del sitio](https://github.com/ROCLIC/VIMP/actions/runs/51759684436) completados. La creación de una versión pública es una operación independiente. En la revisión 293a9ab pasaron 51/51 pruebas locales de CTest en 422,83 s antes de incluir el banco de semillas.
+
+### S28-13
+
+En e0a0df4, dos árboles CMake nuevos, misma raíz y dependencias, Clang 23.1.7, CMake 4.5.1 y [procedimiento MinGW](DEVELOPMENT.md#repetir-una-compilación-y-actualizar-dependencias). Ambas construcciones completaron 87 pasos y dos snapshots por sesión. SHA-256 idénticos por par, cliente `4c57e75bfd322b2c9f02016b569b86825935fef503cec4d1e530aa33750362a1` y servidor `e9129e78521f2dfa337955f9d49b03dc15303758d2b3f2ba58f733760c8b7d81`. En [Linux](https://github.com/ROCLIC/VIMP/actions/runs/51881486260), dos compilaciones independientes de vimp-view-jobs dieron `f7fdbbed2c64ab521326c1ebda715d4385c09589a7ce40bd153135762960d337`. Comparaciones dentro de cada entorno.
+
+### S28-14
+
+Se cotejaron las 10 dependencias directas y GoogleTest del [manifiesto](../vcpkg.json) con status de x64-mingw-release, incluidas revisiones de puerto. Las once instaladas concuerdan con [versiones y licencias](../THIRD_PARTY_NOTICES.md). El checkout de build.yml coincide con builtin-baseline. [Proceso de actualización](DEVELOPMENT.md#repetir-una-compilación-y-actualizar-dependencias) y [procedencia](../THIRD_PARTY.md).
+
+### S28-15
+
+Revisión local de entradas y ciclo de vida del [inspector](../tests/inspector.py), límites de recursos de S26 y generador de S28. El inspector podía esperar indefinidamente por una lectura y aceptaba cabeceras de longitud ambiguas. Se acotó cada espera de socket a 10 s, se exige longitud decimal única, cuerpo completo de 1 a 128 bytes y Host y Origin únicos al medir. Se rechaza Transfer-Encoding. El [recorrido de Chromium](../tests/inspector_browser.py) pasó en 14,71 s con los cuatro rechazos de formato, origen, rango y dos mediciones reales. El servicio es efímero y exclusivo de loopback. No exponerlo mediante proxy.
+
+### S28-16
+
+Las 19 publicaciones devueltas por GitHub tienen forma vM.m.p-alpha, etiqueta en origin, archivos asociados y versión base idéntica a VERSION.txt leído con git show en su revisión. [Inventario](validation/S28-releases.json) de v0.0.2-alpha a v0.1.10-alpha. En cada entrega actualizar VERSION.txt y version-semver juntos, distinguir protocolo de versión de producto y conservar SHA de compilación y etiqueta por separado como en [S27](validation/S27-compatibility.json).
+
+### S28-17
+
+Se verificó para cada etiqueta la presencia del encabezado de versión en el [historial](../CHANGELOG.md) y el commit de entrega. Se documentó 0.0.1 como antecedente sin etiqueta pública y se separaron los cambios en desarrollo de la descarga publicada. [Correspondencia de revisiones y paquetes](validation/S28-releases.json).
+
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

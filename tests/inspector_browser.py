@@ -1,14 +1,32 @@
 # ROCLIC
 """Exercise the full live viewer against two loopback players and a measured network."""
 import argparse
+from http.client import HTTPConnection
+from urllib.parse import urlsplit
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 from inspector import laboratory
 
 
+def check_framing(url):
+    address = urlsplit(url)
+    body = b'{"lag":0,"loss":0}'
+    size = str(len(body))
+    for headers in ({"Content-Length": size, "Transfer-Encoding": "chunked"},
+                    {"Content-Length": size, "content-length": size},
+                    {"Content-Length": "+" + size}, {"Content-Length": "129"}):
+        client = HTTPConnection(address.netloc, timeout=3)
+        try:
+            client.request("POST", address.path + "measure", body, {"Origin": "http://" + address.netloc, **headers})
+            assert client.getresponse().status == 400
+        finally:
+            client.close()
+
+
 def verify(binary, browser):
     with laboratory(binary) as url, sync_playwright() as driver:
+        check_framing(url)
         chromium = driver.chromium.launch(executable_path=browser)
         page = chromium.new_page()
         errors = []

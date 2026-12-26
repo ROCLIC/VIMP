@@ -7,6 +7,8 @@ paquetes que se obtienen durante la compilación se enumeran en los
 | Material incorporado | Origen y revisión de referencia | Licencia | Archivos en VIMP y cambios |
 |---|---|---|---|
 | Receta de compilación de GameNetworkingSockets | [`microsoft/vcpkg` en `0e54c56a29db185d784a3afeb864b8ca822c1866`](https://github.com/microsoft/vcpkg/tree/0e54c56a29db185d784a3afeb864b8ca822c1866/ports/gamenetworkingsockets) | [MIT](cmake/vcpkg-ports/LICENSE.txt) | [`cmake/vcpkg-ports/gamenetworkingsockets/`](cmake/vcpkg-ports/gamenetworkingsockets), revisión local de receta 1. Ajusta `Protobuf_USE_STATIC_LIBS` según el tipo de enlace. [Detalle](cmake/vcpkg-ports/README.md) |
+| Barlow Condensed | The Barlow Project Authors, @fontsource/barlow-condensed 5.3.1 | [OFL 1.1](website/assets/barlow-condensed-LICENSE.txt) | Fuentes locales del sitio en website/assets |
+| Inter | The Inter Project Authors, @fontsource-variable/inter 5.3.2 | [OFL 1.1](website/assets/inter-LICENSE.txt) | Fuente variable local en website/assets |
 
 El inventario del bloque 1 y su corrección del cierre en Windows se escribieron en
 VIMP con las dependencias que ya usa el proyecto. La raíz del repositorio sigue sin

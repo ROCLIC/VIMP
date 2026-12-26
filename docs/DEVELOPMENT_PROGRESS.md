@@ -24,6 +24,10 @@
 
 **Bloque 6 · S28-06 a S28-09.** [Generación acotada y reproducción](VERIFICATION_REPORT.md#s28-06). Generación en tests/state_properties.cpp, ajustes en tests/view_jobs.cpp, CMakeLists.txt y .github/workflows/build.yml. Se añadieron .github/workflows/native-checks.yml y scripts/coverage_report.py para medir concurrencia, cobertura y repetibilidad. Los resultados remotos de estas nuevas etapas están pendientes.
 
+**Bloque 6 · S28-10 a S28-12.** [Concurrencia con TSan](VERIFICATION_REPORT.md#s28-10). Native diagnostics pasó sobre e0a0df4. Se preservó docs/validation/S28-coverage.json a partir de su artefacto y se registró la cobertura limitada a dos bancos.
+
+**Bloque 6 · S28-13 a S28-17.** [Compilación repetida](VERIFICATION_REPORT.md#s28-13). Compilaciones idénticas por par, once dependencias, control de entradas del inspector y 19 entregas revisadas.
+
 **25 de diciembre de 2026 · Entrada del bloque 6.** [Revisión del inventario y dependencias](VERIFICATION_REPORT.md#entrada-del-bloque-06). Base `af0f168`, 104 requisitos abiertos y primer perfil en preparación. Se archivó el cierre del bloque 5 en los registros de estado sin alterar su implementación.
 
 **25 de diciembre de 2026 · Sitio público de VIMP.** Se distinguen la Alpha descargable y los avances de los cinco bloques, con enlaces a las 587 verificaciones, capturas del launcher y el panel, guía del puerto, búsqueda y comparativa de [diez cargas simuladas](validation/S25-active.json). El ensayo de [500 bots durante diez minutos](validation/S25-500-600s.json) se presenta por separado. Se conservan las direcciones de las guías y la verificación de Google. La portada es arte conceptual. Las fuentes Barlow Condensed e Inter se sirven con sus licencias OFL.

@@ -1,0 +1,198 @@
+[
+  {
+    "tag": "v0.1.10-alpha",
+    "commit": "579b94f7d5203efae54f17bcefd135465346b4c6",
+    "version": "0.1.10",
+    "assets": [
+      "VIMP-0.1.10-linux-x64.tar.gz",
+      "VIMP-0.1.10-SHA256SUMS.txt",
+      "VIMP-0.1.10-source.zip",
+      "VIMP-0.1.10-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.9-alpha",
+    "commit": "a6febd565e31709b71782969e97025edda5be926",
+    "version": "0.1.9",
+    "assets": [
+      "VIMP-0.1.9-linux-x64.tar.gz",
+      "VIMP-0.1.9-SHA256SUMS.txt",
+      "VIMP-0.1.9-source.zip",
+      "VIMP-0.1.9-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.8-alpha",
+    "commit": "dfa8f41fad0a0313a65c53960d7c99e661562c73",
+    "version": "0.1.8",
+    "assets": [
+      "VIMP-0.1.8-linux-x64.tar.gz",
+      "VIMP-0.1.8-SHA256SUMS.txt",
+      "VIMP-0.1.8-source.zip",
+      "VIMP-0.1.8-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.7-alpha",
+    "commit": "ea17f35408088e3154223cdf25210a0aaa93f746",
+    "version": "0.1.7",
+    "assets": [
+      "VIMP-0.1.7-linux-x64.tar.gz",
+      "VIMP-0.1.7-SHA256SUMS.txt",
+      "VIMP-0.1.7-source.zip",
+      "VIMP-0.1.7-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.6-alpha",
+    "commit": "59de22d70907eacafc9ecbc2d0259b8ba8f00416",
+    "version": "0.1.6",
+    "assets": [
+      "VIMP-0.1.6-linux-x64.tar.gz",
+      "VIMP-0.1.6-SHA256SUMS.txt",
+      "VIMP-0.1.6-source.zip",
+      "VIMP-0.1.6-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.5-alpha",
+    "commit": "6c04287340a6c16fc9bfd5f5c0fe9121047a5ec2",
+    "version": "0.1.5",
+    "assets": [
+      "VIMP-0.1.5-linux-x64.tar.gz",
+      "VIMP-0.1.5-SHA256SUMS.txt",
+      "VIMP-0.1.5-source.zip",
+      "VIMP-0.1.5-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.4-alpha",
+    "commit": "26f723b8bfb4bb6350fe1d6302d8e432458ea650",
+    "version": "0.1.4",
+    "assets": [
+      "VIMP-0.1.4-SHA256SUMS.txt",
+      "VIMP-0.1.4-source.zip",
+      "VIMP-0.1.4-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.3-alpha",
+    "commit": "855934cd2d8c838824dbce4f759fe8c9b5c1cca9",
+    "version": "0.1.3",
+    "assets": [
+      "VIMP-0.1.3-SHA256SUMS.txt",
+      "VIMP-0.1.3-source.zip",
+      "VIMP-0.1.3-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.2-alpha",
+    "commit": "a7f65b6f79f4a1fbe73be84f267e8851f922eb5a",
+    "version": "0.1.2",
+    "assets": [
+      "VIMP-0.1.2-SHA256SUMS.txt",
+      "VIMP-0.1.2-source.zip",
+      "VIMP-0.1.2-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.1-alpha",
+    "commit": "e709ae805b470d03f57208415accaf09513157bb",
+    "version": "0.1.1",
+    "assets": [
+      "VIMP-0.1.1-SHA256SUMS.txt",
+      "VIMP-0.1.1-source.zip",
+      "VIMP-0.1.1-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.1.0-alpha",
+    "commit": "84a6dd5684603778fc7e0d089f389678cfd66a2c",
+    "version": "0.1.0",
+    "assets": [
+      "VIMP-0.1.0-SHA256SUMS.txt",
+      "VIMP-0.1.0-source.zip",
+      "VIMP-0.1.0-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.9-alpha",
+    "commit": "6ce23a7a85bb663793d75d903080ccc994225971",
+    "version": "0.0.9",
+    "assets": [
+      "VIMP-0.0.9-SHA256SUMS.txt",
+      "VIMP-0.0.9-source.zip",
+      "VIMP-0.0.9-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.8-alpha",
+    "commit": "3b001cf51e9469ac413b1e63c683a7c947c08be3",
+    "version": "0.0.8",
+    "assets": [
+      "VIMP-0.0.8-SHA256SUMS.txt",
+      "VIMP-0.0.8-source.zip",
+      "VIMP-0.0.8-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.7-alpha",
+    "commit": "9422087ff8005eefd403ae451137748be0b1882e",
+    "version": "0.0.7",
+    "assets": [
+      "VIMP-0.0.7-SHA256SUMS.txt",
+      "VIMP-0.0.7-source.zip",
+      "VIMP-0.0.7-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.6-alpha",
+    "commit": "ae9368b8d5a80208f5683003a751006d816c5b68",
+    "version": "0.0.6",
+    "assets": [
+      "VIMP-0.0.6-SHA256SUMS.txt",
+      "VIMP-0.0.6-source.zip",
+      "VIMP-0.0.6-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.5-alpha",
+    "commit": "8403fc76a91f5be70aca04f62603f166f853a7d0",
+    "version": "0.0.5",
+    "assets": [
+      "VIMP-0.0.5-SHA256SUMS.txt",
+      "VIMP-0.0.5-source.zip",
+      "VIMP-0.0.5-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.4-alpha",
+    "commit": "464b5d7c4ead85c270635ebd14c862b48b638018",
+    "version": "0.0.4",
+    "assets": [
+      "VIMP-0.0.4-SHA256SUMS.txt",
+      "VIMP-0.0.4-source.zip",
+      "VIMP-0.0.4-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.3-alpha",
+    "commit": "cddea047e9421799ab576e241c94546df2c82c69",
+    "version": "0.0.3",
+    "assets": [
+      "VIMP-0.0.3-SHA256SUMS.txt",
+      "VIMP-0.0.3-source.zip",
+      "VIMP-0.0.3-windows-x64.zip"
+    ]
+  },
+  {
+    "tag": "v0.0.2-alpha",
+    "commit": "75eab119e4c461a83cd6d6a03becd673fa128980",
+    "version": "0.0.2",
+    "assets": [
+      "VIMP-0.0.2-SHA256SUMS.txt",
+      "VIMP-0.0.2-source.zip",
+      "VIMP-0.0.2-windows-x64.zip"
+    ]
+  }
+]
