@@ -18,6 +18,8 @@ import xml.etree.ElementTree as ET
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright, expect
 
+from build import GOOGLE_SITE_VERIFICATION, PUBLIC
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -27,6 +29,9 @@ def check_tree(folder, origin):
         url = "/" + path.relative_to(folder).as_posix().removesuffix("index.html")
         tree = BeautifulSoup(path.read_text(encoding="utf8"), "html.parser")
         assert tree.title.string not in titles and len(tree.select("h1")) == 1, url
+        if origin == PUBLIC:
+            tags = tree.head.select('meta[name="google-site-verification"]')
+            assert sum(tag.get("content") == GOOGLE_SITE_VERIFICATION for tag in tags) == int(url == "/"), url
         titles.add(tree.title.string)
         assert tree.select_one("link[rel=canonical]")["href"] == origin + url, url
         assert tree.select_one('meta[name="description"]')["content"], url

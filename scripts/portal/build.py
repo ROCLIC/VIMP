@@ -18,6 +18,7 @@ ROOT = HERE.parents[1]
 WEB = ROOT / "website"
 REPO = "https://github.com/ROCLIC/VIMP"
 PUBLIC = "https://vimp-roclic.pages.dev"
+GOOGLE_SITE_VERIFICATION = "ctY0OCglISgH5PsTkwddwy4-g1oRoXUbtYxfP19XRlE"
 LEGACY = "https://roclic.github.io/VIMP/"
 MD = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 SOURCES = {p.stem: p for p in (ROOT / "docs").glob("*.md") if p.stem != "BLOCK_07_CHECKLIST"}
@@ -180,6 +181,10 @@ def build(out, origin):
 
     def publish(path, title, desc, body=None, original=None, kind="WebPage"):
         page = soup(original or template)
+        if not path and origin == PUBLIC:
+            page.head.append(page.new_tag("meta", attrs={
+                "name": "google-site-verification", "content": GOOGLE_SITE_VERIFICATION
+            }))
         if not original:
             page.main["class"] = ["extension"]
         if body is not None:
