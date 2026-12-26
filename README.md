@@ -22,7 +22,7 @@ Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente 
 | Crear un recurso para cliente y servidor | [SDK](docs/SDK.md) y [sistema de recursos](docs/RESOURCE_SYSTEM.md) |
 | Evaluar la plataforma antes de abrirla al público | [Evidencias, pruebas pendientes y límites](docs/BLOCK_08_EVIDENCE.md#production-assessment) |
 
-La **rama de desarrollo** incorpora copias en caliente del directorio y las rutas de supervisión `/v1/live` y `/v1/ready`. La restauración crea una base nueva, mantiene los servidores desconectados y exige renovar las credenciales. Los paquetes **0.1.10 Alpha** corresponden a una versión anterior.
+La **rama de desarrollo** permite [conectar un directorio al portal](docs/DIRECTORY.md#consultar-desde-el-portal) mediante `--catalog-origin`. También incorpora copias en caliente del directorio y las rutas de supervisión `/v1/live` y `/v1/ready`. La restauración crea una base nueva, mantiene los servidores desconectados y exige renovar las credenciales. Los paquetes **0.1.10 Alpha** corresponden a una versión anterior.
 
 
 ## Probar los ejecutables ya compilados

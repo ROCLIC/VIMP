@@ -137,6 +137,53 @@ def presence(store, api):
 
 
 # ROCLIC
+def catalog_access(store, default_service):
+    from directory_server import parse_catalog_origin
+    site = "https://portal.example"
+    assert parse_catalog_origin(site + ":443/") == site
+    assert parse_catalog_origin(site + ":8443") == site + ":8443"
+    for bad in ("*", "null", "http://portal.example", "https://*.example", "https://user@portal.example",
+                site + "/path", site + "?q=1", site + "#a", site + ":65536", site + ":0", site + "\r\n"):
+        try:
+            parse_catalog_origin(bad)
+        except ValueError:
+            continue
+        raise AssertionError("Invalid catalog origin accepted")
+
+    def check(service, path, origins, allowed=False):
+        with closing(HTTPConnection(*service.server_address, timeout=4)) as http:
+            http.putrequest("GET", path)
+            for value in origins:
+                http.putheader("Origin", value)
+            http.endheaders()
+            response = http.getresponse()
+            data = json.loads(response.read())
+            assert response.getheader("Access-Control-Allow-Credentials") is None
+            assert response.getheader("Access-Control-Allow-Origin") == (site if allowed else None)
+            if allowed:
+                assert response.status == 200 and response.getheader("Vary") == "Origin"
+                assert [item["id"] for item in data["servers"]] == ["public"]
+                assert "token" not in str(data)
+
+    check(default_service, "/v1/servers", [site])
+    for entry, private in (("public", False), ("private", True)):
+        token = store.enroll(entry, entry, "127.0.0.1", 31001 + int(private), private=private)
+        assert store.heartbeat(token, 2, 10, True)
+    with DirectoryHTTPServer(("127.0.0.1", 0), store, catalog_origin=site) as service:
+        worker = Thread(target=service.serve_forever)
+        worker.start()
+        try:
+            check(service, "/v1/servers", [site], True)
+            check(service, "/v1/servers?limit=1", [site], True)
+            for origins in ([], [site, site], [site + ".invalid"], ["null"]):
+                check(service, "/v1/servers", origins)
+            for path in ("/v1/health", "/v1/live", "/v1/ready", "/v1/private", "/v1/servers?limit=0"):
+                check(service, path, [site])
+        finally:
+            service.shutdown()
+            worker.join()
+
+
 def readiness(store, api):
     assert api.call("/v1/ready") == {"status": "ready"}
     with closing(store.connect()) as db:
@@ -288,6 +335,7 @@ if __name__ == "__main__":
             try:
                 run(registry, Client(service))
                 readiness(registry, Client(service))
+                catalog_access(DirectoryStore(Path(temp) / "public.sqlite"), service)
                 player_grants(Client(service), Path(temp))
             finally:
                 service.shutdown()

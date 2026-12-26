@@ -7,6 +7,19 @@ agente de presencia en `services/`. Ambos se ejecutan con Python 3.10 o posterio
 En la rama de desarrollo puedes supervisar el proceso, probar si admite escrituras y recuperar el directorio sin sobrescribir la instalación original. Consulta la [guía de recuperación](DIRECTORY_RECOVERY.md).
 
 
+## Consultar desde el portal
+
+En la rama de desarrollo, puedes autorizar a una sola web HTTPS para consultar el catálogo público. Indica el origen de la web que se abre en el navegador. La dirección del servicio se introduce después en el [buscador de servidores de VIMP](https://vimp-roclic.pages.dev/servidores/).
+
+```powershell
+python services/directory_server.py --database directory.sqlite serve --host 0.0.0.0 --port 30201 --tls-cert directorio.crt --tls-key directorio.key --catalog-origin https://vimp-roclic.pages.dev
+```
+
+Este ejemplo escucha en todas las interfaces IPv4. Úsalo solo con un certificado válido, reglas de red y nombres de host ya configurados. Si terminas HTTPS en un proxy local, conserva el servicio en la dirección de bucle local y publica únicamente la ruta de lectura necesaria. Introduce en el portal tu URL HTTPS completa terminada en `/v1/servers`, sin consultas, redirecciones ni credenciales.
+
+El permiso CORS está desactivado de forma predeterminada. Solo se añade a respuestas correctas de `GET /v1/servers` con un único encabezado `Origin` coincidente. La opción acepta un nombre de host ASCII en minúsculas o IPv4 y un puerto opcional. Rechaza comodines, usuarios, rutas y parámetros. El portal omite cookies y no recibe permisos de lectura del panel, cuentas, moderación, estado ni servidores privados. Las herramientas fuera de un navegador pueden seguir consultando el listado público. Los servidores privados requieren su propia política de acceso.
+
+
 ## Prueba local
 
 Abre una terminal PowerShell desde la raíz del paquete y arranca el directorio.

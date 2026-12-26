@@ -8,10 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
 import pathlib
+import re
 import socket
 import sqlite3
 import ssl
 from threading import BoundedSemaphore, Lock
+from urllib.parse import urlsplit
 
 from directory_limits import RequestLimits
 from directory_query import query_servers
@@ -22,8 +24,21 @@ from panel_api import PanelRoutes
 from player_auth import PlayerAuth
 
 
+def parse_catalog_origin(value):
+    """Accept one explicit HTTPS origin. Never reflect the request origin."""
+    if not re.fullmatch(r"https://[a-z0-9.-]{1,253}(?::[0-9]{1,5})?/?", value):
+        raise ValueError("Expected a single HTTPS origin")
+    url = urlsplit(value)
+    if not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+               for label in url.hostname.split(".")) or url.port == 0:
+        raise ValueError("Invalid website host or port")
+    port = "" if url.port in (None, 443) else f":{url.port}"
+    return f"https://{url.hostname}{port}"
+
+
 class DirectoryHTTPServer(ThreadingHTTPServer):
-    def __init__(self, address, store, tls=None, panel=None):
+    def __init__(self, address, store, tls=None, panel=None, *, catalog_origin=None):
+        self.catalog_origin = catalog_origin
         self.metrics_lock = Lock()
         self.metrics = dict(responses=0, errors=0, limited=0, saturated=0)
         self.limits = RequestLimits()
@@ -161,7 +176,12 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.Error:
             self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "directory_unavailable"})
             return
-        self.reply(HTTPStatus.OK, result)
+        headers = []
+        if self.server.catalog_origin:
+            headers.append(("Vary", "Origin"))
+            if self.headers.get_all("Origin") == [self.server.catalog_origin]:
+                headers.append(("Access-Control-Allow-Origin", self.server.catalog_origin))
+        self.reply(HTTPStatus.OK, result, headers)
 
     def player_request(self):
         try:
@@ -283,6 +303,8 @@ def main():
     serve.add_argument("--tls-cert")
     serve.add_argument("--tls-key")
     serve.add_argument("--admin-origin")
+    serve.add_argument("--catalog-origin", type=parse_catalog_origin,
+                       help="Allow one HTTPS website to read the public server list")
     serve.add_argument("--manage-config")
     serve.add_argument("--manage-instances", type=pathlib.Path)
     serve.add_argument("--manage-bin", type=pathlib.Path,
@@ -405,7 +427,8 @@ def main():
                 panel = PanelRoutes(args.admin_origin, store, managed) if args.admin_origin else None
                 if panel and tls is not None and not panel.secure:
                     raise ValueError("Use an HTTPS panel origin with a TLS listener")
-                server = stack.enter_context(DirectoryHTTPServer((str(args.host), args.port), store, tls, panel))
+                server = stack.enter_context(DirectoryHTTPServer(
+                    (str(args.host), args.port), store, tls, panel, catalog_origin=args.catalog_origin))
                 print(f"VIMP directory listening on {server.server_address[0]}:{server.server_port}", flush=True)
                 server.serve_forever()
     except KeyboardInterrupt:

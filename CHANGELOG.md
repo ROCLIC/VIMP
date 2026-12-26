@@ -2,6 +2,7 @@
 
 ## En desarrollo
 
+- El servicio puede autorizar mediante `--catalog-origin` a un portal HTTPS para leer únicamente la lista pública de servidores.
 - El directorio permite crear y verificar copias con el servicio en marcha. Al restaurar, se conservan perfiles y reglas, y se renuevan los accesos.
 - Se añaden las rutas de supervisión `/v1/live` y `/v1/ready` y los comandos locales `overview` y `rotate` para consultar revisiones y renovar credenciales de presencia.
 - Se negocia la relación entre objetos y entidades visibles. Los clientes anteriores conservan las posiciones absolutas.

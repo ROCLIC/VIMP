@@ -1,5 +1,8 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Catálogo web.** El directorio incorpora una opción de [lectura pública para un origen HTTPS](DIRECTORY.md#consultar-desde-el-portal). Pasaron ambos contratos de directorio y la prueba de Chromium con dos orígenes HTTPS locales y dos servidores registrados. Solo apareció la entrada pública en el origen autorizado.
+
+
 **26 de diciembre de 2026 · Caché de compilación.** La [ejecución de referencia](https://github.com/ROCLIC/VIMP/actions/runs/51956506745) recuperó la clave de Windows pero vcpkg no pudo reutilizar ningún paquete. Se incluye la versión de imagen del ejecutor, arquitectura, revisión fijada de vcpkg y configuración de CMake en la clave. Se conserva la recuperación por prefijo y solo se guardan resultados después de completar las comprobaciones.
 
 
