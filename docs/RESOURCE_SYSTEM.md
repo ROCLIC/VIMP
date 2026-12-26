@@ -4,14 +4,14 @@ A resource packages code and data under one name. A running instance belongs to 
 
 ## Loading and isolation
 
-1. [ResourceManager](../engine/resources/resource_manager.cpp) resolves the selected manifests, versions and dependencies. It validates sources before startup. Automatic discovery and named selection have different bounds. Use the [SDK](SDK.md) to check both sides.
+1. [ResourceManager](https://github.com/ROCLIC/VIMP/blob/main/engine/resources/resource_manager.cpp) resolves the selected manifests, versions and dependencies. It validates sources before startup. Automatic discovery and named selection have different bounds. Use the [SDK](SDK.md) to check both sides.
 2. Each active side evaluates its own `sharedScript` before `script` or `clientScript`. The manager intersects the requested permissions with host policy. A client instance receives no world mutator. Authoritative data changes belong to server code.
 3. The manager owns the event routes, roster, storage completions, execution order and generation numbers. It dispatches bounded batches and reports script failures with their resource. Restarting an instance invalidates outstanding work tied to its previous generation.
-4. The [Lua implementation](../engine/scripting/script_runtime.cpp) owns its VM, timers, handlers and spawned objects. It reports current and peak heap usage and releases owned objects on stop. Its instruction counter cannot preempt time spent inside a native call.
+4. The [Lua implementation](https://github.com/ROCLIC/VIMP/blob/main/engine/scripting/script_runtime.cpp) owns its VM, timers, handlers and spawned objects. It reports current and peak heap usage and releases owned objects on stop. Its instruction counter cannot preempt time spent inside a native call.
 
 ## Runtime contract
 
-The manager holds one [IResourceRuntime](../engine/scripting/runtime_contract.hpp) per running generation. The production implementation in this tree is [ScriptRuntime](../engine/scripting/script_runtime.hpp) using Lua. The manager constructs Lua explicitly and configures its debugger probe before transferring ownership to the interface. The contract is an in-tree C++ interface. It carries no Lua handles and provides no ABI guarantee for external binaries.
+The manager holds one [IResourceRuntime](https://github.com/ROCLIC/VIMP/blob/main/engine/scripting/runtime_contract.hpp) per running generation. The production implementation in this tree is [ScriptRuntime](https://github.com/ROCLIC/VIMP/blob/main/engine/scripting/script_runtime.hpp) using Lua. The manager constructs Lua explicitly and configures its debugger probe before transferring ownership to the interface. The contract is an in-tree C++ interface. It carries no Lua handles and provides no ABI guarantee for external binaries.
 
 | Boundary | Rule for a future runtime |
 |---|---|
@@ -25,8 +25,8 @@ The manager holds one [IResourceRuntime](../engine/scripting/runtime_contract.hp
 
 JavaScript and C# require implementations, package validation and runtime-specific isolation. A future loader should default existing manifests to Lua, resolve an explicit language against a host-controlled factory list and reject unsupported values before activating dependencies. Keep the debugger and source validator language-specific. A worker process can isolate runtimes that cannot bound native work in process. Its messages must use the same typed values, resource identity, generation and limits. No runtime should receive a native game pointer from an untrusted resource.
 
-Before registering a new implementation, repeat [lifecycle and ownership tests](../tests/script_tests.cpp), [dependency and routing tests](../tests/resource_tests.cpp) and the network, storage and reload integrations. Test both directions of cross-language exports with old generations, errors and queue exhaustion. Browser JavaScript in the UI is separate from server scripting.
+Before registering a new implementation, repeat [lifecycle and ownership tests](https://github.com/ROCLIC/VIMP/blob/main/tests/script_tests.cpp), [dependency and routing tests](https://github.com/ROCLIC/VIMP/blob/main/tests/resource_tests.cpp) and the network, storage and reload integrations. Test both directions of cross-language exports with old generations, errors and queue exhaustion. Browser JavaScript in the UI is separate from server scripting.
 
 ## Distribution
 
-The [repository tool](../sdk/repository.py) and [distribution client](../sdk/distribute.py) serve a private catalog. [Integration tests](../tests/repository_smoke.py) exercise version selection, compatibility, signatures and installation. Operators decide which publisher keys and permissions to trust. A public marketplace still needs publisher enrollment, revocation, moderation, availability monitoring and a deployed service.
+The [repository tool](../sdk/repository.py) and [distribution client](../sdk/distribute.py) serve a private catalog. [Integration tests](https://github.com/ROCLIC/VIMP/blob/main/tests/repository_smoke.py) exercise version selection, compatibility, signatures and installation. Operators decide which publisher keys and permissions to trust. A public marketplace still needs publisher enrollment, revocation, moderation, availability monitoring and a deployed service.

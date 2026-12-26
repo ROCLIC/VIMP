@@ -4908,3 +4908,7 @@ The independent review reproduced two equivalent loopback IPv6 spellings passing
 ## Functional review corrections
 
 Independent review of 86d107a identified four gaps. [Directory comparison](#directory-origin-comparison) addresses the IPv6 case. The [substitute provider](../tests/network_tests.cpp) now implements IServerAdapter with simulated storage and its own drive boundary, testing refusal, pose, partial startup and teardown together. A new local movement regression failed before the correction with x = 1.00 instead of 1.25 for the carried prop. The client now translates attached objects with the predicted actor. [Playback tests](../tests/position_tests.cpp) present the same buffered frame with pending, denied and confirmed extension masks. All 16 targeted adapter, presentation, attachment and interpolation tests passed in 2.586 s. The live mixed-client tests exercise negotiation. The delayed-reply check is a deterministic presentation test.
+
+## SDK package correction
+
+The full regression run found a broken local link in the installed SDK manual. The installation now ships RESOURCE_SYSTEM.md. References to source and tests in that guide use repository URLs. The provenance test also checks the additional guide byte for byte and resolves its local links. A fresh Windows installation passed the expanded test. No existing check was removed.

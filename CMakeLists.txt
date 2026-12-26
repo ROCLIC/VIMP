@@ -112,7 +112,8 @@ install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINAT
 install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
-install(FILES docs/SDK.md docs/RESOURCES.md docs/SCRIPTING.md docs/LUA_API.md DESTINATION docs)
+install(FILES docs/SDK.md docs/RESOURCES.md docs/RESOURCE_SYSTEM.md docs/SCRIPTING.md
+              docs/LUA_API.md DESTINATION docs)
 install(DIRECTORY sdk/types sdk/editor DESTINATION sdk)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py sdk/resource_lab.py sdk/bundle.py sdk/repository.py sdk/distribute.py sdk/index.schema.json DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)

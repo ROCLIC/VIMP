@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 PROVENANCE_FILES = (
     "docs/SDK.md",
     "docs/RESOURCES.md",
+    "docs/RESOURCE_SYSTEM.md",
     "docs/SCRIPTING.md",
     "docs/LUA_API.md",
     "THIRD_PARTY.md",
