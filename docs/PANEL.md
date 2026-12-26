@@ -154,6 +154,8 @@ La renovación del token devuelve también la revisión confirmada de la entrada
 
 Configura CMake con `-DVIMP_PANEL_BROWSER_TEST=ON`. El entorno de integración instala `playwright==1.59.0` y ejecuta `python -m playwright install chromium --only-shell`. En local puedes indicar el ejecutable con `-DVIMP_PANEL_BROWSER:FILEPATH=ruta`. CTest registra `vimp-panel-browser` y levanta servicios temporales exclusivamente en la interfaz local.
 
+La prueba exige la política de scripts del panel sin evaluación dinámica de texto. En el caso de rotación de credenciales retiene la respuesta de resumen mediante una promesa y publica una señal temporal en el DOM de la página de ensayo. Comprueba la revisión usada en la baja mientras la respuesta sigue retenida y verifica la retirada de la señal al liberarla. El servicio desplegado no genera esa señal.
+
 La autorización de un reinicio pendiente se vuelve a evaluar al vencer el plazo. Si se revoca el permiso de procesos, el supervisor cancela el reinicio y registra la denegación.
 
 ## Operaciones HTTP del panel en desarrollo

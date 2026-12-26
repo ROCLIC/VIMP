@@ -497,6 +497,12 @@ De af0f168 a cb4aa9e, git diff --name-status registra 35 altas, 41 modificacione
 
 Sin incorporación de código externo nuevo al motor. Los ensayos se apoyan en las dependencias de VIMP, la biblioteca estándar, Chromium y Playwright. Los diagnósticos usan GCC y gcov del entorno de compilación. El [inventario de terceros](../THIRD_PARTY.md) incorpora los dos avisos OFL de la web ya existentes. La instalación conserva los textos y comprueba su contenido. [Once dependencias directas cotejadas](#s28-14), [prueba de instalación](#corrección-de-la-instalación-en-s29) y [suite local](validation/S30-suites.json).
 
+### Sincronización del panel en el bloque 06
+
+Al revisar el [trabajo de Windows de 8189dda](https://github.com/ROCLIC/VIMP/actions/runs/51882271075/job/160404163497) aparecieron dos fallos en 51 pruebas. El primero fue [la instalación](#corrección-de-la-instalación-en-s29). El segundo fue un EvalError de Chromium en la línea 247 de [panel_browser.py](../tests/panel_browser.py) durante la rotación de credenciales. El recorrido ya había pasado por Harbor y la comprobación de received hello. La traza muestra que el predicado de wait_for_function intentó evaluar una cadena y chocó con script-src 'self'. El plazo todavía no se había agotado.
+
+La prueba marca el documento justo después de capturar la función que libera la respuesta del resumen. Playwright observa el atributo con el mismo límite de 4000 ms. Se sigue exigiendo la revisión 2 durante la baja y el estado final sin la entrada retirada. El bloque finally libera la promesa y limpia la señal. Se comprueba además la cabecera CSP del panel. Sin cambios en el controlador, en los permisos, en los tiempos ni en los casos registrados. Los resultados anteriores de [Linux](validation/S30-suites.json) corresponden a la revisión previa de la prueba y se conservan como referencia.
+
 ## Revisión del panel en Windows
 
 23 de diciembre de 2026. El [fallo de Windows MSVC](https://github.com/ROCLIC/VIMP/actions/runs/50987675384/job/158253430066) muestra tres arranques de Harbor y el acuse de reinicio número 5. Falta la entrada de publicación de la orden siguiente, anterior al envío a Lua. Otra ejecución falló al comprobar el rechazo de una orden. El registro histórico no conserva el estado HTTP de esas solicitudes.

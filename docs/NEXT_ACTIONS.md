@@ -5,13 +5,13 @@
 
 **Bloque activo** 6. [Lista y dependencias](BLOCK_06_CHECKLIST.md).
 
-**Reanudar** G04. Cotejar las compilaciones de a3e0ba9 y la revisión documental cb4aa9e. Verificar después las suites, el control de rendimiento y la auditoría antes del acta. No iniciar el bloque 7.
+**Reanudar** G04. Comprobar la compilación del ajuste de sincronización de panel_browser.py. Verificar la matriz completa, el control de rendimiento y la auditoría antes del acta. No iniciar el bloque 7.
 
 ## Protocolo de reanudación del bloque 6
 
 1. Confirmar rama y cambios con `git status -sb` y `git log -1 --format="%H %an"`. Conservar el árbol local. Comparar la revisión remota antes de publicar.
 2. Ejecutar `python scripts/check_blocks.py` y leer la primera fila abierta de [la lista](BLOCK_06_CHECKLIST.md) junto a [la evidencia](VERIFICATION_REPORT.md). Si todas están verificadas, comprobar el acta y detenerse.
-3. Para G04 y G05 usar la [revisión funcional a3e0ba9](https://github.com/ROCLIC/VIMP/actions/runs/51883077419), sus informes por plataforma y [la instalación corregida](VERIFICATION_REPORT.md#corrección-de-la-instalación-en-s29). Revisar fallos de las suites antes de actualizar estados. Si cambia el código, repetir la matriz sobre la revisión nueva.
+3. Para G04 y G05 contrastar la última revisión del panel con la [revisión de instalación a3e0ba9](https://github.com/ROCLIC/VIMP/actions/runs/51883077419), sus informes por plataforma y [la instalación corregida](VERIFICATION_REPORT.md#corrección-de-la-instalación-en-s29). Revisar fallos de las suites antes de actualizar estados. Si cambia el código, repetir la matriz sobre la revisión nueva.
 4. Para G11 y G12 usar el [contrato del comprobador](BLOCK_STATUS.md#control-de-finalización) y registrar el SHA realmente auditado. Verificar con `python scripts/check_blocks.py --close 6`. Mantener el bloque siguiente intacto.
 
 ### Seguimiento de incidencias

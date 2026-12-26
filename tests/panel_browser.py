@@ -33,7 +33,9 @@ def free_port():
 def journey(page, origin, password, screenshot, binary, port, config):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(origin + "/panel")
+    response = page.goto(origin + "/panel")
+    policy = response.headers["content-security-policy"]
+    assert "script-src 'self'" in policy and "'unsafe-eval'" not in policy
     page.fill('#login-form [name="name"]', "operator")
     page.fill('#login-form [name="password"]', password)
     page.click('#login-form button')
@@ -57,7 +59,7 @@ def journey(page, origin, password, screenshot, binary, port, config):
     if screenshot:
         page.screenshot(path=screenshot)
     page.set_viewport_size({"width": 390, "height": 844})
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1360, "height": 900})
     for operation in ("ban", "unban"):
         page.fill(f'#{operation}-form [name="name"]', "Harbor")
@@ -221,18 +223,24 @@ def journey(page, origin, password, screenshot, binary, port, config):
     page.evaluate("""() => {
         const original = window.fetch;
         let rotating = false;
+        let release;
         window.fetch = async (...args) => {
             const response = await original(...args);
             if (response.url.endsWith("/admin/rotate")) rotating = true;
             if (rotating && response.url.endsWith("/admin/overview")) {
                 window.fetch = original;
-                await new Promise(resolve => { window.releaseOverview = resolve; });
+                await new Promise(resolve => {
+                    release = resolve;
+                    // Signal only after the response is held. Polling JS text violates the panel CSP.
+                    document.documentElement.dataset.overviewHeld = "true";
+                });
             }
             return response;
         };
         window.restoreOverview = () => {
             window.fetch = original;
-            window.releaseOverview?.();
+            delete document.documentElement.dataset.overviewHeld;
+            release?.();
         };
     }""")
     try:
@@ -244,7 +252,7 @@ def journey(page, origin, password, screenshot, binary, port, config):
         assert page.input_value("#secret-value") != token
         page.keyboard.press("Escape")
         page.click('[aria-label="Retirar demo"]')
-        page.wait_for_function("typeof window.releaseOverview === 'function'", timeout=4000)
+        expect(page.locator("html")).to_have_attribute("data-overview-held", "true", timeout=4000)
         with page.expect_response(origin + "/v1/admin/remove") as removal:
             page.click("#confirm-action")
         removed = removal.value
@@ -252,7 +260,8 @@ def journey(page, origin, password, screenshot, binary, port, config):
         assert removed.request.post_data_json["revision"] == rotation.value.json()["revision"] == 2
         expect(page.locator("#servers")).not_to_contain_text("Laguna")
     finally:
-        page.evaluate("window.restoreOverview()")
+        page.evaluate("() => window.restoreOverview()")
+    expect(page.locator("html")).not_to_have_attribute("data-overview-held", "true")
     expect(page.locator("#servers")).not_to_contain_text("Laguna")
     original = config.read_bytes()
     page.click("#backup-create")

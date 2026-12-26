@@ -727,3 +727,18 @@ python tests/compare_profiles.py docs/validation/S26-before.json docs/validation
 La comparación exige la misma máquina declarada, duración, tamaños, ancho de instancia y número de pasadas. Para cada métrica de coste imprime los aumentos, guarda también las mejoras y devuelve 1 cuando hay señales que investigar. El umbral porcentual predeterminado es cero. Ante un aumento, repite en orden alternado sobre un mismo equipo y revisa la dispersión, los denominadores y la resolución del contador antes de atribuir la causa. Verifica además los resultados funcionales del escenario. Un aumento de RTT en bucle local no mide por sí solo el coste de selección del servidor.
 
 La serie se repite tras cambiar la ruta de sincronización. Las pruebas rápidas de CTest comprueban la contabilidad de las etapas sin exigir una velocidad de CPU concreta. Los bancos vimp-view-jobs, vimp-entity-bench, vimp-interest-bench y vimp-wire-bench se ejecutan sin argumentos para la medición completa. [Índice de datos y alcance](VERIFICATION_REPORT.md#s26-17).
+
+### Control ampliado en ventanas de veinte segundos
+
+El 25 de diciembre se repitió la comparación con las mismas dos variantes enlazadas de [S26-17](VERIFICATION_REPORT.md#s26-17). Se cotejó el contenido de interest.cpp de A con af0f168 y el de B con 1921588 mediante git hash-object. [Secuencia, hashes y métricas individuales](validation/S26-extended.json). Cada ejecución arranca un proceso nuevo que incluye servidor y clientes en loopback. Un recurso Lua de servidor, 30 ticks por segundo y hasta 5 snapshots por segundo. El perfil exige cierre completo, movimiento y convergencia a cero milímetros.
+
+Desde la raíz usa `python -B tests/scale.py --tool RUTA_BINARIO --stages 100 500 1024 --duration 20 --out RUTA_NUEVA.json` en orden ABBA BAAB. Agrupa las cuatro salidas de cada variante con [tick_profile.py](../tests/tick_profile.py) y calcula la mediana de cada métrica. Para la segunda serie usa solo `--stages 1024` y el orden BAAB ABBA ABBA BAAB. Compara las dos rondas contiguas en cada pareja. No mezcles ambas series ni las ventanas de ocho segundos.
+
+| Serie y bots | Tick p95 A y B en ms | RTT p95 A y B en ms | CPU A y B en ms | Pico A y B en MiB | Ticks tardíos A y B |
+|---|---|---|---|---|---|
+| Tres etapas, 100 | 0,81 → 0,68 | 35,16 → 35,54 | 266 → 203 | 20,61 → 20,96 | 0 → 0 |
+| Tres etapas, 500 | 8,64 → 7,20 | 39,45 → 39,54 | 4805 → 4828 | 63,31 → 63,44 | 0 → 0 |
+| Tres etapas, 1024 | 25,49 → 20,20 | 74,03 → 78,33 | 15063 → 15297 | 131,21 → 131,09 | 4 → 1,5 |
+| Solo 1024 | 24,63 → 19,24 | 72,82 → 74,00 | 14633 → 14313 | 130,81 → 131,27 | 3 → 0 |
+
+En la segunda serie el p95 del tick bajó en 8 de 8 parejas. El máximo de B fue 20,40 ms y el mínimo de A fue 23,50 ms. El RTT subió en cuatro parejas y bajó en cuatro, con rangos de 70,71–79,68 ms para A y 71,09–82,07 para B. La diferencia entre medianas de RTT es +1,19 ms. El [banco](../tests/load_bots.cpp) atiende a los clientes después del servidor en el mismo hilo. Queda por aislar la contribución del transporte y la planificación entre procesos. La mejora repetida corresponde al trabajo del tick. Se conservan las subidas de RTT, memoria y CPU observadas en cada escenario.
