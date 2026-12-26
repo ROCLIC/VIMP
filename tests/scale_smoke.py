@@ -2,6 +2,7 @@
 """Exercise synchronized workers with independent loopback listeners."""
 from pathlib import Path
 import sys
+import subprocess
 
 from scale import aggregate, run, summary
 from tick_profile import summarize
@@ -54,6 +55,19 @@ def main(tool):
         pass
     else:
         raise AssertionError("Unrelated workloads compared")
+    fast = run(tool, 8, 8, 5, 60)
+    assert fast[0]["tick_hz"] == 60 and fast[0]["snapshot_hz"] == 5
+    assert workers[0]["tick_hz"] == 30 and workers[0]["snapshot_hz"] == 5
+    assert aggregate(fast)["hz"] > 45 and 20 < stage["hz"] < 40
+    try:
+        aggregate([workers[0], fast[0]])
+    except ValueError as error:
+        assert "rates" in str(error)
+    else:
+        raise AssertionError("Mixed rates accepted")
+    for args in (["--tick-hz", "60"], ["--scale-gate", ".", "--tick-hz", "42"]):
+        rejected = subprocess.run([tool, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+        assert rejected.returncode != 0 and b"--tick-hz" in rejected.stderr
     workers[0]["start_ms"] += 10000
     try:
         aggregate(workers)

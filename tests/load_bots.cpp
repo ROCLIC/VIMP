@@ -169,7 +169,8 @@ std::unique_ptr<vimp::Server> listen(vimp::NetworkRuntime &network, vimp::Server
     throw std::runtime_error("No loopback benchmark port available");
 }
 
-void scale(std::size_t count, std::chrono::milliseconds hold, const std::filesystem::path &gate) {
+void scale(std::size_t count, std::chrono::milliseconds hold, const std::filesystem::path &gate,
+           std::uint32_t tickRate) {
     using namespace vimp;
     using Json = nlohmann::json;
     auto log = make_logger("scale", "off");
@@ -179,6 +180,8 @@ void scale(std::size_t count, std::chrono::milliseconds hold, const std::filesys
     config.host = "127.0.0.1";
     config.interestRadius = zone_interest_radius;
     config.snapshotRateHz = 5;
+    config.tickRate = tickRate;
+    config.validate();
     MockGameAdapter world(false, count);
     world.initialize();
     ScriptRuntime script(world);
@@ -380,7 +383,8 @@ void scale(std::size_t count, std::chrono::milliseconds hold, const std::filesys
     }
     if (received > sent || sent == 0 || server->stats().disconnectRequests != count)
         throw std::runtime_error("Invalid packet or close accounting");
-    Json report{{"clients", count}, {"closed", server->stats().disconnectRequests},
+    Json report{{"tick_hz", config.tickRate}, {"snapshot_hz", config.snapshotRateHz},
+                {"clients", count}, {"closed", server->stats().disconnectRequests},
                 {"start_ms", started}, {"seconds", seconds}, {"moves", moves},
                 {"min_moves", *std::ranges::min_element(issued)}, {"rtt_ms", samples},
                 {"jitter_sum_ms", variation}, {"jitter_count", variations}, {"ticks_ms", ticks},
@@ -681,11 +685,12 @@ void run(std::size_t count, std::chrono::milliseconds hold, bool pacedDisconnect
 int main(int argc, char **argv) {
     try {
         vimp::Arguments arguments(argc, argv, {"--bots", "--hold-ms", "--disconnect", "--format",
-                                              "--zones-radius", "--dedicated-port", "--scale-gate"});
+                                              "--zones-radius", "--dedicated-port", "--scale-gate",
+                                              "--tick-hz"});
         if (arguments.has("--help")) {
             std::cout << "vimp-load-bots [--bots 1..1024] [--hold-ms 2000..600000]\n"
                          "               [--disconnect burst|paced] [--format text|json]\n"
-                         "               [--zones-radius 0|6 | --dedicated-port 1..65535 | --scale-gate path]\n";
+                         "               [--zones-radius 0|6 | --dedicated-port 1..65535 | --scale-gate path [--tick-hz 30|60]]\n";
             return 0;
         }
         if (arguments.has("--version")) {
@@ -703,10 +708,14 @@ int main(int argc, char **argv) {
             throw std::invalid_argument("Expected --disconnect burst or --disconnect paced");
         if (format != "text" && format != "json")
             throw std::invalid_argument("Expected --format text or --format json");
+        const auto tickRate = arguments.number("--tick-hz", 30, 60);
+        if (arguments.has("--tick-hz") && (!arguments.has("--scale-gate") ||
+                                           (tickRate != 30 && tickRate != 60)))
+            throw std::invalid_argument("--tick-hz requires --scale-gate and a rate of 30 or 60");
         if (arguments.has("--scale-gate")) {
             if (arguments.has("--zones-radius") || arguments.has("--dedicated-port") || hold < 4000)
                 throw std::invalid_argument("Scale needs an isolated server and at least 4000 ms");
-            scale(count, std::chrono::milliseconds(hold), arguments.get("--scale-gate", ""));
+            scale(count, std::chrono::milliseconds(hold), arguments.get("--scale-gate", ""), tickRate);
             return 0;
         }
         std::optional<std::uint16_t> dedicatedPort;

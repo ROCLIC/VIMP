@@ -27,7 +27,9 @@ def stop(proc):
         proc.wait(timeout=8)
 
 
-def run(tool, count, width, duration):
+def run(tool, count, width, duration, tick_hz=30):
+    if tick_hz not in (30, 60):
+        raise ValueError("Expected 30 or 60 Hz")
     if not 1 <= width <= 1024 or not 1 <= count <= 32 * width or not 4 <= duration <= 600:
         raise ValueError("Stage exceeds laboratory limits")
     shards = math.ceil(count / width)
@@ -39,9 +41,10 @@ def run(tool, count, width, duration):
         for i, size in enumerate(sizes):
             log = root / f"shard-{i}.txt"
             stream = stack.enter_context(log.open("wb"))
-            proc = subprocess.Popen([tool, "--bots", str(size), "--hold-ms", str(duration * 1000),
-                                     "--scale-gate", gate], stdout=stream, stderr=stream,
-                                    stdin=subprocess.DEVNULL)
+            args = [tool, "--bots", str(size), "--hold-ms", str(duration * 1000), "--scale-gate", gate]
+            if tick_hz != 30:
+                args.extend(["--tick-hz", str(tick_hz)])
+            proc = subprocess.Popen(args, stdout=stream, stderr=stream, stdin=subprocess.DEVNULL)
             stack.callback(stop, proc)
             jobs.append((proc, log, size))
             time.sleep(.04)
@@ -62,6 +65,8 @@ def run(tool, count, width, duration):
             if proc.wait(timeout=duration + 45):
                 raise RuntimeError(log.read_text(errors="replace")[-300:])
             report = json.loads(log.read_text().splitlines()[-1])
+            if report.get("tick_hz", 30) != tick_hz or report.get("snapshot_hz", 5) != 5:
+                raise ValueError("Worker rate differs from request")
             if not (report["closed"] == report["clients"] == report["entities"] == size
                     and report["min_moves"] > 0 and report["positions_checked"] >= size
                     and report["error_mm"] == 0 and report["active_lua"] and report["encode_ms"] > 0
@@ -72,6 +77,8 @@ def run(tool, count, width, duration):
 
 
 def aggregate(results):
+    if not results or len({(r.get("tick_hz", 30), r.get("snapshot_hz", 5)) for r in results}) != 1:
+        raise ValueError("Expected compatible worker rates")
     def total(key):
         return sum(row[key] for row in results)
     def pooled(key):
@@ -107,6 +114,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=Path, required=True)
     parser.add_argument("--stages", type=int, nargs="+", default=[16, 32, 64, 100, 250, 500, 1000, 2000, 5000])
+    parser.add_argument("--tick-hz", type=int, choices=(30, 60), default=30)
     parser.add_argument("--duration", type=int, default=8)
     parser.add_argument("--width", type=int, default=1024)
     parser.add_argument("--out", type=Path, required=True)
@@ -114,12 +122,13 @@ def main():
     if not args.stages or args.stages != sorted(set(args.stages)) or args.stages[0] < 1:
         parser.error("Choose positive, strictly increasing stages")
     data = {"system": platform.platform(), "cpu": platform.processor(), "threads": os.cpu_count(),
-            "duration_s": args.duration, "width": args.width, "stages": []}
+            "duration_s": args.duration, "width": args.width, "tick_hz": args.tick_hz,
+            "snapshot_hz": 5, "stages": []}
     with args.out.open("x", encoding="utf8", newline="\n") as out:
         try:
             for count in args.stages:
                 print("VIMP starting", count, flush=True)
-                result = aggregate(run(args.tool.resolve(), count, args.width, args.duration))
+                result = aggregate(run(args.tool.resolve(), count, args.width, args.duration, args.tick_hz))
                 data["stages"].append(result)
                 print(count, result["sizes"], "cycles", result["cycles"], "Hz", round(result["hz"], 2),
                       "RTT p95", round(result["rtt_ms"]["p95"], 2), "ms", flush=True)

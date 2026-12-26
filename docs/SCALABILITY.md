@@ -69,3 +69,15 @@ La [serie ampliada](validation/S25-500-600s.json) corresponde a la revisión `c6
 De 18 000 ticks, uno terminó fuera de plazo. El p95 de trabajo fue de 7,97 ms. En 19 200 000 observaciones de posición el desfase medio fue de 77,09 mm y el máximo de 250 mm. Las 32 000 apariciones finales coincidieron con la autoridad a los 166,23 ms o antes.
 
 La memoria residente media del proceso pasó de 62,12 MiB el primer minuto a 71,77 MiB el último. El pico fue de 73,57 MiB. El laboratorio conserva distribuciones y series hasta crear el informe. Solo las 299 480 muestras RTT y las 18 000 duraciones de tick requieren 2,42 MiB de datos de doble precisión, sin contar la capacidad reservada y el resto de estructuras. La medición incluye el proceso completo. Queda sin atribuir parte del crecimiento observado y el ensayo no acredita un consumo constante en sesiones indefinidas.
+
+## Paired tick rates
+
+Build the Release load worker and use a fresh output path for each run.
+
+```text
+python -B tests/capacity.py --tool build/windows-mingw/bin/vimp-load-bots.exe --duration 8 --rounds 3 --out ratings.json
+```
+
+Each round starts independent workers with 64, 128 and 256 moving clients. Each pair reverses rate order on alternating rounds. Both use a single local world, one Lua script, interest radius 6 and at most five snapshots per second. The worker reports its actual settings. The harness rejects incompatible settings or missing pairs. To run one rate use `tests/scale.py --tick-hz 60` with its existing options. The default is 30 Hz. The shipping server configuration is unchanged.
+
+CPU represents processor seconds per elapsed second, including simulated clients, transport and server. RSS is peak process resident memory. Transport rates are samples summed across clients, in bytes and packets per second. Fragment loss uses application sends and receives from ramp through drain. It is distinct from raw UDP datagram loss. Tick work includes the script, roster and server poll. Clients are polled separately. Per-run p95 measurements and medians across runs are retained. Only a completed run is evidence. This workload cannot determine public server capacity.
