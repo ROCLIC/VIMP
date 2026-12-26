@@ -1,8 +1,12 @@
 # Estado de VIMP por bloques
 
-**Bloque activo** 7
+**Bloque activo** 8
 
-**Resultado del bloque activo** `BLOCK COMPLETED — 100% VERIFIED`.
+**Resultado del bloque activo** `BLOCK INCOMPLETE`.
+
+La nueva directiva se sigue en el [registro de desarrollo](BLOCK_08_CHECKLIST.md), después de los siete bloques originales. Los apartados 36–40 agrupan las secciones 1–19 de la nueva directiva. [Auditoría de entrada](MASTER_AUDIT.md).
+
+**Cierre archivado del bloque 07** `6512a17cda0ba6a862d0be387fc8cac9682c12fe`
 
 26 de diciembre de 2026. Bloque 7 cerrado con 94/94 requisitos y 12/12 controles. Los siete bloques reúnen 785/785 requisitos y 84/84 controles. [Acta](VERIFICATION_REPORT.md#acta-de-cierre-del-bloque-07) · [Auditoría independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-07).
 
@@ -94,23 +98,24 @@ material de terceros que sí vive en el repositorio. [Registro de procedencia](.
 | 5 | 21–25 | [Operación, herramientas y escala](BLOCK_05_CHECKLIST.md) |
 | 6 | 26–30 | [Rendimiento, calidad y documentación](BLOCK_06_CHECKLIST.md) |
 | 7 | 31–35 | [Secuencia, evaluación y cierre](BLOCK_07_CHECKLIST.md) |
+| 8 | Nueva directiva, §§1–19 | [Desarrollo de plataforma](BLOCK_08_CHECKLIST.md) |
 
 Solo `VERIFIED` cuenta como requisito completado. Los estados restantes son `PENDING`,
 `IN_PROGRESS`, `IMPLEMENTED`, `TESTING`, `FAILED` y `BLOCKED`. Las listas de bloques
 posteriores conservan sus criterios como inventario para la futura revisión de entrada.
 
-Desde la raíz de VIMP, `python scripts/check_blocks.py` comprueba los 35 apartados,
+Desde la raíz de VIMP, `python scripts/check_blocks.py` comprueba los 40 grupos,
 los identificadores, los enlaces de evidencias y el orden del bloque activo. Para intentar
-cerrar el bloque 7, ejecuta `python scripts/check_blocks.py --close 7`. El comando devuelve
+cerrar el bloque 8, ejecuta `python scripts/check_blocks.py --close 8`. El comando devuelve
 un código distinto de cero si falta un requisito, un control de cierre o un bloque previo.
 La segunda auditoría determina si la evidencia demuestra el criterio. Para verificar
 `G11`, registra el SHA completo revisado en su evidencia y una línea con el formato
-``**Auditoría independiente bloque 07** `APPROVED` `<SHA>` `` en el informe de verificación
+``**Auditoría independiente bloque 08** `APPROVED` `<SHA>` `` en el informe de verificación
 tras la aprobación independiente. La fila de `G11` debe enlazar la sección del informe.
 El control exige que el SHA aprobado esté en el historial de Git. Para cerrar el bloque
 activo, también comprueba que los archivos fuera de `docs/` coincidan con la revisión
 auditada.
-La sección del informe se titula `Auditoría independiente del bloque 07`. Al avanzar,
+La sección del informe se titula `Auditoría independiente del bloque 08`. Al avanzar,
 registra el commit donde el bloque anterior quedó cerrado con
 ``**Cierre archivado del bloque 01** `<SHA>` ``. El control verifica el estado histórico
 y comprueba que ese cierre se guardó con el código auditado.

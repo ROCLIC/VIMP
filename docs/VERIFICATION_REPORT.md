@@ -1,5 +1,9 @@
 # Informe de verificación de VIMP
 
+## Entrada del bloque 08
+
+La revisión de entrada 6512a17 coincidía con origin/main. Se cotejaron los [módulos y sus límites](MASTER_AUDIT.md), la [línea base](validation/master-baseline.json) y los controles del bloque 7 antes de editar el proyecto. La comparación externa se entregó por separado para conservar el alcance de la documentación pública.
+
 ## Entrada del bloque 07
 
 26 de diciembre de 2026. `e90060e93c8b3684d40e916d7f4688b88e9280f4` coincide con origin/main. Se comprobó el árbol limpio y se ejecutó `python -B scripts/check_blocks.py --close 6` antes de activar el bloque 7. Se conservan los seis cierres y se confrontaron los 94 criterios registrados con las secciones 31 a 35 de la directiva original. La separación de la web se mantiene.

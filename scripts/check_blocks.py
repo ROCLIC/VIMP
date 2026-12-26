@@ -21,6 +21,7 @@ REQUIREMENT_COUNTS = (
     (21, 19, 14, 22, 29),
     (18, 18, 20, 25, 23),
     (22, 11, 25, 17, 19),
+    (5, 5, 5, 9, 4),
 )
 GATE_IDS = tuple(f"G{number:02}" for number in range(1, 13))
 ROW_START = re.compile(r"^\|\s*(?:S\d|G\d)")
