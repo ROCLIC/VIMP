@@ -4900,3 +4900,7 @@ The Windows Release binary passed 62/62 cases in 421 ms with `--gtest_filter=Res
 ## Directory recovery
 
 The [integration test](../tests/directory_smoke.py) passed locally with two HTTP services and separate SQLite databases. It first exercises the live dedicated process, then uses explicit status fixtures to verify dual publication, failure of one process, restart using its existing database, offline removal and rejection of the first credential while the second service still updates. Configuration errors fail before publication. This covers discovery availability on loopback. It does not prove cross-host database or identity failover.
+
+### Directory origin comparison
+
+The independent review reproduced two equivalent loopback IPv6 spellings passing the origin comparison. The presence agent now compares parsed IP addresses and default ports. The extended directory test passed with both IPv6 representations rejected as duplicate destinations before publication. DNS aliases can still refer to the same infrastructure. Operators must verify that the two directories are independent.

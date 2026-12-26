@@ -36,7 +36,11 @@ def endpoint(origin):
 
 def origin_key(address):
     url = urlsplit(address)
-    host = url.hostname.rstrip(".").encode("idna").lower()
+    host = url.hostname.rstrip(".")
+    try:
+        host = ipaddress.ip_address(host)
+    except ValueError:
+        host = host.encode("idna").lower()
     return url.scheme, host, url.port or (443 if url.scheme == "https" else 80)
 
 

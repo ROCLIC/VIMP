@@ -147,6 +147,14 @@ def main():
             return result.stderr
 
         standby, second_origin = launch_secondary("secondary.log")
+        # Equivalent IPv6 spellings must fail validation before sending any request.
+        aliases = [*agent]
+        aliases[aliases.index(origin)] = "http://[::1]:9000"
+        duplicate = subprocess.run(
+            aliases + ["--secondary-directory", "http://[0:0:0:0:0:0:0:1]:9000"],
+            env=dict(environment, VIMP_SECONDARY_DIRECTORY_TOKEN=other_token),
+            capture_output=True, text=True, timeout=5)
+        assert duplicate.returncode == 2 and "origins must differ" in duplicate.stderr
         report(1, origin, 2)
         report(1, second_origin, 2, token)
         report(1, second_origin, 2, "")
