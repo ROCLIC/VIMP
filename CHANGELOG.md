@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El directorio permite crear y verificar copias con el servicio en marcha. Al restaurar, se conservan perfiles y reglas, y se renuevan los accesos.
+- Se añaden las rutas de supervisión `/v1/live` y `/v1/ready` y los comandos locales `overview` y `rotate` para consultar revisiones y renovar credenciales de presencia.
 - Se negocia la relación entre objetos y entidades visibles. Los clientes anteriores conservan las posiciones absolutas.
 - El adaptador del cliente recibe escenas interpoladas y envía intenciones de movimiento. El simulador valida el lote completo antes de aplicar eventos.
 - El gestor controla el ciclo de vida de Lua mediante un contrato de ejecución independiente del lenguaje.

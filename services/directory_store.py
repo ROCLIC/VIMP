@@ -36,6 +36,8 @@ class DirectoryStore:
             except FileExistsError:
                 pass
         with closing(self.connect()) as database, database:
+            if database.execute("PRAGMA application_id").fetchone()[0]:
+                raise ValueError("Expected a live directory, not an image or another application")
             database.executescript("""
                 PRAGMA journal_mode = WAL;
                 CREATE TABLE IF NOT EXISTS servers (
@@ -121,6 +123,23 @@ class DirectoryStore:
         database.execute("PRAGMA foreign_keys = ON")
         database.row_factory = sqlite3.Row
         return database
+
+    def ready(self):
+        """Check write admission without creating a database or committing changes."""
+        try:
+            uri = self.database.resolve(strict=True).as_uri() + "?mode=rw"
+            with closing(sqlite3.connect(uri, uri=True, timeout=0.075)) as db:
+                db.execute("BEGIN IMMEDIATE")
+                try:
+                    if db.execute("PRAGMA application_id").fetchone()[0]:
+                        return False
+                    db.execute("UPDATE servers SET expires=expires WHERE 0")
+                    db.execute("SELECT scope,player,expires FROM player_bans LIMIT 0")
+                    return db.execute("SELECT generation FROM catalog_revision WHERE singleton=1").fetchone() is not None
+                finally:
+                    db.rollback()
+        except (OSError, sqlite3.Error):
+            return False
 
     @staticmethod
     def validate_id(server_id):
@@ -287,7 +306,8 @@ class DirectoryStore:
             )
             return {"servers": entries, "activity": [dict(row) for row in activity]}
 
-    def change(self, server_id, revision, *, operator, action, name=None, host=None, port=None, listed=None):
+    def change(self, server_id, revision, *, operator, action, name=None, host=None,
+               port=None, listed=None, token_file=None):
         self.validate_id(server_id)
         if type(revision) is not int or revision < 0:
             raise ValueError("Invalid revision")
@@ -323,6 +343,13 @@ class DirectoryStore:
             else:
                 raise ValueError("Invalid directory action")
             self._record(database, operator, action, server_id)
+            if token_file is not None:
+                if action != "rotate":
+                    raise ValueError("Token output requires rotation")
+                with os.fdopen(create_private(token_file), "wb") as output:
+                    output.write(token.encode("ascii"))
+                    output.flush()
+                    os.fsync(output.fileno())
         return token
 
     def remove(self, server_id, *, operator="cli"):

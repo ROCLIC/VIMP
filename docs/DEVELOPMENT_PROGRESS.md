@@ -1,5 +1,8 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Operación del directorio.** Se incorporaron una [guía de recuperación](DIRECTORY_RECOVERY.md), copias consistentes de SQLite sin credenciales reutilizables y comprobaciones separadas de proceso y escritura. Pasó la prueba local con un escritor activo, recuperación en un archivo nuevo y renovación de accesos. Se reabre G11 para revisión del incremento.
+
+
 **26 de diciembre de 2026 · Estado del bloque 8.** El revisor validó la trazabilidad y aprobó la revisión funcional 93c3498. El bloque permanece abierto con S36-05 bloqueado y G12 pendiente. [Informe y resultados](VERIFICATION_REPORT.md#estado-del-bloque-08).
 
 **Proveedor de mundo.** Se separó del arranque del dedicado la selección del mundo y su escenario de demostración. Las [pruebas de ciclo de vida](VERIFICATION_REPORT.md#provider-validation) y las seis suites afectadas pasaron.

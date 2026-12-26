@@ -4,6 +4,9 @@ El directorio guarda los servidores enrolados en SQLite. Publica la dirección y
 anunciados, el nombre visible y el último recuento de jugadores. Incluye el servicio y un
 agente de presencia en `services/`. Ambos se ejecutan con Python 3.10 o posterior.
 
+En la rama de desarrollo puedes supervisar el proceso, probar si admite escrituras y recuperar el directorio sin sobrescribir la instalación original. Consulta la [guía de recuperación](DIRECTORY_RECOVERY.md).
+
+
 ## Prueba local
 
 Abre una terminal PowerShell desde la raíz del paquete y arranca el directorio.

@@ -11,6 +11,20 @@ comunidades de roleplay de GTA VI en PC. El mundo simulado permite construir y v
 la infraestructura mientras se define una vía autorizada de integración con el juego.
 Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](docs/ROADMAP.md).
 
+## Estado del desarrollo
+
+Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente registro tiene 27 de 28 requisitos verificados. La integración con GTA VI para PC queda pendiente de una vía autorizada. Hoy se puede probar el mundo simulado de VIMP. [Estado y límites](docs/BLOCK_STATUS.md) · [Resultados medidos](docs/BENCHMARK_RESULTS.md).
+
+| Quiero | Dónde empezar |
+| --- | --- |
+| Montar un servidor y verlo en el launcher | [Directorio](docs/DIRECTORY.md) y [panel](docs/PANEL.md) |
+| Comprobar el servicio y recuperar cuentas, roles y moderación | [Guía de copias y restauración](docs/DIRECTORY_RECOVERY.md) |
+| Crear un recurso para cliente y servidor | [SDK](docs/SDK.md) y [sistema de recursos](docs/RESOURCE_SYSTEM.md) |
+| Evaluar la plataforma antes de abrirla al público | [Evidencias, pruebas pendientes y límites](docs/BLOCK_08_EVIDENCE.md#production-assessment) |
+
+La **rama de desarrollo** incorpora copias en caliente del directorio y las rutas de supervisión `/v1/live` y `/v1/ready`. La restauración crea una base nueva, mantiene los servidores desconectados y exige renovar las credenciales. Los paquetes **0.1.10 Alpha** corresponden a una versión anterior.
+
+
 ## Probar los ejecutables ya compilados
 
 Descarga el paquete Windows x64 y abre dos terminales en la carpeta extraída. La publicación

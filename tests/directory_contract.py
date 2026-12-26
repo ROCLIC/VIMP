@@ -25,6 +25,8 @@ class Client:
             response = http.getresponse()
             data = response.read()
             assert response.status == expected, (path, response.status, data[:120])
+            if path == "/v1/ready" and expected == 503:
+                assert response.getheader("Retry-After") == "1"
             if expected == 429:
                 assert response.getheader("Retry-After") == "60"
             assert response.getheader("Cache-Control") == "no-store"
@@ -135,6 +137,16 @@ def presence(store, api):
 
 
 # ROCLIC
+def readiness(store, api):
+    assert api.call("/v1/ready") == {"status": "ready"}
+    with closing(store.connect()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        assert api.call("/v1/live") == {"status": "live"}
+        assert api.call("/v1/ready", 503) == {"status": "unavailable"}
+        db.rollback()
+    assert api.call("/v1/ready") == {"status": "ready"}
+
+
 def run(store, api):
     token = presence(store, api)
     assert token
@@ -266,13 +278,16 @@ if __name__ == "__main__":
     sys.path.insert(0, str(parser.parse_args().services.resolve()))
     from directory_server import DirectoryHTTPServer
     from directory_store import DirectoryStore
+    from directory_recovery import exercise_recovery
     with tempfile.TemporaryDirectory() as temp:
+        exercise_recovery(Path(temp))
         registry = DirectoryStore(Path(temp) / "directory.sqlite")
         with DirectoryHTTPServer(("127.0.0.1", 0), registry) as service:
             worker = Thread(target=service.serve_forever)
             worker.start()
             try:
                 run(registry, Client(service))
+                readiness(registry, Client(service))
                 player_grants(Client(service), Path(temp))
             finally:
                 service.shutdown()

@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** S36-05. Para validar el adaptador real se necesitan una versión de PC compatible, una interfaz de integración documentada y autorización. Mantener la simulación y repetir la matriz cuando se incorpore un proveedor autorizado. [Evaluación y otras prioridades](BLOCK_08_EVIDENCE.md#production-assessment).
+**Reanudar** Continuar las pruebas de operación con el [procedimiento de recuperación](DIRECTORY_RECOVERY.md) en equipos independientes y cargas representativas. Mantener S36-05 pendiente hasta disponer de un entorno de PC compatible y autorización. [Evaluación](BLOCK_08_EVIDENCE.md#production-assessment).
 
 ## Historial del bloque 7
 

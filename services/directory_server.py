@@ -125,6 +125,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.limited("read"):
             return
+        if self.path == "/v1/live":
+            return self.reply(HTTPStatus.OK, {"status": "live"})
+        if self.path == "/v1/ready":
+            if self.server.store.ready():
+                return self.reply(HTTPStatus.OK, {"status": "ready"})
+            return self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"status": "unavailable"}, [("Retry-After", "1")])
         if self.server.panel and self.server.panel.serves(self.path):
             try:
                 self.server.panel.get(self)
@@ -297,6 +303,11 @@ def main():
     operations.add_parser("access").add_argument("id")
     remove = operations.add_parser("remove")
     remove.add_argument("id")
+    operations.add_parser("overview")
+    rotate = operations.add_parser("rotate")
+    rotate.add_argument("id")
+    rotate.add_argument("revision", type=int)
+    rotate.add_argument("output", type=pathlib.Path)
     operations.add_parser("list")
     metadata = operations.add_parser("metadata")
     metadata.add_argument("id")
@@ -339,6 +350,14 @@ def main():
             store.set_category(args.id, args.code)
         elif args.operation == "language":
             store.set_language(args.id, args.code)
+        elif args.operation == "overview":
+            print(json.dumps(store.overview(), indent=2))
+        elif args.operation == "rotate":
+            try:
+                store.change(args.id, args.revision, operator="cli", action="rotate", token_file=args.output)
+            except KeyError as error:
+                raise ValueError("Server not enrolled") from error
+            print("Private presence token created.")
         elif args.operation == "list":
             print(json.dumps(store.list_servers(include_offline=True), indent=2))
         elif args.operation == "player-grant":
