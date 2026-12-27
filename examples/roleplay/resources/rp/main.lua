@@ -40,10 +40,29 @@ local function finish(status, state)
     if not event or not callbacks.call("activity", "record", event, report) then report() end
 end
 
+local function appearance(provider, status, result)
+    if not current or current.step ~= "appearance" or provider ~= "characters" then return end
+    if status ~= "ok" or not result or not records.unpack(result) then return finish("denied") end
+    local schema, face, hair, outfit = records.unpack(result)
+    current.state = records.pack(current.character, current.label, schema, face, hair, outfit)
+    if current.action == "profile" then return finish("read", current.state) end
+    current.step = "save"
+    current.id = storage.put(current.key, result)
+    if not current.id then finish("unavailable") end
+end
+
 local function apply(provider, status, result)
     if not current or current.module ~= provider or current.step ~= "apply" then return end
     if status ~= "ok" or not result or not records.unpack(result) then
         return finish("denied")
+    end
+    if provider == "characters" and (current.action == "profile" or current.action == "style") then
+        current.character, current.label = records.unpack(result)
+        current.key = "look_" .. current.character
+        current.step = "look"
+        current.id = storage.get(current.key)
+        if not current.id then finish("unavailable") end
+        return
     end
     if current.action == "get" then return finish("read", result) end
     current.state = result
@@ -124,8 +143,15 @@ function on_storage_result(id, status, value, fault)
     end
     if status ~= "missing" and status ~= "ok" then return finish(fault or status) end
     if status == "ok" and not records.unpack(value) then return finish("invalid") end
-    current.step = "apply"
     local input = records.pack(current.text, value or "")
+    if current.step == "look" then
+        current.step = "appearance"
+        if not input or not callbacks.call("characters", "appearance", input, appearance) then
+            finish("unavailable")
+        end
+        return
+    end
+    current.step = "apply"
     if not input or not callbacks.call(current.module, "apply", input, apply) then
         finish("unavailable")
     end

@@ -23,6 +23,7 @@ Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--r
 ## Comandos del anfitrión
 
 - `characters 1 create 2 Rio` crea un personaje de la cuenta 1 en la ranura 2. Usa `rename 2 Sol`, `select 2` o `get`. La salida indica la ranura activa (0 sin selección) y los tres nombres. Un guion indica ranura vacía. Los nombres ocupan hasta 16 bytes.
+- `characters 1 profile 2` devuelve identificador, nombre, versión de apariencia, cara, pelo y atuendo. `characters 1 style 2 hair 17` cambia un atributo de la ranura 2. Los campos `face`, `hair` y `outfit` aceptan enteros del 0 al 255. Los valores son datos locales para el simulador. El identificador estable en esta base es (cuenta − 1) × 3 + ranura. La apariencia se guarda por separado en `look_ID`. Los personajes anteriores comienzan con los tres atributos a cero y conservan sus registros originales. El operador sigue siendo responsable de autenticar la cuenta.
 
 - `inventory 1 add water 4` añade cuatro unidades al personaje 1. Acepta `remove`, `get` y artículos `water`, `kit` y `radio`, hasta 999 por tipo. La salida del registro compartido muestra efectivo, banco, agua, botiquines, radios, número de operación monetaria y último cambio de efectivo. Los importes son céntimos.
 

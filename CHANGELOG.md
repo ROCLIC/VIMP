@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Los personajes de ejemplo conservan su identificador y apariencia por ranura tras reiniciar el dedicado.
+
 - El servidor puede reservar salas de voz privadas, consultar sus miembros y revocar el acceso durante una reconexión.
 
 - Al recargar una interfaz NUI se rechazan las peticiones tardías de la sesión retirada sin escribir en un proceso cerrado.
