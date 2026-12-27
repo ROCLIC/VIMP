@@ -81,7 +81,7 @@ function players.get(index) end
 ---@return string?
 function players.name(peer) end
 
----Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada · servidor
+---Con permiso accounts devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada · servidor
 ---@param peer string
 ---@return integer?
 function players.account(peer) end
@@ -181,12 +181,12 @@ commands = {}
 ---@return boolean
 function commands.listen(name) end
 
--- ROCLIC
 ---Comprueba texto ASCII imprimible no vacío dentro del límite de un evento · ambos
 ---@param value VimpValue
 ---@return boolean
 function commands.printable(value) end
 
+-- ROCLIC
 ---Separa palabras del argumento · ambos
 ---@param text string
 ---@return string[]
@@ -236,6 +236,11 @@ function storage.get(key) end
 ---@param value VimpValue
 ---@return string?
 function storage.put(key, value) end
+
+---Valida hasta seis registros de texto y confirma el lote o devuelve conflict sin escribir · servidor
+---@param changes table
+---@return string?
+function storage.commit_checked(changes) end
 
 ---Encola dos escrituras atómicas del recurso y devuelve un solo identificador · servidor
 ---@param first string

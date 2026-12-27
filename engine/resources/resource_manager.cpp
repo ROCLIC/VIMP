@@ -116,19 +116,20 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         const auto values = document.find(server ? "serverPermissions" : "clientPermissions");
         if (values == document.end())
             continue;
-        if (!values->is_array() || values->size() > 4)
+        if (!values->is_array() || values->size() > 5)
             throw std::invalid_argument("Invalid permissions list");
         std::set<std::string> allowed;
         for (const auto &item : *values) {
             const auto permission = item.get<std::string>();
             if (!allowed.insert(permission).second ||
                 (permission != "network" && permission != "files" &&
-                 (!server || (permission != "world" && permission != "storage"))))
+                 (!server || (permission != "world" && permission != "storage" && permission != "accounts"))))
                 throw std::invalid_argument("Invalid or duplicate permission: " + permission);
         }
         if (server == serverSide)
             result.permissions = {allowed.contains("world"), allowed.contains("storage"),
-                                  allowed.contains("network"), allowed.contains("files")};
+                                  allowed.contains("network"), allowed.contains("files"),
+                                  allowed.contains("accounts")};
     }
     if (document.contains("requiresVimp")) {
         const auto target = ResourceVersion::parse(version.substr(0, version.find(' ')));
@@ -419,6 +420,7 @@ void ResourceManager::activate(std::size_t index) {
     allowed.storage = allowed.storage && cap.storage && world_ && storage_;
     allowed.network = allowed.network && cap.network;
     allowed.files = allowed.files && cap.files;
+    allowed.accounts = world_ && allowed.accounts && (limit == limits_.end() || cap.accounts);
     resource.generation = ++generation_;
     IResourceRuntime::LogSink output;
     if (log_)

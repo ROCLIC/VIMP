@@ -161,7 +161,7 @@ const vimpAPI = [
     "returns": "integer?",
     "side": "servidor",
     "call": "players.account(peer)",
-    "description": "Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada",
+    "description": "Con permiso accounts devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada",
     "example": "players.account(\"1\")"
   },
   {
@@ -460,6 +460,17 @@ const vimpAPI = [
     "call": "storage.put(key, value)",
     "description": "Solicita una escritura y devuelve el identificador de petición",
     "example": "storage.put(\"score\", 1)"
+  },
+  {
+    "name": "storage.commit_checked",
+    "params": [
+      "changes:table"
+    ],
+    "returns": "string?",
+    "side": "servidor",
+    "call": "storage.commit_checked(changes)",
+    "description": "Valida hasta seis registros de texto y confirma el lote o devuelve conflict sin escribir",
+    "example": "storage.commit_checked({{key=\"wallet\", before=false, after=\"initial\"}})"
   },
   {
     "name": "storage.put_pair",

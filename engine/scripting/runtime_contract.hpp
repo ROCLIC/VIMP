@@ -18,6 +18,7 @@ struct ScriptPermissions {
     bool storage = true;
     bool network = true;
     bool files = true;
+    bool accounts = false;
 };
 
 struct UiReply {

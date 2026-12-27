@@ -2,7 +2,7 @@
 
 Generada con `python scripts/lua_reference.py --tool ruta_al_ejecutable`. Añade `--check` para comparar con los archivos publicados.
 
-`VimpValue` admite texto, número finito o booleano. El signo ? admite nil. Los tiempos se expresan en segundos salvo indicación expresa. Las funciones que devuelven booleano pueden rechazar la operación. Las capacidades world, storage, files y network dependen del manifiesto y del anfitrión. El destino de red 0 identifica al servidor desde el cliente. Los ejemplos son fragmentos y requieren su contexto, claves, sesiones y dependencias.
+`VimpValue` admite texto, número finito o booleano. El signo ? admite nil. Los tiempos se expresan en segundos salvo indicación expresa. Las funciones que devuelven booleano pueden rechazar la operación. Las capacidades world, storage, files, network y accounts dependen del manifiesto y del anfitrión. El destino de red 0 identifica al servidor desde el cliente. Los ejemplos son fragmentos y requieren su contexto, claves, sesiones y dependencias.
 
 ### `world.spawn_object` · servidor
 
@@ -136,7 +136,7 @@ players.name("1")
 
 ### `players.account` · servidor
 
-Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada.
+Con permiso accounts devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada.
 
 `players.account(peer:string) → integer?`
 
@@ -406,6 +406,16 @@ Solicita una escritura y devuelve el identificador de petición.
 
 ```lua
 storage.put("score", 1)
+```
+
+### `storage.commit_checked` · servidor
+
+Valida hasta seis registros de texto y confirma el lote o devuelve conflict sin escribir.
+
+`storage.commit_checked(changes:table) → string?`
+
+```lua
+storage.commit_checked({{key="wallet", before=false, after="initial"}})
 ```
 
 ### `storage.put_pair` · servidor

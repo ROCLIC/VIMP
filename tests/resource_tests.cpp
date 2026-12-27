@@ -197,6 +197,13 @@ TEST_F(ResourceTest, LuaPairWritesStayAtomicAndRejectMalformedOrUnsupportedReque
     } atomic;
     Store unsupported;
     add("ledger", R"lua(
+        local write = {key="left", before=false, after="paid"}
+        if storage.commit_checked({write, write}) then missing() end
+        if storage.commit_checked({write, {key="right", before="old"}}) then missing() end
+        if storage.commit_checked({write, [4]=write}) then missing() end
+        if storage.commit_checked({{key="left", before=false, after=false}}) then missing() end
+        if storage.commit_checked({{key="left", before=true, after="error"}}) then missing() end
+        if storage.commit_checked({write, bad=true}) then missing() end
         if storage.put_pair("left",true,"left",1) then missing() end
         if storage.put_pair("left",true,"right",{}) then missing() end
         if storage.put_pair("",true,"right",1) then missing() end
@@ -320,17 +327,17 @@ TEST_F(ResourceTest, IsolatesGlobalsAndTimersBetweenSiblingResources) {
 
 TEST_F(ResourceTest, IntersectsResourcePermissionsWithHostAndSide) {
     add("restricted", R"lua(
-        if world or storage or net or files or state.subscribe("7","key") then missing() end
+        if players.account or world or storage or net or files or state.subscribe("7","key") then missing() end
         console.info("restricted")
     )lua");
-    add("regular", "world.spawn_object(1,2,3) net.listen('hello')");
+    add("regular", "if players.account then missing() end world.spawn_object(1,2,3) net.listen('hello')");
     const auto manifest = root / "restricted/resource.json";
     std::ofstream(manifest) << R"({
         "name":"restricted","script":"main.lua","clientScript":"client.lua",
-        "serverPermissions":["world","storage"],"clientPermissions":["network"]
+        "serverPermissions":["world","storage","accounts"],"clientPermissions":["network"]
     })";
     std::ofstream(root / "restricted/client.lua")
-        << "if world or storage or files or not net.listen('hello') then missing() end";
+        << "if players.account or world or storage or files or not net.listen('hello') then missing() end";
     vimp::ResourceManager server(world), client(nullptr);
     server.set_permissions("restricted", {false, false, true, true});
     server.start(root);
@@ -341,7 +348,7 @@ TEST_F(ResourceTest, IntersectsResourcePermissionsWithHostAndSide) {
     client.start(root);
     EXPECT_TRUE(client.receive_network_event(7, "restricted", "hello", true));
     client.stop();
-    for (auto invalid : {R"(["storage"])", R"(["world"])", R"(["network","network"])", R"(["all"])"}) {
+    for (auto invalid : {R"(["accounts"])", R"(["storage"])", R"(["world"])", R"(["network","network"])", R"(["all"])"}) {
         std::ofstream(manifest) << R"({"name":"restricted","clientScript":"client.lua","clientPermissions":)"
                                 << invalid << "}";
         EXPECT_THROW(client.start(root), std::invalid_argument);

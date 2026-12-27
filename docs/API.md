@@ -1,5 +1,9 @@
 # VIMP API map
 
+## Account-bound roleplay
+
+The optional `POST /v1/player/invite` endpoint takes an empty JSON object and a player bearer session. A server-local mapping selects the account and the login name. Invalid sessions receive 401, missing bindings 403, and unavailable signing status 503. The returned ticket binds one server process for up to 30 seconds. The [protocol](PROTOCOL.md) and [resource contracts](RESOURCE_SYSTEM.md) define session and write semantics. The [roleplay resource](../examples/roleplay/README.md) demonstrates two-party trades with authoritative balances.
+
 ## Private voice rooms
 
 Call `Server::set_private_voice_room(id, members)` on the owning thread with a nonzero 16-bit room and unique session IDs. Only the server can replace the roster. Active members need voice negotiation. A suspended member can be retained or removed during the resume window. A suspended outsider cannot be added. An invalid roster leaves every channel unchanged. Membership replaces the previous channel, including a different private room. Removing a member restores the proximity channel. The server accepts at most `maxPlayers` managed rooms.

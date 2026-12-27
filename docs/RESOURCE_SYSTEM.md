@@ -2,6 +2,14 @@
 
 A resource packages code and data under one name. A running instance belongs to one side and one generation. The [manifest guide](RESOURCES.md) and [schema](../sdk/resource.schema.json) describe the accepted fields. The [generated Lua API](LUA_API.md) is the function-level reference.
 
+## Checked writes and account access
+
+An explicit server-only `accounts` permission is required for `players.account`. Omitted permissions never enable this capability. A per-resource host restriction must also allow accounts. Directory invitation bindings and the use of the API are documented in the [roleplay walkthrough](../examples/roleplay/README.md).
+
+`storage.commit_checked` accepts a dense list of one to six distinct keys. Each row contains `key`, `before` and `after`. Use strings for exact comparisons or writes. Boolean false in `before` requires an absent key. Boolean false in `after` verifies the key without modifying it. At least one row must write. An invalid batch returns nil. A queued request has one asynchronous result. Only `committed` confirms all writes. On `conflict` reload the state and revalidate consent. Never retry an uncertain commit blindly.
+
+SQLite checks the preconditions under BEGIN IMMEDIATE without the read cache. PostgreSQL and MariaDB reuse the resource writer lock and take row locks for guarded reads. All participating writers must follow the same locking and comparison protocol. The storage worker operates outside the Lua tick.
+
 ## Loading and isolation
 
 1. [ResourceManager](https://github.com/ROCLIC/VIMP/blob/main/engine/resources/resource_manager.cpp) resolves the selected manifests, versions and dependencies. It validates sources before startup. Automatic discovery and named selection have different bounds. Use the [SDK](SDK.md) to check both sides.

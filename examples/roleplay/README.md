@@ -23,6 +23,22 @@ El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesi�
 
 Usa `--resources examples/roleplay/client --command rp:character --command-arg "get"` en el cliente. También admite `create 1 Luna`, `rename 1 Sol`, `select 1`, `profile 1` y `style 1 hair 3`. La identidad procede de la sesión validada por el dedicado. Un invitado sin vínculo recibe `unbound`. La consola del anfitrión conserva el acceso administrativo. No expongas su orden `rp:run` en la red.
 
+## Venta entre dos jugadores
+
+Arranca dos clientes con sus propias invitaciones y con `--resources examples/roleplay/client --resource-console 1`. El cliente muestra su número de sesión al conectar. Cada persona debe conocer el número de sesión de la otra. La consola de recursos admite comandos locales del cliente y `/quit`. No la combines con el modo de movimiento interactivo. El ejemplo usa dos cuentas autorizadas con artículos y saldo disponibles. Los créditos del ejemplo no tienen valor monetario.
+
+Si las sesiones son 7 y 9 y el vendedor no tiene operaciones anteriores, sigue esta secuencia.
+
+| Participante | Orden | Efecto |
+|---|---|---|
+| Vendedor 7 | `rp:trade status` | Consulta la última secuencia consumida y su estado. |
+| Vendedor 7 | `rp:trade offer 9 1 water 175` | Propone una unidad por 175 al comprador 9 con la secuencia 1. |
+| Comprador 9 | `rp:trade balance` | Consulta su propia cartera. |
+| Comprador 9 | `rp:trade accept 7 1 water 175` | Confirma vendedor, secuencia, artículo y precio exactos. |
+| Ambos | `rp:trade balance` | Verifican el cambio en efectivo e inventario. |
+
+El vendedor puede cancelar una oferta pendiente con `rp:trade cancel 1`. Cada nueva oferta usa la secuencia anterior más uno, incluso tras cancelar o caducar. Se admiten `water`, `kit` y `radio`. Solo hay una oferta vigente por vendedor. Se requieren las sesiones originales y una oferta en memoria durante 30 segundos de simulación. Si una sesión se retira o se reinicia el recurso, la fila pendiente ya no permite cobrar. La confirmación revalida ambos permisos, saldos e inventarios, y compara las dos carteras, las dos autorizaciones y el registro de venta dentro de la misma transacción. Al repetir la última aceptación confirmada se devuelve `already_paid` sin cobrar de nuevo. Los registros anteriores quedan desplazados por nuevas secuencias. Un conflicto exige volver a consultar los datos. La orden de anfitrión `inventory … sell` sigue siendo una operación administrativa local.
+
 ## Contrato
 
 El comando recibe módulo, identificador entero positivo, acción y hasta tres argumentos separados por espacios. `rp` serializa una operación por vez y devuelve `busy` si hay otra en curso. El módulo de reglas recibe por el export `apply` un registro con el comando y el estado previo o texto vacío. Responde con el nuevo registro o con falso para rechazar la acción. `get` consulta sin escribir. El coordinador solo confirma después de recibir `stored`. Los módulos de reglas no tienen acceso al mundo, red, archivos ni base de datos.

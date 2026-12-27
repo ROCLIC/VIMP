@@ -38,7 +38,7 @@
     },
     "serverPermissions": {
       "type": "array", "uniqueItems": true,
-      "items": {"enum": ["world", "storage", "network", "files"]}
+      "items": {"enum": ["world", "storage", "network", "files", "accounts"]}
     },
     "clientPermissions": {
       "type": "array", "uniqueItems": true,

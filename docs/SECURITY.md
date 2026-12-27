@@ -1,5 +1,11 @@
 # Seguridad de la versión 0.1.10
 
+## Identidades y ventas de referencia
+
+El permiso explícito `accounts` permite consultar identificadores persistentes de los participantes. Concédelo solo a recursos propios de confianza. Protege el archivo de vínculos, la clave privada de invitación y los datos del directorio. Los vínculos y la base de roleplay deben recuperarse juntos. La emisión de invitaciones usa sesión autenticada y la vigencia máxima de las nuevas credenciales es de 30 segundos. Ante una revocación urgente, corta además la sesión de juego abierta. El transporte y la custodia de credenciales requieren validación independiente antes de exponer el servicio a Internet.
+
+El [ejemplo de intercambio](../examples/roleplay/README.md) exige oferta y aceptación coincidentes. Cada vendedor conserva solo su última secuencia durable. La autorización para enviar el lote se evalúa antes de ponerlo en la cola de almacenamiento. Una desconexión posterior no revierte un pago ya enviado. Los datos y el dinero son de simulación.
+
 El servidor escucha en `127.0.0.1` por defecto. El objetivo de esta entrega es desarrollo y
 validación de la infraestructura. La prueba de carga de esta entrega cubre sesiones breves
 en loopback. La operación pública requiere validar el despliegue y la capacidad sostenida.

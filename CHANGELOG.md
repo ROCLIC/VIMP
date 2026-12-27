@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Nueva consola opcional de recursos, ofertas con aceptación explícita y escrituras condicionales para confirmar el intercambio de una sola vez. El identificador persistente se limita al permiso de servidor `accounts`.
+
 - Prueba multiplataforma de límites de Lua con dependencias, reinicios y contención de SQLite.
 - El directorio puede emitir invitaciones de cuenta para un dedicado privado. El ejemplo de roleplay permite gestionar los personajes propios a través de la sesión verificada.
 

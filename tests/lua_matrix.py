@@ -83,6 +83,7 @@ def run(bins, folder):
     write_contention_probe(root)
     subprocess.run([*cmd,"--run-for-ms","350"],capture_output=True,timeout=6,check=True)
     # ROCLIC
+    os.utime(lease)
     with closing(sqlite3.connect(database)) as writer:
         writer.execute("INSERT INTO resource_values VALUES ('contention','balance',7.0)")
         writer.commit()
@@ -93,6 +94,7 @@ def run(bins, folder):
         def observe(predicate):
             end = time.monotonic() + 7
             while time.monotonic() < end and proc.poll() is None:
+                os.utime(lease)
                 try:
                     frame = json.loads((folder/"panel.json").read_bytes())
                     states = {r["name"]:r["active"] for r in frame["resources"]}
@@ -137,6 +139,7 @@ def run(bins, folder):
             observe(stopped)
             deadline = time.monotonic() + 5
             while "ticks advanced while four writes were blocked" not in log.read_text(errors="replace"):
+                os.utime(lease)
                 assert proc.poll() is None and time.monotonic() < deadline, log.read_text(errors="replace")
                 time.sleep(.02)
             lease.unlink()

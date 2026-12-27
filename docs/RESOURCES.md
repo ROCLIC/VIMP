@@ -177,7 +177,7 @@ La herramienta compila Lua en modo texto sin ejecutar los scripts durante la ins
 
 ## Permisos y diagnóstico
 
-Las listas opcionales `serverPermissions` y `clientPermissions` limitan las capacidades de cada lado. Ambos admiten `network` y `files`. Solo el servidor admite `world` y `storage`. Una lista vacía desactiva esas capacidades. Omitir el campo mantiene el acceso anterior sujeto al contexto y a los servicios disponibles. El anfitrión puede restringir cada nombre con `set_permissions` antes de iniciar el gestor. Los archivos de interfaz declarados se distribuyen aparte de la API Lua de lectura.
+Las listas opcionales `serverPermissions` y `clientPermissions` limitan las capacidades de cada lado. Ambos admiten `network` y `files`. Solo el servidor admite `world`, `storage` y `accounts`. El permiso `accounts` para consultar identificadores verificados exige declaración explícita, incluso cuando las demás capacidades conservan sus valores anteriores. Una lista vacía desactiva esas capacidades. Omitir el campo mantiene el acceso anterior sujeto al contexto y a los servicios disponibles. El anfitrión puede restringir cada nombre con `set_permissions` antes de iniciar el gestor. Los archivos de interfaz declarados se distribuyen aparte de la API Lua de lectura.
 
 `vimp-resource profile <raíz>` y `profile-client` muestran por recurso `name`, `version`, `dependencies`, `active`, `failure`, tiempos y memoria Lua. Una parada voluntaria no añade un error. Ante un fallo de tick, el gestor desactiva la rama y mantiene el motivo hasta su reactivación. Corrige el código y usa `reload_resource` empezando por la dependencia. Los dependientes desactivados se reanudan de forma explícita.
 

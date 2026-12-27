@@ -42,7 +42,7 @@ struct ScriptRuntime::Context {
     explicit Context(IGameAdapter *adapter, const LogSink &output, const RequestSink &events,
                      const NetworkSink &network, const StorageSink &storageSink,
                      const TransactionSink &transactionSink,
-                     ResourceSettings config, ResourceFiles assets, ResourceBudget limits)
+                     ResourceSettings config, ResourceFiles assets, ResourceBudget limits, bool accounts)
         : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
           settings(std::move(config)), fileData(std::move(assets)), budget(limits) {
 #if LUA_VERSION_NUM >= 505
@@ -134,11 +134,13 @@ struct ScriptRuntime::Context {
                 return entry->name;
             return std::nullopt;
         });
-        roster.set_function("account", [this](std::string_view peer) -> std::optional<lua_Integer> {
-            if (const auto *entry = find_session(peer); entry && entry->accountId)
-                return entry->accountId;
-            return std::nullopt;
-        });
+        if (world && accounts) {
+            roster.set_function("account", [this](std::string_view peer) -> std::optional<lua_Integer> {
+                if (const auto *entry = find_session(peer); entry && entry->accountId)
+                    return entry->accountId;
+                return std::nullopt;
+            });
+        }
         roster.set_function("ping", [this](std::string_view peer) -> std::optional<double> {
             if (const auto *entry = find_session(peer))
                 return entry->pingMs;
@@ -274,6 +276,55 @@ struct ScriptRuntime::Context {
                                : std::optional<std::string>{};
             });
             if (transactionSink) {
+                api.set_function("commit_checked", [transactionSink](const sol::object &input)
+                        -> std::optional<std::string> {
+                    if (input.get_type() != sol::type::table)
+                        return {};
+                    const auto entries = input.as<sol::table>();
+                    const auto count = entries.size();
+                    if (!count || count > 6)
+                        return {};
+                    std::vector<StorageChange> changes;
+                    bool writes = false;
+                    const auto decode = [](const sol::object &field,
+                                           std::optional<ResourceSetting> &value) {
+                        if (field.get_type() == sol::type::boolean)
+                            return !field.as<bool>();
+                        if (field.get_type() != sol::type::string)
+                            return false;
+                        auto text = field.as<std::string_view>();
+                        if (text.size() > max_resource_event_text_bytes)
+                            return false;
+                        value = std::string(text);
+                        return true;
+                    };
+                    for (const auto &pair : entries) {
+                        if (pair.first.get_type() != sol::type::number ||
+                            !pair.first.is<lua_Integer>() || pair.first.as<lua_Integer>() < 1 ||
+                            static_cast<std::size_t>(pair.first.as<lua_Integer>()) > count ||
+                            pair.second.get_type() != sol::type::table || changes.size() >= count)
+                            return {};
+                        const auto row = pair.second.as<sol::table>();
+                        const auto key = row.raw_get<sol::object>("key");
+                        if (key.get_type() != sol::type::string)
+                            return {};
+                        const auto name = key.as<std::string_view>();
+                        if (!valid_resource_name(name) ||
+                            std::ranges::find(changes, name, &StorageChange::key) != changes.end())
+                            return {};
+                        StorageChange change{std::string(name), {}, StorageCondition{}};
+                        if (!decode(row.raw_get<sol::object>("before"), change.condition->expected) ||
+                            !decode(row.raw_get<sol::object>("after"), change.value))
+                            return {};
+                        change.condition->verifyOnly = !change.value;
+                        writes = writes || change.value.has_value();
+                        changes.push_back(std::move(change));
+                    }
+                    if (writes && changes.size() == count)
+                        if (const auto id = transactionSink(changes))
+                            return std::to_string(*id);
+                    return {};
+                });
                 api.set_function("put_pair", [this, transactionSink](std::string_view first,
                         const sol::object &a, std::string_view second,
                         const sol::object &b) -> std::optional<std::string> {
@@ -1089,7 +1140,7 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
         throw std::invalid_argument("Each script must have 1..65536 bytes");
     auto staging =
         std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, transactions_, std::move(settings),
-                                  std::move(assets), budget);
+                                  std::move(assets), budget, permissions.accounts);
     staging->probe = probe_;
     staging->nativeAccess = {permissions.world && world_,
                              world_ ? natives::Side::Server : natives::Side::Client};

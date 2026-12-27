@@ -20,7 +20,7 @@ records.unpack bytes:string;string|integer...;Recupera los campos o devuelve cer
 players.count;integer;Cuenta las sesiones disponibles;
 players.get index:integer;string?,string?;Busca identificador y nombre desde el índice 1;1
 players.name peer:string;string?;Lee el nombre de una sesión;"1"
-players.account peer:string;integer?;Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada;"1"
+players.account peer:string;integer?;Con permiso accounts devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada;"1"
 players.ping peer:string;number?;Consulta el tiempo de ida y vuelta en ms;"1"
 files.read name:string;string?;Lee un archivo declarado en el manifiesto;"menu.txt"
 console.info message:string;boolean;Escribe en el registro dentro de la cuota;"ready"
@@ -47,6 +47,7 @@ exports.declare name:string fn:function;void;Valida fn y registra el nombre. on_
 exports.call target:string name:string value:VimpValue;boolean;Solicita un export de una dependencia;"base", "score", 1
 storage.get key:string;string?;Solicita una lectura y devuelve el identificador de petición;"score"
 storage.put key:string value:VimpValue;string?;Solicita una escritura y devuelve el identificador de petición;"score", 1
+storage.commit_checked changes:table;string?;Valida hasta seis registros de texto y confirma el lote o devuelve conflict sin escribir;{{key="wallet", before=false, after="initial"}}
 storage.put_pair first:string a:VimpValue second:string b:VimpValue;string?;Encola dos escrituras atómicas del recurso y devuelve un solo identificador;"left", 1, "right", 2
 storage.erase key:string;string?;Solicita borrar una clave y devuelve el identificador de petición;"score"
 state.get key:string;VimpValue?;Lee el estado local del recurso;"mode"
@@ -143,7 +144,7 @@ def generate(tool, output, check):
             "Añade `--check` para comparar con los archivos publicados.", "",
             "`VimpValue` admite texto, número finito o booleano. El signo ? admite nil. "
             "Los tiempos se expresan en segundos salvo indicación expresa. Las funciones que devuelven "
-            "booleano pueden rechazar la operación. Las capacidades world, storage, files y network "
+            "booleano pueden rechazar la operación. Las capacidades world, storage, files, network y accounts "
             "dependen del manifiesto y del anfitrión. El destino de red 0 identifica al servidor desde el cliente. "
             "Los ejemplos son fragmentos y requieren su contexto, claves, sesiones y dependencias.", ""]
     tables = set()

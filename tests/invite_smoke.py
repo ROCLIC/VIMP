@@ -150,7 +150,12 @@ def main():
         assert first.wait(timeout=8) == second.wait(timeout=8) == 0
 
         private, private_port, private_status, private_log = launch("resume", heartbeat=100, timeout=600)
-        ticket = issue(60, private_status)
+        from game_invite import issue as account_issue
+
+        def bound_ticket():
+            return account_issue(read_key(key), private_status, "Invited", 60, account_id=20)
+
+        ticket = bound_ticket()
         proxy = cleanup.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
         proxy.bind(("127.0.0.1", 0))
         backends = [cleanup.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
@@ -190,8 +195,10 @@ def main():
                 env=dict(os.environ, VIMP_JOIN_TICKET=ticket), stdout=output, stderr=subprocess.STDOUT)
         cleanup.callback(stop, reconnecting)
         until(lambda: "Handshake complete; session 1" in client_log.read_text(encoding="utf-8"))
+        connect(private_port, "Invited", bound_ticket())
         cut.set()
         until(lambda: "Session 1 waiting for reconnect" in private_log.read_text(encoding="utf-8"))
+        connect(private_port, "Invited", bound_ticket())
         switched.set()
         cut.clear()
         try:

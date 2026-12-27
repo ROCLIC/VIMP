@@ -4,6 +4,7 @@ import argparse
 from contextlib import ExitStack
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import socket
@@ -30,6 +31,8 @@ def check(bins, root, stack):
     suffix = ".exe" if os.name == "nt" else ""
     server = bins / ("vimp-server" + suffix)
     client = bins / ("vimp-client" + suffix)
+    launch(server, root, "inventory 20 add water 2", "[RESOURCE:rp] rp stored 0 0 2 0 0 0 0")
+    launch(server, root, "economy 21 credit 500", "[RESOURCE:rp] rp stored 500 0 0 0 0 1 500")
     store = DirectoryStore(root / "directory.sqlite")
     auth = PlayerAuth(store)
     password = secrets.token_urlsafe(24)
@@ -100,6 +103,7 @@ def check(bins, root, stack):
         return result["ticket"]
 
     def command(name, text, marker, *, grant=None, topic="character", resources=None):
+        os.utime(lease)
         credential = grant or ticket(name)
         execution = subprocess.run(
             [client, "--port", str(port), "--name", name, "--run-for-ms", "1100",
@@ -126,16 +130,80 @@ def check(bins, root, stack):
     command("alice", "profile 1", "read 58 Luna 1 0 0 0")
     guest = issue(read_key(key), status, "alice", 30)
     command("alice", "get", "unbound", grant=guest)
+    def connect(name):
+        os.utime(lease)
+        path = root / (name + ".log")
+        with path.open("wb") as output:
+            player = subprocess.Popen(
+                [client, "--port", str(port), "--name", name, "--resources", REFERENCE / "client",
+                 "--resource-console", "1", "--run-for-ms", "55000"],
+                stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT,
+                env=dict(os.environ, VIMP_JOIN_TICKET=ticket(name)))
+        stack.callback(stop, player)
+        session = until(lambda: re.search(r"Handshake complete; session (\d+)", path.read_text()))
+        return player, path, session[1]
+
+    def send(player, text, marker):
+        os.utime(lease)
+        handle, path, _ = player
+        before = path.stat().st_size
+        handle.stdin.write((text + "\n").encode())
+        handle.stdin.flush()
+        try:
+            until(lambda: marker.encode() in path.read_bytes()[before:])
+        except AssertionError as exc:
+            raise AssertionError((text, marker, path.read_text()[-1200:], log.read_text()[-1600:])) from exc
+
+    alice = connect("alice")
+    bob = connect("bob")
+    seller, buyer = alice[2], bob[2]
+    send(alice, "rp:trade status", "rp status 0 none")
+    send(alice, "rp:trade " + "x" * 200, "Rejected input line")
+    send(alice, f"rp:trade offer {seller} 1 water 175", "rp denied")
+    send(alice, f"rp:trade offer {buyer} 1 water 501", "rp denied")
+    send(alice, f"rp:trade offer {buyer} 1 water 175", f"rp offered {seller} 1 water 175")
+    until(lambda: f"rp offered {seller} 1 water 175" in bob[1].read_text())
+    send(bob, "rp:trade balance", "rp read 500 0 0 0 0 1 500")
+    send(bob, f"rp:trade accept {seller} 1 water 1", "rp denied")
+    send(alice, "rp:trade cancel 1", "rp cancelled 1")
+    send(bob, f"rp:trade accept {seller} 1 water 175", "rp expired")
+    send(alice, f"rp:trade offer {buyer} 2 water 175", f"rp offered {seller} 2 water 175")
+    send(bob, f"rp:trade accept {seller} 2 water 175", "rp paid 2")
+    send(bob, f"rp:trade accept {seller} 2 water 175", "rp already_paid 2")
+    send(alice, f"rp:trade offer {buyer} 2 water 175", "rp conflict")
+    send(alice, "rp:trade balance", "rp read 175 0 1 0 0 1 175")
+    send(bob, "rp:trade balance", "rp read 325 0 1 0 0 2 -175")
+    send(alice, "rp:trade status", "rp status 2 paid")
+
+    def disconnect(player):
+        handle, path, _ = player
+        handle.stdin.write(b"/quit\n")
+        handle.stdin.close()
+        assert handle.wait(timeout=6) == 0 and "Disconnected cleanly" in path.read_text(), path.read_text()
+
+    send(alice, f"rp:trade offer {buyer} 3 water 175", f"rp offered {seller} 3 water 175")
+    disconnect(bob)
+    until(lambda: f"Client {buyer} disconnected" in log.read_text())
+    bob = connect("bob")
+    assert bob[2] != buyer
+    send(bob, f"rp:trade accept {seller} 3 water 175", "rp expired")
+    send(alice, "rp:trade status", "rp status 3 expired")
+    disconnect(alice)
+    disconnect(bob)
     post("logout", tokens["alice"])
     post("invite", tokens["alice"], expected=401)
     lease.unlink()
     assert proc.wait(timeout=5) == 0
     assert "Disabled " not in log.read_text()
     launch(server, root, "characters 20 get", "[RESOURCE:rp] rp read 1 Luna - -")
-    print("Authenticated character ownership and isolation passed")
+    launch(server, root, "inventory 20 get", "[RESOURCE:rp] rp read 175 0 1 0 0 1 175")
+    launch(server, root, "inventory 21 get", "[RESOURCE:rp] rp read 325 0 1 0 0 2 -175")
+    print("Authenticated character ownership, two-party sales and durable balances passed")
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Assertions required")
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", required=True, type=Path)
     args = parser.parse_args()
