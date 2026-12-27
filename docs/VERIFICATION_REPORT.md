@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `9cbd7782f66da5cd9dfbbbc536c561c4740c896a`
+
+La revisión desde c1a273e comprobó el historial limitado de ventas y compras, las seis condiciones de la transacción, la consulta ligada a la cuenta, la interfaz local y las pruebas de recuperación. La revisión inicial detectó una diferencia de permisos durante la suspensión. Tras aplicar la autorización de la cartera a ambas consultas y probar el formato de cinco campos, se aprobó 9cbd778. El dictamen funcional es independiente de la integración continua. S36-05 y G12 siguen pendientes.
+
+## Auditoría de invitaciones locales y copias de vínculos del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `2db13a8d3d0509687346943dd8f6f83b36517a98`
 
 La revisión independiente desde 4aa52ca cubrió la entrega de invitaciones al launcher, la cancelación durante la espera, la comprobación del puerto, el filtrado de datos de presencia y las copias del mapa de cuentas. En la primera revisión se detectó que el ejemplo instalado remitía a archivos ausentes. La prueba de procedencia ampliada reprodujo el problema. Tras incluir los pasos locales en la guía y enlazar la prueba en el repositorio se verificó la instalación temporal. G11 aprobó 2db13a8. Las pruebas en internet, la firma de producción y la integración del juego siguen fuera de esta revisión.
