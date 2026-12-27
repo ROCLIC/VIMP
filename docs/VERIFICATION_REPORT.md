@@ -2,9 +2,25 @@
 
 ## Estado del bloque 08
 
-**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). De los 11 controles verificados en la revisión anterior, G11 se reabre para el incremento de recuperación. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
+**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 11 de 12 controles verificados. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
 
 ## Auditoría independiente del bloque 08
+
+**Auditoría independiente bloque 08** `APPROVED` `4b914899db640c0f7794ddcd6db3f2ffa5c4435d`
+
+La revisión independiente confirmó la restauración aislada con renovación de credenciales en 6028dd1, la identificación de la caché en 7c3e5bd y la lectura opcional del catálogo en 4b91489. La aprobación funcional conserva los límites de la revisión inicial. La CI y la publicación web se comprueban por separado.
+
+## Operación del directorio
+
+En Windows con LLVM MinGW se ejecutaron 52 de 52 pruebas y 349 casos nativos distintos en ambas revisiones de los servicios. La [primera batería](validation/directory-ops-windows.json) tardó 452,85 s y la [segunda](validation/catalog-ops-windows.json) 429,55 s. La primera incluyó también una repetición del contrato con los servicios instalados.
+
+En una prueba adicional con dos procesos HTTPS de la web en bucle local, el navegador pudo leer la única entrada pública desde el origen autorizado. Desde el otro origen el navegador bloqueó la lectura. El directorio se ejecutó con un certificado temporal de pruebas. La prueba no acredita el despliegue de un directorio público. [Instrucciones del servicio](DIRECTORY.md#consultar-desde-el-portal).
+
+El [ensayo de recuperación](DIRECTORY_RECOVERY.md#límites-de-la-prueba) utilizó dos procesos de directorio y 500 servidores registrados en un equipo. Mientras una transacción mantenía escrituras pendientes, el origen respondió 200 a la sonda de proceso y 503 a la de disponibilidad. La copia de 270.336 bytes tardó 176,02 ms. Restaurarla en otra base tardó 161,37 ms, incluido el arranque del comando. Ninguno de los 500 servidores apareció conectado inicialmente. Cada proceso rechazó el token del otro. Fue una sola ejecución. Faltan pruebas de traslado entre equipos y tiempos de recuperación con operadores reales.
+
+La [ejecución original](https://github.com/ROCLIC/VIMP/actions/runs/51963551958) recuperó una caché con cero paquetes reutilizables en Windows. La [siguiente](https://github.com/ROCLIC/VIMP/actions/runs/51964434667) guardó la nueva clave tras completar la matriz de Windows y Linux.
+
+## Auditoría inicial del bloque 08
 
 **Auditoría independiente bloque 08** `APPROVED` `93c349842c8e38d8e52e16ec5da0cce973c1db2e`
 

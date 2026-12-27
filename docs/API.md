@@ -16,7 +16,9 @@ The origin is configured by the operator. Use HTTPS remotely. Send JSON for POST
 
 | Method and path | Inputs and purpose |
 |---|---|
-| `GET /v1/health` | Service health. |
+| `GET /v1/live` | HTTP 200 with status `live` when the handler responds. No database access. |
+| `GET /v1/ready` | HTTP 200 with status `ready` on write admission, or 503 with status `unavailable` and `Retry-After: 1`. No changes committed. |
+| `GET /v1/health` | Public snapshot and aggregate metrics check. |
 | `GET /v1/servers` | Public discovery with [bounded query options](../services/directory_query.py). |
 | `POST /v1/heartbeat` | Server enrollment bearer token and `players`, `capacity`, `online`. A successful update returns 204. |
 | `POST /v1/private` | Private discovery. A listing is separate from the invitation to join. |
@@ -24,5 +26,7 @@ The origin is configured by the operator. Use HTTPS remotely. Send JSON for POST
 | `POST /v1/player/login` | Exact fields `name` and `password`. The player session is scoped to the directory. |
 | `POST /v1/player/session` and `POST /v1/player/logout` | Player bearer token and an empty JSON object. |
 | `POST /v1/player/profile` | Player bearer token, profile `name` and `mode`. |
+
+The read quota applies to all probes. Only successful public catalog reads support an explicit [HTTPS origin](DIRECTORY.md#consultar-desde-el-portal). No cross-origin credentials are enabled. See the [recovery guide](DIRECTORY_RECOVERY.md) for backup, restore and re-enrollment.
 
 [Admin routes](../services/panel_api.py) have a separate operator session, permissions and request checks. Use the [panel guide](PANEL.md) for access control and process management. Keep secrets out of URLs, logs and resource messages. Review the [trust boundaries](SECURITY.md) before exposing a service.
