@@ -5,8 +5,10 @@ from contextlib import ExitStack, closing
 from getpass import getpass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hmac
 import ipaddress
 import json
+import os
 import pathlib
 import re
 import socket
@@ -23,6 +25,7 @@ from operator_auth import OperatorAuth
 from panel_api import PanelRoutes
 from player_auth import PlayerAuth
 from game_invite import issue, read_key
+from private_file import create_private
 
 
 def parse_catalog_origin(value):
@@ -86,24 +89,47 @@ def unique_object(pairs):
     return result
 
 
+def approved_bindings(store, key, bindings, expected_tag=None):
+    if bindings.is_symlink() or not bindings.is_file() or bindings.stat().st_nlink != 1:
+        raise ValueError("Expected a regular bindings file without links")
+    with bindings.open("rb") as source:
+        raw = source.read(262145)
+    if len(raw) > 262144:
+        raise ValueError("Too many player bindings")
+    ids = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_object)
+    if (not isinstance(ids, dict) or not 1 <= len(ids) <= 4096 or
+            any(type(i) is not int or not 1 <= i <= 2147483647 for i in ids.values()) or
+            len(set(ids.values())) != len(ids)):
+        raise ValueError("Expected unique positive player bindings")
+    with closing(store.connect()) as db:
+        for name in ids:
+            if not db.execute("SELECT 1 FROM player_accounts WHERE name=?", (name,)).fetchone():
+                raise ValueError("Player binding requires an existing account")
+    data = (json.dumps(ids, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+    tag = hmac.digest(key, b"VIMP-BINDINGS-1\n" + data, "sha256").hex()
+    if expected_tag is not None and (not re.fullmatch("[0-9a-f]{64}", expected_tag) or
+                                     not hmac.compare_digest(expected_tag, tag)):
+        raise ValueError("Bindings do not match the approved server and account mapping")
+    return ids, data, tag
+
+
+def copy_bindings(store, key_path, source, destination, expected_tag):
+    _, data, tag = approved_bindings(store, read_key(key_path), source, expected_tag)
+    with os.fdopen(create_private(destination), "wb") as output:
+        if output.write(data) != len(data):
+            raise OSError("Incomplete bindings copy")
+        output.flush()
+        os.fsync(output.fileno())
+    return tag
+
+
 class AccountInvitations:
     """Explicit local approval for access to existing roleplay accounts on one server."""
 
-    def __init__(self, store, key, status, bindings):
+    def __init__(self, store, key, status, bindings, *, expected_tag=None):
         self.status = status
         self.key = read_key(key)
-        if bindings.stat().st_size > 262144:
-            raise ValueError("Too many player bindings")
-        ids = json.loads(bindings.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
-        if (not isinstance(ids, dict) or not 1 <= len(ids) <= 4096 or
-                any(type(i) is not int or not 1 <= i <= 2147483647 for i in ids.values()) or
-                len(set(ids.values())) != len(ids)):
-            raise ValueError("Expected unique positive player bindings")
-        with closing(store.connect()) as db:
-            for name in ids:
-                if not db.execute("SELECT 1 FROM player_accounts WHERE name=?", (name,)).fetchone():
-                    raise ValueError("Player binding requires an existing account")
-        self.ids = ids
+        self.ids, _, _ = approved_bindings(store, self.key, bindings, expected_tag)
 
     def invite(self, account, *, local_port=None):
         if account not in self.ids:
@@ -350,6 +376,7 @@ def main():
     serve.add_argument("--player-join-key", type=pathlib.Path)
     serve.add_argument("--player-status-file", type=pathlib.Path)
     serve.add_argument("--player-bindings", type=pathlib.Path)
+    serve.add_argument("--player-bindings-tag")
     serve.add_argument("--tls-cert")
     serve.add_argument("--tls-key")
     serve.add_argument("--admin-origin")
@@ -399,6 +426,12 @@ def main():
     grant.add_argument("action", choices=("register", "recover"))
     grant.add_argument("name")
     grant.add_argument("output", type=pathlib.Path)
+    for action in ("bindings-backup", "bindings-restore"):
+        command = operations.add_parser(action)
+        command.add_argument("--key", type=pathlib.Path, required=True)
+        command.add_argument("source", type=pathlib.Path)
+        command.add_argument("output", type=pathlib.Path)
+        command.add_argument("--tag", required=action == "bindings-restore")
     args = parser.parse_args()
     try:
         if args.operation == "serve" and args.manage_vehicle_db is not None:
@@ -408,6 +441,12 @@ def main():
                 directory_db.exists() and vehicle_db.exists() and directory_db.samefile(vehicle_db)
             ):
                 raise ValueError("The vehicle database must be separate from the directory database")
+        if args.operation in ("bindings-backup", "bindings-restore"):
+            if not pathlib.Path(args.database).is_file():
+                raise ValueError("Bindings require an existing directory")
+            tag = copy_bindings(DirectoryStore(args.database), args.key, args.source, args.output, args.tag)
+            print(tag)
+            return 0
         store = DirectoryStore(args.database)
         if args.operation == "enroll":
             print(store.enroll(args.id, args.name, args.host, args.port, private=args.private))
@@ -478,9 +517,10 @@ def main():
                 if panel and tls is not None and not panel.secure:
                     raise ValueError("Use an HTTPS panel origin with a TLS listener")
                 sources = (args.player_join_key, args.player_status_file, args.player_bindings)
-                if any(sources) and not all(sources):
+                if (any(sources) or args.player_bindings_tag is not None) and not all(sources):
                     raise ValueError("Player invitations require key, status file and bindings")
-                game = AccountInvitations(store, *sources) if all(sources) else None
+                game = (AccountInvitations(store, *sources, expected_tag=args.player_bindings_tag)
+                        if all(sources) else None)
                 server = stack.enter_context(DirectoryHTTPServer(
                     (str(args.host), args.port), store, tls, panel, catalog_origin=args.catalog_origin, game=game))
                 print(f"VIMP directory listening on {server.server_address[0]}:{server.server_port}", flush=True)

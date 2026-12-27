@@ -27,6 +27,48 @@ from game_invite import issue, read_key
 from player_auth import PlayerAuth
 
 
+def check_bindings(root, store, key, status, bindings):
+    backup = root / "bindings.backup"
+    restored = root / "bindings.restored"
+    invalid = root / "bindings.invalid"
+    tool = [sys.executable, "-B", REFERENCE.parents[1] / "services/directory_server.py",
+            "--database", root / "directory.sqlite"]
+
+    def copy(action, source, target, *options, ok=True):
+        result = subprocess.run([*tool, action, "--key", key, source, target, *options],
+                                capture_output=True, text=True, timeout=8)
+        assert (result.returncode == 0) == ok, (action, result.returncode)
+        assert read_key(key).hex() not in result.stdout + result.stderr
+        if not ok:
+            assert not result.stdout
+        return result.stdout.strip()
+
+    tag = copy("bindings-backup", bindings, backup)
+    assert re.fullmatch("[0-9a-f]{64}", tag)
+    expected = backup.read_bytes()
+    assert json.loads(expected) == {"alice": 20, "bob": 21}
+    if os.name != "nt":
+        assert not backup.stat().st_mode & 0o077
+    copy("bindings-backup", bindings, backup, ok=False)
+    assert backup.read_bytes() == expected
+    copy("bindings-restore", backup, restored, ok=False)
+    invalid.write_text('{"bob":20,"alice":21}')
+    copy("bindings-restore", invalid, restored, "--tag", tag, ok=False)
+    assert not restored.exists()
+    other = root / "other.key"
+    other.write_text(secrets.token_hex(32), encoding="ascii")
+    other.chmod(0o600)
+    for secret, source, approval in ((key, invalid, tag), (other, backup, tag), (key, backup, "")):
+        try:
+            AccountInvitations(store, secret, status, source, expected_tag=approval)
+        except ValueError:
+            continue
+        raise AssertionError("Unapproved mapping accepted")
+    assert copy("bindings-restore", backup, restored, "--tag", tag) == tag
+    assert restored.read_bytes() == expected
+    return AccountInvitations(store, key, status, restored, expected_tag=tag)
+
+
 def live_ui(tool, client, port, ticket, lease, browser_path):
     from playwright.sync_api import expect, sync_playwright
     from nui_bridge_smoke import preview, fragmented_rejection
@@ -113,6 +155,8 @@ def check(bins, root, stack, live=False, browser_path=None):
         raise AssertionError("Accepted invalid account bindings")
     bindings.write_text('{"alice":20,"bob":21}')
     game = AccountInvitations(store, key, status, bindings)
+    if not live:
+        game = check_bindings(root, store, key, status, bindings)
     http = stack.enter_context(DirectoryHTTPServer(("127.0.0.1", 0), store, game=game))
     thread = threading.Thread(target=http.serve_forever, daemon=True)
     thread.start()

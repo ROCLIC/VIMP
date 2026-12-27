@@ -25,6 +25,28 @@ El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesi�
 
 Usa `--resources examples/roleplay/client --command rp:character --command-arg "get"` en el cliente. También admite `create 1 Luna`, `rename 1 Sol`, `select 1`, `profile 1` y `style 1 hair 3`. La identidad procede de la sesión validada por el dedicado. Un invitado sin vínculo recibe `unbound`. La consola del anfitrión conserva el acceso administrativo. No expongas su orden `rp:run` en la red.
 
+## Custodia de los vínculos por servidor
+
+Usa una clave de invitaciones distinta por dedicado. En una carpeta privada del operador, conserva archivos normales sin enlaces. Para crear la primera copia revisa con cada titular la correspondencia entre cuenta e identificador. Verifica que las cuentas existan en el directorio. Con las escrituras detenidas, ejecuta desde la raíz del proyecto en PowerShell.
+
+~~~powershell
+$tag = python services/directory_server.py --database private/directory.sqlite bindings-backup --key private/join.key private/bindings.json private/bindings.backup.json
+if ($LASTEXITCODE -ne 0) { throw "Falló la copia de vínculos" }
+$tag
+~~~
+
+Guarda el valor de 64 caracteres en la configuración protegida del operador. Al iniciar el directorio con los parámetros anteriores, añade la opción `--player-bindings-tag $tag`. El servicio valida la correspondencia mediante HMAC-SHA256 con la clave de ese dedicado. El orden y la sangría del JSON son irrelevantes. Sin la opción se mantiene la validación de cuentas y números únicos del formato anterior. Protege también el archivo de estado y las carpetas de trabajo. La copia contiene nombres e identificadores sin cifrar. Mantén la clave en custodia separada.
+
+Para probar la recuperación con el valor guardado, usa un destino nuevo. En posteriores copias puedes exigir el mismo valor con la opción `--tag $tag`.
+
+~~~powershell
+$tag = Read-Host "Etiqueta aprobada del dedicado"
+python services/directory_server.py --database private/directory.sqlite bindings-restore --key private/join.key private/bindings.backup.json private/bindings.restored.json --tag $tag
+if ($LASTEXITCODE -ne 0) { throw "Falló la restauración de vínculos" }
+~~~
+
+Comprueba la restauración antes de usar el archivo recuperado con `--player-bindings` y la etiqueta aprobada. Ambos comandos rechazan sobrescribir un destino. Las copias del directorio y de los recursos se hacen por separado. La etiqueta cubre solo el mapa de vínculos. La recuperación exige la clave original y las cuentas correspondientes. Para rotar la clave o modificar un vínculo, aprueba nuevamente el mapa y actualiza el valor protegido. Recuperar juntos un mapa y una etiqueta antiguos puede reactivar permisos anteriores.
+
 ## Interfaz local
 
 También puedes [abrir la interfaz del cliente](../../docs/SDK.md#interfaz-con-sesión-local) para seleccionar personajes y consultar la cartera. La pantalla de comercio muestra los términos antes de confirmar. Cambiar un campo invalida la confirmación pendiente. Cada cuenta utiliza su propio cliente y una dirección local distinta.

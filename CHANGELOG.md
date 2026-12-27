@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El directorio añade copias privadas y restauración de los [vínculos de cuentas por servidor](examples/roleplay/README.md#custodia-de-los-vínculos-por-servidor). La comprobación de la etiqueta al arrancar es opcional. Los vínculos requieren archivos normales sin enlaces simbólicos o duros.
+
 - El launcher de Windows ya permite entrar con una cuenta vinculada en un servidor privado de la misma máquina. La invitación se entrega al cliente sin copiarla a mano. Se conservan la conexión directa y los códigos manuales.
 
 - La interfaz de roleplay puede conectarse al cliente independiente en una sesión local. Conserva su secuencia al recargar la pestaña. La consola rechaza caracteres no ASCII sin convertir importes en cantidades distintas.
