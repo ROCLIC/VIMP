@@ -16,3 +16,9 @@ __pycache__/
 *.sqlite-wal
 
 /sdk/nui/node_modules/
+
+# Local release signing material
+*.dpapi
+*.seed
+*.pfx
+*.p12

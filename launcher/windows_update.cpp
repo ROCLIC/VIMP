@@ -98,29 +98,6 @@ void fetch(const std::string &origin, std::wstring path, std::uintmax_t start,
     }
 }
 
-Json checked(const std::string &data, const std::string &pub) {
-    require(data.size() > 64 && pub.size() == 32, "signature");
-    Key key(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr,
-                reinterpret_cast<const unsigned char *>(pub.data()), pub.size()), EVP_PKEY_free);
-    Context context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
-    const auto raw = reinterpret_cast<const unsigned char *>(data.data());
-    require(key && context && EVP_DigestVerifyInit(context.get(), nullptr, nullptr, nullptr, key.get()) == 1 &&
-            EVP_DigestVerify(context.get(), raw, 64, raw + 64, data.size() - 64) == 1, "signature");
-    auto payload = data.substr(64);
-    require(payload.starts_with(prefix), "format");
-    auto json = Json::parse(payload.substr(sizeof(prefix) - 1));
-    require(json.at("serial").is_number_unsigned() && json.at("serial") > 0 &&
-            json.at("files").size() == names.size(), "manifest");
-    for (auto name : names) {
-        const auto &file = json.at("files").at(name);
-        auto hash = file.at("sha256").get<std::string>();
-        require(hash.size() == 64 && hash.find_first_not_of("abcdef0123456789") == std::string::npos &&
-                file.at("size").is_number_unsigned() && file.at("size") > 0 && file.at("size") <= limit,
-                "manifest");
-    }
-    return json;
-}
-
 bool matches(const fs::path &file, const Json &info) {
     safe(file);
     return fs::exists(file) && fs::file_size(file) == info.at("size") && digest(file) == info.at("sha256").get<std::string>();

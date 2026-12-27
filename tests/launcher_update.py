@@ -34,7 +34,47 @@ class Feed(BaseHTTPRequestHandler):
         self.wfile.write(chunk)
 
 
+def protected_release(binary, temp):
+    tool = binary / "vimp-release.exe"
+    vault = temp / "signing profile"
+    pin = temp / "trusted.pub"
+    channel = temp / "protected release"
+
+    def invoke(*args, success=True):
+        result = subprocess.run([tool, *args], capture_output=True, timeout=15)
+        assert result.returncode == (0 if success else 1), result.stderr
+        assert not result.stdout
+
+    invoke("--init-protected", vault)
+    invoke("--init-protected", vault, success=False)
+    assert {f.name for f in vault.iterdir()} == {"update.pub", "release.dpapi"}
+    assert (vault / "release.dpapi").stat().st_size > 32
+    shutil.copyfile(vault / "update.pub", pin)
+    invoke("--sign-protected", "42", binary, vault, channel)
+    invoke("--verify", "42", channel, pin)
+    invoke("--verify", "41", channel, pin, success=False)
+    invoke("--verify", "42", channel, channel / "update.pub", success=False)
+    invoke("--sign-protected", "42", binary, vault, channel, success=False)
+    other = temp / "second identity"
+    invoke("--init-protected", other)
+    invoke("--verify", "42", channel, other / "update.pub", success=False)
+    with (channel / "vimp-client.exe").open("ab") as stream:
+        stream.write(b"changed")
+    invoke("--verify", "42", channel, pin, success=False)
+    shutil.copyfile(binary / "vimp-client.exe", channel / "vimp-client.exe")
+    invoke("--verify", "42", channel, pin)
+    (channel / "unexpected.txt").write_bytes(b"unexpected")
+    invoke("--verify", "42", channel, pin, success=False)
+    shutil.copyfile(other / "update.pub", vault / "update.pub")
+    invoke("--sign-protected", "43", binary, vault, temp / "wrong", success=False)
+    assert not (temp / "wrong").exists()
+    (vault / "release.dpapi").write_bytes(b"corrupt")
+    invoke("--sign-protected", "43", binary, vault, temp / "bad", success=False)
+    assert not (temp / "bad").exists()
+
+
 def exercise(binary, temp, server):
+    protected_release(binary, temp)
     launcher, client = "vimp-launcher.exe", "vimp-client.exe"
     root = temp / "bin"
     root.mkdir()
