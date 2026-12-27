@@ -229,7 +229,8 @@ def check(bins, root, stack, live=False, browser_path=None):
     alice = connect("alice")
     bob = connect("bob")
     seller, buyer = alice[2], bob[2]
-    send(alice, "rp:trade status", "rp status 0 none")
+    send(alice, "rp:trade status\nrp:trade session", f"rp session {seller}")
+    until(lambda: "rp status 0 none" in alice[1].read_text())
     send(alice, "rp:trade " + "x" * 200, "Rejected input line")
     send(alice, f"rp:trade offer {buyer} 1 water 1\u20ac75", "Rejected input line")
     send(alice, f"rp:trade offer {seller} 1 water 175", "rp denied")

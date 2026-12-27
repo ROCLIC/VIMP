@@ -15,6 +15,10 @@ function show(text) {
     if (typeof text !== "string") return
     const [state, ...arg] = text.split(" ")
     let message = feedback[state] || text
+    if (state === "unbound") {
+        get("session").textContent = "Sin cuenta"
+        document.querySelectorAll("button").forEach(button => button.disabled = true)
+    }
     if (state === "session") {
         get("session").textContent = "Sesión " + arg[0]
         message = "Cliente conectado. Consulta tus personajes o tu cartera."

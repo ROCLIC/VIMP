@@ -229,7 +229,6 @@ end
 local function requestTrade(peer, account, args, reject)
     local mode = args[1]
     local t = {seller=peer, owner=account, expires=timers.now()+30}
-    if mode == "session" and #args == 1 then return reject("session " .. peer) end
     if mode == "balance" and #args == 1 then
         return run("inventory " .. account .. " get", peer, account)
     end
@@ -298,7 +297,12 @@ function on_network_event(peer, topic, text)
     local function reject(reason) net.send(peer, "result", reason) end
     local account = players.account(peer)
     if not account then return reject("unbound") end
-    if not commands.printable(text) or #text > 48 then return reject("invalid") end
+    if not commands.printable(text) or #text > 64 then return reject("invalid") end
+    -- Read-only session discovery must also work while a wallet request is pending.
+    if topic == "trade" and text == "session" then
+        net.send(peer, "result", "session " .. peer)
+        return
+    end
     if current then return reject("busy") end
     if not storage then return reject("unavailable") end
     local args = commands.arguments(text)
