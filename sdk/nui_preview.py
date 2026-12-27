@@ -159,7 +159,7 @@ def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None):
             try:
                 greeting = host.stdout.readline(512)
                 if not greeting:
-                    raise RuntimeError("Interface process ended before the session was ready")
+                    raise ValueError("Missing interface greeting, check resource startup and connection")
                 if json.loads(greeting) != {"ready": Path(folder).name}:
                     raise RuntimeError("Unexpected interface owner")
             except Exception:
