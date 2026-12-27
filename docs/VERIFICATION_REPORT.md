@@ -2,9 +2,35 @@
 
 ## Estado del bloque 08
 
-**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 10 de 12 controles verificados durante la revisión de ScriptGuard. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
+**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 11 de 12 controles verificados. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
 
 ## Auditoría independiente del bloque 08
+
+**Auditoría independiente bloque 08** `APPROVED` `bf02ee4ac731317023b4e81cfa109dafb247d13b`
+
+Se revisó [ScriptGuard](SCRIPTGUARD.md) como incremento de la plataforma. En af8c6c1 quedaron abiertos el arranque sin ruta de red, la renovación indebida de licencias perpetuas y la sustitución de la clave de autor. La revisión de bf02ee4 confirmó las tres correcciones y el estado explícito de una instalación vacía. Este dictamen funcional se limita a la implementación y sus pruebas de regresión. La ejecución multiplataforma se comprueba por separado. Quedan fuera el despliegue público, una auditoría criptográfica externa, S36-05 y G12.
+
+## Verificación de ScriptGuard
+
+La [guía](SCRIPTGUARD.md) describe los límites de operación y cómo repetir el ensayo. Los resultados de ScriptGuard se contabilizan por separado de CTest.
+
+| Prueba local en Windows x64 | Resultado |
+|---|---|
+| LLVM-MinGW y CTest | 52 de 52 en 435,98 s. El panel en navegador pasó en 60,64 s. |
+| Identidad de pruebas nativas | 349 casos distintos al unir los tres XML de GoogleTest sin duplicar el protocolo. |
+| Distribución y ejecución | 13 grupos de comprobaciones en tests/scriptguard_integration.py, con claves efímeras y comunicaciones en 127.0.0.1. |
+| Instalación local y ZIP de laboratorio | Se repitió el recorrido desde una carpeta extraída. El plazo firmado avanzó 9 s en un ensayo de 8,7 s con una gracia de 5 s y sincronización cada segundo. |
+| Interrupción y revocación | Se detuvo la autoridad durante 4 s con una gracia de 60 s, se reanudó en el mismo puerto y se verificó una nueva autorización. Al revocar la licencia, el motor desactivó Harbor antes del vencimiento y el servidor terminó normalmente. |
+
+Las comprobaciones incluyeron Lua tradicional, separación de los scripts por lado, claves distintas por paquete, archivos privados, validación de autor y emisor, instalación atómica, rechazo de versiones anteriores, límites de plazas y solicitudes, transferencias, denegaciones firmadas, activaciones repetidas, caducidad en ejecución y rotación de claves. Se comprobaron los cinco planes mediante concesiones explícitas sin cobros. Se simuló la ausencia de ruta y se distinguió de errores de TLS y almacenamiento. La prueba de desconexión también se realizó contra una autoridad local detenida.
+
+La [ejecución de bf02ee4](https://github.com/ROCLIC/VIMP/actions/runs/52065040673) pasó en Windows MSVC (51 de 51) y Linux (47 de 47). Pasaron también los cuatro grupos instrumentados en Linux. La integración específica de ScriptGuard pasó por separado en [Windows](https://github.com/ROCLIC/VIMP/actions/runs/52065040673/job/160986602662) y [Linux](https://github.com/ROCLIC/VIMP/actions/runs/52065040673/job/160986602438). Se verificaron los SHA-256 de los tres archivos de resultados y se contrastaron los 349 identificadores nativos distintos con la ejecución local. [Registro de comprobación](validation/scriptguard-ci.json).
+
+En la [ejecución anterior de af8c6c1](https://github.com/ROCLIC/VIMP/actions/runs/52064761859/job/160985708136), vimp-nui-bridge-smoke recibió WinError 10053 al esperar el rechazo de un origen no autorizado. El fallo no se reprodujo en diez repeticiones locales consecutivas ni en la revisión bf02ee4. La causa no se confirmó. La prueba y sus plazos permanecen sin cambios.
+
+La repetición local usó los binarios nativos de af8c6c1. El incremento bf02ee4 solo cambió el SDK Python, la prueba de integración y su guía. Se ejecutó la prueba específica con los cambios y se compararon los ejecutables incluidos en el ZIP con los binarios probados. No se utilizaron credenciales de producción ni conexiones a un servidor público.
+
+## Auditoría de operación del bloque 08
 
 **Auditoría independiente bloque 08** `APPROVED` `4b33b0ee5d115c676f9077bb94c878e76488f08e`
 

@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**27 de diciembre de 2026 · ScriptGuard.** Se integraron la distribución y la autorización de recursos Lua en el SDK, el gestor de recursos y el arranque administrado. La [guía](SCRIPTGUARD.md) cubre la custodia de claves, la instalación y la operación sin conexión. La revisión independiente de bf02ee4 aprobó las correcciones de red, renovación y rotación de autores. Se probó la renovación automática en una instalación de Windows y tras extraer la copia de laboratorio. [Resultados de Windows y Linux](VERIFICATION_REPORT.md#verificación-de-scriptguard). G12 sigue pendiente.
+
 **ScriptGuard · Revisión de entrada.** Se reutilizan OpenSSL, el manifiesto y el entorno Lua de VIMP. Se reabre G11 para comprobar la carga protegida y la compatibilidad con los recursos tradicionales. Se mantienen las pruebas aisladas y las claves de laboratorio.
 
 **26 de diciembre de 2026 · Revisión de operación.** Aprobada la revisión funcional 4b33b0e. Los dos perfiles de diez minutos se completaron con los cortes fijos. Un ensayo corto en reposo mostró que un corte podía no coincidir con tráfico ascendente. Se ajustó el inicio del corte y se añadieron comprobaciones de ambos sentidos en CI. El [informe](VERIFICATION_REPORT.md#pruebas-previas-al-despliegue) distingue las sesiones repetidas del servidor dedicado de los ensayos UDP, el intercambio entre sistemas y las pruebas con identidades efímeras. La validación de internet y las claves de distribución real permanecen pendientes por decisión del operador.
