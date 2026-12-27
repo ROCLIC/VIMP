@@ -6,6 +6,7 @@
 #include <chrono>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <set>
 #include <stdexcept>
 #include <windows.h>
 #include <winhttp.h>
@@ -167,23 +168,52 @@ PlayerLogin sign_out_player(PlayerLogin login) {
 }
 
 std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
-    const auto document = nlohmann::json::parse(download(url), [](int depth, auto, auto &) {
+    using Event = nlohmann::json::parse_event_t;
+    std::vector<std::set<std::string>> keys;
+    const auto document = nlohmann::json::parse(download(url), [&](int depth, Event event, auto &value) {
         if (depth > 5)
             throw std::invalid_argument("Unexpected directory nesting");
+        if (event == Event::object_start)
+            keys.emplace_back();
+        else if (event == Event::object_end)
+            keys.pop_back();
+        else if (event == Event::key && !keys.back().insert(value.template get<std::string>()).second)
+            throw std::invalid_argument("Duplicate directory field");
         return true;
     });
     const auto &entries = document.at("servers");
     if (!entries.is_array() || entries.size() > 500)
         throw std::invalid_argument("Invalid server list");
+    std::set<std::pair<std::string, unsigned>> endpoints;
+    std::set<std::string> identifiers;
     std::vector<DirectoryEntry> result;
     for (const auto &entry : entries) {
         const auto host = entry.at("host").get<std::string>();
         const auto &port = entry.at("port");
         if (!is_ipv4(host) || !port.is_number_unsigned() || port < 1 || port > 65535)
             throw std::invalid_argument("Invalid server address");
+        const auto firstOctet = std::stoi(host.substr(0, host.find('.')));
+        if (host == "0.0.0.0" || (firstOctet >= 224 && firstOctet <= 239) ||
+            !endpoints.emplace(host, port.get<unsigned>()).second)
+            throw std::invalid_argument("Ambiguous or invalid directory endpoint");
+        if (entry.contains("id")) {
+            const auto id = entry.at("id").get<std::string>();
+            if (id.empty() || id.size() > 32 || id.front() < 'a' || id.front() > 'z' ||
+                id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos ||
+                !identifiers.insert(id).second)
+                throw std::invalid_argument("Invalid or duplicate directory ID");
+        }
+        const auto name = wide(entry.at("name").get<std::string>());
+        if (name.find_first_not_of(L' ') == std::wstring::npos ||
+            std::ranges::any_of(name, [](wchar_t c) {
+                return c < 0x20 || (c >= 0x7f && c <= 0x9f) || c == 0x061c ||
+                       (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202e) ||
+                       (c >= 0x2060 && c <= 0x206f) || c == 0xfeff;
+            }))
+            throw std::invalid_argument("Ambiguous directory display name");
         auto address = std::wstring(host.begin(), host.end());
         auto portText = std::to_wstring(port.get<unsigned>());
-        auto label = wide(entry.at("name").get<std::string>()) + L"  " + address + L":" + portText;
+        auto label = name + L"  " + address + L":" + portText;
         DirectoryEntry item{std::move(label), std::move(address), std::move(portText)};
         if (entry.contains("players") || entry.contains("capacity")) {
             const auto &players = entry.at("players");

@@ -6,6 +6,8 @@ introduce los datos y tu nombre, elige el modo y pulsa **Conectar**. Para descub
 servidores, introduce la URL de un [directorio](DIRECTORY.md), pulsa **Consultar** y
 selecciona un servidor activo. El launcher rellena su dirección y su puerto.
 
+El launcher rechaza listas ambiguas con claves JSON repetidas, direcciones duplicadas, identificadores repetidos o nombres con controles de dirección de texto. Si el directorio publica identificadores, deben respetar el formato del servicio. Se mantienen las listas antiguas sin identificador. Se excluyen la dirección sin especificar y las IPv4 de multidifusión. Estas comprobaciones de formato no acreditan la identidad del servidor UDP.
+
 **Buscar por nombre, dirección o puerto** filtra la última lista descargada por
 nombre, IPv4 o puerto. La búsqueda admite mayúsculas y tildes. Borra el filtro para
 volver a ver todas las entradas. Si el servidor seleccionado sigue visible al cambiar

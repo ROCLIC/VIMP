@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El launcher de Windows valida la unicidad y presentación de las entradas del directorio.
+
 - El panel permite investigar el historial administrativo por operador, ámbito, operación y resultado.
 
 - La orden local de venta de inventario registra las dos carteras en una transacción con la nueva función de servidor `storage.put_pair`.

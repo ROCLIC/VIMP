@@ -2,7 +2,9 @@
 import argparse
 from ctypes import POINTER, WinDLL, WINFUNCTYPE, byref, cast, create_unicode_buffer, c_size_t, c_void_p
 from ctypes import wintypes
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import threading
 import os
 import pathlib
 import re
@@ -36,6 +38,43 @@ def send(window, message, first=0, second=0):
     if not user32.SendMessageTimeoutW(window, message, first, second, 2, 1000, byref(result)):
         raise RuntimeError(f"Window message {message} failed")
     return result.value
+
+
+def check_directory_validation(window):
+    class Fixture(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(self.server.payload)))
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(self.server.payload)
+
+    select_view(window, 0)
+    listing = user32.GetDlgItem(window, 108)
+    refresh = user32.GetDlgItem(window, 106)
+    entry = dict(id="dock", name="Muelle", host="127.0.0.1", port=30120)
+    with HTTPServer(("127.0.0.1", 0), Fixture) as fixture:
+        worker = threading.Thread(target=fixture.serve_forever, daemon=True)
+        worker.start()
+        try:
+            set_text(user32.GetDlgItem(window, 107), f"http://127.0.0.1:{fixture.server_port}")
+            for records, expected in (([entry], 1), ([entry, dict(entry, id="other")], 0),
+                                      ([entry, dict(entry, port=30121)], 0),
+                                      ([dict(entry, name="Muelle\u202e1")], 0),
+                                      ([dict(entry, name="Muelle\x00oculto")], 0),
+                                      ([dict(entry, host="224.0.0.1")], 0),
+                                      (None, 0), ([entry], 1)):
+                fixture.payload = json.dumps({"servers": records}).encode() if records else (
+                    b'{"servers":[{"host":"127.0.0.1","name":"Dock","port":1,"port":2}]}')
+                send(window, 0x0111, 106, refresh)
+                eventually(lambda: user32.IsWindowEnabled(refresh))
+                assert send(listing, 0x0146) == expected, records
+        finally:
+            fixture.shutdown()
+            worker.join()
 
 
 def find_window(process_id):
@@ -213,6 +252,7 @@ def main():
             assert send(server_list, 0x0146) == 0
             saved = json.loads(settings_file.read_text(encoding="utf-8"))
             assert saved["favorites"] == [] and saved["history"] == [endpoint], saved
+            check_directory_validation(window)
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             assert launcher.wait(timeout=5) == 0
         finally:
