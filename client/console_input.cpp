@@ -13,6 +13,17 @@
 #endif
 
 namespace vimp {
+#if defined(_WIN32)
+namespace {
+// Keep non-ASCII input visible to the line validator. Silently dropping a
+// character could transform a rejected amount into a different valid price.
+constexpr char command_key(wchar_t key) {
+    return key > 127 ? '\x01' : static_cast<char>(key);
+}
+static_assert(command_key(L'\u20ac') == '\x01' && command_key(L'7') == '7' && command_key(0) == 0);
+} // namespace
+#endif
+
 struct ConsoleInput::State {
 #if defined(_WIN32)
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
@@ -83,8 +94,8 @@ std::size_t ConsoleInput::read(std::span<char> keys) {
             if (record.EventType != KEY_EVENT || !record.Event.KeyEvent.bKeyDown)
                 continue;
             const auto key = record.Event.KeyEvent.uChar.UnicodeChar;
-            if (key > 0 && key <= 127)
-                keys[accepted++] = static_cast<char>(key);
+            if (key != 0)
+                keys[accepted++] = command_key(key);
         }
         return accepted;
     }
