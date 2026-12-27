@@ -140,6 +140,16 @@ def main():
                 assert secret.encode() not in raw
             assert replacement.encode("ascii") not in raw
             audit_path = "/v1/admin/audit/search"
+            pending = {"operation": "audit/search", "result": 0}
+            assert not json.loads(get(audit_path, request, method="POST", data=pending)[0])["events"]
+            completed = json.loads(get(audit_path, request, method="POST",
+                                       data=dict(pending, result=200))[0])["events"]
+            assert len(completed) == 1
+            unfinished = store.begin_audit("operator", "review-pending", "harbor")
+            waiting = json.loads(get(audit_path, request, method="POST", data={"result": 0})[0])
+            assert unfinished in [event["id"] for event in waiting["events"]]
+            assert not any(event["action"] == "audit/search" for event in waiting["events"])
+            store.finish_audit(unfinished, 200)
             for bad in ({"before": -1}, {"result": True}, {"before": 2 ** 64},
                         {"operator": ["operator"]}, {"scope": "x" * 81}, {"extra": "bad"}):
                 get(audit_path, request, method="POST", data=bad, status=400)

@@ -398,12 +398,13 @@ class DirectoryStore:
                     db.execute("DELETE FROM panel_audit WHERE seq<=?", (seq - 10000,))
 
 
-    def search_audit(self, filters):
+    def search_audit(self, filters, current_id):
         fields = ("operator", "scope", "operation", "result", "before")
         if set(filters) - set(fields):
             raise ValueError("Unknown audit filter")
-        params = []
-        clauses = []
+        # The current search has no HTTP status until the response is sent.
+        params = [current_id]
+        clauses = ["seq<>?"]
         for field in fields[:3]:
             value = filters.get(field, "")
             if not isinstance(value, str) or len(value) > 80 or not value.isprintable():
@@ -423,7 +424,7 @@ class DirectoryStore:
                 raise ValueError("Invalid audit cursor")
             clauses.append("seq<?")
             params.append(before)
-        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        where = " WHERE " + " AND ".join(clauses)
         with closing(self.connect()) as db:
             db.row_factory = sqlite3.Row
             rows = db.execute("SELECT seq AS id,recorded_at,operator,action,scope,result,detail "
