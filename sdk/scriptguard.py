@@ -201,7 +201,11 @@ def parser():
     command("catalog")
     command("licenses")
     command("report", "name", "version", "description")
-    command("reports")
+    command("reports").add_argument("--before", type=int, default=2**63 - 1)
+    review = command("resolve-report")
+    review.add_argument("number", type=int)
+    review.add_argument("disposition", choices=("confirmed", "dismissed"))
+    review.add_argument("reason")
     server = command("serve")
     server.add_argument("--port", type=int, default=8765)
     server.add_argument("--rate", type=int, default=120)
@@ -231,8 +235,13 @@ def administer(home, a):
         elif a.action in ("bind", "unbind", "transfer", "revoke", "renew"):
             authority.change(db, a.license, a.action, getattr(a, "identity", None),
                              getattr(a, "previous", None), getattr(a, "expires", 0))
+        elif a.action == "reports":
+            for report in authority.report_history(db, a.before):
+                print(json.dumps(report))
+        elif a.action == "resolve-report":
+            authority.resolve_report(db, a.number, a.disposition, a.reason)
         elif a.action == "report":
-            g.require(1 <= len(a.description) <= 2048 and db.execute(
+            g.require(1 <= len(a.description) <= 2048 and a.description.strip() and db.execute(
                 "SELECT 1 FROM releases WHERE name=? AND version=?", (a.name, a.version)).fetchone())
             db.execute("INSERT INTO reports VALUES(?,?,?,?)", (g.now(), a.name, a.version, a.description))
             authority.log(db, "report", a.name, a.version)
@@ -241,8 +250,7 @@ def administer(home, a):
                 "catalog": """SELECT name,version,side,label,author FROM releases
                               JOIN authors USING(name) WHERE retired=0 ORDER BY name,version""",
                 "history": "SELECT * FROM events ORDER BY rowid DESC LIMIT 500",
-                "licenses": "SELECT * FROM grants LEFT JOIN bindings USING(id)",
-                "reports": "SELECT * FROM reports ORDER BY rowid DESC LIMIT 500"
+                "licenses": "SELECT * FROM grants LEFT JOIN bindings USING(id)"
             }[a.action]
             for row in db.execute(query):
                 print(json.dumps(dict(row)))

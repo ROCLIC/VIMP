@@ -110,7 +110,23 @@ def exercise(root, binary):
     print("PASS immutable versions, AES-GCM, role separation and unique keys", flush=True)
     assert "1.1.0" in cli(vault, "catalog")
     cli(vault, "report", "harbor", "1.0.0", "lab report")
-    assert "lab report" in cli(vault, "reports")
+    first = json.loads(cli(vault, "reports"))
+    assert first["description"] == "lab report" and first["disposition"] == "open"
+    cli(vault, "report", "harbor", "1.0.0", "second report")
+    rows = [json.loads(line) for line in cli(vault, "reports").splitlines()]
+    assert json.loads(cli(vault, "reports", "--before", str(rows[0]["id"]))) == first
+    case = str(first["id"])
+    cli(vault, "resolve-report", case, "confirmed", " ", ok=False)
+    cli(vault, "resolve-report", "999", "dismissed", "not present", ok=False)
+    cli(vault, "resolve-report", case, "confirmed", "checked locally")
+    cli(vault, "resolve-report", case, "dismissed", "changed mind", ok=False)
+    rows = [json.loads(line) for line in cli(vault, "reports").splitlines()]
+    assert [r["disposition"] for r in rows] == ["open", "confirmed"]
+    assert rows[1]["reason"] == "checked locally" and rows[1]["decided"] > 0
+    history = cli(vault, "history")
+    assert history.count("resolve-report") == 1 and "checked locally" not in history
+    assert "1.0.0" in cli(vault, "catalog")
+    print("PASS report review, pagination, independent release state and private reasons", flush=True)
     free = cli(vault, "grant", "harbor", "server", "free", "1.0.0", "1.1.0")
     paid = cli(vault, "grant", "harbor", "client", "once", "1.0.0", "1.0.0")
     for identifier, identity in ((free, fingerprint), (paid, second)):

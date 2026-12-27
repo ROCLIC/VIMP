@@ -61,6 +61,41 @@ def log(db, action, subject, detail=""):
     db.execute("INSERT INTO events VALUES(?,?,?,?)", (g.now(), action, subject, detail))
 
 
+def report_history(db, before):
+    # Keep legacy reports and their four-column insert contract intact.
+    db.execute("""CREATE TABLE IF NOT EXISTS report_reviews(
+        report INTEGER PRIMARY KEY, fingerprint TEXT NOT NULL, disposition TEXT NOT NULL,
+        reason TEXT NOT NULL, decided INTEGER NOT NULL)""")
+    g.require(0 < before <= 2**63 - 1, "Invalid report cursor")
+    rows = db.execute("""SELECT r.rowid AS id,r.time,r.name,r.version,r.description,
+                         d.fingerprint,d.disposition,d.reason,d.decided
+                         FROM reports AS r LEFT JOIN report_reviews AS d ON d.report=r.rowid
+                         WHERE r.rowid<? ORDER BY r.rowid DESC LIMIT 500""", (before,))
+    for row in rows:
+        report = dict(row)
+        fingerprint = report.pop("fingerprint")
+        if fingerprint:
+            g.require(fingerprint == report_digest(row), "Inconsistent report history")
+        else:
+            report["disposition"] = "open"
+        yield report
+
+
+def report_digest(row):
+    return g.digest(repo.encode([row[key] for key in ("time", "name", "version", "description")]))
+
+
+def resolve_report(db, number, disposition, reason):
+    g.require(disposition in ("confirmed", "dismissed") and 0 < number < 2**63 - 1 and
+              1 <= len(reason) <= 512 and reason.strip() and reason.isprintable(),
+              "Invalid report decision")
+    row = next(report_history(db, number + 1), None)
+    g.require(row and row["id"] == number and row["disposition"] == "open", "Unknown or closed report")
+    db.execute("INSERT INTO report_reviews VALUES(?,?,?,?,?)",
+               (number, report_digest(row), disposition, reason, g.now()))
+    log(db, "resolve-report", str(number), disposition)
+
+
 def authorize_author(db, name, public, label):
     g.product(name, "0.0.0", "server")
     g.require(len(public) == 32 and 1 <= len(label) <= 80)

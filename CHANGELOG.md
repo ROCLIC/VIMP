@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El catálogo de ScriptGuard permite resolver denuncias, consultar decisiones y paginar el historial local.
+
 - El launcher de Windows valida la unicidad y presentación de las entradas del directorio.
 
 - El panel permite investigar el historial administrativo por operador, ámbito, operación y resultado.

@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**Expansión, fase 10 · gestión de denuncias del catálogo.** sdk/guard_authority.py y sdk/scriptguard.py conservan la tabla de informes y crean una tabla adicional al revisar casos. tests/scriptguard_integration.py comprueba paginación, motivo acotado, registro de una única decisión e independencia del estado de publicación. Pasaron el repositorio de paquetes y 15 grupos de ScriptGuard en laboratorio. El catálogo sigue gestionado localmente y no se ha conectado ningún proveedor de pagos.
+
 **Expansión, fase 9 · directorio del launcher.** launcher/windows_directory.cpp verifica la unicidad de direcciones, identificadores y campos JSON y rechaza nombres ambiguos. tests/launcher_smoke.py usa respuestas locales controladas sobre la ventana real y comprueba la recuperación con una lista válida. Actualizaciones, conexión, cuentas y favoritos pasaron antes y después en Windows. No se modificaron credenciales ni políticas de firma.
 
 **Expansión, fase 8 · búsqueda de auditoría.** directory_store.py, panel_api.py y panel_roles.py reutilizan el registro administrativo y el permiso audit. El panel web permite buscar sin perder la vista en directo. panel_smoke.py recorrió 53 filas en dos páginas sin duplicados y rechazó filtros inválidos. panel_browser.py comprobó resultados, limpieza y vuelta al directo. Pasaron las tres pruebas del panel y servidor administrado, incluidas las denegaciones de permisos.
