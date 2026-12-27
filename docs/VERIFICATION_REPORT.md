@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `f65ab9f716b52b21c32720ae533d556bad8f0835`
+
+La revisión de lectura desde 8df661d aprobó el cambio funcional de f65ab9f. Se revisaron permisos, vinculación de cuentas, concurrencia de almacenamiento, confirmación de ventas, entrada por consola y ciclo de vida del puente local. Se corrigieron el permiso implícito de identidad, los ensayos sin renovación de la concesión, la reserva de cuenta al reanudar, la conversión de caracteres no ASCII en Windows, la consulta de sesión con una operación pendiente y el tipo de excepción al recargar Lua. El dictamen cubre el código. Los resultados automáticos y los ensayos entre equipos se verifican por separado. S36-05 y G12 siguen abiertos.
+
+## Auditoría del contador de CPU del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `b2f50c94d7f9d3ec44afe32236a8ac8ee1da1aa1`
 
 La revisión independiente confirmó que los dos ensayos conservan el campo de segundos, indican si avanzó el contador a la precisión publicada y registran ciclos en Windows cuando ambos extremos de la muestra están disponibles. Linux conserva la medición temporal del proceso. Se corrigió la definición del inicio de las muestras del ensayo por tandas. Los ejecutables de 89a1415 se conservan sin cambios.
