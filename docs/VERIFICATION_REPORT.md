@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `b2f50c94d7f9d3ec44afe32236a8ac8ee1da1aa1`
+
+La revisión independiente confirmó que los dos ensayos conservan el campo de segundos, indican si avanzó el contador a la precisión publicada y registran ciclos en Windows cuando ambos extremos de la muestra están disponibles. Linux conserva la medición temporal del proceso. Se corrigió la definición del inicio de las muestras del ensayo por tandas. Los ejecutables de 89a1415 se conservan sin cambios.
+
+## Auditoría de expansión del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `47e17529231c114deb2d61a3f5cab1c9e63df13c`
 
 La revisión independiente del intervalo desde f781dff detectó que el filtro de operaciones pendientes incluía la propia petición de búsqueda. La corrección 7be7aa8 excluye solo ese identificador. La prueba del panel confirmó que otros pendientes siguen visibles y que la búsqueda se puede consultar al terminar. Se cotejaron los cálculos y las muestras del [perfil UDP de 120 segundos](validation/expansion-udp-windows.json) y la copia validada del objetivo de presentación. La revisión de código finalizó sin otros hallazgos materiales. El [registro](DEVELOPMENT_PROGRESS.md) distingue ensayos locales y validaciones externas pendientes. El dictamen no certifica el paso a producción ni la integración oficial.

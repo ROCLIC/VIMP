@@ -60,3 +60,11 @@ Revisión funcional 47e1752 sobre f781dff. Las fases indican el orden de los inc
 | 12 | 47e1752 · referencia de jugador y vehículo para cámara o escucha | Contrato genérico probado con simulación. Sin implementación ni pruebas de funciones oficiales del juego. |
 
 Se mantiene el protocolo de red. Las ampliaciones de JSON de diagnóstico y de la API Lua son aditivas. Los consumidores C++ deben recompilarse con las cabeceras de esta revisión. Las bases del ejemplo conservan las claves existentes. El historial de denuncias se amplía con una tabla independiente. Ningún ensayo autoriza a extrapolar las cifras locales a Internet.
+
+## Ensayos ampliados
+
+En 89a1415, Windows LLVM-MinGW superó 52 pruebas de CTest en 442,62 segundos. Los [informes del mismo código en CI](https://github.com/ROCLIC/VIMP/actions/runs/52106928439) registraron 51 pruebas de Windows MSVC, 47 de Linux y 4 con sanitizadores. Se cotejaron los 352 casos nativos por configuración sin errores ni omisiones. Pasaron también las comprobaciones de almacenamiento, restauración del directorio y diagnóstico. El paquete de desarrollo local instaló 111 archivos y ejecutó un recurso de ambos lados con un límite de 768 KiB.
+
+Los [resultados locales de Windows](validation/expansion-lab-windows.json) incluyen tres tandas de 128 bots durante 90 segundos y diez de 128 durante seis segundos con procesos de servidor separados entre ensayos. Los 1664 cierres fueron limpios. En ambos ensayos se registraron cero vencimientos del plazo del tick. Los tamaños residentes al vaciar la primera y la última tanda larga fueron de 11,99 y 12,98 MiB. Las muestras de la serie corta oscilaron y terminaron en 13,04 MiB. No se deduce la presencia o ausencia de fugas de estas lecturas.
+
+El ensayo de 600 segundos mantuvo cuatro clientes locales en movimiento con diez cortes y 35 ms de demora en cada sentido. El mayor RTT p95 por cliente fue 120,1 ms. La diferencia de CPU de cero de esa prueba es inconcluyente. En un ensayo independiente de un minuto, el tiempo de proceso volvió a marcar cero con 831 195 432 ciclos medidos. La revisión b2f50c9 incorpora ese contraste sin convertir ciclos a segundos. En otra comprobación de 60 segundos con clientes quietos, el indicador de avance de tiempo fue falso y se midieron 497 536 020 ciclos. No se mezclan mediciones entre ejecuciones.
