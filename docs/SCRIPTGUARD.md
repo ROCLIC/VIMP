@@ -1,6 +1,6 @@
 # VIMP ScriptGuard
 
-Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+Puedes usar los paquetes oficiales, configurar servidores y crear y compartir recursos propios. La [licencia de VIMP](../LICENSE.md) reserva a ROCLIC los permisos sobre el código fuente del proyecto.
 
 ScriptGuard protege el contenido de recursos Lua de VIMP en distribución y en reposo. El servidor y el cliente usan la misma ruta de ejecución que un recurso tradicional. El código de servidor se empaqueta aparte. Todo lo declarado como compartido y los archivos de `files` se distribuyen en ambos lados. Guarda los secretos y la lógica privada en el servidor.
 

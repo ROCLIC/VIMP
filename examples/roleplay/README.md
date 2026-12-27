@@ -6,7 +6,7 @@ Conjunto oficial de referencia para el dedicado de VIMP. El servidor escucha en 
 .\bin\vimp-server.exe --config examples/roleplay/server.json --resources examples/roleplay/resources --resource-db profiles.sqlite --world empty --command rp:run --command-arg "identity 1 register Luz"
 ```
 
-Espera a `rp stored Luz`, detén el dedicado con Ctrl+C y repite con `identity 1 get`. La salida debe terminar en `rp read Luz`. Registrar dos veces la misma cuenta devuelve `denied`. Para copiar y personalizar el ejemplo necesitas autorización escrita de ROCLIC según la [licencia de VIMP](../../LICENSE.md). Solo el anfitrión debe tener acceso al comando. Una etiqueta de cuenta no autentica al jugador.
+Espera a `rp stored Luz`, detén el dedicado con Ctrl+C y repite con `identity 1 get`. La salida debe terminar en `rp read Luz`. Registrar dos veces la misma cuenta devuelve `denied`. Puedes ejecutar el ejemplo oficial sin cambios y crear tus propios recursos. Para modificar o reutilizar su código fuente necesitas autorización escrita de ROCLIC según la [licencia de VIMP](../../LICENSE.md). Solo el anfitrión debe tener acceso al comando. Una etiqueta de cuenta no autentica al jugador.
 
 ## Contrato
 

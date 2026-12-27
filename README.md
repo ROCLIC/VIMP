@@ -2,7 +2,7 @@
 
 [Sitio de VIMP](https://vimp-roclic.pages.dev/) · [Comunidad de VIMP](https://github.com/ROCLIC/VIMP/discussions)
 
-> **Licencia propietaria · © 2026 ROCLIC.** Para usar o modificar el código de VIMP necesitas autorización previa, expresa y por escrito de ROCLIC. Consulta la [licencia](LICENSE.md) y [solicita permiso](https://vimp-roclic.pages.dev/comunidad/#contacto) antes de seguir las instrucciones técnicas. Los materiales de terceros conservan sus propias licencias.
+> **VIMP para la comunidad · © 2026 ROCLIC.** Puedes jugar, montar servidores con los paquetes oficiales, configurar VIMP y crear y compartir tus propios recursos. Modificar, reutilizar, compilar o redistribuir el código fuente de VIMP requiere autorización previa y por escrito de ROCLIC. [Licencia y excepciones](LICENSE.md) · [Solicitar permiso](https://vimp-roclic.pages.dev/comunidad/#contacto).
 
 Prototipo **0.1.10 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
@@ -17,7 +17,7 @@ Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](d
 
 ## Estado del desarrollo
 
-Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente registro tiene 27 de 28 requisitos verificados. La integración con GTA VI para PC queda pendiente de una vía autorizada. El mundo simulado permite pruebas autorizadas de VIMP. [Estado y límites](docs/BLOCK_STATUS.md) · [Resultados medidos](docs/BENCHMARK_RESULTS.md).
+Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente registro tiene 27 de 28 requisitos verificados. La integración con GTA VI para PC queda pendiente de una vía autorizada. La comunidad puede probar el mundo simulado de VIMP. [Estado y límites](docs/BLOCK_STATUS.md) · [Resultados medidos](docs/BENCHMARK_RESULTS.md).
 
 | Quiero | Dónde empezar |
 | --- | --- |
@@ -120,6 +120,8 @@ Para una sesión automática:
 cuando termina el handshake; en el servidor, cuando empieza su ciclo de ejecución.
 
 ## Compilar y ejecutar las pruebas
+
+Esta sección se dirige a personas con autorización escrita de ROCLIC para compilar el código fuente. Para jugar o montar un servidor basta con los paquetes oficiales.
 
 Requisitos: Git, CMake 3.28+, Python 3.10+, vcpkg y un compilador x64 con C++23 y
 `std::expected`. Hay presets para MSVC 2022 actualizado, LLVM-MinGW y Linux con GCC 14+.

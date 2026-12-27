@@ -1,6 +1,6 @@
 # Desarrollo y configuración
 
-Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+Para compilar o modificar el código fuente de VIMP necesitas autorización previa y por escrito de ROCLIC. La comunidad puede usar las distribuciones oficiales sin compilar el proyecto. Consulta la [licencia de VIMP](../LICENSE.md).
 
 La versión de los ejecutables se obtiene de `VERSION.txt`. CMake genera el header de versión
 utilizado por el núcleo; la prueba de CLI lee el mismo archivo. El manifest de vcpkg mantiene

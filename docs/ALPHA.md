@@ -1,6 +1,6 @@
 # Partida de prueba
 
-Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+Puedes usar los paquetes oficiales, configurar servidores y crear y compartir recursos propios. La [licencia de VIMP](../LICENSE.md) reserva a ROCLIC los permisos sobre el código fuente del proyecto.
 
 La Alpha ejecuta un mundo simulado con personajes, un vehículo compartido y objetos
 creados por recursos Lua. Abre tres terminales desde la raíz del paquete de Windows.

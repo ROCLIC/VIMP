@@ -6,16 +6,27 @@ Copyright © 2026 ROCLIC. Todos los derechos reservados.
 
 Estas condiciones se aplican al código original de VIMP sobre el que ROCLIC ostenta derechos, tanto en forma de código fuente como compilada. Incluyen el motor, el servidor, el cliente, el launcher, los servicios, el panel, el SDK, ScriptGuard, los scripts, las plantillas y los ejemplos propios incluidos en esta distribución.
 
-## Autorización previa
+## Permiso para la comunidad
 
-**Se requiere el consentimiento previo, expreso y por escrito de ROCLIC para usar o modificar el código de VIMP.** Salvo en los supuestos indicados en las secciones siguientes, sin esa autorización se prohíbe cualquier uso total o parcial, con o sin fines comerciales, incluso para uso privado o educativo. La prohibición comprende las siguientes actividades.
+ROCLIC autoriza gratuitamente a cualquier persona o comunidad a realizar las siguientes actividades con las distribuciones oficiales de VIMP, sin tener que solicitar un permiso individual.
 
-- Utilizar, reproducir, instalar, ejecutar, compilar o probar el código.
-- Modificarlo, adaptarlo, traducirlo, incorporarlo a otro proyecto o crear obras derivadas.
-- Publicarlo, redistribuirlo, venderlo, sublicenciarlo, ofrecerlo como servicio o facilitar su uso a terceros.
+- Descargar, instalar, actualizar, hacer copias de respaldo para uso propio y ejecutar sin modificar los programas y herramientas oficiales, incluidas las versiones Alpha y de laboratorio.
+- Jugar, probar VIMP, alojar y administrar servidores de la comunidad y ajustar la configuración, los datos y los permisos por las vías previstas. Esto incluye ejecutar sin cambios los scripts y servicios que se distribuyen en forma legible para su funcionamiento.
+- Usar el SDK, las API y ScriptGuard para crear, probar, proteger y compartir recursos propios e independientes. Se permite editar la salida de los generadores del SDK destinada a personalización, sin alterar el generador ni las plantillas originales del proyecto.
+- Descargar una copia de las fuentes oficiales para su lectura y consultar la documentación. Se pueden seguir los ejemplos de uso, enviar informes de errores y proponer mejoras sin modificar el código del proyecto.
+
+Este permiso no transfiere la titularidad del proyecto ni concede derechos sobre recursos ajenos. Cada autor decide cómo licencia sus recursos independientes.
+
+## Código fuente reservado
+
+**Fuera de los permisos expresos de esta licencia, cualquier uso o modificación del código fuente de VIMP requiere el consentimiento previo, expreso y por escrito de ROCLIC.** La restricción se aplica al código completo y a sus fragmentos, con o sin fines comerciales, incluso para uso privado. Entre los actos que requieren esa autorización se incluyen los siguientes.
+
+- Copiar, compilar, extraer o reutilizar el código fuente del proyecto.
+- Modificar o adaptar el código fuente o los binarios de VIMP, crear versiones derivadas o incorporar su código a otros proyectos.
+- Publicar, redistribuir, vender o sublicenciar el código o los paquetes de VIMP, originales o modificados. Se permite compartir enlaces a las descargas oficiales.
 - Retirar o alterar los avisos de titularidad y atribución de ROCLIC.
 
-La disponibilidad pública de los archivos, la gratuidad de una descarga, el acceso al repositorio y la inclusión de instrucciones técnicas no conceden por sí solos una licencia de uso o modificación.
+La disponibilidad pública de los archivos, la gratuidad de una descarga, el acceso al repositorio y la inclusión de instrucciones técnicas no amplían los permisos anteriores.
 
 ## Solicitud y límites del permiso
 

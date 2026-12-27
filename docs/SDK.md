@@ -1,6 +1,6 @@
 # SDK de recursos de VIMP
 
-Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+Puedes usar los paquetes oficiales, configurar servidores y crear y compartir recursos propios. La [licencia de VIMP](../LICENSE.md) reserva a ROCLIC los permisos sobre el código fuente del proyecto.
 
 Para publicar Lua con acceso por licencia, consulta [ScriptGuard](SCRIPTGUARD.md). Los recursos tradicionales siguen utilizando las herramientas que se describen aquí.
 
