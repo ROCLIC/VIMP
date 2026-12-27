@@ -2226,6 +2226,42 @@ TEST_F(NetworkTest, PredictsLocallyAndConvergesToTheAuthoritativePlayerPosition)
     EXPECT_FALSE(world.position(id));
 }
 
+TEST(ClientAdapter, LocalCameraAndListenerTargetIsOwnedAndRejectsAmbiguousViews) {
+    std::array entities{vimp::Entity{5, {1, 2, 3}, vimp::EntityKind::Player},
+                        vimp::Entity{7, {4, 5, 6}, vimp::EntityKind::Vehicle}};
+    vimp::ClientFrame view{1, entities, 5, {}, p::no_vehicle_seat, {}, {}, {}};
+    const auto walker = view.local_target();
+    ASSERT_TRUE(walker);
+    entities[0].position.x = 9;
+    EXPECT_EQ(walker->position.x, 1);
+    view.vehicle = 7;
+    EXPECT_FALSE(view.local_target());
+    for (const auto seat : {p::driver_seat, p::max_passenger_seats}) {
+        view.seat = seat;
+        const auto target = view.local_target();
+        ASSERT_TRUE(target);
+        EXPECT_EQ(target->id, 7u);
+        EXPECT_EQ(target->position, entities[1].position);
+    }
+    entities[1].vehicle.yaw = 36000;
+    EXPECT_FALSE(view.local_target());
+    entities[1].vehicle.yaw = 0;
+    entities[1].position.x = std::numeric_limits<double>::infinity();
+    EXPECT_FALSE(view.local_target());
+    entities[1].position.x = 4;
+    entities[0] = entities[1];
+    EXPECT_FALSE(view.local_target());
+    view.entities = view.entities.first(1);
+    view.vehicle = 9;
+    EXPECT_FALSE(view.local_target());
+    view.vehicle.reset();
+    view.player = 7;
+    view.seat = p::no_vehicle_seat;
+    EXPECT_FALSE(view.local_target());
+    view.player.reset();
+    EXPECT_FALSE(view.local_target());
+}
+
 TEST_F(NetworkTest, ClientAdapterReceivesBoundedViewsAndSubmitsOnlyValidIntent) {
     struct Display final : vimp::IClientAdapter {
         vimp::MoveDirection direction = static_cast<vimp::MoveDirection>(255);
@@ -2237,7 +2273,9 @@ TEST_F(NetworkTest, ClientAdapterReceivesBoundedViewsAndSubmitsOnlyValidIntent) 
         }
         void present(const vimp::ClientFrame &frame) override {
             ASSERT_LE(frame.entities.size(), p::max_world_entities);
-            ready = frame.sequence && frame.player && !frame.vehicle && frame.dayMs == 1234 &&
+            const auto target = frame.local_target();
+            ready = target && target->id == frame.player &&
+                    frame.sequence && frame.player && !frame.vehicle && frame.dayMs == 1234 &&
                     frame.weather == (p::Weather{p::WeatherKind::Rain, 25}) &&
                     frame.environment == p::Environment{} &&
                     std::ranges::any_of(frame.entities, [&](const auto &entity) {

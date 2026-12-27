@@ -10,6 +10,12 @@ El escenario conoce sus propios identificadores y mantiene por separado los obje
 jugadores y recursos. El servidor recibe la referencia del vehículo demostrativo desde
 la composición de la aplicación.
 
+## Referencia espacial del cliente
+
+Durante `IClientAdapter::present`, `ClientFrame::local_target()` devuelve una copia de la entidad del jugador a pie o del vehículo para conductor y pasajeros. El proveedor puede usarla como referencia de cámara y escucha. La copia conserva la transformación y la animación recibidas aunque caduque la vista prestada. La función rechaza secuencias nulas, vistas demasiado grandes, asientos incoherentes, identificadores ausentes o duplicados, coordenadas no finitas y estados inválidos del objetivo. Ante una ausencia espera al siguiente cuadro y evita seleccionar automáticamente otra entidad.
+
+Este contrato no controla dispositivos, no ejecuta funciones de juegos ni envía coordenadas al servidor. La validación usa entidades simuladas y el envío real de cuadros de VIMP. La cámara, la salida de audio, los recursos del juego y las interfaces reales requieren un proveedor autorizado y pruebas posteriores.
+
 ## Invariantes para una integración
 
 - Llama al adaptador desde el hilo de simulación. La recepción de entradas externas debe

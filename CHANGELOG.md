@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El contrato de cliente ofrece una referencia espacial de jugador o vehículo validada y separada de cualquier proveedor de juego.
+
 - El perfil UDP sostenido registra tiempos por cliente tras los cortes, tasas, pérdidas inducidas y consumo del proceso dedicado.
 
 - El catálogo de ScriptGuard permite resolver denuncias, consultar decisiones y paginar el historial local.
