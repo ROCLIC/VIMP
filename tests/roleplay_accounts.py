@@ -1,13 +1,14 @@
 # ROCLIC
 """Authenticated player requests against the real directory, dedicated and client."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import json
 import os
 import re
 from pathlib import Path
 import secrets
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,7 @@ sys.path.insert(0, str(REFERENCE.parents[1] / "services"))
 from directory_server import AccountInvitations, DirectoryHTTPServer
 from directory_store import DirectoryStore
 from game_invite import issue, read_key
+from status_file import read_status
 from player_auth import PlayerAuth
 
 
@@ -127,6 +129,10 @@ def live_ui(tool, client, port, ticket, lease, browser_path):
         for page, balance in ((seller, "175"), (buyer, "325")):
             page.click("#balance")
             expect(page.locator("#notice")).to_contain_text("Efectivo " + balance)
+        for page, action, label in ((buyer, "purchases", "Compras"), (seller, "sales", "Ventas")):
+            page.click("#" + action)
+            expect(page.locator("#notice")).to_have_text(label + " · #1 · Agua · 175 créditos")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors, errors
 
 
@@ -191,15 +197,21 @@ def check(bins, root, stack, live=False, browser_path=None):
     path = root / "dedicated.json"
     path.write_text(json.dumps(config))
     lease, log = root / "lease", root / "dedicated.log"
-    lease.touch()
-    with log.open("wb") as output:
-        proc = subprocess.Popen([server, "--config", path, "--world", "empty", "--resources",
-                                 REFERENCE / "resources", "--resource-db", root / "profiles.sqlite",
-                                 "--status-file", status, "--join-key", key, "--supervisor-lease", lease],
-                                stdout=output, stderr=subprocess.STDOUT)
-    stack.callback(stop, proc)
-    until(lambda: status.exists() or proc.poll() is not None)
-    assert proc.poll() is None, log.read_text()
+
+    def start_private():
+        lease.touch()
+        with log.open("wb") as output:
+            proc = subprocess.Popen([server, "--config", path, "--world", "empty", "--resources",
+                                     REFERENCE / "resources", "--resource-db", root / "profiles.sqlite",
+                                     "--status-file", status, "--join-key", key, "--supervisor-lease", lease],
+                                    stdout=output, stderr=subprocess.STDOUT)
+        stack.callback(stop, proc)
+        until(lambda: proc.poll() is not None or
+              (status.exists() and json.loads(read_status(status)).get("online") is True))
+        assert proc.poll() is None, log.read_text()
+        return proc
+
+    proc = start_private()
 
     # ROCLIC
     def ticket(name):
@@ -292,14 +304,33 @@ def check(bins, root, stack, live=False, browser_path=None):
     send(bob, "rp:trade balance", "rp read 500 0 0 0 0 1 500")
     send(bob, f"rp:trade accept {seller} 1 water 1", "rp denied")
     send(alice, "rp:trade cancel 1", "rp cancelled 1")
+    send(alice, "rp:trade sales", "rp sales none")
+    send(bob, "rp:trade purchases", "rp purchases none")
     send(bob, f"rp:trade accept {seller} 1 water 175", "rp expired")
     send(alice, f"rp:trade offer {buyer} 2 water 175", f"rp offered {seller} 2 water 175")
+    # A new purchase record is the last write. Exhaust the test resource quota to force rollback.
+    with closing(sqlite3.connect(root / "profiles.sqlite")) as db:
+        count = db.execute("SELECT count(*) FROM resource_values WHERE resource='rp'").fetchone()[0]
+        with db:
+            db.executemany("INSERT INTO resource_values(resource,key,value) VALUES('rp',?,?)",
+                           [(f"fixture_{i}", b"x") for i in range(count, 128)])
+        send(bob, f"rp:trade accept {seller} 2 water 175", "rp quota")
+        send(alice, "rp:trade status", "rp status 2 pending")
+        send(alice, "rp:trade sales", "rp sales none")
+        send(bob, "rp:trade purchases", "rp purchases none")
+        send(alice, "rp:trade balance", "rp read 0 0 2 0 0 0 0")
+        send(bob, "rp:trade balance", "rp read 500 0 0 0 0 1 500")
+        with db:
+            db.execute("DELETE FROM resource_values WHERE resource='rp' AND key GLOB 'fixture_*'")
     send(bob, f"rp:trade accept {seller} 2 water 175", "rp paid 2")
     send(bob, f"rp:trade accept {seller} 2 water 175", "rp already_paid 2")
     send(alice, f"rp:trade offer {buyer} 2 water 175", "rp conflict")
     send(alice, "rp:trade balance", "rp read 175 0 1 0 0 1 175")
     send(bob, "rp:trade balance", "rp read 325 0 1 0 0 2 -175")
     send(alice, "rp:trade status", "rp status 2 paid")
+    send(bob, "rp:trade purchases 20", "rp invalid")
+    send(alice, "rp:trade purchases", "rp purchases none")
+    send(bob, "rp:trade sales", "rp sales none")
 
     def disconnect(player):
         handle, path, _ = player
@@ -316,14 +347,37 @@ def check(bins, root, stack, live=False, browser_path=None):
     send(alice, "rp:trade status", "rp status 3 expired")
     disconnect(alice)
     disconnect(bob)
-    post("logout", tokens["alice"])
-    post("invite", tokens["alice"], expected=401)
     lease.unlink()
     assert proc.wait(timeout=5) == 0
     assert "Disabled " not in log.read_text()
     launch(server, root, "characters 20 get", "[RESOURCE:rp] rp read 1 Luna - -")
     launch(server, root, "inventory 20 get", "[RESOURCE:rp] rp read 175 0 1 0 0 1 175")
     launch(server, root, "inventory 21 get", "[RESOURCE:rp] rp read 325 0 1 0 0 2 -175")
+    # Restart with the same storage and fresh sessions. An expired proposal cannot replace a sale.
+    proc = start_private()
+    alice, bob = connect("alice"), connect("bob")
+    send(alice, "rp:trade sales", "rp sales 2 water 175")
+    send(bob, "rp:trade purchases", "rp purchases 2 water 175")
+
+    def pay(vendor, customer, seq, price):
+        terms = f"{seq} water {price}"
+        send(vendor, f"rp:trade offer {customer[2]} {terms}", f"rp offered {vendor[2]} {terms}")
+        send(customer, f"rp:trade accept {vendor[2]} {terms}", f"rp paid {seq}")
+
+    pay(alice, bob, 4, 50)
+    send(bob, "rp:trade purchases", "rp purchases 4 water 50 2 water 175")
+    pay(bob, alice, 1, 10)
+    pay(alice, bob, 5, 25)
+    send(alice, "rp:trade sales", "rp sales 5 water 25 4 water 50")
+    send(bob, "rp:trade purchases", "rp purchases 5 water 25 4 water 50")
+    send(alice, "rp:trade purchases", "rp purchases 1 water 10")
+    send(bob, "rp:trade sales", "rp sales 1 water 10")
+    disconnect(alice)
+    disconnect(bob)
+    post("logout", tokens["alice"])
+    post("invite", tokens["alice"], expected=401)
+    lease.unlink()
+    assert proc.wait(timeout=5) == 0 and "Disabled " not in log.read_text()
     print("Authenticated character ownership, two-party sales and durable balances passed")
 
 

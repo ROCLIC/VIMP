@@ -6,6 +6,8 @@ A resource packages code and data under one name. A running instance belongs to 
 
 An explicit server-only `accounts` permission is required for `players.account`. Omitted permissions never enable this capability. A per-resource host restriction must also allow accounts. Directory invitation bindings and the use of the API are documented in the [roleplay walkthrough](../examples/roleplay/README.md).
 
+The [roleplay receipt example](../examples/roleplay/README.md#recibos-de-mi-cuenta) uses all six conditions when confirming a player sale. It writes two wallets, the seller sequence with two recent sales, and the two recent purchases. Two permission records are checked without writing. The seller row accepts the original five fields. The new format appends two nested receipt strings. Each receipt holds a sequence, item and price. A missing receipt is encoded as an empty string. A failed write rolls back the entire operation.
+
 `storage.commit_checked` accepts a dense list of one to six distinct keys. Each row contains `key`, `before` and `after`. Use strings for exact comparisons or writes. Boolean false in `before` requires an absent key. Boolean false in `after` verifies the key without modifying it. At least one row must write. An invalid batch returns nil. A queued request has one asynchronous result. Only `committed` confirms all writes. On `conflict` reload the state and revalidate consent. Never retry an uncertain commit blindly.
 
 SQLite checks the preconditions under BEGIN IMMEDIATE without the read cache. PostgreSQL and MariaDB reuse the resource writer lock and take row locks for guarded reads. All participating writers must follow the same locking and comparison protocol. The storage worker operates outside the Lua tick.

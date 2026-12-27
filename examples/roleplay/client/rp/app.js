@@ -27,6 +27,14 @@ function show(text) {
     if (state === "paid") message = "Compra confirmada · operación " + arg[0]
     if (state === "already_paid") message = "Operación " + arg[0] + " ya confirmada."
     if (state === "cancelled") message = "Oferta " + arg[0] + " cancelada."
+    if (state === "sales" || state === "purchases") {
+        const label = state === "sales" ? "Ventas" : "Compras"
+        const items = {water: "Agua", kit: "Kit", radio: "Radio"}
+        const rows = []
+        for (let i = 0; i + 2 < arg.length; i += 3)
+            rows.push("#" + arg[i] + " · " + items[arg[i + 1]] + " · " + arg[i + 2] + " créditos")
+        message = label + (rows.length ? " · " + rows.join(" / ") : " · Sin recibos")
+    }
     if (state === "status") message = "Última secuencia " + arg[0] + " · " + arg[1]
     if (state === "read" && arg.length === 7)
         message = "Efectivo " + arg[0] + " · Banco " + arg[1] + " · Agua " + arg[2] + " · Kits " + arg[3] + " · Radios " + arg[4]
@@ -58,7 +66,7 @@ async function send(topic, text) {
 get("characters").onclick = () => send("character", "get")
 for (const action of ["profile", "select"])
     get(action).onclick = () => send("character", action + " " + get("slot").value)
-for (const action of ["balance", "status"]) get(action).onclick = () => send("trade", action)
+for (const action of ["balance", "status", "sales", "purchases"]) get(action).onclick = () => send("trade", action)
 const clear = () => { pending = null; get("review").hidden = true }
 for (const action of ["offer", "accept", "cancel"]) get(action).onclick = () => {
     clear()

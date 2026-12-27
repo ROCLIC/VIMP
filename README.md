@@ -4,7 +4,7 @@
 
 > **VIMP para la comunidad · © 2026 ROCLIC.** Puedes jugar, montar servidores con los paquetes oficiales, configurar VIMP y crear y compartir tus propios recursos. Modificar, reutilizar, compilar o redistribuir el código fuente de VIMP requiere autorización previa y por escrito de ROCLIC. [Licencia y excepciones](LICENSE.md) · [Solicitar permiso](https://vimp-roclic.pages.dev/comunidad/#contacto).
 
-[Acceso local con cuenta](docs/LAUNCHER.md#entrar-con-cuenta-local) · [Interfaz de sesión local](docs/SDK.md#interfaz-con-sesión-local) · [Personajes con cuenta verificada](examples/roleplay/README.md#personajes-de-cuentas-verificadas) · [Protocolo de invitaciones](docs/PROTOCOL.md)
+[Recibos de compraventa](examples/roleplay/README.md#recibos-de-mi-cuenta) · [Acceso local con cuenta](docs/LAUNCHER.md#entrar-con-cuenta-local) · [Interfaz de sesión local](docs/SDK.md#interfaz-con-sesión-local) · [Personajes con cuenta verificada](examples/roleplay/README.md#personajes-de-cuentas-verificadas) · [Protocolo de invitaciones](docs/PROTOCOL.md)
 
 Prototipo **0.1.10 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,

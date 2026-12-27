@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El recurso de roleplay muestra las dos últimas compras y las dos últimas ventas confirmadas de cada cuenta en la consola y en la interfaz local. Las carteras y los recibos se actualizan juntos. [Uso y compatibilidad](examples/roleplay/README.md#recibos-de-mi-cuenta).
+
 - El directorio añade copias privadas y restauración de los [vínculos de cuentas por servidor](examples/roleplay/README.md#custodia-de-los-vínculos-por-servidor). La comprobación de la etiqueta al arrancar es opcional. Los vínculos requieren archivos normales sin enlaces simbólicos o duros.
 
 - El launcher de Windows ya permite entrar con una cuenta vinculada en un servidor privado de la misma máquina. La invitación se entrega al cliente sin copiarla a mano. Se conservan la conexión directa y los códigos manuales.

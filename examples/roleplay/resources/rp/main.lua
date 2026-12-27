@@ -103,6 +103,31 @@ local function appearance(provider, status, result)
     save(result)
 end
 
+-- Each account keeps two confirmed sales and two purchases. The bounded records
+-- fit in the original 128-byte value even at the maximum sequence and price.
+local function validTerms(seq, item, price)
+    return math.type(seq) == "integer" and seq >= 1 and seq <= 2147483647
+        and (item == "water" or item == "kit" or item == "radio")
+        and math.type(price) == "integer" and price >= 1 and price <= 1000000000
+end
+
+local function validEntry(entry)
+    if entry == "" then return true end
+    local seq, item, price, extra = records.unpack(entry)
+    return not extra and validTerms(seq, item, price)
+end
+
+local function validHistory(first, prior)
+    return validEntry(first) and validEntry(prior) and (first ~= "" or prior == "")
+end
+
+local function showHistory(mode, first, prior)
+    if first == "" then return finish(mode .. " none") end
+    if prior == "" then return finish(mode, first) end
+    local seq, item, price = records.unpack(first)
+    return finish(mode, records.pack(seq, item, price, records.unpack(prior)))
+end
+
 local function receive(provider, status, result)
     if not current or current.step ~= "receive" or provider ~= "inventory" then return end
     if status ~= "ok" or not result or not records.unpack(result) then return finish("denied") end
@@ -120,8 +145,16 @@ local function receive(provider, status, result)
             return finish("expired")
         end
         local stage = op.mode == "offer" and "pending" or "paid"
-        changes[3] = {key=op.receiptKey, before=op.receipt,
-                      after=records.pack(t.seq, t.recipient, t.item, t.price, stage)}
+        local first, prior = t.firstSale, t.priorSale
+        if stage == "paid" then
+            first, prior = records.pack(t.seq, t.item, t.price), first
+            local purchases = records.pack(first, t.firstPurchase)
+            if not purchases then return finish("invalid") end
+            changes[4] = {key=t.purchaseKey, before=t.purchases, after=purchases}
+        end
+        local updated = records.pack(t.seq, t.recipient, t.item, t.price, stage, first, prior)
+        if not updated then return finish("invalid") end
+        changes[3] = {key=op.receiptKey, before=op.receipt, after=updated}
     end
     commit(changes, "commit")
 end
@@ -232,7 +265,7 @@ local function requestTrade(peer, account, args, reject)
     if mode == "balance" and #args == 1 then
         return run("inventory " .. account .. " get", peer, account)
     end
-    if mode == "status" and #args == 1 then
+    if (mode == "status" or mode == "sales" or mode == "purchases") and #args == 1 then
         t.seq = 0
     elseif mode == "cancel" and #args == 2 then
         t.seq = math.tointeger(args[2])
@@ -242,9 +275,7 @@ local function requestTrade(peer, account, args, reject)
         local other = players.account(args[2])
         if not other or other == account then return reject("denied") end
         t.seq, t.item, t.price = math.tointeger(args[3]), args[4], math.tointeger(args[5])
-        if not t.seq or t.seq < 1 or t.seq > 2147483647 or not t.price or t.price < 1
-            or t.price > 1000000000 or (t.item ~= "water" and t.item ~= "kit" and t.item ~= "radio")
-            then return reject("invalid") end
+        if not validTerms(t.seq, t.item, t.price) then return reject("invalid") end
         t.buyer, t.recipient = args[2], other
         if mode == "accept" then
             t.seller, t.owner, t.buyer, t.recipient = args[2], other, peer, account
@@ -252,20 +283,52 @@ local function requestTrade(peer, account, args, reject)
     end
     current = {module="inventory", action=mode, mode=mode, peer=peer, account=account, trade=t,
                text="inventory " .. t.owner .. " " .. mode, receiptKey="trade_" .. t.owner, step="receipt"}
+    if mode == "purchases" then
+        current.step = "purchases"
+        current.receiptKey = "purchases_" .. account
+    end
     current.id = storage.get(current.receiptKey)
     if not current.id then finish("unavailable") end
 end
 
+local function startTransfer()
+    local op, t = current, current.trade
+    current = nil
+    run("inventory " .. t.owner .. " sell " .. t.recipient .. " " .. t.item .. " " .. t.price,
+        op.peer, op.account, op)
+end
+
+local function purchases(value)
+    local first, prior, extra = "", ""
+    if value then
+        first, prior, extra = records.unpack(value)
+        if extra or not validHistory(first, prior) then return finish("invalid") end
+    end
+    if current.mode == "purchases" then return showHistory("purchases", first, prior) end
+    local t = current.trade
+    t.firstPurchase, t.purchases = first, value or false
+    startTransfer()
+end
+
 local function receipt(value)
     local op, t = current, current.trade
-    local seq, buyer, item, price, stage = 0
+    local seq, buyer, item, price, stage, first, prior, extra = 0, nil, nil, nil, nil, "", ""
     if value then
-        seq, buyer, item, price, stage = records.unpack(value)
-        if math.type(seq) ~= "integer" or seq < 1 or seq > 2147483647 or
+        seq, buyer, item, price, stage, first, prior, extra = records.unpack(value)
+        if extra or not validTerms(seq, item, price) or math.type(buyer) ~= "integer"
+            or buyer < 1 or buyer > 2147483647 or buyer == t.owner or
             (stage ~= "paid" and stage ~= "pending" and stage ~= "cancelled") then
             return finish("invalid")
         end
+        -- Five-field records predate histories. Only a confirmed sale can be recovered.
+        if not first then
+            first, prior = stage == "paid" and records.pack(seq, item, price) or "", ""
+        end
+        if not validHistory(first, prior) or
+            (stage == "paid" and first ~= records.pack(seq, item, price)) then return finish("invalid") end
     end
+    if op.mode == "sales" then return showHistory("sales", first, prior) end
+    t.firstSale, t.priorSale = first, prior
     op.receipt = value or false
     local active = offers[t.seller]
     if op.mode == "status" then
@@ -273,7 +336,7 @@ local function receipt(value)
         return finish("status " .. seq .. " " .. (stage or "none"))
     elseif op.mode == "cancel" then
         if t.seq ~= seq or stage ~= "pending" then return finish("denied") end
-        local cancelled = records.pack(seq, buyer, item, price, "cancelled")
+        local cancelled = records.pack(seq, buyer, item, price, "cancelled", first, prior)
         if not cancelled then return finish("invalid") end
         return commit({{key=op.receiptKey, before=value, after=cancelled}}, "cancel")
     elseif op.mode == "offer" then
@@ -286,10 +349,13 @@ local function receipt(value)
         if stage == "paid" then return finish("already_paid " .. seq) end
         if stage ~= "pending" or not match(active, t) then return finish("expired") end
         t.expires = active.expires
+        t.purchaseKey = "purchases_" .. t.recipient
+        op.step = "purchases"
+        op.id = storage.get(t.purchaseKey)
+        if not op.id then finish("unavailable") end
+        return
     end
-    current = nil
-    run("inventory " .. t.owner .. " sell " .. t.recipient .. " " .. t.item .. " " .. t.price,
-        op.peer, op.account, op)
+    startTransfer()
 end
 
 local characterArgs = {get=1, create=3, rename=3, select=2, profile=2, style=4}
@@ -313,11 +379,12 @@ end
 
 function on_storage_result(id, status, value, fault)
     if not current or current.id ~= id then return end
-    if current.step == "receipt" then
+    if current.step == "receipt" or current.step == "purchases" then
         if status ~= "missing" and status ~= "ok" then return finish("unavailable") end
         if status == "ok" and (value == false or value == true or math.type(value)) then
             return finish("invalid")
         end
+        if current.step == "purchases" then return purchases(value) end
         return receipt(value)
     end
     if current.step == "permission" then
