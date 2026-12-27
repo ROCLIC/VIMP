@@ -19,7 +19,7 @@ Desde la raíz del proyecto, con claves de laboratorio y los archivos de cuenta 
 python services/directory_server.py --database private/directory.sqlite serve --player-join-key private/join.key --player-status-file private/status.json --player-bindings private/bindings.json
 ```
 
-En el launcher de desarrollo para Windows, [Entrar con cuenta local](../../docs/LAUNCHER.md#entrar-con-cuenta-local) solicita y entrega la invitación al cliente automáticamente cuando ambos servicios usan 127.0.0.1. El alias de un perfil no decide qué identidad usa el recurso.
+En el launcher de desarrollo para Windows, inicia sesión en el directorio de 127.0.0.1, selecciona la misma dirección y el puerto UDP del dedicado, deja vacía la invitación y pulsa **Entrar con cuenta local**. El launcher solicita la invitación y la entrega al cliente automáticamente. El alias de un perfil no decide qué identidad usa el recurso.
 
 El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesión Bearer de `/v1/player/login`. Solo se admite el entorno local o TLS. La respuesta proporciona `name` y `ticket`. Utiliza el nombre devuelto y entrega la invitación al proceso hijo mediante `VIMP_JOIN_TICKET`. No registres la sesión ni la invitación. Una sesión cerrada no permite emitir nuevas invitaciones. Las emitidas siguen siendo válidas hasta su consumo, vencimiento o reinicio del dedicado. Cerrar la sesión web no expulsa automáticamente del juego.
 
@@ -77,7 +77,7 @@ Ejecuta `python tests/roleplay_smoke.py --bin-dir build/windows-mingw/bin` para 
 
 ## Sustitución por la comunidad
 
-Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--resources`. Para sustituir todo el conjunto, indica la carpeta de tus recursos mediante `--resources` y sus nombres de entrada en `startResources`. [La prueba de sustitución](../../tests/roleplay_smoke.py) crea un recurso independiente que atiende `community:run join` sin permisos adicionales.
+Para iniciar solo el núcleo usa una configuración sin `startResources` ni `--resources`. Para sustituir todo el conjunto, indica la carpeta de tus recursos mediante `--resources` y sus nombres de entrada en `startResources`. [La prueba de sustitución](https://github.com/ROCLIC/VIMP/blob/main/tests/roleplay_smoke.py) crea un recurso independiente que atiende `community:run join` sin permisos adicionales.
 
 ## Comandos del anfitrión
 

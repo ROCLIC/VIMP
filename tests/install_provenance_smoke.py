@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 PROVENANCE_FILES = (
     "LICENSE.md",
+    "examples/roleplay/README.md",
     "docs/SCRIPTGUARD.md",
     "docs/SDK.md",
     "docs/RESOURCES.md",
