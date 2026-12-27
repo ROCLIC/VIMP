@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El [SDK](docs/SDK.md) reproduce los límites de Lua de una configuración local con `--budgets` en ambos perfiladores y en el laboratorio de recursos.
+
 - La vista previa NUI conserva el rechazo HTTP 403 en Windows al recibir un POST fragmentado de un origen no autorizado.
 
 - La [licencia de ROCLIC](LICENSE.md) permite el uso de paquetes oficiales por la comunidad y exige permiso escrito para modificar o reutilizar el código fuente del proyecto. La comprobación de procedencia compara la copia instalada con el original y conserva los avisos de terceros.

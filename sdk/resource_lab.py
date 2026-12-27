@@ -30,12 +30,25 @@ def fingerprint(root):
     return files
 
 
-def diagnose(tool, root, side, ticks):
+def budget_digest(path):
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 16384:
+        raise ValueError("Invalid budget configuration")
+    with path.open("rb") as stream:
+        data = stream.read(16385)
+    if len(data) > 16384:
+        raise ValueError("Budget configuration too large")
+    return hashlib.sha256(data).hexdigest()
+
+
+def diagnose(tool, root, side, ticks, budgets=None):
     mode = "profile-client" if side == "client" else "profile"
     if not root.is_dir() or type(ticks) is not int or not 1 <= ticks <= 300 or side not in ("server", "client"):
         raise ValueError("Invalid resource case")
     version = subprocess.check_output([tool, "--version"], timeout=5, text=True).strip()
     args = [mode, str(root.resolve()), "--ticks", str(ticks)]
+    if budgets is not None:
+        digest = budget_digest(budgets)
+        args.extend(["--budgets", str(budgets.resolve())])
     files = fingerprint(root)
     result = subprocess.run([tool, *args], capture_output=True, timeout=20,
                             encoding="utf8", errors="replace")
@@ -43,6 +56,10 @@ def diagnose(tool, root, side, ticks):
         raise ValueError("Inputs changed while profiling")
     report = {"version": version, "platform": platform.system(), "args": args,
               "files": files, "code": result.returncode, "side": side}
+    if budgets is not None:
+        if digest != budget_digest(budgets):
+            raise ValueError("Budget configuration changed while profiling")
+        report["budget_sha256"] = digest
     if result.returncode == 1 and "[FATAL]" in result.stderr:
         report.update(status="load_error", diagnostic=result.stderr[:2048])
     elif result.returncode in (0, 1):
@@ -69,14 +86,21 @@ def suite(tool, path):
     reports = {}
     for case in cases:
         if (not isinstance(case, dict) or not {"name", "root"} <= set(case)
-                or set(case) - {"name", "root", "side", "ticks"}
+                or set(case) - {"name", "root", "side", "ticks", "budgets"}
+                or ("budgets" in case and not isinstance(case["budgets"], str))
                 or not isinstance(case["name"], str) or not 1 <= len(case["name"]) <= 64
                 or case["name"] in reports or not isinstance(case["root"], str)):
             raise ValueError("Invalid or duplicate case")
         root = (parent / case["root"]).resolve()
         if not root.is_relative_to(parent):
             raise ValueError("Case outside suite")
-        reports[case["name"]] = diagnose(tool, root, case.get("side", "server"), case.get("ticks", 10))
+        budgets = None
+        if "budgets" in case:
+            budgets = parent / case["budgets"]
+            if not budgets.resolve().is_relative_to(parent):
+                raise ValueError("Budget configuration outside suite")
+        reports[case["name"]] = diagnose(tool, root, case.get("side", "server"),
+                                         case.get("ticks", 10), budgets)
     print(json.dumps({"cases": reports}, sort_keys=True))
     return int(any(result["status"] != "passed" for result in reports.values()))
 
@@ -88,12 +112,13 @@ def main():
     diag = actions.add_parser("diagnose")
     diag.add_argument("root", type=Path)
     diag.add_argument("--side", choices=["client", "server"], default="server")
+    diag.add_argument("--budgets", type=Path)
     diag.add_argument("--ticks", type=int, default=10)
     actions.add_parser("test").add_argument("suite", type=Path)
     args = parser.parse_args()
     if args.action == "test":
         return suite(args.tool, args.suite)
-    report = diagnose(args.tool, args.root, args.side, args.ticks)
+    report = diagnose(args.tool, args.root, args.side, args.ticks, args.budgets)
     print(json.dumps(report, sort_keys=True))
     return int(report["status"] != "passed")
 

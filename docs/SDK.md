@@ -51,6 +51,10 @@ mide los recursos con los puntos de entrada y los límites del cliente. Ambos ej
 .\bin\vimp-resource.exe profile-client .\resources
 ```
 
+Para ensayar los límites de Lua antes de desplegar, ejecuta `vimp-resource profile resources --budgets server.json --ticks 120` o usa `profile-client`. Se valida el archivo completo con el lector del servidor y solo se importa el mapa no vacío `resourceBudgets`. Usa una configuración separada para cada lado si varían los recursos. Una entrada desconocida detiene la carga. Los demás recursos mantienen sus límites predeterminados. La opción no cambia el servidor, el orden de arranque ni los permisos. El informe de cada recurso incluye sus límites efectivos en `budget`. Los ciclos de CPU de Windows y los nanosegundos de Linux no son intercambiables.
+
+También se admite `resource_lab.py diagnose resources --budgets server.json` y la propiedad opcional `"budgets":"server.json"` en cada caso de una suite local. La ruta de la suite se resuelve dentro de su directorio. El diagnóstico registra la ruta y la huella SHA-256 de la configuración en `budget_sha256` y detecta cambios entre el inicio y el final del ensayo. Conserva las rutas de los informes en privado.
+
 El comando emite un informe JSON por la salida estándar. El campo `ticks` indica
 los ticks solicitados al gestor. Cada entrada de `resources` contiene el nombre,
 el estado `active` y su propio recuento `ticks` de llamadas al runtime. El reparto

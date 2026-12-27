@@ -38,7 +38,24 @@ def main():
                 assert report["profile"]["failures"] == json.loads(repeated.stdout)["failures"]
                 assert report["profile"]["ticks"] == 12
 
+        config = root / "limits.json"
+        config.write_text(json.dumps({"resourceBudgets": {"pilot": {"heapKiB": 768}}}))
         suite = root / "suite.json"
+        case = {"name": "limited", "root": "passed", "budgets": config.name}
+        suite.write_text(json.dumps([case]))
+        for options in (["diagnose", root / "passed", "--budgets", config], ["test", suite]):
+            result = subprocess.run([*command, *options], capture_output=True, text=True,
+                                    timeout=15, check=True)
+            report = json.loads(result.stdout)
+            if options[0] == "test":
+                report = report["cases"]["limited"]
+            assert report["budget_sha256"] == hashlib.sha256(config.read_bytes()).hexdigest()
+            assert report["profile"]["resources"][0]["budget"]["heapKiB"] == 768
+        for invalid in ("../outside.json", None, 12):
+            suite.write_text(json.dumps([{**case, "budgets": invalid}]))
+            result = subprocess.run([*command, "test", suite], capture_output=True, timeout=15)
+            assert result.returncode == 2 and not result.stdout
+
         for names in (["passed"], ["passed", "failed", "load_error"]):
             suite.write_text(json.dumps([{"name": name, "root": name} for name in names]))
             result = subprocess.run([*command, "test", suite], capture_output=True, text=True, timeout=15)

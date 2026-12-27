@@ -60,6 +60,46 @@ def verify_runtime_profiles(tool, root):
         assert "[FATAL]" in result.stderr, result
 
 
+def verify_configured_budgets(tool):
+    with tempfile.TemporaryDirectory(prefix="vimp-limits-") as path:
+        root = pathlib.Path(path) / "resources"
+        root.mkdir()
+        for name in ("worker", "neighbor"):
+            run(tool, "init", root, name, "paired")
+            for side in ("main.lua", "client.lua"):
+                (root / name / side).write_text(
+                    "function on_tick() local n=0 for i=1,2000 do n=n+i end end", encoding="utf8")
+        config = root.parent / "limits.json"
+        limits = dict(heapKiB=512, instructionBlocks=1, cpuUnitsPerTick=0)
+        config.write_text(json.dumps({"resourceBudgets": {"worker": limits},
+                                      "resourceSettings": {"worker": {"label": "private-marker"}}}))
+        for command in ("profile", "profile-client"):
+            rows, failures = read_profile(tool, command, root, ticks=10)
+            assert not failures and all(r["active"] for r in rows.values())
+            options = ["--budgets", config, "--ticks", "8"]
+            if command == "profile-client":
+                options = options[2:] + options[:2]
+            result = invoke(tool, command, root, *options, expected_code=1)
+            assert "private-marker" not in result.stdout + result.stderr
+            report = json.loads(result.stdout)
+            assert report["ticks"] == 8
+            assert [f["name"] for f in report["failures"]] == ["worker"]
+            assert "execution budget" in report["failures"][0]["reason"]
+            rows = {row["name"]: row for row in report["resources"]}
+            assert rows["worker"]["budget"] == limits and not rows["worker"]["active"]
+            assert rows["neighbor"]["budget"]["instructionBlocks"] == 25
+            assert rows["neighbor"]["active"] and rows["neighbor"]["ticks"] > 1
+        for options in (("--ticks", "1", "--ticks", "2"), ("--budgets",),
+                        ("--budgets", config, "--budgets", config), ("--unknown", "x")):
+            invoke(tool, "profile", root, *options, expected_code=1)
+        for invalid in ('{}', '{"resourceBudgets":{"worker":{"heapKiB":1}}}',
+                        '{"resourceBudgets":{"missing":{"instructionBlocks":2}}}',
+                        '{"resourceBudgets":{},"resourceBudgets":{}}', '{"private-marker":'):
+            config.write_text(invalid)
+            result = invoke(tool, "profile", root, "--budgets", config, expected_code=1)
+            assert not result.stdout and "private-marker" not in result.stderr
+
+
 def verify_cpu(tool):
     with tempfile.TemporaryDirectory(prefix="vimp-cpu-") as path:
         root = pathlib.Path(path)
@@ -587,6 +627,7 @@ def main():
         assert "[RESOURCE] orbit" in run(args.tool, "check", root, success=False)
         script.write_text(source, encoding="utf-8")
         verify_cpu(args.tool)
+        verify_configured_budgets(args.tool)
         verify_watchdog_profile(args.tool, root)
         verify_manifest_audit(args.tool, root)
         verify_migration(args.tool, root)

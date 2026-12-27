@@ -1,5 +1,6 @@
 // ROCLIC
 #include "adapters/mock/mock_game_adapter.hpp"
+#include "engine/core/config.hpp"
 #include "engine/protocol/protocol.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/natives/registry.hpp"
@@ -195,13 +196,16 @@ int check_server(const std::filesystem::path &root, std::size_t capacity) {
     return check(resources, root);
 }
 
-int profile(const std::filesystem::path &root, std::size_t ticks, bool server) {
+int profile(const std::filesystem::path &root, std::size_t ticks, bool server,
+            const vimp::ResourceBudgets &budgets) {
     std::optional<vimp::MockGameAdapter> world;
     if (server) {
         world.emplace(true, vimp::protocol::max_snapshot_entities);
         world->initialize();
     }
     vimp::ResourceManager resources(world ? &*world : nullptr);
+    for (const auto &[name, budget] : budgets)
+        resources.set_budget(name, budget);
     resources.enable_tick_profiling();
     resources.start(root);
     auto failures = nlohmann::json::array();
@@ -211,7 +215,12 @@ int profile(const std::filesystem::path &root, std::size_t ticks, bool server) {
 
     auto samples = nlohmann::json::array();
     for (const auto &sample : resources.resource_metrics()) {
+        const auto it = budgets.find(sample.name);
+        const auto budget = it == budgets.end() ? vimp::ResourceBudget{} : it->second;
         samples.push_back({{"name", sample.name},
+                           {"budget", {{"heapKiB", budget.heapKiB},
+                                       {"instructionBlocks", budget.instructionBlocks},
+                                       {"cpuUnitsPerTick", budget.cpuUnitsPerTick}}},
                            {"active", sample.active},
                            {"version", sample.version},
                            {"dependencies", sample.dependencies},
@@ -270,8 +279,8 @@ int main(int argc, char **argv) {
                          "vimp-resource debug[-client] <root> <name> <line>\n"
                          "vimp-resource check <root> --entry <name>\n"
                          "vimp-resource check-client <root> [--entry <name>]\n"
-                         "vimp-resource profile <root> [--ticks 1..300]\n"
-                         "vimp-resource profile-client <root> [--ticks 1..300]\n"
+                         "vimp-resource profile <root> [--ticks 1..300] [--budgets server.json]\n"
+                         "vimp-resource profile-client <root> [--ticks 1..300] [--budgets server.json]\n"
                          "vimp-resource --version\n"
                          "Exit codes: 0 success, 1 invalid input or execution failure, "
                          "2 manual migration required\n";
@@ -374,12 +383,32 @@ int main(int argc, char **argv) {
                 throw std::invalid_argument("Breakpoint not reached");
             return result;
         }
-        if (operation == "profile" || operation == "profile-client") {
-            if (argc == 3)
-                return profile(argv[2], 10, operation == "profile");
-            if (argc == 5 && std::string_view(argv[3]) == "--ticks")
-                return profile(argv[2], read_count(argv[4], 300, "a tick count"),
-                               operation == "profile");
+        if ((operation == "profile" || operation == "profile-client") && argc >= 3) {
+            std::optional<std::size_t> ticks;
+            std::optional<std::filesystem::path> config;
+            for (int i = 3; i < argc; i += 2) {
+                const std::string_view option = argv[i];
+                if (i + 1 >= argc)
+                    throw std::invalid_argument("Missing profile option value");
+                if (option == "--ticks" && !ticks)
+                    ticks = read_count(argv[i + 1], 300, "a tick count");
+                else if (option == "--budgets" && !config)
+                    config = argv[i + 1];
+                else
+                    throw std::invalid_argument("Unknown or duplicate profile option");
+            }
+            vimp::ResourceBudgets budgets;
+            if (config) {
+                try {
+                    budgets = vimp::ServerConfig::load(*config).resourceBudgets;
+                } catch (const std::exception &) {
+                    // Parser diagnostics can include fragments of private settings.
+                    throw std::invalid_argument("Cannot load valid server configuration for --budgets");
+                }
+                if (budgets.empty())
+                    throw std::invalid_argument("Expected nonempty resourceBudgets for --budgets");
+            }
+            return profile(argv[2], ticks.value_or(10), operation == "profile", budgets);
         }
         throw std::invalid_argument("Run vimp-resource --help");
     } catch (const std::exception &error) {

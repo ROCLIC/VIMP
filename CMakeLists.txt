@@ -103,7 +103,7 @@ target_link_libraries(vimp-server PRIVATE unofficial::sqlite3::sqlite3 vimp_serv
 add_executable(vimp-client client/main.cpp client/console_input.cpp)
 target_link_libraries(vimp-client PRIVATE vimp_client vimp_resources)
 add_executable(vimp-resource sdk/resource_tool.cpp sdk/manifest_audit.cpp)
-target_link_libraries(vimp-resource PRIVATE unofficial::lua::lua OpenSSL::Crypto vimp_resources vimp_mock_adapter nlohmann_json::nlohmann_json)
+target_link_libraries(vimp-resource PRIVATE vimp_core unofficial::lua::lua OpenSSL::Crypto vimp_resources vimp_mock_adapter nlohmann_json::nlohmann_json)
 install(TARGETS vimp-server vimp-client vimp-resource RUNTIME DESTINATION bin)
 install(FILES LICENSE.md THIRD_PARTY.md THIRD_PARTY_NOTICES.md DESTINATION .)
 install(FILES licenses/fonts/barlow-condensed-LICENSE.txt licenses/fonts/inter-LICENSE.txt
