@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `2db13a8d3d0509687346943dd8f6f83b36517a98`
+
+La revisión independiente desde 4aa52ca cubrió la entrega de invitaciones al launcher, la cancelación durante la espera, la comprobación del puerto, el filtrado de datos de presencia y las copias del mapa de cuentas. En la primera revisión se detectó que el ejemplo instalado remitía a archivos ausentes. La prueba de procedencia ampliada reprodujo el problema. Tras incluir los pasos locales en la guía y enlazar la prueba en el repositorio se verificó la instalación temporal. G11 aprobó 2db13a8. Las pruebas en internet, la firma de producción y la integración del juego siguen fuera de esta revisión.
+
+## Auditoría de identidades y comercio del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `f65ab9f716b52b21c32720ae533d556bad8f0835`
 
 La revisión de lectura desde 8df661d aprobó el cambio funcional de f65ab9f. Se revisaron permisos, vinculación de cuentas, concurrencia de almacenamiento, confirmación de ventas, entrada por consola y ciclo de vida del puente local. Se corrigieron el permiso implícito de identidad, los ensayos sin renovación de la concesión, la reserva de cuenta al reanudar, la conversión de caracteres no ASCII en Windows, la consulta de sesión con una operación pendiente y el tipo de excepción al recargar Lua. El dictamen cubre el código. Los resultados automáticos y los ensayos entre equipos se verifican por separado. S36-05 y G12 siguen abiertos.
