@@ -2,6 +2,10 @@
 
 ## En desarrollo
 
+- Se añade un ensayo de recuperación con imágenes sintéticas intercambiadas entre Windows y Linux.
+- El firmador de Windows puede generar claves bajo el perfil local de DPAPI y verificar el canal antes de publicar.
+- Se añaden métricas de sesión, un ensayo de UDP entre dos redes aisladas y rondas de carga en un mismo proceso dedicado.
+
 - El servicio puede autorizar mediante `--catalog-origin` a un portal HTTPS para leer únicamente la lista pública de servidores.
 - El directorio permite crear y verificar copias con el servicio en marcha. Al restaurar, se conservan perfiles y reglas, y se renuevan los accesos.
 - Se añaden las rutas de supervisión `/v1/live` y `/v1/ready` y los comandos locales `overview` y `rotate` para consultar revisiones y renovar credenciales de presencia.

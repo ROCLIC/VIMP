@@ -88,6 +88,10 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
       - name: Test
         run: ctest --preset ${{ matrix.preset }} --output-junit "${{ github.workspace }}/build/${{ matrix.preset }}/suite.xml"
+      - name: Check UDP across isolated Linux network stacks
+        if: runner.os == 'Linux'
+        timeout-minutes: 3
+        run: bash tests/isolated_udp.sh build/linux/bin
       - name: Package and test installed Linux build
         if: runner.os == 'Linux'
         run: bash scripts/package_linux.sh "$RUNNER_TEMP/VIMP packages"

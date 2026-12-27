@@ -13,6 +13,8 @@ import sys
 import tempfile
 import time
 
+from session_metrics import summarize
+
 
 def observe(binary, lag_ms, loss_percent):
     suffix = ".exe" if sys.platform == "win32" else ""
@@ -35,7 +37,7 @@ def observe(binary, lag_ms, loss_percent):
                     time.sleep(.025)
                 command = [binary / ("vimp-client" + suffix), "--host", host,
                            "--port", str(channel.getsockname()[1]), "--name", "Test",
-                           "--move", "east", "--run-for-ms", "4000"]
+                           "--move", "east", "--network-stats-ms", "500", "--run-for-ms", "4000"]
                 output = Path(tmp) / "client.log"
                 with output.open("wb") as stream, subprocess.Popen(command, stdout=stream, stderr=stream) as client:
                     try:
@@ -76,7 +78,7 @@ def observe(binary, lag_ms, loss_percent):
                 assert received > 40 and len(observed) + len(queued) + dropped == received
                 assert min(observed) >= lag_ms and statistics.median(rtt) >= 2 * lag_ms
                 assert dropped == received * loss_percent // 100 and (not loss_percent or dropped)
-                return {"lag_ms": lag_ms, "queue_median_ms": statistics.median(observed),
+                return {"client": summarize(output, 3), "lag_ms": lag_ms, "queue_median_ms": statistics.median(observed),
                         "rtt_median_ms": statistics.median(rtt), "received": received, "dropped": dropped,
                         "pending_at_exit": len(queued), "loss_target_pct": loss_percent,
                         "loss_observed_pct": 100 * dropped / received}

@@ -25,6 +25,15 @@ Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente 
 La **rama de desarrollo** permite [conectar un directorio al portal](docs/DIRECTORY.md#consultar-desde-el-portal) mediante `--catalog-origin`. También incorpora copias en caliente del directorio y las rutas de supervisión `/v1/live` y `/v1/ready`. La restauración crea una base nueva, mantiene los servidores desconectados y exige renovar las credenciales. Los paquetes **0.1.10 Alpha** corresponden a una versión anterior.
 
 
+### Preparación para producción
+
+- **Recuperación entre equipos.** La [prueba de traslado](tests/directory_handoff.py) comprueba una copia sintética en Windows y Linux, con renovación de accesos antes de reactivar un servidor.
+- **Distribución de Windows.** El [firmador](sdk/release_sign.cpp) admite una clave local protegida mediante DPAPI y compara los ejecutables y el manifiesto con una clave pública de confianza. La identidad de producción sigue bajo responsabilidad del operador.
+- **Red.** [El analizador](tests/session_metrics.py) resume los registros de un cliente real sin incluir nombres, direcciones ni identificadores de sesión. Se distinguen las pruebas aisladas de las sesiones por internet.
+- **Estabilidad.** El [ensayo del puerto](tests/dedicated_soak.py) mantiene vivo un único servidor dedicado durante varias rondas y mide su memoria residente por separado de los clientes.
+
+Consulta el [informe de verificación](docs/VERIFICATION_REPORT.md) antes de planificar una apertura al público. El despliegue definitivo requiere comprobar los accesos, la recuperación y la carga en la infraestructura de cada comunidad.
+
 ## Probar los ejecutables ya compilados
 
 Descarga el paquete Windows x64 y abre dos terminales en la carpeta extraída. La publicación
