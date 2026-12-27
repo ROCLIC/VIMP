@@ -13,6 +13,7 @@ class ConsoleInput {
     ConsoleInput &operator=(const ConsoleInput &) = delete;
     std::size_t read(std::span<char> keys);
     bool closed() const;
+    bool terminal() const;
 
   private:
     struct State;

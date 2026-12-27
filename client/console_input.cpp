@@ -54,6 +54,14 @@ ConsoleInput::~ConsoleInput() {
 }
 
 // ROCLIC
+bool ConsoleInput::terminal() const {
+#ifdef _WIN32
+    return state_->console;
+#else
+    return state_->terminal;
+#endif
+}
+
 bool ConsoleInput::closed() const { return state_->exhausted; }
 
 std::size_t ConsoleInput::read(std::span<char> keys) {

@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
                               "--drive", "--interactive", "--resources", "--command",
-                              "--command-arg", "--reconnect-attempts", "--network-stats-ms",
+                              "--command-arg", "--resource-console", "--reconnect-attempts", "--network-stats-ms",
 #ifdef _WIN32
                               "--launcher-rtt",
 #endif
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
                    "            [--voice-list 1] [--voice-output index] [--voice-input index (interactive T talk, R release)]\n"
                    "            [--network-stats-ms 0|100..60000]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
-                   "            [--resources local-resource-directory]\n"
+                   "            [--resources local-resource-directory [--resource-console 1]]\n"
                    "            [--command resource:name [--command-arg text]]\n"
                    "Directions: north, east, south, west. Ctrl+C "
                    "disconnects; duration starts after handshake.\n"
@@ -123,6 +123,10 @@ int main(int argc, char **argv) {
         const auto moves = args.has("--move");
         const auto drives = args.has("--drive");
         const auto interactive = args.has("--interactive");
+        const bool resourceConsole = args.has("--resource-console");
+        if (resourceConsole && (args.number("--resource-console", 0, 1) != 1 ||
+                                !args.has("--resources") || interactive))
+            throw std::invalid_argument("Use --resource-console 1 with --resources and without --interactive");
         std::optional<Device> microphone;
         const auto micId = args.number("--voice-input", 0, 65535);
         if (args.has("--voice-input")) {
@@ -189,6 +193,12 @@ int main(int argc, char **argv) {
         std::signal(SIGINT, handle_signal);
         std::signal(SIGTERM, handle_signal);
         std::optional<vimp::ConsoleInput> input;
+        std::string line;
+        bool invalidLine = false;
+        if (resourceConsole) {
+            input.emplace();
+            logger->info("[CONTROL] Enter resource:command and arguments, or /quit");
+        }
         if (interactive) {
             input.emplace();
             logger->info("[CONTROL] W/A/S/D moves, X stops, Q disconnects");
@@ -265,6 +275,40 @@ int main(int argc, char **argv) {
                     std::array<char, 32> keys{};
                     const auto count = input->read(keys);
                     for (const auto pressed : std::span(keys).first(count)) {
+                        if (resourceConsole) {
+                            const bool echo = input->terminal();
+                            if (pressed == '\r' || pressed == '\n') {
+                                if (echo)
+                                    std::cout << std::endl;
+                                if (invalidLine) {
+                                    logger->warn("[CONTROL] Rejected input line");
+                                } else if (line == "/quit") {
+                                    stopRequested.test_and_set(std::memory_order_relaxed);
+                                    break;
+                                } else if (!line.empty()) {
+                                    const auto split = line.find(' ');
+                                    const std::string_view text(line);
+                                    const auto arg = split == text.npos ? std::string_view{} : text.substr(split+1);
+                                    if (!active || !resources.queue_command(text.substr(0, split), arg))
+                                        logger->warn("[CONTROL] Command unavailable");
+                                }
+                                line.clear();
+                                invalidLine = false;
+                            } else if (pressed == '\b' || pressed == 127) {
+                                if (!line.empty()) {
+                                    line.pop_back();
+                                    if (echo)
+                                        std::cout << "\b \b" << std::flush;
+                                }
+                            } else if (pressed < 32 || pressed > 126 || line.size() >= 194) {
+                                invalidLine = true;
+                            } else if (!invalidLine) {
+                                line.push_back(pressed);
+                                if (echo)
+                                    std::cout << pressed << std::flush;
+                            }
+                            continue;
+                        }
                         const auto key =
                             static_cast<char>(std::tolower(static_cast<unsigned char>(pressed)));
                         if (microphone && active && (client.extensions() & vimp::protocol::voice_extension)) {
