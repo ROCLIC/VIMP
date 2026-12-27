@@ -1,0 +1,385 @@
+{
+  "scope": "windows_loopback",
+  "profiles": [
+    {
+      "delay_ms": 0,
+      "up": {
+        "datagrams": 32,
+        "bytes": 2016,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 340,
+        "bytes": 26768,
+        "dropped": 0
+      }
+    },
+    {
+      "delay_ms": 35,
+      "up": {
+        "datagrams": 27,
+        "bytes": 1863,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 358,
+        "bytes": 27862,
+        "dropped": 14
+      }
+    },
+    {
+      "delay_ms": 0,
+      "up": {
+        "datagrams": 27,
+        "bytes": 1851,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 345,
+        "bytes": 26937,
+        "dropped": 0
+      }
+    },
+    {
+      "delay_ms": 35,
+      "up": {
+        "datagrams": 30,
+        "bytes": 1961,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 352,
+        "bytes": 27350,
+        "dropped": 15
+      }
+    },
+    {
+      "delay_ms": 0,
+      "up": {
+        "datagrams": 32,
+        "bytes": 2016,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 344,
+        "bytes": 26900,
+        "dropped": 0
+      }
+    },
+    {
+      "delay_ms": 35,
+      "up": {
+        "datagrams": 30,
+        "bytes": 1964,
+        "dropped": 0
+      },
+      "down": {
+        "datagrams": 349,
+        "bytes": 27289,
+        "dropped": 12
+      }
+    }
+  ],
+  "transport": [
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 30.329,
+          "p95": 33.2,
+          "max": 33.2
+        },
+        "pongs": 4,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 0
+      },
+      "lag_ms": 0,
+      "queue_median_ms": 0.03229999856557697,
+      "rtt_median_ms": 30.105,
+      "received": 223,
+      "dropped": 0,
+      "pending_at_exit": 0,
+      "loss_target_pct": 0,
+      "loss_observed_pct": 0.0
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 91.529,
+          "p95": 95.2,
+          "max": 95.2
+        },
+        "pongs": 3,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28
+      },
+      "lag_ms": 35,
+      "queue_median_ms": 41.97260000000824,
+      "rtt_median_ms": 90.08,
+      "received": 232,
+      "dropped": 11,
+      "pending_at_exit": 2,
+      "loss_target_pct": 5,
+      "loss_observed_pct": 4.741379310344827
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 169.714,
+          "p95": 174.3,
+          "max": 174.3
+        },
+        "pongs": 3,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 0
+      },
+      "lag_ms": 65,
+      "queue_median_ms": 67.13705000038317,
+      "rtt_median_ms": 169.61,
+      "received": 251,
+      "dropped": 20,
+      "pending_at_exit": 1,
+      "loss_target_pct": 8,
+      "loss_observed_pct": 7.968127490039841
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 27.614,
+          "p95": 30.9,
+          "max": 30.9
+        },
+        "pongs": 4,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28
+      },
+      "lag_ms": 0,
+      "queue_median_ms": 0.031200001103570685,
+      "rtt_median_ms": 27.605,
+      "received": 234,
+      "dropped": 0,
+      "pending_at_exit": 0,
+      "loss_target_pct": 0,
+      "loss_observed_pct": 0.0
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 98.343,
+          "p95": 125.4,
+          "max": 125.4
+        },
+        "pongs": 4,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 0
+      },
+      "lag_ms": 35,
+      "queue_median_ms": 42.79034999944997,
+      "rtt_median_ms": 95.695,
+      "received": 233,
+      "dropped": 11,
+      "pending_at_exit": 2,
+      "loss_target_pct": 5,
+      "loss_observed_pct": 4.721030042918455
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 170.743,
+          "p95": 175.7,
+          "max": 175.7
+        },
+        "pongs": 3,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28
+      },
+      "lag_ms": 65,
+      "queue_median_ms": 67.1743000002607,
+      "rtt_median_ms": 169.99,
+      "received": 237,
+      "dropped": 18,
+      "pending_at_exit": 2,
+      "loss_target_pct": 8,
+      "loss_observed_pct": 7.594936708860759
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 27.571,
+          "p95": 29.9,
+          "max": 29.9
+        },
+        "pongs": 4,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 0
+      },
+      "lag_ms": 0,
+      "queue_median_ms": 0.041850000343401916,
+      "rtt_median_ms": 27.06,
+      "received": 238,
+      "dropped": 0,
+      "pending_at_exit": 0,
+      "loss_target_pct": 0,
+      "loss_observed_pct": 0.0
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 101.729,
+          "p95": 110.0,
+          "max": 110.0
+        },
+        "pongs": 4,
+        "snapshot_advance": 45,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28
+      },
+      "lag_ms": 35,
+      "queue_median_ms": 41.90085000027466,
+      "rtt_median_ms": 99.685,
+      "received": 244,
+      "dropped": 12,
+      "pending_at_exit": 2,
+      "loss_target_pct": 5,
+      "loss_observed_pct": 4.918032786885246
+    },
+    {
+      "client": {
+        "samples": 7,
+        "rtt_samples": 7,
+        "rtt_ms": {
+          "mean": 173.357,
+          "p95": 183.1,
+          "max": 183.1
+        },
+        "pongs": 3,
+        "snapshot_advance": 46,
+        "sent_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "received_bytes_per_s": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 56
+      },
+      "lag_ms": 65,
+      "queue_median_ms": 67.11104999976669,
+      "rtt_median_ms": 175.05,
+      "received": 236,
+      "dropped": 18,
+      "pending_at_exit": 2,
+      "loss_target_pct": 8,
+      "loss_observed_pct": 7.627118644067797
+    }
+  ],
+  "sample_duration_s": 4,
+  "outage_ms_on_delayed_profiles": 150,
+  "profile_clients": 4
+}

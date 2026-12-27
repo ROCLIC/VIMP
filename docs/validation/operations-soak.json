@@ -1,0 +1,186 @@
+{
+  "platform": "win32",
+  "scope": "dedicated_harbor_loopback",
+  "tick_hz": 30,
+  "snapshot_hz": 10,
+  "wave_seconds": 150,
+  "baseline_rss_bytes": 9420800,
+  "graceful_disconnects": 768,
+  "after_warmup_delta_bytes": 1159168,
+  "waves": [
+    {
+      "wave": 1,
+      "sessions": 128,
+      "pongs": 19090,
+      "median_rss_bytes": 12529664.0,
+      "peak_sampled_bytes": 12767232,
+      "drained_rss_bytes": 12775424,
+      "cpu_s": 0.328,
+      "elapsed_s": 154.365,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 15.021,
+        "p95": 32.154,
+        "p99": 35.042,
+        "max": 35.88
+      }
+    },
+    {
+      "wave": 2,
+      "sessions": 128,
+      "pongs": 19088,
+      "median_rss_bytes": 13449216.0,
+      "peak_sampled_bytes": 14114816,
+      "drained_rss_bytes": 13586432,
+      "cpu_s": 0.734,
+      "elapsed_s": 308.648,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 17.037,
+        "p95": 34.249,
+        "p99": 34.253,
+        "max": 34.263
+      }
+    },
+    {
+      "wave": 3,
+      "sessions": 128,
+      "pongs": 19096,
+      "median_rss_bytes": 13918208.0,
+      "peak_sampled_bytes": 14700544,
+      "drained_rss_bytes": 13623296,
+      "cpu_s": 1.125,
+      "elapsed_s": 462.904,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 15.128,
+        "p95": 35.005,
+        "p99": 35.017,
+        "max": 35.024
+      }
+    },
+    {
+      "wave": 4,
+      "sessions": 128,
+      "pongs": 19072,
+      "median_rss_bytes": 13856768.0,
+      "peak_sampled_bytes": 14675968,
+      "drained_rss_bytes": 13570048,
+      "cpu_s": 1.469,
+      "elapsed_s": 617.148,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 24.996,
+        "p95": 35.015,
+        "p99": 35.016,
+        "max": 35.018
+      }
+    },
+    {
+      "wave": 5,
+      "sessions": 128,
+      "pongs": 19120,
+      "median_rss_bytes": 14028800.0,
+      "peak_sampled_bytes": 14663680,
+      "drained_rss_bytes": 14036992,
+      "cpu_s": 2.0,
+      "elapsed_s": 771.372,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 15.01,
+        "p95": 35.012,
+        "p99": 35.018,
+        "max": 35.021
+      }
+    },
+    {
+      "wave": 6,
+      "sessions": 128,
+      "pongs": 19105,
+      "median_rss_bytes": 14245888.0,
+      "peak_sampled_bytes": 14721024,
+      "drained_rss_bytes": 13934592,
+      "cpu_s": 2.375,
+      "elapsed_s": 925.678,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 15.003,
+        "p95": 36.26,
+        "p99": 36.265,
+        "max": 36.266
+      }
+    }
+  ],
+  "initial_tick_window": {
+    "tick_rate_hz": 30,
+    "period_ns": 33333333,
+    "total_ticks": 27766,
+    "sample_ticks": 8192,
+    "deadline_misses": 0,
+    "work_overruns": 0,
+    "status_writes": 267,
+    "idle_tick_rate_hz": 0,
+    "idle_ticks": 0,
+    "rate_changes": 0,
+    "first_rate_hz": 30,
+    "last_rate_hz": 30,
+    "mean_idle_interval_ns": 0,
+    "mean_active_interval_ns": 33333426,
+    "work_ns": {
+      "p50": 55700,
+      "p95": 170700,
+      "p99": 284900,
+      "max": 4072900
+    },
+    "start_delay_ns": {
+      "p50": 1230566,
+      "p95": 1877442,
+      "p99": 1977580,
+      "max": 8428944
+    },
+    "finish_delay_ns": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "simulation_ns": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "lua_ns": {
+      "p50": 15100,
+      "p95": 22200,
+      "p99": 32400,
+      "max": 3436200
+    },
+    "receive_ns": {
+      "p50": 5500,
+      "p95": 57700,
+      "p99": 95800,
+      "max": 3847400
+    },
+    "sessions_ns": {
+      "p50": 11400,
+      "p95": 75700,
+      "p99": 139400,
+      "max": 842400
+    },
+    "replication_ns": {
+      "p50": 1100,
+      "p95": 1800,
+      "p99": 2700,
+      "max": 25300
+    },
+    "status_write_ns": {
+      "p50": 971900,
+      "p95": 1366400,
+      "p99": 9124500,
+      "max": 132853300
+    }
+  },
+  "server_revision": "6f707af02f853603f2d258be030d52e6c65eab14",
+  "concurrent_workloads": true
+}

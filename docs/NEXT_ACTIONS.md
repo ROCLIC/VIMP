@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar** Continuar las pruebas de operación con el [procedimiento de recuperación](DIRECTORY_RECOVERY.md) en equipos independientes y cargas representativas. Mantener S36-05 pendiente hasta disponer de un entorno de PC compatible y autorización. [Evaluación](BLOCK_08_EVIDENCE.md#production-assessment).
+**Reanudar** Repetir la [guía de operación](PRODUCTION_OPERATIONS.md) con recursos representativos y un periodo de observación más largo. Se mantienen las redes aisladas y las claves de laboratorio hasta disponer de un servidor de pruebas autorizado y de un equipo de firma elegido por el operador. S36-05 y G12 quedan pendientes de la integración autorizada. [Resultados actuales](VERIFICATION_REPORT.md#pruebas-previas-al-despliegue).
 
 ## Historial del bloque 7
 

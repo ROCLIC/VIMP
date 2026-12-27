@@ -775,6 +775,25 @@ Across the 18 runs, 2688 sessions closed after 211120 moves. All 1310696 applica
 
 Reproduce with the [paired-rate harness](SCALABILITY.md#paired-tick-rates) using `--duration 24 --rounds 3`. The earlier eight-second comparison used a different binary and duration, so it is not a controlled before-and-after speedup test.
 
+## Repeated sessions on a dedicated Harbor process
+
+[Windows results](validation/operations-soak.json) use one server with the Harbor Lua resource, 30 Hz simulation and a configured 10 Hz snapshot rate. A separate client process starts 128 local sessions per wave. Each 150 second hold ends in a paced disconnect. Six waves took 925.678 seconds including connection and drain. All 768 disconnects were confirmed by the server, with 114571 pong responses in the client reports. These are repeated sessions on a single machine, with other tests running concurrently.
+
+| Wave | Median RSS (MiB) | Sampled peak (MiB) | RSS after drain (MiB) | RTT p95 (ms) |
+| --- | --- | --- | --- | --- |
+| 1 | 11.949 | 12.176 | 12.184 | 32.154 |
+| 2 | 12.826 | 13.461 | 12.957 | 34.249 |
+| 3 | 13.273 | 14.020 | 12.992 | 35.005 |
+| 4 | 13.215 | 13.996 | 12.941 | 35.015 |
+| 5 | 13.379 | 13.984 | 13.387 | 35.012 |
+| 6 | 13.586 | 14.039 | 13.289 | 36.260 |
+
+The server's working set after drain rose by 1.105 MiB from the first wave to the last. That observation is insufficient to identify or rule out a leak. The first 8192 of 27766 ticks had zero deadline misses and a work p95 of 0.171 ms. The [tick sampler](../server/main.cpp) stops collecting when its buffer fills. It does not establish deadline compliance for the remaining ticks. Asynchronous status writes peaked at 132.85 ms across 267 measured writes. The client generator measures connected sessions, independent of the moving scenario in the next section. The two memory scopes differ.
+
+```text
+python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --bots 128 --waves 6 --seconds 150 --out harbor-soak.json
+```
+
 ## Five minutes with 500 simulated clients
 
 [Complete samples](validation/master-500.json) for the Windows Release build of 3ee394d. One local worker ran the server, one Lua resource and 500 moving bots. All 300 one-second samples reported 500 clients. There were 483500 movements with at least 967 per bot, and 500 confirmed closes. One process on loopback with a 5 Hz snapshot ceiling is the scope of this test.

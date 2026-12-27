@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Revisión de operación.** Aprobada la revisión funcional 4b33b0e. Los dos perfiles de diez minutos se completaron con los cortes fijos. Un ensayo corto en reposo mostró que un corte podía no coincidir con tráfico ascendente. Se ajustó el inicio del corte y se añadieron comprobaciones de ambos sentidos en CI. El [informe](VERIFICATION_REPORT.md#pruebas-previas-al-despliegue) distingue las sesiones repetidas del servidor dedicado de los ensayos UDP, el intercambio entre sistemas y las pruebas con identidades efímeras. La validación de internet y las claves de distribución real permanecen pendientes por decisión del operador.
+
 **26 de diciembre de 2026 · Pruebas de operación.** Se amplía el ensayo de recuperación entre máquinas de CI, el diagnóstico de sesiones UDP y la medición de memoria del proceso dedicado. La firma de Windows incorpora custodia local opcional y validación previa a la distribución. G11 se reabre para verificar estas ampliaciones.
 
 **26 de diciembre de 2026 · Verificación del directorio.** La revisión funcional de 4b91489 recibió aprobación independiente. Se comprobaron las 52 pruebas locales, 349 casos nativos y la consulta del catálogo por HTTPS desde el navegador. [Pruebas y alcance](VERIFICATION_REPORT.md#operación-del-directorio). Se mantiene S36-05 pendiente de un entorno autorizado y G12 abierto.

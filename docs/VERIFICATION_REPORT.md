@@ -6,6 +6,34 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `4b33b0ee5d115c676f9077bb94c878e76488f08e`
+
+La revisión funcional cubre el traslado de imágenes de prueba, la custodia local de claves, las comprobaciones del firmador, los ensayos de carga en el dedicado y los perfiles de red. La revisión de bf7d893 amplió el modo prolongado de UDP y conservó las pruebas cortas. La de fd43498 confirmó la identificación correcta de la ventana inicial de ticks y la opción de referencia con clientes quietos. La revisión de 4b33b0e confirmó la validación de los descartes en cada sentido y la ampliación del flujo de CI. Los resultados de las pruebas se verifican por separado. [Procedimientos](PRODUCTION_OPERATIONS.md).
+
+## Pruebas previas al despliegue
+
+El [informe de integración](validation/operations-ci.json) corresponde a la [compilación 6f707af](https://github.com/ROCLIC/VIMP/actions/runs/52051275523). Pasaron 51 de 51 pruebas de Windows MSVC, 47 de 47 de Linux y cuatro grupos instrumentados en Linux. Se compararon las huellas de los tres artefactos y las identidades de los 349 casos nativos distintos con la ejecución local. En Linux, cuatro procesos cliente y un servidor intercambiaron tráfico por dos espacios de nombres de red unidos por una interfaz virtual privada. Cada cliente produjo 29 muestras en 30 segundos y confirmó la desconexión.
+
+La [ejecución de traslado](https://github.com/ROCLIC/VIMP/actions/runs/52051275578) utilizó tres máquinas de CI. Se confirmó el contenido de los 64 registros de cada imagen, la renovación de accesos, el rol del operador, el perfil de jugador y el aislamiento de la moderación. Se reactivó una sola entrada por destino. La comprobación de una copia de Windows en Linux tardó 1,154 s. La de otra copia de Linux en Windows tardó 2,049 s. Son mediciones únicas del proceso local tras la descarga.
+
+El [informe de Windows](validation/operations-windows.json) recoge las 52 pruebas aprobadas en 448,51 s y 349 casos nativos distintos. El ensayador del launcher generó identidades temporales y probó el rechazo de serie incorrecta, canal modificado, contenido inesperado, clave equivocada y material protegido dañado. El operador conserva la decisión de crear una identidad de distribución definitiva.
+
+Los [ensayos de red](validation/operations-transport.json) incluyen tres repeticiones para cada combinación y seis perfiles cortos de cuatro clientes. La columna de latencia muestra la mediana de las tres medianas de sesión. El descarte se aplica a datagramas en una cola local.
+
+| Retardo por sentido | Pérdida objetivo | Datagramas descartados / observados | RTT |
+| --- | --- | --- | --- |
+| 0 ms | 0 % | 0 / 695 | 27,605 ms |
+| 35 ms | 5 % | 34 / 709 | 95,695 ms |
+| 65 ms | 8 % | 56 / 724 | 169,990 ms |
+
+En las [dos sesiones largas de referencia](validation/operations-udp.json), cada una con cuatro clientes durante 600 segundos, se añadieron 35 ms por sentido y un corte de 150 ms por minuto en instantes fijos. Cada cliente mantuvo una sola conexión y cerró limpiamente con 598 muestras. La cola descartó 105 de 46.181 datagramas con clientes quietos y 240 de 119.576 con los clientes en movimiento. Los percentiles 95 de RTT por cliente quedaron entre 125,1 y 129,7 ms en reposo y entre 119,8 y 120,1 ms en movimiento. La concurrencia con otras cargas impide atribuir esa diferencia al movimiento.
+
+Un ensayo adicional de un minuto con clientes quietos falló al no coincidir el corte con un envío de subida. Para poder validar ambos sentidos en cada interrupción, la [prueba actual](../tests/profile_udp.py) espera el primer envío de subida a partir del instante objetivo y cuenta los descartes por sentido de cada corte. Los resultados anteriores conservan su método original. La repetición de 60 segundos pasó tanto en reposo como en movimiento. El archivo de resultados separa estos dos controles en `aligned_checks`.
+
+El [ensayo de memoria del dedicado](BENCHMARK_RESULTS.md#repeated-sessions-on-a-dedicated-harbor-process) registró 768 cierres limpios y un crecimiento de 1,105 MiB de memoria residente al comparar el final de la primera ronda con el de la sexta. El perfil del servidor conserva los primeros 8.192 de 27.766 ticks. Su máximo de escritura de estado en segundo plano fue de 132,85 ms. Conviene revisar los tiempos de almacenamiento en el equipo de destino.
+
+## Revisión del catálogo del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `4b914899db640c0f7794ddcd6db3f2ffa5c4435d`
 
 La revisión independiente confirmó la restauración aislada con renovación de credenciales en 6028dd1, la identificación de la caché en 7c3e5bd y la lectura opcional del catálogo en 4b91489. La aprobación funcional conserva los límites de la revisión inicial. La CI y la publicación web se comprueban por separado.

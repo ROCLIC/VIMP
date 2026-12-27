@@ -1,0 +1,480 @@
+{
+  "scope": "windows_loopback",
+  "interruption_timing": "fixed at 2.75 s each minute before uplink alignment",
+  "clients_per_trial": 4,
+  "concurrent_workloads": true,
+  "results": [
+    {
+      "scope": "loopback_clients",
+      "clients": 4,
+      "delay_ms": 35,
+      "periodic_outage_ms": 150,
+      "outage_period_s": 60,
+      "tick_hz": 30,
+      "duration_s": 600,
+      "sample_seconds": 597.75,
+      "up": {
+        "datagrams": 4862,
+        "bytes": 305462,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 41319,
+        "bytes": 3307756,
+        "dropped": 93
+      },
+      "sessions": [
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 104.008,
+            "p95": 125.1,
+            "max": 130.6
+          },
+          "pongs": 596,
+          "snapshot_advance": 8984,
+          "sent_bytes_per_s": {
+            "mean": 128.321,
+            "p95": 145,
+            "max": 299
+          },
+          "received_bytes_per_s": {
+            "mean": 1375.732,
+            "p95": 1425,
+            "max": 1482
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 28
+        },
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 105.393,
+            "p95": 129.7,
+            "max": 142.4
+          },
+          "pongs": 596,
+          "snapshot_advance": 8984,
+          "sent_bytes_per_s": {
+            "mean": 128.217,
+            "p95": 145,
+            "max": 292
+          },
+          "received_bytes_per_s": {
+            "mean": 1346.9,
+            "p95": 1385,
+            "max": 1407
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        },
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 105.941,
+            "p95": 125.7,
+            "max": 142.3
+          },
+          "pongs": 596,
+          "snapshot_advance": 8984,
+          "sent_bytes_per_s": {
+            "mean": 128.222,
+            "p95": 146,
+            "max": 299
+          },
+          "received_bytes_per_s": {
+            "mean": 1387.975,
+            "p95": 1434,
+            "max": 1447
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        },
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 106.077,
+            "p95": 129.1,
+            "max": 143.5
+          },
+          "pongs": 595,
+          "snapshot_advance": 8984,
+          "sent_bytes_per_s": {
+            "mean": 128.156,
+            "p95": 141,
+            "max": 298
+          },
+          "received_bytes_per_s": {
+            "mean": 1366.759,
+            "p95": 1415,
+            "max": 1429
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        }
+      ]
+    },
+    {
+      "scope": "moving_loopback_clients",
+      "clients": 4,
+      "delay_ms": 35,
+      "periodic_outage_ms": 150,
+      "outage_period_s": 60,
+      "tick_hz": 30,
+      "duration_s": 600,
+      "sample_seconds": 597.75,
+      "up": {
+        "datagrams": 51475,
+        "bytes": 3447203,
+        "dropped": 125
+      },
+      "down": {
+        "datagrams": 68101,
+        "bytes": 6651786,
+        "dropped": 115
+      },
+      "sessions": [
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 101.053,
+            "p95": 120.1,
+            "max": 130.1
+          },
+          "pongs": 595,
+          "snapshot_advance": 8981,
+          "sent_bytes_per_s": {
+            "mean": 1432.931,
+            "p95": 1467,
+            "max": 1625
+          },
+          "received_bytes_per_s": {
+            "mean": 2667.194,
+            "p95": 2757,
+            "max": 2890
+          },
+          "peak_pending_reliable": 90,
+          "peak_pending_unreliable": 28
+        },
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 100.046,
+            "p95": 120.1,
+            "max": 130.0
+          },
+          "pongs": 595,
+          "snapshot_advance": 8982,
+          "sent_bytes_per_s": {
+            "mean": 1432.811,
+            "p95": 1469,
+            "max": 1626
+          },
+          "received_bytes_per_s": {
+            "mean": 2842.224,
+            "p95": 2941,
+            "max": 2967
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        },
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 100.21,
+            "p95": 119.8,
+            "max": 130.1
+          },
+          "pongs": 595,
+          "snapshot_advance": 8981,
+          "sent_bytes_per_s": {
+            "mean": 1433.732,
+            "p95": 1467,
+            "max": 1611
+          },
+          "received_bytes_per_s": {
+            "mean": 2592.93,
+            "p95": 2702,
+            "max": 2762
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        },
+        {
+          "samples": 598,
+          "rtt_samples": 598,
+          "rtt_ms": {
+            "mean": 100.183,
+            "p95": 120.1,
+            "max": 129.1
+          },
+          "pongs": 596,
+          "snapshot_advance": 8982,
+          "sent_bytes_per_s": {
+            "mean": 1433.36,
+            "p95": 1466,
+            "max": 1628
+          },
+          "received_bytes_per_s": {
+            "mean": 2933.498,
+            "p95": 3012,
+            "max": 3022
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        }
+      ]
+    }
+  ],
+  "aligned_checks": [
+    {
+      "scope": "loopback_clients",
+      "clients": 4,
+      "delay_ms": 35,
+      "periodic_outage_ms": 150,
+      "outage_period_s": 60,
+      "tick_hz": 30,
+      "duration_s": 60,
+      "sample_seconds": 57.75,
+      "up": {
+        "datagrams": 469,
+        "bytes": 29278,
+        "dropped": 4
+      },
+      "down": {
+        "datagrams": 4008,
+        "bytes": 320113,
+        "dropped": 12
+      },
+      "interruptions": [
+        {
+          "start_s": 3.309,
+          "up": 4,
+          "down": 12
+        }
+      ],
+      "sessions": [
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 106.41,
+            "p95": 130.1,
+            "max": 130.1
+          },
+          "pongs": 58,
+          "snapshot_advance": 880,
+          "sent_bytes_per_s": {
+            "mean": 130.254,
+            "p95": 304,
+            "max": 304
+          },
+          "received_bytes_per_s": {
+            "mean": 1273.254,
+            "p95": 1422,
+            "max": 1422
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 28
+        },
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 106.814,
+            "p95": 125.1,
+            "max": 130.1
+          },
+          "pongs": 58,
+          "snapshot_advance": 880,
+          "sent_bytes_per_s": {
+            "mean": 130.051,
+            "p95": 304,
+            "max": 304
+          },
+          "received_bytes_per_s": {
+            "mean": 1270.288,
+            "p95": 1427,
+            "max": 1427
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        },
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 105.456,
+            "p95": 125.1,
+            "max": 130.1
+          },
+          "pongs": 58,
+          "snapshot_advance": 880,
+          "sent_bytes_per_s": {
+            "mean": 129.661,
+            "p95": 304,
+            "max": 304
+          },
+          "received_bytes_per_s": {
+            "mean": 1288.814,
+            "p95": 1444,
+            "max": 1444
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        },
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 106.556,
+            "p95": 129.1,
+            "max": 130.1
+          },
+          "pongs": 58,
+          "snapshot_advance": 880,
+          "sent_bytes_per_s": {
+            "mean": 128.949,
+            "p95": 304,
+            "max": 304
+          },
+          "received_bytes_per_s": {
+            "mean": 1241.695,
+            "p95": 1394,
+            "max": 1394
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 56
+        }
+      ]
+    },
+    {
+      "scope": "moving_loopback_clients",
+      "clients": 4,
+      "delay_ms": 35,
+      "periodic_outage_ms": 150,
+      "outage_period_s": 60,
+      "tick_hz": 30,
+      "duration_s": 60,
+      "sample_seconds": 57.75,
+      "up": {
+        "datagrams": 5014,
+        "bytes": 335819,
+        "dropped": 12
+      },
+      "down": {
+        "datagrams": 6791,
+        "bytes": 647112,
+        "dropped": 10
+      },
+      "interruptions": [
+        {
+          "start_s": 2.7792,
+          "up": 12,
+          "down": 10
+        }
+      ],
+      "sessions": [
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 99.159,
+            "p95": 120.1,
+            "max": 125.1
+          },
+          "pongs": 59,
+          "snapshot_advance": 873,
+          "sent_bytes_per_s": {
+            "mean": 1364.746,
+            "p95": 1616,
+            "max": 1616
+          },
+          "received_bytes_per_s": {
+            "mean": 2669.492,
+            "p95": 2985,
+            "max": 2985
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 28
+        },
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 100.244,
+            "p95": 115.1,
+            "max": 120.1
+          },
+          "pongs": 59,
+          "snapshot_advance": 873,
+          "sent_bytes_per_s": {
+            "mean": 1366.203,
+            "p95": 1624,
+            "max": 1624
+          },
+          "received_bytes_per_s": {
+            "mean": 2527.424,
+            "p95": 2778,
+            "max": 2778
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 28
+        },
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 102.827,
+            "p95": 120.1,
+            "max": 125.1
+          },
+          "pongs": 59,
+          "snapshot_advance": 873,
+          "sent_bytes_per_s": {
+            "mean": 1365.932,
+            "p95": 1611,
+            "max": 1611
+          },
+          "received_bytes_per_s": {
+            "mean": 2758.051,
+            "p95": 3004,
+            "max": 3004
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 28
+        },
+        {
+          "samples": 59,
+          "rtt_samples": 59,
+          "rtt_ms": {
+            "mean": 99.437,
+            "p95": 115.1,
+            "max": 125.1
+          },
+          "pongs": 59,
+          "snapshot_advance": 872,
+          "sent_bytes_per_s": {
+            "mean": 1367.186,
+            "p95": 1616,
+            "max": 1616
+          },
+          "received_bytes_per_s": {
+            "mean": 2470.864,
+            "p95": 2728,
+            "max": 2728
+          },
+          "peak_pending_reliable": 0,
+          "peak_pending_unreliable": 28
+        }
+      ]
+    }
+  ]
+}
