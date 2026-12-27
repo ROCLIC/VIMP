@@ -2,7 +2,10 @@
 """End-to-end ScriptGuard checks. All credentials and network endpoints are ephemeral."""
 import argparse
 from contextlib import contextmanager
+import errno
 import json
+import ssl
+from unittest.mock import patch
 import os
 from pathlib import Path
 import socket
@@ -73,6 +76,7 @@ def exercise(root, binary):
     fingerprint, second = (cli(d, "init-device", author / "author.pub", vault / "issuer.pub")
                            for d in (device, other))
     assert fingerprint != second and len(second) == 64
+    assert "empty" in cli(device, "status")
     for private in (author / "author.der", device / "identity.der", vault / "vault.der",
                     vault / "issuer.der", vault / "authority.sqlite"):
         if os.name != "nt":
@@ -112,6 +116,9 @@ def exercise(root, binary):
     for identifier, identity in ((free, fingerprint), (paid, second)):
         cli(vault, "bind", identifier, identity)
     cli(vault, "bind", free, second, ok=False)
+    cli(vault, "renew", paid, "--expires", str(g.now() + 3600), ok=False)
+    with authority.database(vault) as db:
+        assert db.execute("SELECT expires FROM grants WHERE id=?", (paid,)).fetchone()[0] == 0
     community = cli(vault, "grant", "harbor", "server", "community", "1.0.0", "1.0.0", "--seats", "2")
     for identity in (fingerprint, second):
         cli(vault, "bind", community, identity)
@@ -176,7 +183,15 @@ def exercise(root, binary):
         print("PASS authorized update, denied update preservation and downgrade prevention", flush=True)
     snapshot = path.read_bytes()
     assert "offline" in cli(device, "sync", origin, "server")
+    for code in (errno.ENETUNREACH, errno.EHOSTUNREACH):
+        with patch("http.client.HTTPConnection.request", side_effect=OSError(code, "offline")):
+            sdk.synchronize(device, origin, "server")
+    with patch("http.client.HTTPSConnection.request", side_effect=ssl.SSLError("TLS failure")):
+        rejected(sdk.synchronize, device, "https://127.0.0.1", "server")
+    with patch.object(sdk, "install", side_effect=OSError(errno.EIO, "storage failure")):
+        rejected(sdk.synchronize, device, origin, "server")
     assert path.read_bytes() == snapshot
+    print("PASS offline routing, TLS and storage failure isolation, perpetual license preservation", flush=True)
     config = json.loads((ROOT / "configs/server.json").read_text())
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -226,7 +241,7 @@ def exercise(root, binary):
         cli(device, "pin-author", "legacy", partner / "author.pub")
         cli(partner, "protect", backup, "server", vault / "vault.pub", artifact, "--tool", tool)
         cli(vault, "publish", "legacy", artifact)
-        custom = cli(vault, "grant", "legacy", "server", "custom", "1.0.0", "1.0.0")
+        custom = cli(vault, "grant", "legacy", "server", "custom", "1.0.0", "1.1.0")
         cli(vault, "bind", custom, fingerprint)
         cli(device, "install", origin, custom, "legacy", "1.0.0", "server", "--tool", tool)
         installed = device / "resources/legacy/scriptguard.vsg"
@@ -241,6 +256,7 @@ def exercise(root, binary):
         rejected(sdk.install, device, origin, tool, custom, "legacy", "1.0.0", "server")
         replacement = root / "replacement"
         new_id = cli(replacement, "init-device", partner / "author.pub", vault / "issuer.pub")
+        cli(replacement, "pin-author", "legacy", partner / "author.pub")
         cli(vault, "transfer", custom, fingerprint, new_id)
         cli(replacement, "install", origin, custom, "legacy", "1.0.0", "server", "--tool", tool)
         assert "Passed legacy" in invoke(tool, "check", replacement / "resources",
@@ -250,7 +266,19 @@ def exercise(root, binary):
         cli(vault, "trust", "legacy", rotated / "author.pub", "ROCLIC")
         cli(replacement, "sync", origin, "server", ok=False)
         invoke(tool, "check", replacement / "resources", env=sdk.environment(replacement), ok=False)
-        print("PASS refresh isolation, custom grant, issuer rotation and author withdrawal", flush=True)
+        (backup / "resource.json").write_text(json.dumps({"name": "legacy", "script": "main.lua",
+                                                          "version": "1.1.0"}))
+        updated = root / "legacy-next.vsgp"
+        cli(rotated, "protect", backup, "server", vault / "vault.pub", updated, "--tool", tool)
+        cli(vault, "publish", "legacy", updated)
+        cli(replacement, "install", origin, custom, "legacy", "1.1.0", "server", "--tool", tool, ok=False)
+        cli(replacement, "pin-author", "legacy", rotated / "author.pub", ok=False)
+        cli(replacement, "pin-author", "legacy", rotated / "author.pub", "--replace")
+        cli(replacement, "install", origin, custom, "legacy", "1.1.0", "server", "--tool", tool)
+        assert "Passed legacy@1.1.0" in invoke(tool, "check", replacement / "resources",
+                                               env=sdk.environment(replacement))
+        assert g.digest(g.read(replacement / "identity.pub")) == new_id
+        print("PASS refresh isolation, custom grant, issuer and author rotation", flush=True)
 
 
 if __name__ == "__main__":

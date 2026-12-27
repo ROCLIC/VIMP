@@ -9,7 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
-import socket
+import ssl
 import urllib.parse
 
 from cryptography.exceptions import InvalidSignature, InvalidTag
@@ -21,6 +21,10 @@ import repository as repo
 ERRORS = (OSError, ValueError, InvalidSignature, InvalidTag, KeyError, TypeError, OverflowError,
           http.client.HTTPException, sqlite3.Error, subprocess.SubprocessError, RecursionError)
 SIDES = ("server", "client")
+
+
+class AuthorityUnavailable(ConnectionError):
+    """Transport outage. A cached grant still needs full verification."""
 
 
 def exchange(origin, data):
@@ -42,6 +46,10 @@ def exchange(origin, data):
         result = response.read(g.LIMIT + 8197)
         g.require(len(result) <= g.LIMIT + 8196)
         return result
+    except ssl.SSLError:
+        raise
+    except (OSError, http.client.RemoteDisconnected, http.client.IncompleteRead) as error:
+        raise AuthorityUnavailable("Cannot reach license authority") from error
     finally:
         connection.close()
 
@@ -113,7 +121,7 @@ def synchronize(home, origin, side):
             g.require(not denied and grant["side"] == side, "Denied license or role mismatch")
             try:
                 install(home, origin, None, grant["license"], grant["name"], grant["version"], side, True)
-            except (ConnectionError, TimeoutError, socket.gaierror, http.client.HTTPException):
+            except AuthorityUnavailable:
                 describe(home, path)
                 print(f"{grant['name']}: offline within signed grace", file=sys.stderr, flush=True)
         except ERRORS as error:
@@ -175,7 +183,7 @@ def parser():
     command("rotate-issuer")
     command("init-device", "author", "issuer")
     command("trust", "name", "public", "label")
-    command("pin-author", "name", "public")
+    command("pin-author", "name", "public").add_argument("--replace", action="store_true")
     command("protect", "source", "side", "vault", "package").add_argument("--tool", type=Path, required=True)
     command("verify", "package")
     command("publish", "name", "package")
@@ -259,7 +267,12 @@ def main():
         g.product(a.name, "0.0.0", "server")
         pin = g.read(a.public)
         g.require(len(pin) == 32)
-        g.save(home / "authors" / (a.name + ".pub"), pin)
+        path = home / "authors" / (a.name + ".pub")
+        if a.replace:
+            g.require(path.is_file() and not path.is_symlink(), "Missing existing author pin")
+        else:
+            g.require(not path.exists(), "Verify the new pin and use --replace to rotate")
+        g.save(path, pin, a.replace)
         print(g.digest(pin))
     elif a.action == "protect":
         print(g.protect(home, a.source, a.tool, a.vault, a.side, a.package))
@@ -276,7 +289,10 @@ def main():
         print("Verified until", install(home, a.origin, a.tool, a.license, a.name, a.version, a.side))
     elif a.action == "status":
         status = 0
-        for path in sorted((home / "resources").glob("*/scriptguard.vsg")):
+        paths = sorted((home / "resources").glob("*/scriptguard.vsg"))
+        if not paths:
+            print(json.dumps(dict(state="empty")))
+        for path in paths:
             try:
                 grant, _, denied = cached(home, path)
                 if denied or g.now() >= grant["until"]:

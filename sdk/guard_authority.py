@@ -105,6 +105,7 @@ def change(db, identifier, action, identity=None, previous=None, expires=0):
     if action == "revoke":
         db.execute("UPDATE grants SET revoked=1 WHERE id=?", (identifier,))
     elif action == "renew":
+        g.require(row["expires"] != 0, "Perpetual licenses do not require renewal")
         g.require(expires > max(row["expires"], g.now()))
         db.execute("UPDATE grants SET expires=? WHERE id=?", (expires, identifier))
     else:
