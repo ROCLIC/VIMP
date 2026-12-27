@@ -44,6 +44,9 @@ class Server {
     ~Server();
     Server(const Server &) = delete;
     Server &operator=(const Server &) = delete;
+    bool set_private_voice_room(std::uint16_t id, std::span<const std::uint64_t> members);
+    bool release_private_voice_room(std::uint16_t id);
+    std::set<std::uint64_t> private_voice_members(std::uint16_t id) const;
     bool set_voice_channel(std::uint64_t session, voice::Channel channel);
     bool set_voice_permissions(std::uint64_t session, voice::Permissions permissions);
     bool manage_voice_channel(std::uint64_t actor, std::uint64_t target, voice::Channel channel);
@@ -84,6 +87,7 @@ class Server {
     // ROCLIC
 
   private:
+    std::set<std::uint16_t> managedVoiceRooms_;
     unsigned voiceBudget_ = 0;
     double voiceRadius_ = 0;
     struct Seat {

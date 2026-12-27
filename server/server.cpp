@@ -502,11 +502,70 @@ bool Server::send_resource_event(const p::ResourceEvent &event) {
     return false;
 }
 
+std::set<std::uint64_t> Server::private_voice_members(std::uint16_t id) const {
+    const voice::Channel room{voice::Route::Private, id};
+    std::set<std::uint64_t> members;
+    for (const auto &[connection, peer] : peers_)
+        if (peer.session && peer.voiceChannel == room)
+            members.insert(peer.session);
+    for (const auto &[session, saved] : suspended_)
+        if (saved.voiceChannel == room)
+            members.insert(session);
+    return members;
+}
+
+bool Server::set_private_voice_room(std::uint16_t id, std::span<const std::uint64_t> members) {
+    const voice::Channel room{voice::Route::Private, id};
+    if (!id || members.size() > config_.maxPlayers ||
+        (!managedVoiceRooms_.contains(id) && managedVoiceRooms_.size() >= config_.maxPlayers))
+        return false;
+    const std::set<std::uint64_t> requested(members.begin(), members.end());
+    if (requested.contains(0) || requested.size() != members.size())
+        return false;
+    // Validate the entire roster before changing live or reconnecting sessions.
+    std::size_t found = 0;
+    for (const auto &[connection, peer] : peers_) {
+        if (!requested.contains(peer.session))
+            continue;
+        if (!(peer.extensions.value_or(0) & p::voice_extension))
+            return false;
+        ++found;
+    }
+    for (const auto &[session, saved] : suspended_)
+        if (saved.voiceChannel == room && requested.contains(session))
+            ++found;
+    if (found != requested.size())
+        return false;
+
+    managedVoiceRooms_.insert(id);
+    for (auto &[connection, peer] : peers_) {
+        if (requested.contains(peer.session))
+            peer.voiceChannel = room;
+        else if (peer.voiceChannel == room)
+            peer.voiceChannel = {};
+    }
+    for (auto &[session, saved] : suspended_)
+        if (saved.voiceChannel == room && !requested.contains(session))
+            saved.voiceChannel = {};
+    return true;
+}
+
+bool Server::release_private_voice_room(std::uint16_t id) {
+    if (!managedVoiceRooms_.contains(id) || !set_private_voice_room(id, {}))
+        return false;
+    managedVoiceRooms_.erase(id);
+    return true;
+}
+
 bool Server::set_voice_channel(std::uint64_t session, voice::Channel channel) {
-    if (!session || !channel.valid())
+    if (!session || !channel.valid() ||
+        (channel.route == voice::Route::Private && managedVoiceRooms_.contains(channel.id)))
         return false;
     for (auto &[connection, peer] : peers_) {
         if (peer.session == session && (peer.extensions.value_or(0) & p::voice_extension)) {
+            if (peer.voiceChannel.route == voice::Route::Private &&
+                managedVoiceRooms_.contains(peer.voiceChannel.id))
+                return false;
             peer.voiceChannel = channel;
             return true;
         }
@@ -1511,6 +1570,7 @@ void Server::stop() {
     if (!running())
         return;
     stopping_ = true;
+    managedVoiceRooms_.clear();
     for (const auto &[connection, peer] : peers_) {
         (void)peer;
         network_.send(connection, p::Error{p::ErrorCode::ServerShutdown, "Server shutting down"});

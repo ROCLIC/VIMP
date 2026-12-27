@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El servidor puede reservar salas de voz privadas, consultar sus miembros y revocar el acceso durante una reconexión.
+
 - Al recargar una interfaz NUI se rechazan las peticiones tardías de la sesión retirada sin escribir en un proceso cerrado.
 
 - [ScriptGuard](docs/SCRIPTGUARD.md) permite liberar una plaza individual con `unbind` y conserva el resto de instalaciones vinculadas.

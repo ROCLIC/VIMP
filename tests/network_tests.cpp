@@ -1580,6 +1580,62 @@ TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {
     EXPECT_EQ(server->connection_count(), 0);
 }
 
+TEST_F(NetworkTest, VoiceRoomChangesAreAtomicAndSurviveReconnectWithoutRestoringRevokedAccess) {
+    vimp::MockGameAdapter world;
+    world.initialize();
+    const ResetServerOnExit reset{server};
+    start(3, &world);
+    server->enable_voice(15);
+    vimp::Client a(network, logger), b(network, logger), moderator(network, logger);
+    unsigned heard = 0;
+    b.set_voice_sink([&](const auto &) { ++heard; });
+    constexpr auto caps = p::observation_capabilities | p::player_movement_capability | p::extension_capability;
+    connect(a, "Alpha", {caps, caps, {}, 2});
+    connect(b, "Beta", {caps, caps, {}, 2});
+    connect(moderator, "Mod", {caps, caps, {}, 2});
+    const auto ready = [&] {
+        return a.extensions() & b.extensions() & moderator.extensions() & p::voice_extension;
+    };
+    ASSERT_TRUE(until(ready));
+    const std::array members{a.session(), b.session()};
+    const auto admin = moderator.session();
+    const vimp::voice::Channel room{vimp::voice::Route::Private, 7};
+    ASSERT_TRUE(server->set_voice_permissions(admin, {true, true, true}));
+    ASSERT_TRUE(server->set_private_voice_room(7, members));
+    EXPECT_FALSE(server->set_private_voice_room(0, members));
+    EXPECT_FALSE(server->set_private_voice_room(7, std::array{admin, admin}));
+    EXPECT_FALSE(server->set_private_voice_room(7, std::array{admin, UINT64_MAX}));
+    EXPECT_FALSE(server->manage_voice_channel(admin, admin, room));
+    EXPECT_FALSE(server->manage_voice_channel(admin, members[1], {}));
+    EXPECT_TRUE(server->manage_voice_channel(admin, admin, {vimp::voice::Route::Radio, 7}));
+    EXPECT_EQ(server->private_voice_members(7), std::set<std::uint64_t>(members.begin(), members.end()));
+    a.enable_push_to_talk(true);
+    a.press_to_talk(true);
+    ASSERT_TRUE(a.send_voice({}, room));
+    ASSERT_TRUE(until([&] { return heard == 1; }));
+    {
+        const NetworkImpairment loss(100, 0);
+        ASSERT_TRUE(until([&] { return server->connection_count() == 0 &&
+            a.state() == vimp::ClientState::WaitingToReconnect &&
+            b.state() == vimp::ClientState::WaitingToReconnect &&
+            moderator.state() == vimp::ClientState::WaitingToReconnect; }));
+        EXPECT_FALSE(server->set_private_voice_room(7, std::array{admin}));
+        ASSERT_TRUE(server->set_private_voice_room(7, std::array{members[0]}));
+    }
+    ASSERT_TRUE(until([&] { return ready() && a.state() == vimp::ClientState::Active &&
+        b.state() == vimp::ClientState::Active && moderator.state() == vimp::ClientState::Active; }));
+    EXPECT_EQ(server->private_voice_members(7), std::set<std::uint64_t>{members[0]});
+    b.enable_push_to_talk(true);
+    b.press_to_talk(true);
+    ASSERT_TRUE(b.send_voice({}, room));
+    ASSERT_TRUE(until([&] { return server->stats().voiceRejected == 1; }));
+    ASSERT_TRUE(server->set_private_voice_room(7, {}));
+    EXPECT_FALSE(server->manage_voice_channel(admin, admin, room));
+    EXPECT_TRUE(server->release_private_voice_room(7));
+    EXPECT_FALSE(server->release_private_voice_room(7));
+    EXPECT_TRUE(server->manage_voice_channel(admin, admin, room));
+}
+
 TEST_F(NetworkTest, VoiceResumeRetainsModerationMembershipAndSequence) {
     vimp::MockGameAdapter world;
     world.initialize();

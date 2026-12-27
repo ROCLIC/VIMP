@@ -1,5 +1,11 @@
 # VIMP API map
 
+## Private voice rooms
+
+Call `Server::set_private_voice_room(id, members)` on the owning thread with a nonzero 16-bit room and unique session IDs. Only the server can replace the roster. Active members need voice negotiation. A suspended member can be retained or removed during the resume window. A suspended outsider cannot be added. An invalid roster leaves every channel unchanged. Membership replaces the previous channel, including a different private room. Removing a member restores the proximity channel. The server accepts at most `maxPlayers` managed rooms.
+
+`private_voice_members(id)` returns a sorted snapshot including suspended members. An empty roster reserves a room. `release_private_voice_room(id)` clears it and restores ordinary channel management. Delegated voice administrators cannot move users into or out of a managed room. Radio IDs are independent. These are in-memory server controls. They add no packet fields, game integration or persistent identity.
+
 ## Game, client and host
 
 | Caller | Contract | Ownership |
