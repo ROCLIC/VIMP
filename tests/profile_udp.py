@@ -1,5 +1,5 @@
 # ROCLIC
-"""Measure VIMP's UDP payload with four stationary clients in separate processes."""
+"""Measure UDP on four local clients, stationary for legacy profiles and moving in sustained trials."""
 import argparse
 from contextlib import ExitStack
 import heapq
@@ -15,6 +15,7 @@ import time
 
 from load_dedicated import read_output
 from load_smoke import stop
+from session_metrics import summarize
 
 CLIENTS = 4
 SAMPLE_START, SAMPLE_END = 1.25, 5.25
@@ -27,7 +28,7 @@ def bind_udp():
     return connection
 
 
-def capture(selector, server, delay):
+def capture(selector, server, delay, sustained=0):
     started = time.perf_counter()
     client_addresses = {}
     queued = []
@@ -35,7 +36,11 @@ def capture(selector, server, delay):
     counters = {
         direction: {"datagrams": 0, "bytes": 0, "dropped": 0} for direction in ("up", "down")
     }
-    while (now := time.perf_counter()) - started < 7.8:
+    sample_end = sustained - 1 if sustained else SAMPLE_END
+    finish = sustained + 1.1 if sustained else 7.8
+    while (now := time.perf_counter()) - started < finish:
+        if len(queued) > 4096:
+            raise RuntimeError("Local UDP relay queue exhausted")
         while queued and queued[0][0] <= now:
             _, _, relay, payload, target = heapq.heappop(queued)
             relay.sendto(payload, target)
@@ -45,7 +50,7 @@ def capture(selector, server, delay):
             try:
                 payload, source = relay.recvfrom(65536)
             except ConnectionResetError:
-                if time.perf_counter() - started < SAMPLE_END:
+                if time.perf_counter() - started < sample_end:
                     raise
                 continue
             now = time.perf_counter()
@@ -57,8 +62,9 @@ def capture(selector, server, delay):
             else:
                 client_addresses[relay] = source
                 direction, target = "up", server
-            dropped = bool(delay and OUTAGE_START <= elapsed < OUTAGE_END)
-            if SAMPLE_START <= elapsed < SAMPLE_END:
+            phase = elapsed % 60 if sustained else elapsed
+            dropped = bool(delay and OUTAGE_START <= phase < OUTAGE_END)
+            if SAMPLE_START <= elapsed < sample_end:
                 counts = counters[direction]
                 counts["datagrams"] += 1
                 counts["bytes"] += len(payload)
@@ -70,13 +76,13 @@ def capture(selector, server, delay):
 
 
 # ROCLIC
-def run_profile(bin_dir, delay, folder):
+def run_profile(bin_dir, delay, folder, sustained=0):
     server_path = folder / "server.log"
     client_paths = [folder / f"client-{index}.log" for index in range(CLIENTS)]
     with bind_udp() as reservation:
         port = reservation.getsockname()[1]
     config = folder / "server.json"
-    config.write_text(json.dumps(dict(port=port, maxPlayers=16, snapshotRateHz=20, tickRate=100)),
+    config.write_text(json.dumps(dict(port=port, maxPlayers=16, snapshotRateHz=20, tickRate=30 if sustained else 100)),
                       encoding="utf-8")
 
     extension = ".exe" if os.name == "nt" else ""
@@ -95,7 +101,7 @@ def run_profile(bin_dir, delay, folder):
                 return process
 
             server = launch("vimp-server", ["--config", config, "--world", "empty",
-                                           "--run-for-ms", "9000"], server_path,
+                                           "--run-for-ms", str((sustained + 9) * 1000)], server_path,
                             subprocess.DEVNULL)
             deadline = time.monotonic() + 5
             while "Waiting for connections" not in read_output(server_path):
@@ -105,10 +111,12 @@ def run_profile(bin_dir, delay, folder):
             for index, path in enumerate(client_paths):
                 relay = cleanup.enter_context(bind_udp())
                 selector.register(relay, selectors.EVENT_READ)
+                control = ["--move", ("east", "north", "west", "south")[index]] if sustained else [
+                    "--interactive", "walk"]
                 launch("vimp-client", ["--port", str(relay.getsockname()[1]), "--name", f"Audit{index}",
-                                       "--interactive", "walk", "--run-for-ms", "6700",
+                                       *control, "--run-for-ms", str(sustained * 1000) if sustained else "6700",
                                        "--network-stats-ms", "1000"], path, subprocess.PIPE)
-            counters = capture(selector, ("127.0.0.1", port), delay)
+            counters = capture(selector, ("127.0.0.1", port), delay, sustained)
             for client, path in zip(processes[1:], client_paths):
                 status = client.wait(timeout=2)
                 output = read_output(path)
@@ -117,10 +125,14 @@ def run_profile(bin_dir, delay, folder):
                     raise RuntimeError(f"Client did not complete its session ({path.name})")
             if read_output(server_path).count("Client requested disconnect") != CLIENTS:
                 raise RuntimeError("Dedicated server did not confirm all disconnects")
+            if sustained:
+                counters["sessions"] = [summarize(path, int(sustained * .9)) for path in client_paths]
+                if not all(counters[key]["dropped"] > 0 for key in ("up", "down")):
+                    raise RuntimeError("Expected a bidirectional outage")
     except Exception:
         for path in (server_path, *client_paths):
             if path.exists():
-                print(f"{path.name}\n{read_output(path)}", file=sys.stderr)
+                print(f"{path.name}\n{read_output(path)[-1600:]}", file=sys.stderr)
         raise
     return counters
 
@@ -129,7 +141,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--sustained-seconds", type=int, help="One delayed trial, 60..3600 seconds")
     args = parser.parse_args()
+    if args.sustained_seconds is not None:
+        duration = args.sustained_seconds
+        if not 60 <= duration <= 3600:
+            parser.error("Expected 60..3600 seconds")
+        with tempfile.TemporaryDirectory(prefix="vimp-udp-long-") as directory:
+            result = run_profile(args.bin_dir.resolve(), .035, Path(directory), duration)
+        print(json.dumps(dict(scope="moving_loopback_clients", clients=CLIENTS, delay_ms=35,
+                              periodic_outage_ms=150, outage_period_s=60, tick_hz=30,
+                              duration_s=duration, sample_seconds=duration - 1 - SAMPLE_START, **result)))
+        sys.exit(0)
     if args.runs < 1:
         parser.error("--runs must be positive")
     for run in range(1, args.runs + 1):

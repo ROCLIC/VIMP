@@ -27,6 +27,8 @@ La **rama de desarrollo** permite [conectar un directorio al portal](docs/DIRECT
 
 ### Preparación para producción
 
+La [guía de operación](docs/PRODUCTION_OPERATIONS.md) incluye los comandos para reproducir la recuperación, ensayar la firma y medir sesiones. Las pruebas con claves de laboratorio y redes aisladas no acreditan una identidad de producción ni capacidad por internet.
+
 - **Recuperación entre equipos.** La [prueba de traslado](tests/directory_handoff.py) comprueba una copia sintética en Windows y Linux, con renovación de accesos antes de reactivar un servidor.
 - **Distribución de Windows.** El [firmador](sdk/release_sign.cpp) admite una clave local protegida mediante DPAPI y compara los ejecutables y el manifiesto con una clave pública de confianza. La identidad de producción sigue bajo responsabilidad del operador.
 - **Red.** [El analizador](tests/session_metrics.py) resume los registros de un cliente real sin incluir nombres, direcciones ni identificadores de sesión. Se distinguen las pruebas aisladas de las sesiones por internet.

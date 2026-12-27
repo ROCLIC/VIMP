@@ -74,6 +74,8 @@ En el directorio usa `python services/directory_server.py --database directory.s
 
 ## Canal de actualización para Windows x64
 
+Para ensayar la custodia de una clave sin guardarla en texto plano, usa la [guía del firmador con DPAPI](PRODUCTION_OPERATIONS.md#custodiar-una-clave-de-prueba-en-windows). Los modos `--init-protected`, `--sign-protected` y `--verify` comparten el formato de actualización del launcher. Sigue disponible el método de semilla privada para los flujos existentes.
+
 El binario instalado actúa como punto de entrada estable. Por defecto no consulta ningún canal. Para operar uno, compila el objetivo `vimp-release` y usa `vimp-release 1 bin semilla.bin canal-1` en un entorno de publicación privado. La semilla Ed25519 de 32 bytes aleatorios debe estar protegida y fuera del proyecto y del directorio servido. Usa un número de serie creciente, una carpeta nueva y binarios estáticos de confianza. El comando copia los dos ejecutables y produce una clave pública y un manifiesto firmado.
 
 Distribuye `update.pub` por un medio de confianza junto al launcher original. Sirve en la raíz HTTPS los dos ejecutables y `release.vimp` con soporte de Range. Publica el manifiesto al final. En una instalación privada escribible añade `updates.json` junto al launcher con `{"automatic":true,"origin":"https://updates.example.org"}` y sustituye el origen de ejemplo. Se admite HTTP solo en 127.0.0.1 para pruebas. No hay redirecciones ni descarga de claves. Con `automatic` en falso sigue disponible la versión activada sin consultar la red. Conserva la carpeta base y protege sus permisos.

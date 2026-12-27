@@ -18,6 +18,8 @@ The [binary specification](PROTOCOL.md) defines the wire format. The [protocol h
 
 ## Tuning and verification
 
+[Session metrics](../tests/session_metrics.py) aggregate the periodic lines emitted by a client using `--network-stats-ms 1000`. The analyzer checks a single clean connection, advancing snapshot and pong counters and an application RTT sample. Percentiles cover the sampled values. They do not count every packet. A zero transport rate over short intervals can mean that an estimate is unavailable. Use the UDP relay counters for datagrams and byte totals. The [operations guide](PRODUCTION_OPERATIONS.md#probar-la-red-sin-publicar-un-servicio) describes namespace and loopback coverage.
+
 [Defaults](../engine/core/config.hpp) are 30 simulation ticks and 10 snapshot opportunities per second, with a 1 s heartbeat, 5 s handshake timeout and 10 s client timeout. The idle strategy can reduce the actual rate. A world bandwidth setting of zero disables the per-view byte budget. A nonzero budget starts at 2048 bytes/s. Neither setting reserves bandwidth on the network.
 
 See [paired measurements](BENCHMARK_RESULTS.md#paired-simulation-rates) for the separate 5 Hz experiment. Use [transport tests](../tests/network_tests.cpp), the [assembly suite](../tests/world_assembly_tests.cpp) and the [development commands](DEVELOPMENT.md) to reproduce the functional checks. Loopback clients establish no WAN service capacity.

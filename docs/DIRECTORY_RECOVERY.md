@@ -53,6 +53,10 @@ python services/directory_server.py --database recuperado.sqlite serve --port 30
 
 En otra terminal ejecuta `Invoke-RestMethod http://127.0.0.1:30202/v1/ready`. Sigue la [guía del directorio](DIRECTORY.md) para configurar el agente en su propia terminal con el token nuevo. Si falla la comprobación, mantén aislada la instancia recuperada. Antes de volver a la anterior, reconcilia los cambios y revisa las credenciales que siguen activas allí.
 
+## Traslado entre sistemas
+
+El [ensayo de traslado](PRODUCTION_OPERATIONS.md#recuperar-un-directorio) comprueba la recuperación entre máquinas Windows y Linux independientes con 64 registros sintéticos. Los datos de operadores reales y la recuperación de sus perfiles de Windows quedan fuera del ensayo.
+
 ## Límites de la prueba
 
 El contrato automatizado usa un directorio temporal, una transacción concurrente y procesos CLI locales. Para definir la frecuencia de respaldo, mide cuánto tarda una recuperación completa en otro equipo y cuántas operaciones puedes permitirte perder entre copias.
