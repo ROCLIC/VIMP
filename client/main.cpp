@@ -1,6 +1,7 @@
 // ROCLIC
 #include "client/client.hpp"
 #include "client/console_input.hpp"
+#include "client/ui_channel.hpp"
 #include "engine/core/cli.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include "engine/voice/device.hpp"
@@ -65,7 +66,7 @@ int main(int argc, char **argv) {
         vimp::Arguments args(argc, argv,
                              {"--host", "--port", "--name", "--run-for-ms", "--log-level", "--move",
                               "--drive", "--interactive", "--resources", "--command",
-                              "--command-arg", "--resource-console", "--reconnect-attempts", "--network-stats-ms",
+                              "--command-arg", "--resource-console", "--ui-stdio", "--reconnect-attempts", "--network-stats-ms",
 #ifdef _WIN32
                               "--launcher-rtt",
 #endif
@@ -78,7 +79,7 @@ int main(int argc, char **argv) {
                    "            [--voice-list 1] [--voice-output index] [--voice-input index (interactive T talk, R release)]\n"
                    "            [--network-stats-ms 0|100..60000]\n"
                    "            [--move direction | --drive direction | --interactive walk|drive]\n"
-                   "            [--resources local-resource-directory [--resource-console 1]]\n"
+                   "            [--resources local-resource-directory [--resource-console 1 | --ui-stdio owner]]\n"
                    "            [--command resource:name [--command-arg text]]\n"
                    "Directions: north, east, south, west. Ctrl+C "
                    "disconnects; duration starts after handshake.\n"
@@ -152,7 +153,11 @@ int main(int argc, char **argv) {
         }
         if (interactive)
             connection.requestedCapabilities |= vimp::protocol::vehicle_seating_capability;
-        auto logger = vimp::make_logger("client", args.get("--log-level", "info"));
+        const auto uiOwner = args.get("--ui-stdio", "");
+        if (args.has("--ui-stdio") && (!vimp::valid_resource_name(uiOwner) || interactive ||
+            resourceConsole || !args.has("--resources") || args.has("--command")))
+            throw std::invalid_argument("Expected one interface resource and exclusive standard input");
+        auto logger = vimp::make_logger("client", uiOwner.empty() ? args.get("--log-level", "info") : "off");
         vimp::Engine engine(logger);
         engine.initialize();
         vimp::NetworkRuntime network(logger);
@@ -171,6 +176,7 @@ int main(int argc, char **argv) {
                                         [&logger](std::string_view name, std::string_view message) {
                                             logger->info("[RESOURCE:{}] {}", name, message);
                                         });
+        std::optional<vimp::UiChannel> ui;
         const auto loadResources = args.has("--resources");
         if (loadResources) {
             connection.requestedCapabilities |= vimp::protocol::resource_events_capability;
@@ -183,7 +189,15 @@ int main(int argc, char **argv) {
                 [&resources](const vimp::protocol::ResourceEvent &event) {
                     resources.receive_network_event(0, event.resource, event.topic, event.value);
                 });
-            resources.start(args.get("--resources", ""));
+            const auto root = std::filesystem::path(args.get("--resources", ""));
+            if (!uiOwner.empty()) {
+                vimp::read_resource_interface(root / uiOwner);
+                const std::vector<std::string> selected{uiOwner};
+                resources.start(root, selected);
+                ui.emplace(uiOwner);
+            } else {
+                resources.start(root);
+            }
             if (args.has("--command") &&
                 !resources.queue_command(args.get("--command", ""), args.get("--command-arg", "")))
                 throw std::invalid_argument("Command was not registered by an active resource");
@@ -271,6 +285,8 @@ int main(int argc, char **argv) {
                         logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                     lastResourceTick = now;
                 }
+                if (ui && !ui->poll(resources, active))
+                    stopRequested.test_and_set(std::memory_order_relaxed);
                 if (input) {
                     std::array<char, 32> keys{};
                     const auto count = input->read(keys);

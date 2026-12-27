@@ -7,6 +7,7 @@ import hashlib
 from html.parser import HTMLParser
 import tempfile
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -19,7 +20,11 @@ MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/ja
 
 
 @contextmanager
-def preview(tool, folder, *, bridge=False, trace=None):
+def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None):
+    if live is not None and not bridge:
+        raise ValueError("A connected client needs the explicit bridge option")
+    if ticket and not live:
+        raise ValueError("Invitations require a connected client")
     packet = json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8))
     prefix = "/" + secrets.token_hex(20) + "/"
     files = {prefix + name: bytes.fromhex(value) for name, value in packet["files"].items()}
@@ -27,6 +32,7 @@ def preview(tool, folder, *, bridge=False, trace=None):
     lock = threading.Lock()
     lifecycle = threading.Lock()
     retired = False
+    next_reply = 1
     if bridge:
         files[prefix + "_vimp/windows.js"] = (Path(__file__).parent / "nui/windows.js").read_bytes()
         files[prefix + "_vimp/bridge.js"] = (Path(__file__).parent / "nui/bridge.js").read_bytes()
@@ -36,6 +42,7 @@ def preview(tool, folder, *, bridge=False, trace=None):
             pass
 
         def do_POST(self):
+            nonlocal next_reply
             if len(self.headers.get_all("Content-Length", [])) != 1 or "Transfer-Encoding" in self.headers:
                 return self.send_error(403)
             allowed = (bridge and self.path == prefix + "_vimp/exchange"
@@ -78,12 +85,15 @@ def preview(tool, folder, *, bridge=False, trace=None):
                         host.stdin.write(data + b"\n")
                         host.stdin.flush()
                     result = host.stdout.readline(32768)
-                except OSError:
+                    if result:
+                        reply = json.loads(result)
+                        if reply.get("id") == next_reply:
+                            next_reply += 1
+                except (OSError, ValueError):
                     return self.send_error(503)
             if not result:
                 return self.send_error(503)
             if trace:
-                reply = json.loads(result)
                 trace({"resource": Path(folder).name, "id": reply.get("id"),
                        "status": reply.get("error", "ok"),
                        "messages": len(reply.get("messages", []))})
@@ -104,6 +114,10 @@ def preview(tool, folder, *, bridge=False, trace=None):
                 self.end_headers()
                 return
             payload = files[self.path]
+            if bridge and self.path == prefix + "_vimp/bridge.js":
+                # Reloading the document keeps the same client and its sequence.
+                with lock:
+                    payload = payload.replace(b"__VIMP_SEQUENCE__", str(next_reply).encode("ascii"))
             self.send_response(200)
             self.send_header("Content-Type", MIME[Path(self.path).suffix])
             self.send_header("Content-Length", str(len(payload)))
@@ -127,15 +141,35 @@ def preview(tool, folder, *, bridge=False, trace=None):
             files[key] = files[key].replace(b"__VIMP_PAGE__", page.encode("ascii"))
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         if bridge:
-            host = subprocess.Popen([tool, "nui-host", folder], stdin=subprocess.PIPE,
-                                    stdout=subprocess.PIPE)
+            command = [tool, "nui-host", folder]
+            environment = dict(os.environ)
+            environment.pop("VIMP_JOIN_TICKET", None)
+            if live:
+                client, port, name = live
+                if type(port) is not int or not 1 <= port <= 65535:
+                    raise ValueError("Expected a local server port")
+                command = [client, "--host", "127.0.0.1", "--port", str(port), "--name", name,
+                           "--resources", Path(folder).resolve().parent, "--ui-stdio", Path(folder).name]
+                if ticket:
+                    environment["VIMP_JOIN_TICKET"] = ticket
+            host = subprocess.Popen(command, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            watchdog = threading.Timer(12, host.kill)
+            watchdog.daemon = True
+            watchdog.start()
             try:
-                if json.loads(host.stdout.readline(512)) != {"ready": Path(folder).name}:
+                greeting = host.stdout.readline(512)
+                if not greeting:
+                    raise RuntimeError("Interface process ended before the session was ready")
+                if json.loads(greeting) != {"ready": Path(folder).name}:
                     raise RuntimeError("Unexpected interface owner")
             except Exception:
                 host.kill()
                 host.wait()
+                host.stdin.close()
+                host.stdout.close()
                 raise
+            finally:
+                watchdog.cancel()
         worker.start()
         try:
             yield "http://" + address + prefix + packet["page"]
@@ -223,12 +257,24 @@ def main():
     parser.add_argument("--test", type=Path, metavar="BROWSER")
     parser.add_argument("--trace", action="store_true")
     parser.add_argument("--bridge", action="store_true")
+    parser.add_argument("--client", type=Path, help="Connect the interface to a local VIMP client")
+    parser.add_argument("--port", type=int, default=30120)
+    parser.add_argument("--name", default="Player")
+    parser.add_argument("--open", action="store_true", help="Open the local page in the default browser")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
+    if args.client and (not args.bridge or args.inspect):
+        parser.error("--client requires --bridge and a running interface")
+    ticket = os.environ.pop("VIMP_JOIN_TICKET", None) if args.client else None
+    live = (args.client.resolve(), args.port, args.name) if args.client else None
     if args.inspect:
         print(json.dumps(inspect_bundle(args.tool.resolve(), args.folder), sort_keys=True))
         return
-    with preview(args.tool.resolve(), args.folder, bridge=args.bridge, trace=log_trace if args.trace else None) as url:
+    with preview(args.tool.resolve(), args.folder, bridge=args.bridge, live=live, ticket=ticket,
+                 trace=log_trace if args.trace else None) as url:
+        if args.open:
+            import webbrowser
+            webbrowser.open(url)
         if args.test:
             test_page(args.test, url)
             return

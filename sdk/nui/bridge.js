@@ -5,7 +5,7 @@
     if (location.href.split("#")[0] !== page.href || source.origin !== page.origin ||
         window !== window.top || page.hostname !== "127.0.0.1") return
     const endpoint = new URL("./exchange", document.currentScript.src)
-    let next = 1
+    let next = Number("__VIMP_SEQUENCE__") || 1
     let tail = Promise.resolve()
     const send = async (topic, value) => {
         if (typeof topic !== "string" || !/^[a-z][a-z0-9_-]{0,31}$/.test(topic) ||
