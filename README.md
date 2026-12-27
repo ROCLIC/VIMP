@@ -2,6 +2,8 @@
 
 [Sitio de VIMP](https://vimp-roclic.pages.dev/) · [Comunidad de VIMP](https://github.com/ROCLIC/VIMP/discussions)
 
+> **Licencia propietaria · © 2026 ROCLIC.** Para usar o modificar el código de VIMP necesitas autorización previa, expresa y por escrito de ROCLIC. Consulta la [licencia](LICENSE.md) y [solicita permiso](https://vimp-roclic.pages.dev/comunidad/#contacto) antes de seguir las instrucciones técnicas. Los materiales de terceros conservan sus propias licencias.
+
 Prototipo **0.1.10 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
@@ -15,7 +17,7 @@ Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](d
 
 ## Estado del desarrollo
 
-Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente registro tiene 27 de 28 requisitos verificados. La integración con GTA VI para PC queda pendiente de una vía autorizada. Hoy se puede probar el mundo simulado de VIMP. [Estado y límites](docs/BLOCK_STATUS.md) · [Resultados medidos](docs/BENCHMARK_RESULTS.md).
+Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente registro tiene 27 de 28 requisitos verificados. La integración con GTA VI para PC queda pendiente de una vía autorizada. El mundo simulado permite pruebas autorizadas de VIMP. [Estado y límites](docs/BLOCK_STATUS.md) · [Resultados medidos](docs/BENCHMARK_RESULTS.md).
 
 | Quiero | Dónde empezar |
 | --- | --- |

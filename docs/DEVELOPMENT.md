@@ -1,5 +1,7 @@
 # Desarrollo y configuración
 
+Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+
 La versión de los ejecutables se obtiene de `VERSION.txt`. CMake genera el header de versión
 utilizado por el núcleo; la prueba de CLI lee el mismo archivo. El manifest de vcpkg mantiene
 la versión del paquete como metadato y debe actualizarse al cambiar de versión del proyecto.
@@ -113,7 +115,7 @@ cmake --install build/windows-mingw --prefix dist/windows-x64
 Presets disponibles: `windows-msvc`, `windows-mingw`, `linux`. El cliente de prueba también
 se compila en Linux para ejecutar las pruebas de integración del servidor.
 Para compilar sin pruebas: `-DVIMP_BUILD_TESTS=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON`.
-La instalación incluye el registro de procedencia, los avisos y los archivos de la receta
+La instalación incluye la licencia de VIMP en la raíz, el registro de procedencia, los avisos y los archivos de la receta
 de compilación con su licencia. La prueba `vimp-install-provenance-smoke` compara esos
 archivos con el árbol fuente y comprueba los enlaces locales de los avisos.
 En Linux se puede activar `-DVIMP_SANITIZERS=ON` para AddressSanitizer y UndefinedBehaviorSanitizer.

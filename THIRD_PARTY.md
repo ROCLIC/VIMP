@@ -11,7 +11,8 @@ paquetes que se obtienen durante la compilación se enumeran en los
 | Inter | The Inter Project Authors, @fontsource-variable/inter 5.3.2 | [OFL 1.1](licenses/fonts/inter-LICENSE.txt) | Aviso de licencia preservado para distribuciones anteriores |
 
 El inventario del bloque 1 y su corrección del cierre en Windows se escribieron en
-VIMP con las dependencias que ya usa el proyecto. La raíz del repositorio sigue sin
-una licencia general declarada. Cada incorporación de código de terceros requiere
+VIMP con las dependencias que ya usa el proyecto. Las [condiciones de ROCLIC](LICENSE.md) se aplican al código propio de VIMP.
+El material de terceros conserva las licencias de sus titulares.
+Cada incorporación de código de terceros requiere
 revisar la licencia aplicable al archivo, la versión y sus dependencias y conservar
 los avisos correspondientes.

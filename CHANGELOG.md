@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Se incorporan las [condiciones de uso de ROCLIC](LICENSE.md) al código fuente y a la instalación. La comprobación de procedencia compara la copia instalada con el original y conserva los avisos de terceros.
+
 - ScriptGuard cifra y firma recursos versionados, comprueba la autorización en el motor y permite instalar actualizaciones verificadas desde el SDK. Incluye una autoridad local, cinco planes de licencia, registro de operaciones y arranque administrado del servidor, cliente y launcher.
 
 - Se añade un ensayo de recuperación con imágenes sintéticas intercambiadas entre Windows y Linux.

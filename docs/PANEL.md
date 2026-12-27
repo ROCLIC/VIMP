@@ -1,5 +1,7 @@
 # Panel de administración
 
+Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+
 El panel muestra las entradas del directorio, su presencia y el último recuento de jugadores.
 Permite registrar, editar, ocultar, retirar y renovar tokens. **Actividad reciente** muestra
 los cambios del directorio y las solicitudes de operación de cada cuenta.

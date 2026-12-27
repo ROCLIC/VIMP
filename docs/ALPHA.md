@@ -1,5 +1,7 @@
 # Partida de prueba
 
+Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+
 La Alpha ejecuta un mundo simulado con personajes, un vehículo compartido y objetos
 creados por recursos Lua. Abre tres terminales desde la raíz del paquete de Windows.
 

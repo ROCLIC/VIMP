@@ -1,5 +1,7 @@
 # SDK de recursos de VIMP
 
+Las instrucciones presuponen autorización de ROCLIC para el uso previsto. Consulta la [licencia de VIMP](../LICENSE.md).
+
 Para publicar Lua con acceso por licencia, consulta [ScriptGuard](SCRIPTGUARD.md). Los recursos tradicionales siguen utilizando las herramientas que se describen aquí.
 
 `vimp-resource` crea y comprueba recursos Lua de servidor y cliente. Usa el mismo cargador Lua
