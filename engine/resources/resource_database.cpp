@@ -226,7 +226,7 @@ class SqliteAdapter final : public TransactionalAdapter {
             return;
         }
         const auto identity = std::pair{result.resource, key};
-        const auto stamp = operation == StorageOperation::Get ? revision(result.resource) : 0;
+        const auto stamp = operation == StorageOperation::Get && !transactionActive_ ? revision(result.resource) : 0;
         if (stamp > 0) {
             const auto found = cache_.find(identity);
             if (found != cache_.end() && found->second.revision == stamp) {
@@ -299,7 +299,25 @@ void TransactionalAdapter::transact(std::span<const StorageChange> changes, Stor
     begin();
     transactionActive_ = true;
     try {
+        // Inspect the entire read set under the writer lock before any mutation.
         for (const auto &change : changes) {
+            if (!change.condition)
+                continue;
+            StorageResult observed{result.id, result.generation, result.resource, "error", {}};
+            execute(StorageOperation::Get, change.key, {}, observed);
+            const bool readable = observed.status == "missing" ||
+                                  (observed.status == "ok" && observed.value.has_value());
+            if (!readable || observed.value != change.condition->expected) {
+                transactionActive_ = false;
+                finish(false);
+                result.status = readable ? "conflict" : "error";
+                result.fault = observed.fault;
+                return;
+            }
+        }
+        for (const auto &change : changes) {
+            if (change.condition && change.condition->verifyOnly)
+                continue;
             result.status = "error";
             execute(change.value ? StorageOperation::Put : StorageOperation::Erase,
                     change.key, change.value, result);
@@ -367,7 +385,10 @@ std::optional<std::uint64_t> ResourceDatabase::submit_transaction(
         return {};
     for (const auto &change : changes)
         if (!valid_resource_name(change.key) ||
-            (change.value && !valid_resource_event_value(*change.value)))
+            (change.value && !valid_resource_event_value(*change.value)) ||
+            (change.condition && change.condition->expected &&
+             !valid_resource_event_value(*change.condition->expected)) ||
+            (change.condition && change.condition->verifyOnly && change.value))
             return {};
     return enqueue({0, generation, std::string(resource), {}, StorageOperation::Put, {},
                     {changes.begin(), changes.end()}});

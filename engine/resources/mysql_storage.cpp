@@ -111,8 +111,12 @@ class MysqlAdapter final : public TransactionalAdapter {
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
         const auto &name = result.resource;
         if (operation == StorageOperation::Get) {
-            const auto payload = scalar(run("SELECT payload FROM vimp_resource_values "
-                                            "WHERE resource=? AND item=?", {name, key}));
+            if (transactionActive_)
+                run("INSERT INTO vimp_resource_locks(resource) VALUES(?) "
+                    "ON DUPLICATE KEY UPDATE resource=?", {name, name});
+            const auto payload = scalar(run(transactionActive_
+                ? "SELECT payload FROM vimp_resource_values WHERE resource=? AND item=? FOR UPDATE"
+                : "SELECT payload FROM vimp_resource_values WHERE resource=? AND item=?", {name, key}));
             if (payload)
                 result.value = storage::unpack(*payload);
             result.status = payload ? "ok" : "missing";

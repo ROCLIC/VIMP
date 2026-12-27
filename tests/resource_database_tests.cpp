@@ -133,6 +133,15 @@ class ResourceDatabaseTest : public ::testing::Test {
         batch({{"k2", 0.0}, {"extra", 9.0}, {"another", true}}, "quota");
         check("one", Op::Get, "k2", {}, "ok", 25.0);
         check("one", Op::Get, "extra", {}, "missing");
+        using Guard = vimp::StorageCondition;
+        batch({{"k1", 70.0, Guard{75.0}}, {"k2", 30.0, Guard{24.0}}}, "conflict");
+        check("one", Op::Get, "k1", {}, "ok", 75.0);
+        batch({{"k1", 70.0, Guard{75.0}}, {"k2", 30.0, Guard{25.0}},
+               {"extra", {}, Guard{{}, true}}}, "committed");
+        batch({{"k1", 70.0, Guard{75.0}}, {"k2", 30.0, Guard{25.0}}}, "conflict");
+        batch({{"k1", 0.0, Guard{70.0}}, {"k2", {}, Guard{{}, true}}}, "conflict");
+        check("one", Op::Get, "k1", {}, "ok", 70.0);
+        check("one", Op::Get, "k2", {}, "ok", 30.0);
         check("one", Op::Put, "overflow", false, "stored");
         db.reset();
         auto adapter = factory();
@@ -561,6 +570,42 @@ TEST(StorageIndex, CompositeKeyAvoidsScansForResourceLookups) {
     const std::string_view description(reinterpret_cast<const char *>(detail));
     EXPECT_NE(description.find("SEARCH"), std::string_view::npos);
     EXPECT_NE(description.find("PRIMARY KEY"), std::string_view::npos);
+}
+
+TEST_F(ResourceDatabaseTest, ConcurrentCheckedTransfersSpendOneBalanceOnce) {
+    const auto factory = vimp::sqlite_storage(path);
+    auto first = factory();
+    auto second = factory();
+    StorageResult seed{1, 1, "trade", "error", {}};
+    first->execute(StorageOperation::Put, "cash", 100.0, seed);
+    ASSERT_EQ(seed.status, "stored");
+    std::promise<void> gate;
+    const auto start = gate.get_future().share();
+    const auto transfer = [start](vimp::StorageAdapter &db, const char *target) {
+        const vimp::StorageChange batch[] = {
+            {"cash", 0.0, vimp::StorageCondition{100.0}},
+            {target, 100.0, vimp::StorageCondition{{}}}};
+        StorageResult result{2, 1, "trade", "error", {}};
+        start.wait();
+        db.transact(batch, result);
+        return result.status;
+    };
+    auto a = std::async(std::launch::async, transfer, std::ref(*first), "alice");
+    auto b = std::async(std::launch::async, transfer, std::ref(*second), "bob");
+    gate.set_value();
+    const auto left = a.get(), right = b.get();
+    EXPECT_TRUE((left == "committed" && right == "conflict") ||
+                (left == "conflict" && right == "committed"));
+    for (const auto *key : {"cash", "alice", "bob"}) {
+        StorageResult value{3, 1, "trade", "error", {}};
+        first->execute(StorageOperation::Get, key, {}, value);
+        if (std::string_view(key) == "cash")
+            EXPECT_EQ(value.value, ResourceSetting{0.0});
+        else if ((std::string_view(key) == "alice" ? left : right) == "committed")
+            EXPECT_EQ(value.value, ResourceSetting{100.0});
+        else
+            EXPECT_EQ(value.status, "missing");
+    }
 }
 
 TEST_F(ResourceDatabaseTest, CacheTracksCommittedRevisionsAcrossConnections) {

@@ -38,10 +38,17 @@ struct StorageResult {
     StorageFault fault = StorageFault::None;
 };
 
+struct StorageCondition {
+    // A disengaged expected value requires the key to be absent.
+    std::optional<ResourceSetting> expected;
+    bool verifyOnly = false;
+};
+
 struct StorageChange {
     std::string key;
     // A missing value requires an existing key to erase.
     std::optional<ResourceSetting> value;
+    std::optional<StorageCondition> condition{};
 };
 
 class ResourceStorage {

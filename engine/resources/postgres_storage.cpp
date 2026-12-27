@@ -69,8 +69,12 @@ class PostgresAdapter final : public TransactionalAdapter {
                  const std::optional<ResourceSetting> &value, StorageResult &result) override {
         const auto name = result.resource.c_str();
         if (operation == StorageOperation::Get) {
-            auto reply = query("SELECT payload FROM public.vimp_resource_values WHERE resource=$1 AND item=$2",
-                               {name, key.c_str()});
+            if (transactionActive_)
+                query("SELECT pg_advisory_xact_lock(1447644496,hashtext($1))", {name});
+            auto reply = query(transactionActive_
+                ? "SELECT payload FROM public.vimp_resource_values WHERE resource=$1 AND item=$2 FOR UPDATE"
+                : "SELECT payload FROM public.vimp_resource_values WHERE resource=$1 AND item=$2",
+                {name, key.c_str()});
             if (PQntuples(reply.get()) == 0) {
                 result.status = "missing";
                 return;
