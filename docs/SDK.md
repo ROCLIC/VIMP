@@ -1,5 +1,7 @@
 # SDK de recursos de VIMP
 
+Para publicar Lua con acceso por licencia, consulta [ScriptGuard](SCRIPTGUARD.md). Los recursos tradicionales siguen utilizando las herramientas que se describen aquí.
+
 `vimp-resource` crea y comprueba recursos Lua de servidor y cliente. Usa el mismo cargador Lua
 y el mismo adaptador simulado que el servidor dedicado. El paquete de distribución
 incluye el ejecutable en `bin/` y el esquema del manifiesto en `sdk/resource.schema.json`.

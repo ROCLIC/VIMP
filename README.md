@@ -11,6 +11,8 @@ comunidades de roleplay de GTA VI en PC. El mundo simulado permite construir y v
 la infraestructura mientras se define una vía autorizada de integración con el juego.
 Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](docs/ROADMAP.md).
 
+[ScriptGuard](docs/SCRIPTGUARD.md) protege recursos Lua con paquetes separados para servidor y cliente, licencias vinculadas a la instalación y permisos temporales firmados para trabajar sin conexión. Incluye herramientas locales para autores y administradores. El procesamiento de pagos y el servicio público quedan pendientes.
+
 ## Estado del desarrollo
 
 Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente registro tiene 27 de 28 requisitos verificados. La integración con GTA VI para PC queda pendiente de una vía autorizada. Hoy se puede probar el mundo simulado de VIMP. [Estado y límites](docs/BLOCK_STATUS.md) · [Resultados medidos](docs/BENCHMARK_RESULTS.md).

@@ -18,6 +18,7 @@ struct ResourcePackage {
     std::string version;
     ResourceFiles contents;
 };
+void validate_protected_resource(const std::filesystem::path &directory, bool serverSide);
 ResourcePackage read_resource_package(const std::filesystem::path &directory);
 
 struct ResourceInterface {

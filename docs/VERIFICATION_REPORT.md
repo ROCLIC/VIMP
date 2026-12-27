@@ -2,7 +2,7 @@
 
 ## Estado del bloque 08
 
-**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 11 de 12 controles verificados. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
+**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 10 de 12 controles verificados durante la revisión de ScriptGuard. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
 
 ## Auditoría independiente del bloque 08
 

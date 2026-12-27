@@ -22,3 +22,9 @@ __pycache__/
 *.seed
 *.pfx
 *.p12
+
+# ScriptGuard private material and local distribution cache
+*.der
+*.vsg
+*.vsgp
+*.sqlite-journal

@@ -86,6 +86,11 @@ jobs:
         run: cmake --preset linux -DCMAKE_BUILD_TYPE=Release -DVIMP_PANEL_BROWSER_TEST=ON
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
+      - name: Verify ScriptGuard distribution and runtime
+        timeout-minutes: 5
+        run: |
+          python -m pip install --only-binary=:all: -r sdk/guard-requirements.txt
+          python -B tests/scriptguard_integration.py --bin-dir build/${{ matrix.preset }}/bin
       - name: Test
         run: ctest --preset ${{ matrix.preset }} --output-junit "${{ github.workspace }}/build/${{ matrix.preset }}/suite.xml"
       - name: Check sustained traffic and bidirectional drops

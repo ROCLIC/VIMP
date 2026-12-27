@@ -249,6 +249,18 @@ void launch_client(Launcher &launcher) {
         command += L" --interactive walk";
     if (mode == 2)
         command += L" --interactive drive";
+    std::wstring protectedRoot(32768, L'\0');
+    const auto size = GetEnvironmentVariableW(L"VIMP_SCRIPTGUARD_CLIENT_RESOURCES",
+        protectedRoot.data(), static_cast<DWORD>(protectedRoot.size()));
+    if (size) {
+        if (size >= protectedRoot.size() ||
+            !std::filesystem::path(protectedRoot.substr(0, size)).is_absolute()) {
+            SetWindowTextW(launcher.status, L"ScriptGuard: ruta de recursos no válida.");
+            return;
+        }
+        protectedRoot.resize(size);
+        command += L" --resources " + quote(protectedRoot);
+    }
     command += L" --launcher-rtt " + launcher.latency.create();
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);

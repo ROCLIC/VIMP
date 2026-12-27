@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**ScriptGuard · Revisión de entrada.** Se reutilizan OpenSSL, el manifiesto y el entorno Lua de VIMP. Se reabre G11 para comprobar la carga protegida y la compatibilidad con los recursos tradicionales. Se mantienen las pruebas aisladas y las claves de laboratorio.
+
 **26 de diciembre de 2026 · Revisión de operación.** Aprobada la revisión funcional 4b33b0e. Los dos perfiles de diez minutos se completaron con los cortes fijos. Un ensayo corto en reposo mostró que un corte podía no coincidir con tráfico ascendente. Se ajustó el inicio del corte y se añadieron comprobaciones de ambos sentidos en CI. El [informe](VERIFICATION_REPORT.md#pruebas-previas-al-despliegue) distingue las sesiones repetidas del servidor dedicado de los ensayos UDP, el intercambio entre sistemas y las pruebas con identidades efímeras. La validación de internet y las claves de distribución real permanecen pendientes por decisión del operador.
 
 **26 de diciembre de 2026 · Pruebas de operación.** Se amplía el ensayo de recuperación entre máquinas de CI, el diagnóstico de sesiones UDP y la medición de memoria del proceso dedicado. La firma de Windows incorpora custodia local opcional y validación previa a la distribución. G11 se reabre para verificar estas ampliaciones.

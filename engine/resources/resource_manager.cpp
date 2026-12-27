@@ -1,5 +1,6 @@
 // ROCLIC
 #include "engine/resources/resource_manager.hpp"
+#include "engine/resources/script_guard.hpp"
 #include "engine/core/resource_event.hpp"
 #include "engine/core/resource_version.hpp"
 #include <algorithm>
@@ -38,6 +39,7 @@ std::optional<std::uint64_t> thread_cost() noexcept {
 
 namespace vimp {
 struct ResourceManifest {
+    mutable std::optional<GuardLease> guard;
     std::filesystem::path directory;
     std::string source;
     std::string sharedSource;
@@ -79,9 +81,10 @@ std::string read_entry(const std::filesystem::path &directory, const std::string
 
 Manifest load_manifest(const std::filesystem::path &directory, const std::string &folderName,
                        bool serverSide, bool enforceTarget = true) {
+    auto package = open_protected(directory, folderName, serverSide);
     std::set<std::string> keys;
     const auto document = nlohmann::json::parse(
-        read_manifest(directory / "resource.json"),
+        package ? package->manifest : read_manifest(directory / "resource.json"),
         [&keys](int depth, nlohmann::json::parse_event_t kind, nlohmann::json &value) {
             if (kind == nlohmann::json::parse_event_t::key &&
                 (depth != 1 || !keys.insert(value.get<std::string>()).second))
@@ -137,17 +140,43 @@ Manifest load_manifest(const std::filesystem::path &directory, const std::string
         result.version = document.at("version").get<std::string>();
         ResourceVersion::parse(result.version);
     }
+    const auto entry = [&](const std::string &name) {
+        if (!package)
+            return read_entry(directory, name);
+        auto &source = package->files.at(name);
+        if (source.empty() || source.size() > max_script_bytes)
+            throw std::invalid_argument("Invalid ScriptGuard source length");
+        return std::move(source);
+    };
+    if (package) {
+        if (package->lease.version != result.version ||
+            !document.contains(serverSide ? "script" : "clientScript"))
+            throw std::invalid_argument("ScriptGuard manifest mismatch");
+        result.guard = std::move(package->lease);
+    }
     if (const auto script = document.find(serverSide ? "script" : "clientScript");
         script != document.end()) {
-        result.source = read_entry(directory, script->get_ref<const std::string &>());
+        result.source = entry(script->get_ref<const std::string &>());
         if (const auto shared = document.find("sharedScript"); shared != document.end())
-            result.sharedSource = read_entry(directory, shared->get_ref<const std::string &>());
+            result.sharedSource = entry(shared->get_ref<const std::string &>());
     }
     if (const auto files = document.find("files"); files != document.end()) {
         if (!files->is_array() || files->size() > resource_file_count)
             throw std::invalid_argument("Invalid resource file list");
-        for (const auto &item : *files)
-            load_asset(result.files, directory, item.get<std::string>());
+        auto remaining = resource_total_limit;
+        for (const auto &item : *files) {
+            const auto name = item.get<std::string>();
+            if (!package) {
+                load_asset(result.files, directory, name);
+                continue;
+            }
+            auto &bytes = package->files.at(name);
+            if (!valid_asset_name(name) || result.files.contains(name) ||
+                bytes.size() > std::min(remaining, resource_file_limit))
+                throw std::invalid_argument("Invalid ScriptGuard asset");
+            remaining -= bytes.size();
+            result.files.emplace(name, std::move(bytes));
+        }
     }
     if (const auto page = document.find("uiPage"); page != document.end()) {
         result.uiPage = page->get<std::string>();
@@ -220,6 +249,19 @@ void visit(const std::string &name, const std::filesystem::path &root,
 } // namespace
 
 // ROCLIC
+void validate_protected_resource(const std::filesystem::path &directory, bool serverSide) {
+    const auto path = std::filesystem::canonical(directory);
+    const auto name = path.filename().string();
+    if (!valid_resource_name(name))
+        throw std::invalid_argument("Invalid resource name");
+    const auto manifest = load_manifest(path, name, serverSide);
+    if (!manifest.guard)
+        throw std::invalid_argument("Expected a protected package");
+    validate_script_source(manifest.source, name);
+    if (!manifest.sharedSource.empty())
+        validate_script_source(manifest.sharedSource, name + "/shared");
+}
+
 ResourcePackage read_resource_package(const std::filesystem::path &directory) {
     namespace fs = std::filesystem;
     const auto path = fs::canonical(directory);
@@ -367,6 +409,8 @@ void ResourceManager::activate(std::size_t index) {
     auto &resource = resources_[index];
     const auto &name = resource.name;
     const auto &manifest = *resource.manifest;
+    if (manifest.guard)
+        manifest.guard->check(true);
     auto &allowed = resource.permissions;
     allowed = manifest.permissions;
     const auto limit = limits_.find(name);
@@ -561,6 +605,8 @@ std::vector<ResourceFailure> ResourceManager::tick(double elapsedSeconds, Player
             resource.ticks.maxWallNanoseconds = std::max(resource.ticks.maxWallNanoseconds, ns);
         };
         try {
+            if (resource.manifest->guard)
+                resource.manifest->guard->check();
             resource.runtime->tick(resource.pendingTime, roster);
             if (cpuLimit) {
                 const auto end = thread_cost();
@@ -608,6 +654,8 @@ void ResourceManager::reload_resource(std::string_view name) {
     if (std::filesystem::is_symlink(path) || std::filesystem::canonical(path) != path)
         throw std::invalid_argument("Resource directory changed");
     auto next = std::make_shared<Manifest>(load_manifest(path, found->name, world_ != nullptr));
+    if (previous->guard && !next->guard)
+        throw std::invalid_argument("Cannot downgrade a protected resource");
     if (next->source.empty() || next->dependencies != previous->dependencies ||
         next->constraints != previous->constraints || next->version != previous->version)
         throw std::invalid_argument("Version or graph change requires group reload");

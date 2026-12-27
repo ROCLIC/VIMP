@@ -255,6 +255,8 @@ int main(int argc, char **argv) {
                          "vimp-resource install <previous-root|-> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource update <previous-root> <package> <new-root> <trusted-key> <signature>\n"
                          "vimp-resource uninstall <previous-root> <name> <new-root> <trusted-key>\n"
+                         "vimp-resource guard-validate <package> server|client\n"
+                         "vimp-resource guard-lint <package>\n"
                          "vimp-resource sign <package> <private-seed> <new-public-key> <new-signature>\n"
                          "vimp-resource natives\n"
                          "vimp-resource native-json <array>\n"
@@ -301,6 +303,17 @@ int main(int argc, char **argv) {
         }
         if ((argc == 4 || argc == 5) && operation == "init") {
             scaffold(argv[2], argv[3], argc == 5 ? argv[4] : "world");
+            return 0;
+        }
+        if (operation == "guard-validate" && argc == 4) {
+            const std::string_view side = argv[3];
+            if (side != "server" && side != "client")
+                throw std::invalid_argument("Expected server or client");
+            vimp::validate_protected_resource(argv[2], side == "server");
+            return 0;
+        }
+        if (operation == "guard-lint" && argc == 3) {
+            (void)vimp::read_resource_package(argv[2]);
             return 0;
         }
         if (operation == "pack" && argc == 6) {

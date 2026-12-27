@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- ScriptGuard cifra y firma recursos versionados, comprueba la autorización en el motor y permite instalar actualizaciones verificadas desde el SDK. Incluye una autoridad local, cinco planes de licencia, registro de operaciones y arranque administrado del servidor, cliente y launcher.
+
 - Se añade un ensayo de recuperación con imágenes sintéticas intercambiadas entre Windows y Linux.
 - El firmador de Windows puede generar claves bajo el perfil local de DPAPI y verificar el canal antes de publicar.
 - Se añaden métricas de sesión, un ensayo de UDP entre dos redes aisladas, cortes periódicos durante sesiones en movimiento y rondas de carga en un mismo proceso dedicado.

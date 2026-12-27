@@ -68,8 +68,8 @@ target_link_libraries(vimp_server PUBLIC vimp_networking PRIVATE vimp_synchroniz
 add_library(vimp_scripting engine/scripting/script_runtime.cpp)
 target_link_libraries(vimp_scripting PUBLIC vimp_options PRIVATE unofficial::lua::lua sol2::sol2)
 target_compile_definitions(vimp_scripting PRIVATE SOL_ALL_SAFETIES_ON=1)
-add_library(vimp_resources engine/resources/resource_manager.cpp)
-target_link_libraries(vimp_resources PUBLIC vimp_scripting PRIVATE nlohmann_json::nlohmann_json)
+add_library(vimp_resources engine/resources/resource_manager.cpp engine/resources/script_guard.cpp)
+target_link_libraries(vimp_resources PUBLIC vimp_scripting PRIVATE OpenSSL::Crypto nlohmann_json::nlohmann_json)
 option(VIMP_POSTGRES "Build PostgreSQL resource storage with libpq" OFF)
 add_library(vimp_resource_database engine/resources/resource_database.cpp)
 if(VIMP_POSTGRES)
@@ -112,9 +112,10 @@ install(FILES cmake/vcpkg-ports/LICENSE.txt cmake/vcpkg-ports/README.md DESTINAT
 install(FILES cmake/vcpkg-ports/gamenetworkingsockets/portfile.cmake
               cmake/vcpkg-ports/gamenetworkingsockets/vcpkg.json
         DESTINATION cmake/vcpkg-ports/gamenetworkingsockets)
-install(FILES docs/SDK.md docs/RESOURCES.md docs/RESOURCE_SYSTEM.md docs/SCRIPTING.md
+install(FILES docs/SCRIPTGUARD.md docs/SDK.md docs/RESOURCES.md docs/RESOURCE_SYSTEM.md docs/SCRIPTING.md
               docs/LUA_API.md DESTINATION docs)
 install(DIRECTORY sdk/types sdk/editor DESTINATION sdk)
+install(FILES sdk/scriptguard.py sdk/guard_authority.py sdk/guard_core.py sdk/guard-requirements.txt DESTINATION sdk)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py sdk/resource_lab.py sdk/bundle.py sdk/repository.py sdk/distribute.py sdk/index.schema.json DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
 install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)
