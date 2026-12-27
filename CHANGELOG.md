@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El perfil UDP sostenido registra tiempos por cliente tras los cortes, tasas, pérdidas inducidas y consumo del proceso dedicado.
+
 - El catálogo de ScriptGuard permite resolver denuncias, consultar decisiones y paginar el historial local.
 
 - El launcher de Windows valida la unicidad y presentación de las entradas del directorio.

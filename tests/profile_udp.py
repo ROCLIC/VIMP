@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 
+from dedicated_soak import usage
 from load_dedicated import read_output
 from load_smoke import stop
 from session_metrics import summarize
@@ -43,6 +44,7 @@ def capture(selector, server, delay, sustained=0):
     next_cut = OUTAGE_START
     cut_end = 0.0
     cuts = []
+    recovery = {}
     while (now := time.perf_counter()) - started < finish:
         if len(queued) > 4096:
             raise RuntimeError("Local UDP relay queue exhausted")
@@ -69,12 +71,20 @@ def capture(selector, server, delay, sustained=0):
                 direction, target = "up", server
             if sustained:
                 if direction == "up" and elapsed >= next_cut and next_cut + 1 < sample_end:
-                    cuts.append({"start_s": round(elapsed, 4), "up": 0, "down": 0})
+                    if recovery:
+                        raise RuntimeError("A participant did not resume traffic before the next interruption")
+                    recovery = {(key.fileobj, way): key.data for key in selector.get_map().values()
+                                for way in ("up", "down")}
+                    cuts.append({"start_s": round(elapsed, 4), "up": 0, "down": 0,
+                                 "first_after_ms": {"up": [None] * CLIENTS, "down": [None] * CLIENTS}})
                     cut_end = elapsed + (OUTAGE_END - OUTAGE_START)
                     next_cut += 60
                 dropped = elapsed < cut_end
                 if dropped:
                     cuts[-1][direction] += 1
+                elif elapsed < sample_end and (relay, direction) in recovery:
+                    client = recovery.pop((relay, direction))
+                    cuts[-1]["first_after_ms"][direction][client] = round((elapsed - cut_end) * 1000, 3)
             else:
                 dropped = bool(delay and OUTAGE_START <= elapsed < OUTAGE_END)
             if SAMPLE_START <= elapsed < sample_end:
@@ -88,6 +98,8 @@ def capture(selector, server, delay, sustained=0):
     if sustained:
         if next_cut + 1 < sample_end or not cuts or not all(cut["up"] and cut["down"] for cut in cuts):
             raise RuntimeError("Missing directional traffic during a scheduled interruption")
+        if recovery:
+            raise RuntimeError("Missing traffic after a scheduled interruption")
         counters["interruptions"] = cuts
     return counters
 
@@ -127,13 +139,27 @@ def run_profile(bin_dir, delay, folder, sustained=0, stationary=False):
                 time.sleep(0.02)
             for index, path in enumerate(client_paths):
                 relay = cleanup.enter_context(bind_udp())
-                selector.register(relay, selectors.EVENT_READ)
+                selector.register(relay, selectors.EVENT_READ, index)
                 control = ["--move", ("east", "north", "west", "south")[index]] if sustained and not stationary else [
                     "--interactive", "walk"]
                 launch("vimp-client", ["--port", str(relay.getsockname()[1]), "--name", f"Audit{index}",
                                        *control, "--run-for-ms", str(sustained * 1000) if sustained else "6700",
                                        "--network-stats-ms", "1000"], path, subprocess.PIPE)
+            if sustained:
+                rss_start, cpu_start = usage(server)
+                start = time.perf_counter()
             counters = capture(selector, ("127.0.0.1", port), delay, sustained)
+            if sustained:
+                rss_end, cpu_end = usage(server)
+                seconds = sustained - 1 - SAMPLE_START
+                counters["dedicated"] = dict(cpu_s=round(cpu_end - cpu_start, 4),
+                                             elapsed_s=round(time.perf_counter() - start, 4),
+                                             rss_start_bytes=rss_start, rss_end_bytes=rss_end)
+                for direction in ("up", "down"):
+                    flow = counters[direction]
+                    flow["datagrams_per_s"] = round(flow["datagrams"] / seconds, 3)
+                    flow["bytes_per_s"] = round(flow["bytes"] / seconds, 3)
+                    flow["dropped_percent"] = round(100 * flow["dropped"] / flow["datagrams"], 4)
             for client, path in zip(processes[1:], client_paths):
                 status = client.wait(timeout=2)
                 output = read_output(path)
