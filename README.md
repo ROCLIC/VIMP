@@ -4,7 +4,7 @@
 
 > **VIMP para la comunidad · © 2026 ROCLIC.** Puedes jugar, montar servidores con los paquetes oficiales, configurar VIMP y crear y compartir tus propios recursos. Modificar, reutilizar, compilar o redistribuir el código fuente de VIMP requiere autorización previa y por escrito de ROCLIC. [Licencia y excepciones](LICENSE.md) · [Solicitar permiso](https://vimp-roclic.pages.dev/comunidad/#contacto).
 
-[Personajes con cuenta verificada](examples/roleplay/README.md#personajes-de-cuentas-verificadas) · [Protocolo de invitaciones](docs/PROTOCOL.md)
+[Interfaz de sesión local](docs/SDK.md#interfaz-con-sesión-local) · [Personajes con cuenta verificada](examples/roleplay/README.md#personajes-de-cuentas-verificadas) · [Protocolo de invitaciones](docs/PROTOCOL.md)
 
 Prototipo **0.1.10 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
@@ -15,7 +15,7 @@ comunidades de roleplay de GTA VI en PC. El mundo simulado permite construir y v
 la infraestructura mientras se define una vía autorizada de integración con el juego.
 Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](docs/ROADMAP.md).
 
-En la rama de desarrollo puedes [probar límites Lua del servidor](docs/SDK.md), recargar interfaces NUI, [gestionar salas de voz](docs/API.md) y [buscar operaciones del panel](docs/PANEL.md). El [ejemplo de roleplay](examples/roleplay/README.md) añade apariencia por personaje y ventas locales que actualizan dos inventarios en una transacción. Estas mejoras corresponden al código de desarrollo. Los paquetes Alpha históricos conservan su contenido.
+En la rama de desarrollo puedes [probar límites Lua del servidor](docs/SDK.md), recargar interfaces NUI, [gestionar salas de voz](docs/API.md) y [buscar operaciones del panel](docs/PANEL.md). El [ejemplo de roleplay](examples/roleplay/README.md) añade apariencia por personaje y ventas con oferta y aceptación entre jugadores autenticados que actualizan dos inventarios en una transacción. Estas mejoras corresponden al código de desarrollo. Los paquetes Alpha históricos conservan su contenido.
 
 [ScriptGuard](docs/SCRIPTGUARD.md) protege recursos Lua con paquetes separados para servidor y cliente, licencias vinculadas a la instalación y permisos temporales firmados para trabajar sin conexión. Incluye herramientas locales para autores y administradores. El procesamiento de pagos y el servicio público quedan pendientes.
 

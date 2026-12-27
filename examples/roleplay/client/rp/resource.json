@@ -2,5 +2,18 @@
   "name": "rp",
   "version": "1.0.0",
   "clientScript": "client.lua",
-  "clientPermissions": ["network"]
+  "clientPermissions": [
+    "network"
+  ],
+  "uiPage": "index.html",
+  "files": [
+    "index.html",
+    "theme.css",
+    "app.js"
+  ],
+  "uiTopics": [
+    "character",
+    "trade",
+    "sync"
+  ]
 }

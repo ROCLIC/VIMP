@@ -244,6 +244,18 @@ Para probar el contrato desde un proceso externo, `vimp-resource native-json "[2
 
 Ejecuta `pnpm --dir sdk/nui install --ignore-scripts --frozen-lockfile` antes de configurar CMake para habilitar la prueba opcional `vimp-nui-types-smoke` con Node y un navegador compatible. La variante básica compila solo `counter.ts`. La variante con React añade `react-counter.ts` y las bibliotecas locales en el directorio temporal de prueba. El cliente no requiere esos paquetes. TypeScript 5.9.3 usa Apache-2.0 y React y React DOM 18.3.1 usan MIT. Las bibliotecas no se incluyen en el binario.
 
+### Interfaz con sesión local
+
+Con el dedicado privado de la [guía de personajes](../examples/roleplay/README.md#personajes-de-cuentas-verificadas) ya iniciado, proporciona al proceso de la herramienta una invitación efímera mediante la variable de entorno `VIMP_JOIN_TICKET`. Sustituye el nombre por el de la cuenta autorizada y usa el puerto de ese dedicado.
+
+```powershell
+python sdk/nui_preview.py --tool bin/vimp-resource.exe --client bin/vimp-client.exe --bridge --open --port 30120 --name alice examples/roleplay/client/rp
+```
+
+La herramienta abre una página local en el navegador predeterminado. El cliente independiente conecta por UDP a 127.0.0.1 y ejecuta el recurso y sus dependencias en la sesión. El proceso HTTP se comunica con ese cliente mediante dos tuberías locales. El programa de inspección y el navegador no reciben la invitación desde esta orden. La dirección temporal permite enviar solicitudes a esa sesión. No la compartas ni la registres. Mantén una sola pestaña por cliente. Al recargar conserva el contador de mensajes. Cierra la herramienta con Ctrl+C para terminar la sesión. Cerrar solo la pestaña no la termina.
+
+La prueba `vimp-nui-live-smoke` requiere Playwright y la opción de CMake `VIMP_PANEL_BROWSER_TEST`. Verifica conexión, recarga, denegación de origen, oferta, aceptación, saldo y cierre desde dos contextos de Chromium. Se usa un navegador externo. Sigue pendiente incrustar una superficie web nativa en la ventana del cliente.
+
 ### Puente local de prueba
 
 Usa `python sdk/nui_preview.py --tool <vimp-resource> --bridge <carpeta>` con un recurso propio. El modo predeterminado solo presenta archivos. Al activar el puente se inicia un proceso `nui-host` con el cliente Lua de la carpeta seleccionada. Para un HTML situado en la raíz, carga `_vimp/bridge.js` antes de tu JavaScript. Desde una subcarpeta usa la ruta relativa correspondiente.

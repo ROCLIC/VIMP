@@ -229,6 +229,7 @@ end
 local function requestTrade(peer, account, args, reject)
     local mode = args[1]
     local t = {seller=peer, owner=account, expires=timers.now()+30}
+    if mode == "session" and #args == 1 then return reject("session " .. peer) end
     if mode == "balance" and #args == 1 then
         return run("inventory " .. account .. " get", peer, account)
     end

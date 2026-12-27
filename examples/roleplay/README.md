@@ -23,6 +23,10 @@ El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesi�
 
 Usa `--resources examples/roleplay/client --command rp:character --command-arg "get"` en el cliente. También admite `create 1 Luna`, `rename 1 Sol`, `select 1`, `profile 1` y `style 1 hair 3`. La identidad procede de la sesión validada por el dedicado. Un invitado sin vínculo recibe `unbound`. La consola del anfitrión conserva el acceso administrativo. No expongas su orden `rp:run` en la red.
 
+## Interfaz local
+
+También puedes [abrir la interfaz del cliente](../../docs/SDK.md#interfaz-con-sesión-local) para seleccionar personajes y consultar la cartera. La pantalla de comercio muestra los términos antes de confirmar. Cambiar un campo invalida la confirmación pendiente. Cada cuenta utiliza su propio cliente y una dirección local distinta.
+
 ## Venta entre dos jugadores
 
 Arranca dos clientes con sus propias invitaciones y con `--resources examples/roleplay/client --resource-console 1`. El cliente muestra su número de sesión al conectar. Cada persona debe conocer el número de sesión de la otra. La consola de recursos admite comandos locales del cliente y `/quit`. No la combines con el modo de movimiento interactivo. El ejemplo usa dos cuentas autorizadas con artículos y saldo disponibles. Los créditos del ejemplo no tienen valor monetario.

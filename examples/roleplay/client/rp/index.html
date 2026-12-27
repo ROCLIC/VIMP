@@ -1,0 +1,48 @@
+<!-- ROCLIC -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIMP · Mi sesión</title>
+<link rel="stylesheet" href="theme.css">
+<script defer src="_vimp/bridge.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<main>
+<header><strong>VIMP</strong><span>ROLEPLAY</span><output id="session">Conectando…</output></header>
+<h1>Mi sesión</h1>
+<p id="notice" role="status">Esperando al cliente local.</p>
+<div class="columns">
+<section>
+<h2>Personajes</h2>
+<button id="characters">Ver mis personajes</button>
+<label>Ranura<select id="slot"><option>1</option><option>2</option><option>3</option></select></label>
+<div class="row"><button id="profile">Ver perfil</button><button id="select">Seleccionar</button></div>
+<h2>Inventario</h2>
+<button id="balance">Consultar cartera</button>
+</section>
+<!-- ROCLIC -->
+<section>
+<h2>Comercio</h2>
+<button id="status">Consultar última operación</button>
+<div class="row">
+<label>Otra sesión<input id="peer" inputmode="numeric" maxlength="20"></label>
+<label>Secuencia<input id="seq" inputmode="numeric" maxlength="10"></label>
+</div>
+<div class="row">
+<label>Artículo<select id="item"><option value="water">Agua</option><option value="kit">Kit</option><option value="radio">Radio</option></select></label>
+<label>Precio<input id="price" inputmode="numeric" maxlength="10"></label>
+</div>
+<div class="row"><button id="offer">Ofrecer</button><button id="accept">Aceptar</button></div>
+<button id="cancel">Cancelar mi oferta</button>
+<div id="review" hidden><p id="terms"></p><div class="row"><button id="confirm">Confirmar</button><button id="back">Volver</button></div></div>
+</section>
+</div>
+<section><h2>Actividad reciente</h2><ol id="history" aria-live="polite"></ol></section>
+<footer>VIMP · ROCLIC · Entorno local</footer>
+</main>
+</body>
+</html>
+<!-- ROCLIC -->

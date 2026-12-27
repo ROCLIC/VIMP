@@ -1,0 +1,28 @@
+/* ROCLIC */
+:root {color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#f0f6fc;background:#0b1018}
+* {box-sizing:border-box}
+main {max-width:920px;margin:4vh auto;padding:0 16px}
+header,.row,.columns {display:flex;align-items:center;gap:12px}
+header {padding-bottom:16px;border-bottom:1px solid #34404e;font-weight:700;letter-spacing:2px}
+strong {font:italic 900 30px system-ui;color:#72ecc6}
+output {margin-left:auto;color:#72ecc6;letter-spacing:0}
+h1 {font-size:clamp(30px,5vw,46px);margin:28px 0 0;line-height:1.2}
+h2 {font-size:18px;margin:4px 0 12px}
+#notice {color:#b8c6db;margin:10px 0 24px}
+.columns {align-items:stretch;margin-bottom:12px}
+section {padding:20px;border-radius:14px;background:#151e2a;border:1px solid #2a3748}
+.columns section,.row>* {flex:1;min-width:0}
+/* ROCLIC */
+label {display:block;color:#c7d6e6;font-size:14px;margin:8px 0 0}
+input,select,button {display:block;width:100%;padding:10px 12px;border-radius:7px;font:inherit;border:1px solid #46556a;background:#0c1520;color:inherit;margin:4px 0 10px;min-height:46px}
+button {background:#25354a;cursor:pointer;font-weight:600}
+button:hover {background:#334960}
+button:disabled {opacity:.5;cursor:default}
+#accept,#confirm {background:#72ecc6;color:#0b1721}
+#review {padding:12px;border:1px solid #72ecc6;border-radius:9px}
+:focus-visible {outline:3px solid #f6c972;outline-offset:2px}
+ol {padding-left:24px;margin-bottom:0;overflow-wrap:anywhere}
+li {padding:4px}
+footer {margin:20px 0;color:#99acc3}
+@media(max-width:640px){.columns {display:grid;grid-template-columns:1fr}header span{display:none}section{padding:14px}}
+/* ROCLIC */

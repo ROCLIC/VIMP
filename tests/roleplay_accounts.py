@@ -27,7 +27,68 @@ from game_invite import issue, read_key
 from player_auth import PlayerAuth
 
 
-def check(bins, root, stack):
+def live_ui(tool, client, port, ticket, lease, browser_path):
+    from playwright.sync_api import expect, sync_playwright
+    from nui_bridge_smoke import preview, fragmented_rejection
+
+    with ExitStack() as stack:
+        done = threading.Event()
+
+        def renew():
+            while not done.wait(2):
+                os.utime(lease)
+
+        renewal = threading.Thread(target=renew, daemon=True)
+        renewal.start()
+        stack.callback(renewal.join, 3)
+        stack.callback(done.set)
+        runtime = stack.enter_context(sync_playwright())
+        browser = runtime.chromium.launch(executable_path=browser_path, headless=True)
+        stack.callback(browser.close)
+        errors = []
+
+        def open_client(name, width):
+            os.utime(lease)
+            credential = ticket(name)
+            url = stack.enter_context(preview(tool, REFERENCE / "client/rp", bridge=True,
+                                              live=(client, port, name), ticket=credential))
+            fragmented_rejection(url)
+            page = browser.new_page(viewport={"width": width, "height": 900})
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(url, wait_until="domcontentloaded")
+            expect(page.locator("#session")).to_have_text(re.compile(r"Sesión [1-9]\d*"))
+            assert credential not in page.content() and credential not in url
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            return page, page.locator("#session").inner_text().split()[1]
+
+        seller, first = open_client("alice", 1100)
+        buyer, second = open_client("bob", 390)
+        seller.reload(wait_until="domcontentloaded")
+        expect(seller.locator("#session")).to_have_text("Sesión " + first)
+        seller.click("#characters")
+        expect(seller.locator("#notice")).to_contain_text("Luna")
+        for page, peer, button in ((seller, second, "offer"), (buyer, first, "accept")):
+            os.utime(lease)
+            page.fill("#peer", peer)
+            page.fill("#seq", "1")
+            page.fill("#price", "175")
+            page.click("#" + button)
+            expect(page.locator("#terms")).to_contain_text("175")
+            page.fill("#price", "176")
+            expect(page.locator("#review")).to_be_hidden()
+            page.fill("#price", "175")
+            page.click("#" + button)
+            page.click("#confirm")
+            expected = "Oferta" if button == "offer" else "Compra confirmada"
+            for viewer in (seller, buyer):
+                expect(viewer.locator("#notice")).to_contain_text(expected)
+        for page, balance in ((seller, "175"), (buyer, "325")):
+            page.click("#balance")
+            expect(page.locator("#notice")).to_contain_text("Efectivo " + balance)
+        assert not errors, errors
+
+
+def check(bins, root, stack, live=False, browser_path=None):
     suffix = ".exe" if os.name == "nt" else ""
     server = bins / ("vimp-server" + suffix)
     client = bins / ("vimp-client" + suffix)
@@ -119,6 +180,17 @@ def check(bins, root, stack):
             assert any(line.endswith("[RESOURCE:rp] rp " + marker) for line in output.splitlines()), (
                 name, text, output, log.read_text()[-1600:])
 
+    if live:
+        command("alice", "create 1 Luna", "stored 0 Luna - -")
+        live_ui(bins / ("vimp-resource" + suffix), client, port, ticket, lease, browser_path)
+        until(lambda: log.read_text().count("Client requested disconnect") == 3)
+        lease.unlink()
+        assert proc.wait(timeout=5) == 0 and "Disabled " not in log.read_text()
+        launch(server, root, "inventory 20 get", "[RESOURCE:rp] rp read 175 0 1 0 0 1 175")
+        launch(server, root, "inventory 21 get", "[RESOURCE:rp] rp read 325 0 1 0 0 2 -175")
+        print("Two authenticated Chromium clients settled one durable trade")
+        return
+
     invite = ticket("alice")
     command("bob", "get", None, grant=invite)
     command("alice", "create 1 Luna", "stored 0 Luna - -", grant=invite)
@@ -159,6 +231,7 @@ def check(bins, root, stack):
     seller, buyer = alice[2], bob[2]
     send(alice, "rp:trade status", "rp status 0 none")
     send(alice, "rp:trade " + "x" * 200, "Rejected input line")
+    send(alice, f"rp:trade offer {buyer} 1 water 1\u20ac75", "Rejected input line")
     send(alice, f"rp:trade offer {seller} 1 water 175", "rp denied")
     send(alice, f"rp:trade offer {buyer} 1 water 501", "rp denied")
     send(alice, f"rp:trade offer {buyer} 1 water 175", f"rp offered {seller} 1 water 175")
@@ -206,7 +279,9 @@ if __name__ == "__main__":
         raise RuntimeError("Assertions required")
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", required=True, type=Path)
+    parser.add_argument("--live-ui", action="store_true")
+    parser.add_argument("--browser", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="vimp-accounts-") as tmp, ExitStack() as cleanup:
-        check(args.bin_dir.resolve(), Path(tmp), cleanup)
+        check(args.bin_dir.resolve(), Path(tmp), cleanup, args.live_ui, args.browser)
 # ROCLIC

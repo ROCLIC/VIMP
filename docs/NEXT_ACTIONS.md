@@ -5,7 +5,7 @@
 
 **Bloque activo** 8. [Registro de la nueva directiva](BLOCK_08_CHECKLIST.md) · [Diagnóstico](MASTER_AUDIT.md).
 
-**Reanudar la expansión** a partir del [registro por fase](EXPANSION_AUDIT.md#seguimiento-de-la-expansión) de 47e1752. Verificar la revisión exacta y las ejecuciones de integración continua antes de publicar una Alpha nueva. El siguiente incremento independiente recomendado es probar el comportamiento de los presupuestos de Lua ante reinicios, dependencias y fallos del almacenamiento con los mismos límites en el laboratorio y el servidor. Para las ventas, preparar confirmación explícita de ambas partes con identidad autenticada antes de ofrecer comandos remotos.
+**Reanudar la expansión** con las pruebas de Lua, identidades, ventas y canal NUI documentadas en [progreso de ingeniería](DEVELOPMENT_PROGRESS.md). Antes de preparar otra Alpha verifica la revisión exacta, la auditoría y los informes de integración continua. Las siguientes prioridades son la custodia de los vínculos por servidor y sus copias de seguridad, la entrega automática de invitaciones desde el launcher, el historial de recibos y el ciclo de vida de la ventana de interfaz nativa. Los ensayos de interfaz actuales usan Chromium externo y dos clientes locales.
 
 **Operación** Repetir la [guía de operación](PRODUCTION_OPERATIONS.md) con recursos representativos y un periodo de observación más largo. Se mantienen las redes aisladas y las claves de laboratorio hasta disponer de un servidor de pruebas autorizado y de un equipo de firma elegido por el operador. S36-05 y G12 quedan pendientes de la integración autorizada. [Resultados actuales](VERIFICATION_REPORT.md#pruebas-previas-al-despliegue).
 

@@ -334,6 +334,10 @@ if(VIMP_BUILD_TESTS)
     add_test(NAME vimp-inspector-browser COMMAND "${Python3_EXECUTABLE}" -B
       "${PROJECT_SOURCE_DIR}/tests/inspector_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
     set_tests_properties(vimp-inspector-browser PROPERTIES TIMEOUT 70)
+    add_test(NAME vimp-nui-live-smoke COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/roleplay_accounts.py" --live-ui
+      --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
+    set_tests_properties(vimp-nui-live-smoke PROPERTIES TIMEOUT 90)
     add_test(NAME vimp-panel-browser COMMAND "${Python3_EXECUTABLE}" -B
       "${PROJECT_SOURCE_DIR}/tests/panel_browser.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>" ${panel_browser_options})
     set_tests_properties(vimp-panel-browser PROPERTIES TIMEOUT 180)
