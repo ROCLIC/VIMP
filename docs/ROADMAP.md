@@ -8,6 +8,8 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 
 ## Prioridades de la rama principal
 
+La [auditoría de expansión](EXPANSION_AUDIT.md) identifica como primer incremento la incorporación de las condiciones de uso de VIMP a fuentes e instalaciones. El siguiente diagnóstico propuesto es verificar el rechazo de peticiones NUI en Windows. S36-05 y G12 siguen abiertos.
+
 1. Mantener la [matriz de pruebas](BLOCK_08_CHECKLIST.md) en Windows y Linux. Comparar las mediciones de carga con escenarios prolongados en equipos separados antes de recomendar una frecuencia.
 2. Validar la operación distribuida con identidades de confianza, recuperación de datos y seguimiento de incidentes. La publicación en dos directorios cubre la presencia.
 3. Probar un canal de actualizaciones con claves de producción bajo custodia del operador. Definir cómo admitir, revisar y revocar editores antes de abrir el catálogo.

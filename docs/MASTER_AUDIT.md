@@ -2,6 +2,8 @@
 
 Baseline `6512a17cda0ba6a862d0be387fc8cac9682c12fe`, 26 December 2026. This is a point-in-time review. [Delivery ledger](BLOCK_08_CHECKLIST.md) tracks changes after this snapshot. The seven archived reviews cover the original scope. Their totals do not measure readiness for a new game or a public service.
 
+La [auditoría de expansión](EXPANSION_AUDIT.md) actualiza el estado de distribución. El diagnóstico original se conserva como registro de entrada.
+
 ## Method
 
 The initial tree matched origin/main. Inventory covered 415 tracked files, 412 text files and three prior screenshots. We enumerated module includes, declarations, scripts, dependencies and build targets, parsed Python and JSON sources, and inspected implementation and test paths below. The review covers the application contracts and selected error paths. It cannot certify absence of defects in every branch. The [prior CI run](https://github.com/ROCLIC/VIMP/actions/runs/51925364820) exercised Windows MSVC and Ubuntu. The baseline local run used Release LLVM MinGW, Python 3.13, CTest, Chromium and the installed TypeScript toolchain. See [baseline test results](validation/master-baseline.json).

@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**Diciembre de 2026 · Expansión, fase 0.** La [auditoría de entrada](EXPANSION_AUDIT.md) de 28a6c83 confirmó los límites del proveedor simulado e identificó la ausencia de condiciones generales para distribuir el código. Se reabre G11 para comprobar la instalación de la licencia y la conservación de los avisos de terceros. Sin cambios del protocolo ni del proveedor de juego.
+
 **27 de diciembre de 2026 · ScriptGuard.** Se integraron la distribución y la autorización de recursos Lua en el SDK, el gestor de recursos y el arranque administrado. La [guía](SCRIPTGUARD.md) cubre la custodia de claves, la instalación y la operación sin conexión. La revisión independiente de bf02ee4 aprobó las correcciones de red, renovación y rotación de autores. Se probó la renovación automática en una instalación de Windows y tras extraer la copia de laboratorio. [Resultados de Windows y Linux](VERIFICATION_REPORT.md#verificación-de-scriptguard). G12 sigue pendiente.
 
 **ScriptGuard · Revisión de entrada.** Se reutilizan OpenSSL, el manifiesto y el entorno Lua de VIMP. Se reabre G11 para comprobar la carga protegida y la compatibilidad con los recursos tradicionales. Se mantienen las pruebas aisladas y las claves de laboratorio.
