@@ -54,6 +54,7 @@ class IResourceRuntime {
     using RequestSink = std::function<bool(ScriptEventKind, std::string_view, std::string_view,
                                          std::optional<ResourceSetting>, std::uint64_t)>;
     using NetworkSink = std::function<bool(std::uint64_t, std::string_view, ResourceSetting)>;
+    using TransactionSink = std::function<std::optional<std::uint64_t>(std::span<const StorageChange>)>;
     using StorageSink = std::function<std::optional<std::uint64_t>(
         StorageOperation, std::string_view, std::optional<ResourceSetting>)>;
 

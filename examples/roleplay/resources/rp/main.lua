@@ -51,6 +51,14 @@ local function appearance(provider, status, result)
     if not current.id then finish("unavailable") end
 end
 
+local function receive(provider, status, result)
+    if not current or current.step ~= "receive" or provider ~= "inventory" then return end
+    if status ~= "ok" or not result or not records.unpack(result) then return finish("denied") end
+    current.step = "commit"
+    current.id = storage.put_pair(current.key, current.state, current.buyerKey, result)
+    if not current.id then finish("unavailable") end
+end
+
 local function apply(provider, status, result)
     if not current or current.module ~= provider or current.step ~= "apply" then return end
     if status ~= "ok" or not result or not records.unpack(result) then
@@ -61,6 +69,13 @@ local function apply(provider, status, result)
         current.key = "look_" .. current.character
         current.step = "look"
         current.id = storage.get(current.key)
+        if not current.id then finish("unavailable") end
+        return
+    end
+    if current.buyerKey then
+        current.state = result
+        current.step = "buyer"
+        current.id = storage.get(current.buyerKey)
         if not current.id then finish("unavailable") end
         return
     end
@@ -85,6 +100,16 @@ local function authorized(provider, status, allowed)
     local args = commands.arguments(current.text)
     local id = math.tointeger(args[2])
     local key = current.key
+    if current.module == "inventory" and current.action == "sell" and not current.buyerKey then
+        local buyer = math.tointeger(args[4])
+        if #args ~= 6 or not buyer or buyer < 1 or buyer > 2147483647 or buyer == id then
+            return finish("denied")
+        end
+        current.buyerKey = "wallet_" .. buyer
+        current.id = storage.get("access_" .. buyer)
+        if not current.id then finish("unavailable") end
+        return
+    end
     current.step = "load"
     local required = requiredRole[current.module]
     if required then
@@ -137,6 +162,10 @@ function on_storage_result(id, status, value, fault)
         if not current.id then finish("unavailable") end
         return
     end
+    if current.step == "commit" then
+        if status == "committed" then return finish("stored", current.state) end
+        return finish(fault or status)
+    end
     if current.step == "save" then
         if status == "stored" then return finish("stored", current.state) end
         return finish(fault or status)
@@ -144,6 +173,13 @@ function on_storage_result(id, status, value, fault)
     if status ~= "missing" and status ~= "ok" then return finish(fault or status) end
     if status == "ok" and not records.unpack(value) then return finish("invalid") end
     local input = records.pack(current.text, value or "")
+    if current.step == "buyer" then
+        current.step = "receive"
+        if not input or not callbacks.call("inventory", "receive", input, receive) then
+            finish("unavailable")
+        end
+        return
+    end
     if current.step == "look" then
         current.step = "appearance"
         if not input or not callbacks.call("characters", "appearance", input, appearance) then

@@ -227,6 +227,14 @@ function storage.get(key) end
 ---@return string?
 function storage.put(key, value) end
 
+---Encola dos escrituras atómicas del recurso y devuelve un solo identificador · servidor
+---@param first string
+---@param a VimpValue
+---@param second string
+---@param b VimpValue
+---@return string?
+function storage.put_pair(first, a, second, b) end
+
 ---Solicita borrar una clave y devuelve el identificador de petición · servidor
 ---@param key string
 ---@return string?

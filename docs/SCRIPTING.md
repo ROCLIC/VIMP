@@ -185,8 +185,11 @@ booleanos, números finitos y hasta 128 bytes de texto.
 |---|---|
 | `storage.get(key)` | Lee un valor |
 | `storage.put(key, value)` | Inserta o actualiza un valor |
+| `storage.put_pair(keyA, valueA, keyB, valueB)` | Guarda dos claves distintas en la misma transacción y devuelve un solo identificador. Un proveedor sin transacciones rechaza el par completo con `nil`. |
 | `storage.erase(key)` | Elimina una clave |
 | `on_storage_result(id, status, value)` | Recibe la respuesta en un tick posterior |
+
+La respuesta `committed` confirma las dos escrituras. Una respuesta incierta exige consultar ambas claves antes de decidir si se reintenta. Las lecturas anteriores del script quedan fuera de la transacción. Para evitar actualizaciones perdidas, serializa los cambios sobre las mismas claves.
 
 Cada operación devuelve un identificador como texto o `nil` si la entrada es inválida
 o la cola está llena. El resultado usa `ok` para una lectura, `missing` para una clave

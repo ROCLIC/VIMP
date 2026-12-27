@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -37,12 +38,23 @@ struct StorageResult {
     StorageFault fault = StorageFault::None;
 };
 
+struct StorageChange {
+    std::string key;
+    // A missing value requires an existing key to erase.
+    std::optional<ResourceSetting> value;
+};
+
 class ResourceStorage {
   public:
     virtual ~ResourceStorage() = default;
     virtual std::optional<std::uint64_t> submit(std::uint64_t generation, std::string_view resource,
                                                 StorageOperation operation, std::string_view key,
                                                 std::optional<ResourceSetting> value) = 0;
+    // Providers without transactions must refuse the whole batch.
+    virtual std::optional<std::uint64_t> submit_transaction(std::uint64_t, std::string_view,
+                                                             std::span<const StorageChange>) {
+        return std::nullopt;
+    }
     virtual void deliver(const std::function<bool(const StorageResult &)> &consumer) = 0;
 };
 } // namespace vimp

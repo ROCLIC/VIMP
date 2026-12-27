@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- La orden local de venta de inventario registra las dos carteras en una transacción con la nueva función de servidor `storage.put_pair`.
+
 - Los personajes de ejemplo conservan su identificador y apariencia por ranura tras reiniciar el dedicado.
 
 - El servidor puede reservar salas de voz privadas, consultar sus miembros y revocar el acceso durante una reconexión.

@@ -440,6 +440,20 @@ const vimpAPI = [
     "example": "storage.put(\"score\", 1)"
   },
   {
+    "name": "storage.put_pair",
+    "params": [
+      "first:string",
+      "a:VimpValue",
+      "second:string",
+      "b:VimpValue"
+    ],
+    "returns": "string?",
+    "side": "servidor",
+    "call": "storage.put_pair(first, a, second, b)",
+    "description": "Encola dos escrituras atómicas del recurso y devuelve un solo identificador",
+    "example": "storage.put_pair(\"left\", 1, \"right\", 2)"
+  },
+  {
     "name": "storage.erase",
     "params": [
       "key:string"

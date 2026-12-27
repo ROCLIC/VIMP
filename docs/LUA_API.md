@@ -388,6 +388,16 @@ Solicita una escritura y devuelve el identificador de petición.
 storage.put("score", 1)
 ```
 
+### `storage.put_pair` · servidor
+
+Encola dos escrituras atómicas del recurso y devuelve un solo identificador.
+
+`storage.put_pair(first:string, a:VimpValue, second:string, b:VimpValue) → string?`
+
+```lua
+storage.put_pair("left", 1, "right", 2)
+```
+
 ### `storage.erase` · servidor
 
 Solicita borrar una clave y devuelve el identificador de petición.

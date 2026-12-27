@@ -20,12 +20,6 @@ class StorageSchemaError final : public std::runtime_error {
     StorageSchemaError() : std::runtime_error("Unsupported resource storage schema") {}
 };
 
-struct StorageChange {
-    std::string key;
-    // A missing value requires an existing key to erase.
-    std::optional<ResourceSetting> value;
-};
-
 // One exclusive worker at a time. Never access adapters from Lua.
 class StorageAdapter {
   public:
@@ -74,7 +68,7 @@ class ResourceDatabase final : public ResourceStorage {
                                         StorageOperation operation, std::string_view key,
                                         std::optional<ResourceSetting> value) override;
     std::optional<std::uint64_t> submit_transaction(std::uint64_t generation, std::string_view resource,
-                                                    std::span<const StorageChange> changes);
+                                                    std::span<const StorageChange> changes) override;
     // Consumers may submit new work. An active delivery owns its batch until it returns.
     void deliver(const std::function<bool(const StorageResult &)> &consumer) override;
 

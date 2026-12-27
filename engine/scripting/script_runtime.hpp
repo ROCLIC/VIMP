@@ -24,7 +24,7 @@ class ScriptRuntime : public IResourceRuntime {
     explicit ScriptRuntime(IGameAdapter &world, LogSink log = {}, EventSink send = {});
     explicit ScriptRuntime(IGameAdapter *world, LogSink log = {}, EventSink send = {},
                            NetworkSink sendNetwork = {}, StorageSink storage = {},
-                           RequestSink requests = {});
+                           RequestSink requests = {}, TransactionSink transactions = {});
     ~ScriptRuntime() override;
     ScriptRuntime(const ScriptRuntime &) = delete;
     ScriptRuntime &operator=(const ScriptRuntime &) = delete;
@@ -49,6 +49,7 @@ class ScriptRuntime : public IResourceRuntime {
     RequestSink send_;
     NetworkSink sendNetwork_;
     StorageSink storage_;
+    TransactionSink transactions_;
     std::unique_ptr<Context> context_;
     std::size_t stoppedPeakBytes_ = 0;
 };

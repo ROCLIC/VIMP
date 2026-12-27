@@ -45,6 +45,7 @@ exports.declare name:string fn:function;void;Valida fn y registra el nombre. on_
 exports.call target:string name:string value:VimpValue;boolean;Solicita un export de una dependencia;"base", "score", 1
 storage.get key:string;string?;Solicita una lectura y devuelve el identificador de petición;"score"
 storage.put key:string value:VimpValue;string?;Solicita una escritura y devuelve el identificador de petición;"score", 1
+storage.put_pair first:string a:VimpValue second:string b:VimpValue;string?;Encola dos escrituras atómicas del recurso y devuelve un solo identificador;"left", 1, "right", 2
 storage.erase key:string;string?;Solicita borrar una clave y devuelve el identificador de petición;"score"
 state.get key:string;VimpValue?;Lee el estado local del recurso;"mode"
 state.set key:string value:VimpValue;boolean;Publica el valor para las sesiones suscritas;"mode", "day"

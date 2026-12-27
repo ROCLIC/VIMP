@@ -41,6 +41,7 @@ struct LuaCloser {
 struct ScriptRuntime::Context {
     explicit Context(IGameAdapter *adapter, const LogSink &output, const RequestSink &events,
                      const NetworkSink &network, const StorageSink &storageSink,
+                     const TransactionSink &transactionSink,
                      ResourceSettings config, ResourceFiles assets, ResourceBudget limits)
         : world(adapter), log(output), send(events), sendNetwork(network), storage(storageSink),
           settings(std::move(config)), fileData(std::move(assets)), budget(limits) {
@@ -260,6 +261,23 @@ struct ScriptRuntime::Context {
                 return payload ? request_storage(StorageOperation::Put, key, std::move(payload))
                                : std::optional<std::string>{};
             });
+            if (transactionSink) {
+                api.set_function("put_pair", [this, transactionSink](std::string_view first,
+                        const sol::object &a, std::string_view second,
+                        const sol::object &b) -> std::optional<std::string> {
+                    if (first == second || !valid_resource_name(first) || !valid_resource_name(second))
+                        return {};
+                    auto left = event_value(a);
+                    auto right = event_value(b);
+                    if (!left || !right)
+                        return {};
+                    const std::array changes{StorageChange{std::string(first), std::move(left)},
+                                             StorageChange{std::string(second), std::move(right)}};
+                    if (const auto id = transactionSink(changes))
+                        return std::to_string(*id);
+                    return {};
+                });
+            }
             api.set_function("erase", [this](std::string_view key) {
                 return request_storage(StorageOperation::Erase, key);
             });
@@ -1033,9 +1051,11 @@ struct ScriptRuntime::Context {
 ScriptRuntime::ScriptRuntime(IGameAdapter &world, LogSink log, EventSink send)
     : ScriptRuntime(&world, std::move(log), std::move(send)) {}
 ScriptRuntime::ScriptRuntime(IGameAdapter *world, LogSink log, EventSink send,
-                             NetworkSink sendNetwork, StorageSink storage, RequestSink requests)
+                             NetworkSink sendNetwork, StorageSink storage, RequestSink requests,
+                             TransactionSink transactions)
     : world_(world), log_(std::move(log)), send_(std::move(requests)),
-      sendNetwork_(std::move(sendNetwork)), storage_(std::move(storage)) {
+      sendNetwork_(std::move(sendNetwork)), storage_(std::move(storage)),
+      transactions_(std::move(transactions)) {
     if (!send_ && send)
         send_ = [sink = std::move(send)](ScriptEventKind kind, std::string_view target,
                                          std::string_view name, std::optional<ResourceSetting> value,
@@ -1056,7 +1076,7 @@ void ScriptRuntime::start(std::string_view source, ResourceSettings settings,
         sharedSource.size() > max_script_bytes)
         throw std::invalid_argument("Each script must have 1..65536 bytes");
     auto staging =
-        std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, std::move(settings),
+        std::make_unique<Context>(world_, log_, send_, sendNetwork_, storage_, transactions_, std::move(settings),
                                   std::move(assets), budget);
     staging->probe = probe_;
     staging->nativeAccess = {permissions.world && world_,

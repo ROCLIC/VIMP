@@ -170,6 +170,49 @@ TEST_F(ResourceTest, StopsOneBranchAndDiscardsItsPendingWork) {
     EXPECT_EQ(logs, (std::vector<std::string>{"ok"}));
 }
 
+TEST_F(ResourceTest, LuaPairWritesStayAtomicAndRejectMalformedOrUnsupportedRequests) {
+    struct Store : vimp::ResourceStorage {
+        unsigned submitted = 0;
+        std::optional<std::uint64_t> submit(std::uint64_t, std::string_view,
+                vimp::StorageOperation, std::string_view, std::optional<vimp::ResourceSetting>) override {
+            ADD_FAILURE() << "Pair split into separate writes";
+            return {};
+        }
+        void deliver(const std::function<bool(const vimp::StorageResult &)> &) override {}
+    };
+    struct AtomicStore final : Store {
+        std::optional<std::uint64_t> submit_transaction(std::uint64_t, std::string_view resource,
+                std::span<const vimp::StorageChange> changes) override {
+            ++submitted;
+            EXPECT_EQ(resource, "ledger");
+            EXPECT_EQ(changes.size(), 2u);
+            if (changes.size() != 2u)
+                return {};
+            EXPECT_EQ(changes[0].key, "left");
+            EXPECT_EQ(changes[1].key, "right");
+            EXPECT_EQ(changes[0].value, vimp::ResourceSetting{true});
+            EXPECT_EQ(changes[1].value, vimp::ResourceSetting{std::string("paid")});
+            return 31;
+        }
+    } atomic;
+    Store unsupported;
+    add("ledger", R"lua(
+        if storage.put_pair("left",true,"left",1) then missing() end
+        if storage.put_pair("left",true,"right",{}) then missing() end
+        if storage.put_pair("",true,"right",1) then missing() end
+        console.info(storage.put_pair("left",true,"right","paid") or "refused")
+    )lua");
+    std::vector<std::string> logs;
+    vimp::ResourceManager manager(world, [&](auto, auto text) { logs.emplace_back(text); });
+    manager.set_storage(unsupported);
+    manager.start(root);
+    manager.stop();
+    manager.set_storage(atomic);
+    manager.start(root);
+    EXPECT_EQ(atomic.submitted, 1u);
+    EXPECT_EQ(logs, (std::vector<std::string>{"refused", "31"}));
+}
+
 TEST_F(ResourceTest, RestartsOnlyLiveBranchAndFiltersLateResultsByInstance) {
     struct Store : vimp::ResourceStorage {
         std::vector<vimp::StorageResult> results;

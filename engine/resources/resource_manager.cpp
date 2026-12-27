@@ -448,8 +448,14 @@ void ResourceManager::activate(std::size_t index) {
                                 ResourceSetting value) {
         return !stagingReload_ && networkSender_ && networkSender_(peer, name, topic, std::move(value));
     };
+    IResourceRuntime::TransactionSink transactions;
     IResourceRuntime::StorageSink store;
     if (allowed.storage) {
+        transactions = [this, name, index](std::span<const StorageChange> changes) {
+            if (stagingReload_)
+                return std::optional<std::uint64_t>{};
+            return storage_->submit_transaction(resources_[index].generation, name, changes);
+        };
         store = [this, name, index](StorageOperation operation, std::string_view key,
                              std::optional<ResourceSetting> value) {
             if (stagingReload_)
@@ -459,7 +465,7 @@ void ResourceManager::activate(std::size_t index) {
     }
     auto lua = std::make_unique<ScriptRuntime>(
         world_, std::move(output), IResourceRuntime::EventSink{}, std::move(sendNet),
-        std::move(store), std::move(send));
+        std::move(store), std::move(send), std::move(transactions));
     if (name == probeName_)
         lua->set_line_probe(probe_);
     resource.runtime = std::move(lua);
