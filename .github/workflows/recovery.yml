@@ -1,0 +1,71 @@
+# ROCLIC
+name: directory-handoff
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows-image:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    outputs:
+      digest: ${{ steps.backup.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+      - id: backup
+        shell: bash
+        run: python -B tests/directory_handoff.py create windows.vimp >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: synthetic-windows
+          path: windows.vimp
+          retention-days: 1
+          if-no-files-found: error
+  linux-restore:
+    needs: windows-image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      digest: ${{ steps.backup.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+      # ROCLIC
+      - uses: actions/download-artifact@v8
+        with:
+          name: synthetic-windows
+          path: incoming
+      - name: Restore Windows image on Linux
+        env:
+          DIGEST: ${{ needs.windows-image.outputs.digest }}
+        run: python -B tests/directory_handoff.py recover incoming/windows.vimp --sha256 "$DIGEST"
+      - id: backup
+        run: python -B tests/directory_handoff.py create linux.vimp >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: synthetic-linux
+          path: linux.vimp
+          retention-days: 1
+          if-no-files-found: error
+  windows-restore:
+    needs: linux-restore
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v8
+        with:
+          name: synthetic-linux
+          path: incoming
+      - name: Restore Linux image on Windows
+        env:
+          DIGEST: ${{ needs.linux-restore.outputs.digest }}
+        run: python -B tests/directory_handoff.py recover incoming/linux.vimp --sha256 "$env:DIGEST"
+# ROCLIC

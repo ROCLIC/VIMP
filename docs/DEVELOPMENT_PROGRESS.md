@@ -1,5 +1,7 @@
 # Progreso de ingeniería de VIMP
 
+**26 de diciembre de 2026 · Pruebas de operación.** Se amplía el ensayo de recuperación entre máquinas de CI, el diagnóstico de sesiones UDP y la medición de memoria del proceso dedicado. La firma de Windows incorpora custodia local opcional y validación previa a la distribución. G11 se reabre para verificar estas ampliaciones.
+
 **26 de diciembre de 2026 · Verificación del directorio.** La revisión funcional de 4b91489 recibió aprobación independiente. Se comprobaron las 52 pruebas locales, 349 casos nativos y la consulta del catálogo por HTTPS desde el navegador. [Pruebas y alcance](VERIFICATION_REPORT.md#operación-del-directorio). Se mantiene S36-05 pendiente de un entorno autorizado y G12 abierto.
 
 **26 de diciembre de 2026 · Catálogo web.** El directorio incorpora una opción de [lectura pública para un origen HTTPS](DIRECTORY.md#consultar-desde-el-portal). Pasaron ambos contratos de directorio y la prueba de Chromium con dos orígenes HTTPS locales y dos servidores registrados. Solo apareció la entrada pública en el origen autorizado.
