@@ -12,6 +12,7 @@ import secrets
 import subprocess
 import sys
 import threading
+import time
 
 MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
         ".txt": "text/plain", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2"}
@@ -33,19 +34,37 @@ def preview(tool, folder, *, bridge=False, trace=None):
             pass
 
         def do_POST(self):
-            if (not bridge or self.path != prefix + "_vimp/exchange"
-                    or self.headers.get_all("Host") != [address]
-                    or self.headers.get_all("Origin") != ["null"]
-                    or len(self.headers.get_all("Content-Length", [])) != 1
-                    or self.headers.get_content_type() != "text/plain"
-                    or self.headers.get("Transfer-Encoding")):
+            if len(self.headers.get_all("Content-Length", [])) != 1 or "Transfer-Encoding" in self.headers:
                 return self.send_error(403)
-            size = self.headers.get("Content-Length", "")
+            allowed = (bridge and self.path == prefix + "_vimp/exchange"
+                       and self.headers.get_all("Host") == [address]
+                       and self.headers.get_all("Origin") == ["null"]
+                       and self.headers.get_content_type() == "text/plain")
+            size = self.headers["Content-Length"]
             if not size.isdecimal() or len(size) > 4 or not 1 <= int(size) <= 2048:
-                return self.send_error(413)
-            self.connection.settimeout(3)
-            data = self.rfile.read(int(size))
-            if len(data) != int(size) or b"\n" in data or b"\r" in data or b"\0" in data:
+                return self.send_error(413 if allowed else 403)
+            # Finish a bounded POST before refusing it. Closing with unread bytes
+            # can reset the connection on Windows and discard the HTTP status.
+            remaining = int(size)
+            deadline = time.monotonic() + 3
+            data = bytearray()
+            while remaining:
+                budget = deadline - time.monotonic()
+                if budget <= 0:
+                    return self.send_error(408 if allowed else 403)
+                self.connection.settimeout(budget)
+                try:
+                    chunk = self.rfile.read1(remaining)
+                except TimeoutError:
+                    return self.send_error(408 if allowed else 403)
+                if not chunk:
+                    return self.send_error(400 if allowed else 403)
+                remaining -= len(chunk)
+                if allowed:
+                    data.extend(chunk)
+            if not allowed:
+                return self.send_error(403)
+            if b"\n" in data or b"\r" in data or b"\0" in data:
                 return self.send_error(400)
             with lock:
                 host.stdin.write(data + b"\n")

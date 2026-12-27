@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- La vista previa NUI conserva el rechazo HTTP 403 en Windows al recibir un POST fragmentado de un origen no autorizado.
+
 - La [licencia de ROCLIC](LICENSE.md) permite el uso de paquetes oficiales por la comunidad y exige permiso escrito para modificar o reutilizar el código fuente del proyecto. La comprobación de procedencia compara la copia instalada con el original y conserva los avisos de terceros.
 
 - ScriptGuard cifra y firma recursos versionados, comprueba la autorización en el motor y permite instalar actualizaciones verificadas desde el SDK. Incluye una autoridad local, cinco planes de licencia, registro de operaciones y arranque administrado del servidor, cliente y launcher.

@@ -1,5 +1,7 @@
 # ROCLIC
 import argparse
+from http.client import HTTPConnection
+import select
 import json
 from pathlib import Path
 import subprocess
@@ -27,6 +29,27 @@ def rejected(url, code):
         assert error.code == code
     else:
         raise AssertionError("Unexpected access")
+
+def fragmented_rejection(url):
+    endpoint = urlsplit(urljoin(url, "_vimp/exchange"))
+    body = b'[1,"echo","blocked"]'
+    conn = HTTPConnection(endpoint.hostname, endpoint.port, timeout=4)
+    try:
+        conn.putrequest("POST", endpoint.path)
+        conn.putheader("Origin", "https://foreign.invalid")
+        conn.putheader("Content-Type", "text/plain")
+        conn.putheader("Content-Length", str(len(body)))
+        conn.endheaders(body[:1])
+        # A premature close loses the rejection on Windows when the final bytes arrive.
+        assert not select.select([conn.sock], [], [], 0.05)[0], "Reply before bounded body drained"
+        conn.send(body[1:])
+        with conn.getresponse() as response:
+            assert response.status == 403
+            assert response.getheader("Access-Control-Allow-Origin") is None
+            assert len(response.read()) == int(response.getheader("Content-Length"))
+    finally:
+        conn.close()
+
 
 def run_page(browser, root, url):
     result = subprocess.run(
@@ -147,6 +170,7 @@ def main():
             rejected(urljoin(a, urlsplit(b).path), 404)
             rejected(Request(urljoin(a, "app.js"), headers={"Sec-Fetch-Dest":"document"}), 404)
             rejected(Request(a, headers={"Host":"foreign.invalid"}), 404)
+            fragmented_rejection(a)
             for origin in ("https://foreign.invalid", urlsplit(b).netloc, ""):
                 try:
                     post(a, [1, "echo", "blocked"], origin)
