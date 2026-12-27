@@ -353,6 +353,15 @@ def check(bins, root, stack, live=False, browser_path=None):
     launch(server, root, "characters 20 get", "[RESOURCE:rp] rp read 1 Luna - -")
     launch(server, root, "inventory 20 get", "[RESOURCE:rp] rp read 175 0 1 0 0 1 175")
     launch(server, root, "inventory 21 get", "[RESOURCE:rp] rp read 325 0 1 0 0 2 -175")
+    launch(server, root, "admin 20 suspend 900 policy", "[RESOURCE:rp] rp stored suspended policy")
+    proc = start_private()
+    alice = connect("alice")
+    for query in ("balance", "sales", "purchases"):
+        send(alice, "rp:trade " + query, "rp denied")
+    disconnect(alice)
+    lease.unlink()
+    assert proc.wait(timeout=5) == 0 and "Disabled " not in log.read_text()
+    launch(server, root, "admin 20 restore 900", "[RESOURCE:rp] rp stored active -")
     # Restart with the same storage and fresh sessions. An expired proposal cannot replace a sale.
     proc = start_private()
     alice, bob = connect("alice"), connect("bob")
@@ -371,6 +380,23 @@ def check(bins, root, stack, live=False, browser_path=None):
     send(alice, "rp:trade sales", "rp sales 5 water 25 4 water 50")
     send(bob, "rp:trade purchases", "rp purchases 5 water 25 4 water 50")
     send(alice, "rp:trade purchases", "rp purchases 1 water 10")
+    send(bob, "rp:trade sales", "rp sales 1 water 10")
+    # Project the last sale back to the original five-field format.
+    with closing(sqlite3.connect(root / "profiles.sqlite")) as db:
+        sale = db.execute("SELECT value FROM resource_values WHERE resource='rp' AND key='trade_21'").fetchone()[0]
+        end = 1
+        for _ in range(5):
+            end += 2 + sale[end + 1]
+        assert 1 < end < len(sale)
+        update = "UPDATE resource_values SET value=? WHERE resource='rp' AND key='trade_21'"
+        with db:
+            db.execute(update, (sale[:end + 1],))
+        send(bob, "rp:trade sales", "rp invalid")
+        with db:
+            db.execute(update, (sale[:end],))
+    send(bob, "rp:trade sales", "rp sales 1 water 10")
+    send(bob, f"rp:trade offer {alice[2]} 2 water 10", f"rp offered {bob[2]} 2 water 10")
+    send(bob, "rp:trade cancel 2", "rp cancelled 2")
     send(bob, "rp:trade sales", "rp sales 1 water 10")
     disconnect(alice)
     disconnect(bob)

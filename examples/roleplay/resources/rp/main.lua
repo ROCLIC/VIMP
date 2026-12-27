@@ -200,6 +200,12 @@ local byActor = {police=true, medical=true, organizations=true, gangs=true,
 
 local function authorized(provider, status, allowed)
     if status ~= "ok" or allowed ~= true then return finish("denied") end
+    if current.mode == "sales" or current.mode == "purchases" then
+        current.step = current.mode == "sales" and "receipt" or "purchases"
+        current.id = storage.get(current.receiptKey)
+        if not current.id then finish("unavailable") end
+        return
+    end
     local args = commands.arguments(current.text)
     local id = math.tointeger(args[2])
     local key = current.key
@@ -283,11 +289,12 @@ local function requestTrade(peer, account, args, reject)
     end
     current = {module="inventory", action=mode, mode=mode, peer=peer, account=account, trade=t,
                text="inventory " .. t.owner .. " " .. mode, receiptKey="trade_" .. t.owner, step="receipt"}
-    if mode == "purchases" then
-        current.step = "purchases"
-        current.receiptKey = "purchases_" .. account
+    if mode == "sales" or mode == "purchases" then
+        if mode == "purchases" then current.receiptKey = "purchases_" .. account end
+        current.step = "permission"
+        current.accessKey = "access_" .. account
     end
-    current.id = storage.get(current.receiptKey)
+    current.id = storage.get(current.accessKey or current.receiptKey)
     if not current.id then finish("unavailable") end
 end
 

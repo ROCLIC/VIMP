@@ -69,7 +69,7 @@ El vendedor puede cancelar una oferta pendiente con `rp:trade cancel 1`. Cada nu
 
 ## Recibos de mi cuenta
 
-En **Mi sesión**, usa **Ventas** o **Compras** para consultar hasta dos recibos recientes de cada tipo. En consola escribe `rp:trade sales` o `rp:trade purchases`. Las dos consultas funcionan sin indicar otra cuenta. El resultado empieza por el recibo más reciente e incluye la secuencia del vendedor, el artículo y los créditos por unidad. La secuencia identifica una operación dentro de las ventas de una cuenta. Distintos vendedores pueden usar el mismo número. Los recibos no incluyen el identificador de la otra persona.
+En **Mi sesión**, usa **Ventas** o **Compras** para consultar hasta dos recibos recientes de cada tipo. En consola escribe `rp:trade sales` o `rp:trade purchases`. Las dos consultas usan la cuenta de tu sesión y requieren los mismos permisos que la cartera. La suspensión de la cuenta impide consultar ambos historiales. El resultado empieza por el recibo más reciente e incluye la secuencia del vendedor, el artículo y los créditos por unidad. La secuencia identifica una operación dentro de las ventas de una cuenta. Distintos vendedores pueden usar el mismo número. Los recibos no incluyen el identificador de la otra persona.
 
 La confirmación guarda ambas carteras y los dos historiales en la misma transacción que comprueba los permisos. El comprador necesita una clave adicional de almacenamiento al completar su primera compra. Si se agota la cuota, ambas carteras y ambos historiales conservan los valores anteriores. Comprueba el estado antes de decidir si haces otra confirmación.
 
