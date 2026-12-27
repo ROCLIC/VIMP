@@ -76,7 +76,7 @@ def capture(selector, server, delay, sustained=0):
 
 
 # ROCLIC
-def run_profile(bin_dir, delay, folder, sustained=0):
+def run_profile(bin_dir, delay, folder, sustained=0, stationary=False):
     server_path = folder / "server.log"
     client_paths = [folder / f"client-{index}.log" for index in range(CLIENTS)]
     with bind_udp() as reservation:
@@ -111,7 +111,7 @@ def run_profile(bin_dir, delay, folder, sustained=0):
             for index, path in enumerate(client_paths):
                 relay = cleanup.enter_context(bind_udp())
                 selector.register(relay, selectors.EVENT_READ)
-                control = ["--move", ("east", "north", "west", "south")[index]] if sustained else [
+                control = ["--move", ("east", "north", "west", "south")[index]] if sustained and not stationary else [
                     "--interactive", "walk"]
                 launch("vimp-client", ["--port", str(relay.getsockname()[1]), "--name", f"Audit{index}",
                                        *control, "--run-for-ms", str(sustained * 1000) if sustained else "6700",
@@ -142,14 +142,18 @@ if __name__ == "__main__":
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--sustained-seconds", type=int, help="One delayed trial, 60..3600 seconds")
+    parser.add_argument("--stationary", action="store_true", help="Keep the sustained clients stationary")
     args = parser.parse_args()
+    if args.stationary and args.sustained_seconds is None:
+        parser.error("--stationary requires --sustained-seconds")
     if args.sustained_seconds is not None:
         duration = args.sustained_seconds
         if not 60 <= duration <= 3600:
             parser.error("Expected 60..3600 seconds")
         with tempfile.TemporaryDirectory(prefix="vimp-udp-long-") as directory:
-            result = run_profile(args.bin_dir.resolve(), .035, Path(directory), duration)
-        print(json.dumps(dict(scope="moving_loopback_clients", clients=CLIENTS, delay_ms=35,
+            result = run_profile(args.bin_dir.resolve(), .035, Path(directory), duration, args.stationary)
+        scope = "loopback_clients" if args.stationary else "moving_loopback_clients"
+        print(json.dumps(dict(scope=scope, clients=CLIENTS, delay_ms=35,
                               periodic_outage_ms=150, outage_period_s=60, tick_hz=30,
                               duration_s=duration, sample_seconds=duration - 1 - SAMPLE_START, **result)))
         sys.exit(0)

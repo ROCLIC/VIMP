@@ -63,7 +63,7 @@ python -B tests/transport_conditions.py build/windows-mingw/bin --lag-ms 35 --lo
 python -B tests/profile_udp.py --bin-dir build/windows-mingw/bin --sustained-seconds 600
 ```
 
-El primer ensayo introduce una pérdida determinista y retardo en una cola local. El segundo usa cuatro procesos de cliente en movimiento, un dedicado a 30 Hz, 35 ms añadidos por sentido y un corte bidireccional de 150 ms cada minuto. La ventana de conteo comienza 1,25 segundos después del arranque y termina un segundo antes del final. Se cuentan los datagramas observados y los que descarta la cola en esa ventana. Un corte afecta a una cantidad variable de paquetes.
+El primer ensayo introduce una pérdida determinista y retardo en una cola local. El segundo usa cuatro procesos de cliente en movimiento, un dedicado a 30 Hz, 35 ms añadidos por sentido y un corte bidireccional de 150 ms cada minuto. Para repetirlo con los cuatro clientes quietos añade `--stationary`. La ventana de conteo comienza 1,25 segundos después del arranque y termina un segundo antes del final. Se cuentan los datagramas observados y los que descarta la cola en esa ventana. Un corte afecta a una cantidad variable de paquetes.
 
 En Linux, la prueba `bash tests/isolated_udp.sh build/linux/bin` necesita un entorno desechable con permisos de administración de red. Conecta dos espacios de nombres por un enlace virtual privado. El dedicado y los clientes se ejecutan sin privilegios. No se abre una ruta externa.
 
@@ -75,6 +75,6 @@ Para analizar una sesión futura, inicia el cliente con `--network-stats-ms 1000
 python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --bots 128 --waves 6 --seconds 150 --out build/puerto-memoria.json
 ```
 
-El servidor del puerto permanece activo durante todas las rondas. El generador de clientes se inicia en un proceso nuevo en cada ronda. El ensayo mide la memoria residente del dedicado aproximadamente cada medio segundo, registra el consumo acumulado de CPU y vuelve a medir la memoria tres segundos después de cada salida. Verifica los cierres solicitados y el estado final. El perfil de ticks refleja la ventana que conserva el dedicado.
+El servidor del puerto permanece activo durante todas las rondas. El generador de clientes se inicia en un proceso nuevo en cada ronda. El ensayo mide la memoria residente del dedicado aproximadamente cada medio segundo, registra el consumo acumulado de CPU y vuelve a medir la memoria tres segundos después de cada salida. Verifica los cierres solicitados y el estado final. El perfil de ticks cubre los primeros 8.192 ticks como máximo. La medición externa de memoria continúa durante todas las rondas.
 
 Compara la memoria tras la primera ronda y tras la última, revisa la tendencia intermedia y repite con recursos de la comunidad antes de fijar un umbral operativo. La memoria residente puede crecer por cachés y asignaciones retenidas. Una serie breve no permite atribuir ese crecimiento a una fuga. Repite en equipos representativos, con cargas prolongadas y varias mezclas de jugadores. Consulta los [resultados y límites](VERIFICATION_REPORT.md).

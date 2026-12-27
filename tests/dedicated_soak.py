@@ -125,7 +125,7 @@ def run(binary, folder, waves, count, seconds):
     return dict(platform=sys.platform, scope="dedicated_harbor_loopback", tick_hz=30, snapshot_hz=10,
                 wave_seconds=seconds, baseline_rss_bytes=baseline, graceful_disconnects=closed,
                 after_warmup_delta_bytes=rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"],
-                waves=rows, final_tick_window=read_tick_profile(text, 30, True))
+                waves=rows, initial_tick_window=read_tick_profile(text, 30, True))
 
 
 if __name__ == "__main__":
