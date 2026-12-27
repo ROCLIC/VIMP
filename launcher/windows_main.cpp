@@ -67,6 +67,9 @@ struct Launcher {
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     HWND category{}, language{}, quick{}, occupancy{}, view{}, account{}, password{}, login{};
     HWND profiles{}, saveProfile{}, grant{}, activate{}, region{};
+    HWND localJoin{};
+    std::future<std::wstring> requestingTicket{};
+    std::wstring requestedPort{};
     std::future<vimp::PlayerProfiles> saving{};
     vimp::PlayerLogin session{};
     std::future<vimp::PlayerLogin> authenticating{};
@@ -195,13 +198,28 @@ class JoinEnvironment {
 };
 
 // ROCLIC
-void launch_client(Launcher &launcher) {
-    if (launcher.client)
+void update_join_controls(Launcher &launcher) {
+    const bool ready = !launcher.client && !launcher.requestingTicket.valid();
+    EnableWindow(launcher.connect, ready);
+    EnableWindow(launcher.quick, ready && launcher.bookmarks.quick().has_value());
+    EnableWindow(launcher.localJoin, ready && !launcher.session.token.empty());
+}
+
+void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket = std::nullopt) {
+    if (launcher.client || launcher.requestingTicket.valid())
         return;
     const auto host = field_text(launcher.host);
     const auto port = field_text(launcher.port);
-    const auto player = field_text(launcher.player);
-    auto invitation = field_text(launcher.invitation);
+    if (localTicket && (host != L"127.0.0.1" || port != launcher.requestedPort ||
+                        launcher.session.token.empty() || localTicket->empty() ||
+                        std::chrono::steady_clock::now() >= launcher.expiry ||
+                        field_text(launcher.directory) != launcher.session.origin ||
+                        GetWindowTextLengthW(launcher.invitation))) {
+        SetWindowTextW(launcher.status, L"Solicitud cancelada. Revisa tu sesión y el destino local.");
+        return;
+    }
+    const auto player = localTicket ? launcher.session.account : field_text(launcher.player);
+    auto invitation = localTicket ? std::move(*localTicket) : field_text(launcher.invitation);
     if (!std::ranges::all_of(host,
                              [](wchar_t c) { return c == L'.' || (c >= L'0' && c <= L'9'); }) ||
         !vimp::is_ipv4(std::string(host.begin(), host.end()))) {
@@ -283,8 +301,7 @@ void launch_client(Launcher &launcher) {
     CloseHandle(process.hThread);
     SetWindowTextW(launcher.invitation, L"");
     launcher.client = process.hProcess;
-    EnableWindow(launcher.connect, FALSE);
-    EnableWindow(launcher.quick, FALSE);
+    update_join_controls(launcher);
     SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexión.");
     try {
         if (const auto entry = vimp::bookmark_entry(host, port)) {
@@ -579,7 +596,9 @@ void initialize_controls(Launcher &launcher) {
     launcher.invitation = edit(L"", 522, 396, 336, 109, vimp::protocol::join_ticket_size,
                                ES_PASSWORD | ES_AUTOHSCROLL);
     launcher.connect = add_control(launcher, L"BUTTON", L"Conectar", WS_TABSTOP | BS_OWNERDRAW,
-                                   522, 451, 336, 46, connect_button_id);
+                                   522, 438, 336, 35, connect_button_id);
+    launcher.localJoin = button(L"Entrar con cuenta local", 522, 481, 336, 127);
+    EnableWindow(launcher.localJoin, FALSE);
     launcher.status = add_control(launcher, L"STATIC", L"Consulta el directorio o introduce una dirección.",
                                   SS_NOPREFIX, 24, 537, 460, 55, 105);
     button(L"Fijar destino", 522, 548, 152, 119);
@@ -651,6 +670,7 @@ void display_session(Launcher &launcher, const wchar_t *status) {
     EnableWindow(launcher.password, !signedIn);
     EnableWindow(launcher.grant, !signedIn);
     EnableWindow(launcher.activate, !signedIn);
+    update_join_controls(launcher);
     SetWindowTextW(launcher.status, status);
 }
 
@@ -660,6 +680,8 @@ void authenticate(Launcher &launcher, bool activate) {
     launcher.activating = activate;
     launcher.signingOut = !launcher.session.token.empty();
     if (launcher.signingOut) {
+        launcher.requestedPort.clear();
+        EnableWindow(launcher.localJoin, FALSE);
         launcher.authenticating = std::async(std::launch::async, vimp::sign_out_player,
                                              std::move(launcher.session));
         launcher.session = {};
@@ -680,6 +702,28 @@ void authenticate(Launcher &launcher, bool activate) {
                        launcher.grant, launcher.activate})
         EnableWindow(field, FALSE);
     SetWindowTextW(launcher.status, L"Comprobando la sesión con el directorio…");
+}
+
+void join_with_account(Launcher &launcher) {
+    if (launcher.client || launcher.requestingTicket.valid() || launcher.authenticating.valid() ||
+        launcher.session.token.empty() || std::chrono::steady_clock::now() >= launcher.expiry)
+        return;
+    const auto port = field_text(launcher.port);
+    const auto target = vimp::bookmark_entry(field_text(launcher.host), port);
+    if (!target || target->host != L"127.0.0.1" ||
+        field_text(launcher.directory) != launcher.session.origin) {
+        SetWindowTextW(launcher.status, L"Usa 127.0.0.1 y el puerto del servidor privado local.");
+        return;
+    }
+    if (GetWindowTextLengthW(launcher.invitation)) {
+        SetWindowTextW(launcher.status, L"Usa Conectar o borra la invitación manual antes de entrar con cuenta.");
+        return;
+    }
+    launcher.requestedPort = port;
+    launcher.requestingTicket = std::async(std::launch::async, vimp::request_local_invitation,
+                                          launcher.session, static_cast<unsigned>(std::stoul(target->port)));
+    update_join_controls(launcher);
+    SetWindowTextW(launcher.status, L"Solicitando acceso con la cuenta local…");
 }
 
 void poll_session(Launcher &launcher) {
@@ -718,8 +762,20 @@ void poll_session(Launcher &launcher) {
         }
     }
     if (!launcher.session.token.empty() && Clock::now() >= launcher.expiry) {
+        launcher.requestedPort.clear();
         launcher.session = {};
         display_session(launcher, L"Tu sesión ha caducado. Vuelve a iniciar sesión.");
+    }
+    if (launcher.requestingTicket.valid() &&
+        launcher.requestingTicket.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        try {
+            auto ticket = launcher.requestingTicket.get();
+            launch_client(launcher, std::move(ticket));
+        } catch (const std::exception &) {
+            SetWindowTextW(launcher.status, L"Acceso local fallido. Revisa el directorio, el vínculo de cuenta y el puerto.");
+        }
+        launcher.requestedPort.clear();
+        update_join_controls(launcher);
     }
 }
 
@@ -793,6 +849,18 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
     case DM_GETDEFID:
         return MAKELRESULT(connect_button_id, DC_HASDEFID);
     case WM_COMMAND:
+        if (HIWORD(wparam) == EN_CHANGE && launcher->requestingTicket.valid() &&
+            (LOWORD(wparam) == 101 || LOWORD(wparam) == 102 || LOWORD(wparam) == 107 ||
+             LOWORD(wparam) == 109))
+            launcher->requestedPort.clear();
+        if (LOWORD(wparam) == 127 && HIWORD(wparam) == BN_CLICKED) {
+            try {
+                join_with_account(*launcher);
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status, L"No se pudo solicitar la invitación local.");
+            }
+            return 0;
+        }
         if (HIWORD(wparam) == EN_CHANGE && launcher->password &&
             (LOWORD(wparam) == 107 || LOWORD(wparam) == 113) &&
             (GetWindowTextLengthW(launcher->password) ||
@@ -831,7 +899,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
                 if (!target)
                     throw std::invalid_argument("Invalid destination");
                 launcher->bookmarks.set_quick(*target);
-                EnableWindow(launcher->quick, !launcher->client);
+                update_join_controls(*launcher);
                 SetWindowTextW(launcher->status, (L"Conexión rápida a " + target->label).c_str());
             } catch (const std::exception &) {
                 SetWindowTextW(launcher->status, L"Revisa la dirección y el puerto para fijar el destino.");
@@ -840,7 +908,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         }
         if (LOWORD(wparam) == 120 && HIWORD(wparam) == BN_CLICKED) {
             const auto &target = launcher->bookmarks.quick();
-            if (!target || launcher->client)
+            if (!target || launcher->client || launcher->requestingTicket.valid())
                 return 0;
             try {
                 const bool changed = field_text(launcher->host) != target->host ||
@@ -973,8 +1041,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             launcher->latency.reset();
             launcher->lastSample = 0;
             SetWindowTextW(launcher->ping, L"Ping sin muestra");
-            EnableWindow(launcher->connect, TRUE);
-            EnableWindow(launcher->quick, launcher->bookmarks.quick().has_value());
+            update_join_controls(*launcher);
             SetWindowTextW(launcher->status, code ? L"Conexión fallida. Comprueba IP, puerto e invitación y vuelve a conectar."
                                                   : L"Sesión cerrada.");
         }

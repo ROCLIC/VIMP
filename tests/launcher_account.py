@@ -3,7 +3,9 @@
 import argparse
 from contextlib import closing
 from ctypes import cast, create_unicode_buffer, c_void_p
+import json
 import os
+import socket
 from pathlib import Path
 import secrets
 import subprocess
@@ -19,6 +21,102 @@ def text(control):
     value = create_unicode_buffer(512)
     send(control, 0x000D, len(value), cast(value, c_void_p).value)
     return value.value
+
+
+def check_private_join(binary, root, window, control, service, store):
+    from directory_server import AccountInvitations
+    from presence_agent import sample
+
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    key, status, bindings = root / "join.key", root / "status.json", root / "bindings.json"
+    key.write_text(secrets.token_hex(32), encoding="ascii")
+    bindings.write_text('{"visitor":20}', encoding="ascii")
+    config = root / "local.json"
+    config.write_text(json.dumps({"port": port, "host": "127.0.0.1", "logLevel": "info"}))
+    resource = root / "resources" / "check"
+    resource.mkdir(parents=True)
+    (resource / "resource.json").write_text(json.dumps({
+        "name": "check", "script": "main.lua", "serverPermissions": ["accounts"]
+    }))
+    (resource / "main.lua").write_text("""
+function on_player_joined(id, name)
+    if name == "visitor" and players.account(id) == 20 then console.info("account matched") end
+end
+""")
+    lease, log = root / "lease", root / "server.log"
+    lease.touch()
+    with log.open("wb") as output:
+        server = subprocess.Popen([binary / "vimp-server.exe", "--config", config, "--world", "empty",
+                                   "--resources", resource.parent, "--status-file", status,
+                                   "--join-key", key, "--supervisor-lease", lease], stdout=output,
+                                  stderr=subprocess.STDOUT, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
+    pending, release = threading.Event(), threading.Event()
+    try:
+        eventually(lambda: status.exists() or server.poll() is not None)
+        assert server.poll() is None, log.read_text()
+        assert set(sample(status)) == {"players", "capacity", "online"}
+        service.game = AccountInvitations(store, key, status, bindings)
+        issue = service.game.invite
+        issued = []
+
+        def delayed(*args, **kwargs):
+            response = issue(*args, **kwargs)
+            issued.append(response["ticket"])
+            pending.set()
+            if not release.wait(4):
+                raise ValueError("Test request stalled")
+            return response
+
+        def request():
+            assert user32.IsWindowEnabled(control(127))
+            send(window, 0x0111, 127, control(127))
+
+        set_text(control(101), "127.0.0.2")
+        set_text(control(102), str(port))
+        request()
+        assert "127.0.0.1" in text(control(105))
+        set_text(control(101), "127.0.0.1")
+        set_text(control(109), "manual")
+        request()
+        assert "manual" in text(control(105)) and send(control(109), 0x000E) == 6
+        set_text(control(109), "")
+        other = str(port % 65535 + 1)
+        set_text(control(102), other)
+        request()
+        eventually(lambda: "fallido" in text(control(105)))
+        set_text(control(102), str(port))
+        for invalid in ({"name": "other"}, {"port": int(other)}, {"ticket": ""}, {"account": 20}):
+            service.game.invite = lambda *a, **kw: dict(issue(*a, **kw), **invalid)
+            request()
+            eventually(lambda: user32.IsWindowEnabled(control(127)))
+            assert "fallido" in text(control(105)) and user32.IsWindowEnabled(control(1))
+        lease.touch()
+        service.game.invite = delayed
+        request()
+        assert pending.wait(3) and not user32.IsWindowEnabled(control(1))
+        set_text(control(102), other)
+        set_text(control(102), str(port))
+        release.set()
+        eventually(lambda: user32.IsWindowEnabled(control(127)))
+        assert "cancelada" in text(control(105)), text(control(105))
+        assert user32.IsWindowEnabled(control(1))
+        lease.touch()
+        request()
+        eventually(lambda: "account matched" in log.read_text(encoding="utf-8"))
+        assert not user32.IsWindowEnabled(control(127))
+        assert send(control(109), 0x000E) == 0 and text(control(103)) == "Sol"
+        lease.unlink()
+        assert server.wait(timeout=5) == 0
+        eventually(lambda: user32.IsWindowEnabled(control(127)))
+        output = log.read_text(encoding="utf-8")
+        assert output.count("[AUTH] Session") == 1 and "verified for visitor" in output
+        assert len(set(issued)) == 2 and all(ticket not in output for ticket in issued)
+    finally:
+        release.set()
+        service.game = None
+        stop(server)
 
 
 def main():
@@ -60,6 +158,7 @@ def main():
                     with closing(store.connect()) as db:
                         return db.execute("SELECT count(*) FROM player_sessions").fetchone()[0]
 
+                assert not user32.IsWindowEnabled(control(127))
                 set_text(control(107), origin)
                 set_text(control(113), "visitor")
                 for field, value in ((107, "http://127.0.0.1:1"), (113, "other")):
@@ -82,7 +181,9 @@ def main():
                     assert "Perfil guardado" in text(control(105))
                 assert send(control(116), 0x0146) == 2
                 assert not user32.IsWindowEnabled(control(107))
+                check_private_join(args.bin_dir.resolve(), root, window, control, service, store)
                 submit()
+                assert not user32.IsWindowEnabled(control(127))
                 assert sessions() == 0 and text(control(115)) == "Iniciar sesión"
                 assert user32.IsWindowEnabled(control(107))
                 assert text(control(103)) == "Player"
@@ -132,7 +233,7 @@ def main():
             finally:
                 stop(process)
                 service.shutdown()
-    print("Launcher checked login failure, account isolation, verification and logout")
+    print("Launcher checked account isolation, local private admission, cancellation and logout")
 
 
 if __name__ == "__main__":

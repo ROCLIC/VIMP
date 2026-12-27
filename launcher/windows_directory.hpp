@@ -29,6 +29,7 @@ PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::
                                 std::wstring activationCode = {});
 PlayerProfiles save_profile(PlayerLogin login, std::wstring name, unsigned mode);
 PlayerLogin sign_out_player(PlayerLogin login);
+std::wstring request_local_invitation(PlayerLogin login, unsigned port);
 
 // ROCLIC
 std::vector<DirectoryEntry> fetch_directory(const std::wstring &url);

@@ -26,7 +26,7 @@ def read_key(path):
     return bytes.fromhex(encoded.decode("ascii"))
 
 
-def issue(key, status, name, lifetime, *, account_id=None):
+def issue(key, status, name, lifetime, *, account_id=None, local_port=None):
     if type(lifetime) is not int or not 1 <= lifetime <= 300:
         raise ValueError("Invalid invitation lifetime")
     if account_id is not None and (type(account_id) is not int or not 1 <= account_id <= 2147483647):
@@ -37,6 +37,10 @@ def issue(key, status, name, lifetime, *, account_id=None):
     epoch = record.get("invite_epoch") if isinstance(record, dict) else None
     if not isinstance(epoch, str) or not re.fullmatch(r"[0-9a-f]{32}", epoch):
         raise ValueError("Status file lacks a secure server identity")
+    if local_port is not None and (type(local_port) is not int or not 1 <= local_port <= 65535 or
+                                   type(record.get("local_join_port")) is not int or
+                                   record["local_join_port"] != local_port):
+        raise ValueError("Private server does not match the local destination")
     timestamp = record.get("sampled_at")
     if record.get("online") is not True or type(timestamp) is not int or not -3 <= time.time() - timestamp <= 20:
         raise ValueError("Server status is stale or offline")

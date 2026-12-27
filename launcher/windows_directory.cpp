@@ -1,6 +1,7 @@
 // ROCLIC
 #include "launcher/windows_directory.hpp"
 #include "engine/core/config.hpp"
+#include "engine/protocol/protocol.hpp"
 #include <array>
 #include <algorithm>
 #include <chrono>
@@ -35,7 +36,8 @@ std::wstring wide(const std::string &text) {
 }
 
 std::string download(const std::wstring &address, const wchar_t *path = L"/v1/servers",
-                     std::string bodyData = {}, const std::string &token = {}) {
+                     std::string bodyData = {}, const std::string &token = {},
+                     bool localOnly = false) {
     URL_COMPONENTS url{};
     url.dwStructSize = sizeof(url);
     url.dwHostNameLength = url.dwUrlPathLength = url.dwExtraInfoLength = DWORD(-1);
@@ -44,6 +46,8 @@ std::string download(const std::wstring &address, const wchar_t *path = L"/v1/se
         (url.dwUrlPathLength != 0 && (url.dwUrlPathLength != 1 || url.lpszUrlPath[0] != L'/')))
         throw std::invalid_argument("Expected a directory origin");
     const std::wstring host(url.lpszHostName, url.dwHostNameLength);
+    if (localOnly && host != L"127.0.0.1")
+        throw std::invalid_argument("Local directory required");
     const bool secure = url.nScheme == INTERNET_SCHEME_HTTPS;
     if (!secure && (url.nScheme != INTERNET_SCHEME_HTTP || host != L"127.0.0.1"))
         throw std::invalid_argument("Remote directories require HTTPS");
@@ -78,7 +82,7 @@ std::string download(const std::wstring &address, const wchar_t *path = L"/v1/se
         code != 200)
         throw std::runtime_error("Directory returned an error");
 
-    constexpr std::size_t max_bytes = 768 * 1024;
+    const std::size_t max_bytes = localOnly ? 1024 : 768 * 1024;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     std::string body;
     std::array<char, 4096> buffer{};
@@ -92,6 +96,22 @@ std::string download(const std::wstring &address, const wchar_t *path = L"/v1/se
         body.append(buffer.data(), count);
     } while (count);
     return body;
+}
+
+nlohmann::json parse_directory_json(const std::string &body) {
+    using Event = nlohmann::json::parse_event_t;
+    std::vector<std::set<std::string>> keys;
+    return nlohmann::json::parse(body, [&](int depth, Event event, auto &value) {
+        if (depth > 5)
+            throw std::invalid_argument("Unexpected directory nesting");
+        if (event == Event::object_start)
+            keys.emplace_back();
+        else if (event == Event::object_end)
+            keys.pop_back();
+        else if (event == Event::key && !keys.back().insert(value.template get<std::string>()).second)
+            throw std::invalid_argument("Duplicate directory field");
+        return true;
+    });
 }
 } // namespace
 
@@ -162,25 +182,28 @@ PlayerLogin authenticate_player(std::wstring origin, std::wstring account, std::
     return {std::move(origin), std::move(account), token, duration, std::move(profiles)};
 }
 
+std::wstring request_local_invitation(PlayerLogin login, unsigned port) {
+    if (login.token.empty() || !port || port > 65535)
+        throw std::invalid_argument("Expected a session and local port");
+    const auto body = nlohmann::json{{"port", port}}.dump();
+    const auto result = parse_directory_json(
+        download(login.origin, L"/v1/player/local-invite", body, login.token, true));
+    const auto &ticket = result.at("ticket").get_ref<const std::string &>();
+    if (result.size() != 3 || !result.at("port").is_number_unsigned() ||
+        result.at("port").get<std::uint64_t>() != port ||
+        wide(result.at("name").get<std::string>()) != login.account ||
+        !protocol::valid_join_ticket(ticket))
+        throw std::invalid_argument("Unexpected local invitation");
+    return std::wstring(ticket.begin(), ticket.end());
+}
+
 PlayerLogin sign_out_player(PlayerLogin login) {
     download(login.origin, L"/v1/player/logout", "{}", login.token);
     return {};
 }
 
 std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
-    using Event = nlohmann::json::parse_event_t;
-    std::vector<std::set<std::string>> keys;
-    const auto document = nlohmann::json::parse(download(url), [&](int depth, Event event, auto &value) {
-        if (depth > 5)
-            throw std::invalid_argument("Unexpected directory nesting");
-        if (event == Event::object_start)
-            keys.emplace_back();
-        else if (event == Event::object_end)
-            keys.pop_back();
-        else if (event == Event::key && !keys.back().insert(value.template get<std::string>()).second)
-            throw std::invalid_argument("Duplicate directory field");
-        return true;
-    });
+    const auto document = parse_directory_json(download(url));
     const auto &entries = document.at("servers");
     if (!entries.is_array() || entries.size() > 500)
         throw std::invalid_argument("Invalid server list");

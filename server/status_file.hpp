@@ -17,7 +17,8 @@ class StatusFile {
         std::chrono::steady_clock::duration elapsed;
         std::optional<std::string> error;
     };
-    explicit StatusFile(std::filesystem::path destination, std::string inviteEpoch = {});
+    explicit StatusFile(std::filesystem::path destination, std::string inviteEpoch = {},
+                        unsigned localJoinPort = 0);
     ~StatusFile();
     // ROCLIC
     StatusFile(const StatusFile &) = delete;
@@ -33,6 +34,7 @@ class StatusFile {
     std::filesystem::path destination_;
     std::filesystem::path staging_;
     std::string inviteEpoch_;
+    unsigned localJoinPort_;
     std::mutex mutex_;
     std::condition_variable ready_;
     std::optional<std::pair<std::size_t, std::size_t>> pending_;

@@ -340,7 +340,8 @@ int main(int argc, char **argv) {
         }
         std::optional<vimp::StatusFile> status;
         if (args.has("--status-file"))
-            status.emplace(args.get("--status-file", ""), tickets ? tickets->epoch() : "");
+            status.emplace(args.get("--status-file", ""), tickets ? tickets->epoch() : "",
+                           tickets && config.host == "127.0.0.1" ? config.port : 0U);
         if (args.has("--voice-radius"))
             server.enable_voice(args.number("--voice-radius", 0, 1000));
         server.start();

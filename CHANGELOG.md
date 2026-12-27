@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El launcher de Windows ya permite entrar con una cuenta vinculada en un servidor privado de la misma máquina. La invitación se entrega al cliente sin copiarla a mano. Se conservan la conexión directa y los códigos manuales.
+
 - La interfaz de roleplay puede conectarse al cliente independiente en una sesión local. Conserva su secuencia al recargar la pestaña. La consola rechaza caracteres no ASCII sin convertir importes en cantidades distintas.
 
 - Nueva consola opcional de recursos, ofertas con aceptación explícita y escrituras condicionales para confirmar el intercambio de una sola vez. El identificador persistente se limita al permiso de servidor `accounts`.

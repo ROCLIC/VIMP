@@ -4,6 +4,8 @@
 
 The optional `POST /v1/player/invite` endpoint takes an empty JSON object and a player bearer session. A server-local mapping selects the account and the login name. Invalid sessions receive 401, missing bindings 403, and unavailable signing status 503. The returned ticket binds one server process for up to 30 seconds. The [protocol](PROTOCOL.md) and [resource contracts](RESOURCE_SYSTEM.md) define session and write semantics. The [roleplay resource](../examples/roleplay/README.md) demonstrates two-party trades with authoritative balances.
 
+For local Windows launches, POST /v1/player/local-invite accepts exactly {"port":30120} with a player bearer session. Use the actual UDP port as an integer from 1 through 65535. Both directory endpoints and the private dedicated must use 127.0.0.1. A successful response has exactly name, port and ticket. Malformed input receives 400. An unavailable or mismatched local status receives 503. Only the private status file carries local_join_port. The presence agent strips it and invite_epoch before publication. This check does not authenticate a remote UDP endpoint.
+
 ## Private voice rooms
 
 Call `Server::set_private_voice_room(id, members)` on the owning thread with a nonzero 16-bit room and unique session IDs. Only the server can replace the roster. Active members need voice negotiation. A suspended member can be retained or removed during the resume window. A suspended outsider cannot be added. An invalid roster leaves every channel unchanged. Membership replaces the previous channel, including a different private room. Removing a member restores the proximity channel. The server accepts at most `maxPlayers` managed rooms.

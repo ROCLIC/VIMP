@@ -105,11 +105,15 @@ class AccountInvitations:
                     raise ValueError("Player binding requires an existing account")
         self.ids = ids
 
-    def invite(self, account):
+    def invite(self, account, *, local_port=None):
         if account not in self.ids:
             return None
-        return {"name": account, "ticket": issue(self.key, self.status, account, 30,
-                                                 account_id=self.ids[account])}
+        ticket = issue(self.key, self.status, account, 30, account_id=self.ids[account],
+                       local_port=local_port)
+        result = {"name": account, "ticket": ticket}
+        if local_port is not None:
+            result["port"] = local_port
+        return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -216,21 +220,28 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.tls and not ipaddress.ip_address(self.client_address[0]).is_loopback:
                 return self.reply(HTTPStatus.FORBIDDEN, {"error": "tls_required"})
             body = self.read_json()
+            local = self.path == "/v1/player/local-invite"
+            if local:
+                if self.server.server_address[0] != "127.0.0.1" or self.client_address[0] != "127.0.0.1":
+                    return self.reply(HTTPStatus.FORBIDDEN, {"error": "local_only"})
+                if (not isinstance(body, dict) or set(body) != {"port"} or
+                        type(body["port"]) is not int or not 1 <= body["port"] <= 65535):
+                    raise ValueError("Expected a local UDP port")
             if self.path == "/v1/player/login" and isinstance(body, dict) and set(body) == {"name", "password"}:
                 result = self.server.players.login(self.client_address[0], **body)
             elif (self.path == "/v1/player/activate" and isinstance(body, dict)
                   and set(body) == {"name", "password", "code"}):
                 result = self.server.players.redeem(self.client_address[0], **body)
-            elif ((self.path in ("/v1/player/session", "/v1/player/logout", "/v1/player/invite") and body == {}) or
+            elif (local or (self.path in ("/v1/player/session", "/v1/player/logout", "/v1/player/invite") and body == {}) or
                   (self.path == "/v1/player/profile" and isinstance(body, dict) and set(body) == {"name", "mode"})):
                 headers = self.headers.get_all("Authorization") or []
                 token = headers[0][7:] if len(headers) == 1 and headers[0].startswith("Bearer ") else ""
                 result = self.server.players.session(token, logout=self.path.endswith("/logout"),
-                                                     profile=body if body else None)
-                if result and self.path == "/v1/player/invite":
+                                                     profile=body if self.path == "/v1/player/profile" else None)
+                if result and (local or self.path == "/v1/player/invite"):
                     try:
                         game = self.server.game
-                        result = game.invite(result["name"]) if game else None
+                        result = game.invite(result["name"], local_port=body.get("port")) if game else None
                     except (ValueError, OSError, RecursionError):
                         return self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "server_unavailable"})
                     if not result:

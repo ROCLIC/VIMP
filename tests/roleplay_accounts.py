@@ -191,7 +191,15 @@ def check(bins, root, stack, live=False, browser_path=None):
         print("Two authenticated Chromium clients settled one durable trade")
         return
 
-    invite = ticket("alice")
+    post("local-invite", expected=401, port=port)
+    post("local-invite", tokens["guest"], expected=403, port=port)
+    for invalid in (True, 0, 65536, str(port), None):
+        post("local-invite", tokens["alice"], expected=400, port=invalid)
+    post("local-invite", tokens["alice"], expected=400, account=21, port=port)
+    post("local-invite", tokens["alice"], expected=503, port=port % 65535 + 1)
+    local = post("local-invite", tokens["alice"], port=port)
+    assert local["port"] == port and local["name"] == "alice" and len(local["ticket"]) == 112
+    invite = local["ticket"]
     command("bob", "get", None, grant=invite)
     command("alice", "create 1 Luna", "stored 0 Luna - -", grant=invite)
     command("alice", "get", None, grant=invite)

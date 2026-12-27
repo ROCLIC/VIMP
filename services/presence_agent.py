@@ -48,6 +48,7 @@ def sample(path):
     status = json.loads(read_status(path))
     if isinstance(status, dict):
         status.pop("invite_epoch", None)
+        status.pop("local_join_port", None)
     if not isinstance(status, dict) or set(status) != {"sampled_at", "players", "capacity", "online"}:
         raise ValueError("Invalid status file")
     timestamp = status.pop("sampled_at")

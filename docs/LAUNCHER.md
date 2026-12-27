@@ -94,6 +94,16 @@ Los desplegables de modo, ocupación, idioma y categoría se guardan con los des
 
 Introduce primero la URL del directorio y el nombre de cuenta. Al editar esos campos VIMP vacía la contraseña para evitar que se envíe a otro servicio o con otra identidad.
 
+## Entrar con cuenta local
+
+En una instalación de desarrollo de Windows, inicia el [dedicado privado y el directorio de cuentas](../examples/roleplay/README.md#personajes-de-cuentas-verificadas) en el mismo equipo. En el launcher sigue estos pasos.
+
+1. Escribe la URL del directorio con la IP 127.0.0.1 e inicia sesión.
+2. En **Conexión**, escribe 127.0.0.1 y el puerto UDP del dedicado. Deja la invitación manual vacía.
+3. Pulsa **Entrar con cuenta local**. El directorio valida el vínculo del jugador. VIMP abre el cliente con el nombre de cuenta y conserva el alias del perfil para las conexiones manuales.
+
+La solicitud usa una invitación de un solo uso que vence a los 30 segundos. Cambiar de destino durante la solicitud, escribir un código o cerrar la sesión cancela la apertura. Si falla, comprueba la configuración del servidor y solicita otra invitación. El botón no reintenta como invitado. El acceso remoto sigue usando la ruta manual. La comprobación del puerto depende del estado local protegido por el operador.
+
 ## Alta y recuperación de cuenta
 
 El alta es por invitación del administrador del directorio. Para recuperar la cuenta, el administrador debe verificar por un canal de confianza que la solicitud procede del titular antes de emitir el código. El código de la cuenta es distinto de la invitación a un servidor.

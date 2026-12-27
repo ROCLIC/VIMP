@@ -19,6 +19,8 @@ Desde la raíz del proyecto, con claves de laboratorio y los archivos de cuenta 
 python services/directory_server.py --database private/directory.sqlite serve --player-join-key private/join.key --player-status-file private/status.json --player-bindings private/bindings.json
 ```
 
+En el launcher de desarrollo para Windows, [Entrar con cuenta local](../../docs/LAUNCHER.md#entrar-con-cuenta-local) solicita y entrega la invitación al cliente automáticamente cuando ambos servicios usan 127.0.0.1. El alias de un perfil no decide qué identidad usa el recurso.
+
 El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesión Bearer de `/v1/player/login`. Solo se admite el entorno local o TLS. La respuesta proporciona `name` y `ticket`. Utiliza el nombre devuelto y entrega la invitación al proceso hijo mediante `VIMP_JOIN_TICKET`. No registres la sesión ni la invitación. Una sesión cerrada no permite emitir nuevas invitaciones. Las emitidas siguen siendo válidas hasta su consumo, vencimiento o reinicio del dedicado. Cerrar la sesión web no expulsa automáticamente del juego.
 
 Usa `--resources examples/roleplay/client --command rp:character --command-arg "get"` en el cliente. También admite `create 1 Luna`, `rename 1 Sol`, `select 1`, `profile 1` y `style 1 hair 3`. La identidad procede de la sesión validada por el dedicado. Un invitado sin vínculo recibe `unbound`. La consola del anfitrión conserva el acceso administrativo. No expongas su orden `rp:run` en la red.
