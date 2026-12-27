@@ -16,7 +16,7 @@ class JoinTickets {
     JoinTickets &operator=(const JoinTickets &) = delete;
     // ROCLIC
     const std::string &epoch() const { return epoch_; }
-    bool accept(std::string_view name, std::string_view ticket);
+    bool accept(std::string_view name, std::string_view ticket, std::uint32_t &accountId);
 
   private:
     std::array<unsigned char, 32> key_{};

@@ -1,5 +1,5 @@
 -- ROCLIC
--- Trusted host commands only. One serialized read/modify/write at a time.
+-- Host commands and account-scoped requests share one serialized operation.
 local routes = {
     identity = "identity",
     characters = "characters",
@@ -29,7 +29,10 @@ local function finish(status, state)
     end
     local function report(_, code, ok)
         if code ~= "ok" or ok ~= true then console.info("activity unavailable") end
-        console.info("rp " .. status)
+        if current.peer and players.account(current.peer) == current.account then
+            net.send(current.peer, "result", status)
+        end
+        console.info("rp " .. (current.peer and outcome or status))
         current = nil
     end
     if not current then return console.info("rp " .. status) end
@@ -88,6 +91,7 @@ end
 
 function on_start()
     commands.listen("run")
+    if net then net.listen("character") end
     console.info("roleplay ready")
 end
 
@@ -125,7 +129,7 @@ local function authorized(provider, status, allowed)
     if not current.id then finish("unavailable") end
 end
 
-function on_command(name, text)
+local function run(text, peer, account)
     if current then return console.info("rp busy") end
     local args = commands.arguments(text)
     local group = routes[args[1]]
@@ -133,7 +137,8 @@ function on_command(name, text)
     if not storage or not group or not id or id < 1 or id > 2147483647
         or not args[3] or #args > 6 then return finish("invalid") end
     local key = group .. "_" .. id
-    current = {module=args[1], key=key, action=args[3], text=text, step="load"}
+    current = {module=args[1], key=key, action=args[3], text=text, step="load",
+               peer=peer, account=account}
     if current.module == "admin" then return authorized(nil, "ok", true) end
     local actor = id
     if byActor[current.module] then actor = math.tointeger(args[4]) end
@@ -141,6 +146,23 @@ function on_command(name, text)
     current.step = "permission"
     current.id = storage.get("access_" .. actor)
     if not current.id then finish("unavailable") end
+end
+
+function on_command(name, text)
+    if name == "run" then run(text) end
+end
+
+local characterArgs = {get=1, create=3, rename=3, select=2, profile=2, style=4}
+function on_network_event(peer, topic, text)
+    local function reject(reason) net.send(peer, "result", reason) end
+    local account = players.account(peer)
+    if not account then return reject("unbound") end
+    if not commands.printable(text) or #text > 48 then return reject("invalid") end
+    if current then return reject("busy") end
+    if not storage then return reject("unavailable") end
+    local args = commands.arguments(text)
+    if topic ~= "character" or characterArgs[args[1]] ~= #args then return reject("invalid") end
+    run("characters " .. account .. " " .. text, peer, account)
 end
 
 function on_storage_result(id, status, value, fault)

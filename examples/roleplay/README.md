@@ -8,6 +8,21 @@ Conjunto oficial de referencia para el dedicado de VIMP. El servidor escucha en 
 
 Espera a `rp stored Luz`, detén el dedicado con Ctrl+C y repite con `identity 1 get`. La salida debe terminar en `rp read Luz`. Registrar dos veces la misma cuenta devuelve `denied`. Puedes ejecutar el ejemplo oficial sin cambios y crear tus propios recursos. Para modificar o reutilizar su código fuente necesitas autorización escrita de ROCLIC según la [licencia de VIMP](../../LICENSE.md). Solo el anfitrión debe tener acceso al comando. Una etiqueta de cuenta no autentica al jugador.
 
+## Personajes de cuentas verificadas
+
+El directorio puede emitir una invitación de 30 segundos para un único dedicado privado. El operador crea las cuentas del directorio y aprueba la correspondencia con cada identificador de la base de roleplay. Guarda el archivo de vínculos fuera del directorio público con permisos del operador. Un ejemplo para dos cuentas existentes es `{"alice":20,"bob":21}`. Cada número debe pertenecer al titular correcto y ser único. No reutilices identificadores de jugadores anteriores. Conserva los vínculos junto con las copias de perfiles. El servicio lee este archivo al iniciar.
+
+Desde la raíz del proyecto, con claves de laboratorio y los archivos de cuenta preparados, ejecuta estos comandos en terminales distintas. Usa una clave exclusiva para este dedicado.
+
+```powershell
+.\bin\vimp-server.exe --config examples/roleplay/server.json --resources examples/roleplay/resources --resource-db profiles.sqlite --world empty --join-key private/join.key --status-file private/status.json
+python services/directory_server.py --database private/directory.sqlite serve --player-join-key private/join.key --player-status-file private/status.json --player-bindings private/bindings.json
+```
+
+El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesión Bearer de `/v1/player/login`. Solo se admite el entorno local o TLS. La respuesta proporciona `name` y `ticket`. Utiliza el nombre devuelto y entrega la invitación al proceso hijo mediante `VIMP_JOIN_TICKET`. No registres la sesión ni la invitación. Una sesión cerrada no permite emitir nuevas invitaciones. Las emitidas siguen siendo válidas hasta su consumo, vencimiento o reinicio del dedicado. Cerrar la sesión web no expulsa automáticamente del juego.
+
+Usa `--resources examples/roleplay/client --command rp:character --command-arg "get"` en el cliente. También admite `create 1 Luna`, `rename 1 Sol`, `select 1`, `profile 1` y `style 1 hair 3`. La identidad procede de la sesión validada por el dedicado. Un invitado sin vínculo recibe `unbound`. La consola del anfitrión conserva el acceso administrativo. No expongas su orden `rp:run` en la red.
+
 ## Contrato
 
 El comando recibe módulo, identificador entero positivo, acción y hasta tres argumentos separados por espacios. `rp` serializa una operación por vez y devuelve `busy` si hay otra en curso. El módulo de reglas recibe por el export `apply` un registro con el comando y el estado previo o texto vacío. Responde con el nuevo registro o con falso para rechazar la acción. `get` consulta sin escribir. El coordinador solo confirma después de recibir `stored`. Los módulos de reglas no tienen acceso al mundo, red, archivos ni base de datos.

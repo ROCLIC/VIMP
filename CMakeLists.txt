@@ -258,6 +258,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-lua-matrix COMMAND "${Python3_EXECUTABLE}" -B
     "${PROJECT_SOURCE_DIR}/tests/lua_matrix.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-lua-matrix PROPERTIES TIMEOUT 60)
+  add_test(NAME vimp-roleplay-accounts COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/roleplay_accounts.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
+  set_tests_properties(vimp-roleplay-accounts PROPERTIES TIMEOUT 100)
   add_test(NAME vimp-roleplay-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/roleplay_smoke.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-roleplay-smoke PROPERTIES TIMEOUT 180)

@@ -2,6 +2,9 @@
 
 ## En desarrollo
 
+- Prueba multiplataforma de límites de Lua con dependencias, reinicios y contención de SQLite.
+- El directorio puede emitir invitaciones de cuenta para un dedicado privado. El ejemplo de roleplay permite gestionar los personajes propios a través de la sesión verificada.
+
 - El contrato de cliente ofrece una referencia espacial de jugador o vehículo validada y separada de cualquier proveedor de juego.
 
 - El perfil UDP sostenido registra tiempos por cliente tras los cortes, tasas, pérdidas inducidas y consumo del proceso dedicado.

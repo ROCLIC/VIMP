@@ -124,6 +124,8 @@ contienen HMAC-SHA256. La firma vincula nombre, vigencia, nonce y arranque del s
 Una invitación ausente, vencida o reutilizada produce ERROR 10. El saludo público
 conserva su formato anterior.
 
+La extensión opcional de cuentas conserva la longitud del saludo y la firma HMAC-SHA256. El emisor usa el dominio separado `VIMP-ACCOUNT-1` en lugar de `VIMP-JOIN-1`. Los primeros ocho dígitos del campo de 32 codifican un identificador local entre 1 y 2147483647, seguidos de 24 dígitos aleatorios. La firma cubre el dominio, el arranque, el nombre exacto y la carga completa, separados por saltos de línea. Solo se interpreta el identificador tras validar el dominio de cuentas. La invitación tradicional mantiene sus 32 dígitos aleatorios y nunca concede una identidad de cuenta. Los servidores anteriores rechazan la nueva variante. El dedicado reserva una única sesión por cuenta, incluso durante el plazo de reanudación. La cuenta no se incorpora a las instantáneas públicas.
+
 ## Eventos de recursos
 
 El tipo 13 está disponible con el bit 9 negociado. La sesión del paquete debe coincidir

@@ -20,6 +20,7 @@ records.unpack bytes:string;string|integer...;Recupera los campos o devuelve cer
 players.count;integer;Cuenta las sesiones disponibles;
 players.get index:integer;string?,string?;Busca identificador y nombre desde el índice 1;1
 players.name peer:string;string?;Lee el nombre de una sesión;"1"
+players.account peer:string;integer?;Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada;"1"
 players.ping peer:string;number?;Consulta el tiempo de ida y vuelta en ms;"1"
 files.read name:string;string?;Lee un archivo declarado en el manifiesto;"menu.txt"
 console.info message:string;boolean;Escribe en el registro dentro de la cuota;"ready"
@@ -37,6 +38,7 @@ events.remove id:integer;boolean;Retira un manejador;1
 events.trigger name:string value:VimpValue;boolean;Encola un evento local;"ready", true
 events.emit target:string name:string value:VimpValue;boolean;Envía un evento a una dependencia;"base", "ready", true
 commands.listen name:string;boolean;Declara una orden local;"ping"
+commands.printable value:VimpValue;boolean;Comprueba texto ASCII imprimible no vacío dentro del límite de un evento;"select 1"
 commands.arguments text:string;string[];Separa palabras del argumento;"a b"
 commands.run name:string text:string;boolean;Encola una orden registrada;"ping", "hello"
 callbacks.call target:string name:string value:VimpValue handler:function;boolean;Solicita un export y recibe origen, estado y valor;"base", "score", 1, function(source, status, value) end
@@ -98,7 +100,7 @@ def catalog():
         args = [p.split(":")[0] for p in params]
         callback = name.startswith("on_")
         side = "ambos"
-        if name.startswith(("world.", "storage.", "on_storage", "state.set", "state.subscribe", "state.unsubscribe")):
+        if name.startswith(("players.account", "world.", "storage.", "on_storage", "state.set", "state.subscribe", "state.unsubscribe")):
             side = "servidor"
         if name.startswith(("nui.", "on_nui")):
             side = "cliente con interfaz"

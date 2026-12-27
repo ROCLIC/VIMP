@@ -26,7 +26,11 @@ def read_key(path):
     return bytes.fromhex(encoded.decode("ascii"))
 
 
-def issue(key, status, name, lifetime):
+def issue(key, status, name, lifetime, *, account_id=None):
+    if type(lifetime) is not int or not 1 <= lifetime <= 300:
+        raise ValueError("Invalid invitation lifetime")
+    if account_id is not None and (type(account_id) is not int or not 1 <= account_id <= 2147483647):
+        raise ValueError("Invalid account binding")
     if not re.fullmatch(r"[ -~]{1,32}", name):
         raise ValueError("Expected a player name with 1..32 printable ASCII characters")
     record = json.loads(read_status(status))
@@ -36,8 +40,10 @@ def issue(key, status, name, lifetime):
     timestamp = record.get("sampled_at")
     if record.get("online") is not True or type(timestamp) is not int or not -3 <= time.time() - timestamp <= 20:
         raise ValueError("Server status is stale or offline")
-    payload = f"{int(time.time()) + lifetime:016x}" + secrets.token_hex(16)
-    message = f"VIMP-JOIN-1\n{epoch}\n{name}\n{payload}".encode("ascii")
+    domain = "VIMP-JOIN-1" if account_id is None else "VIMP-ACCOUNT-1"
+    nonce = secrets.token_hex(16) if account_id is None else f"{account_id:08x}" + secrets.token_hex(12)
+    payload = f"{int(time.time()) + lifetime:016x}" + nonce
+    message = f"{domain}\n{epoch}\n{name}\n{payload}".encode("ascii")
     return payload + hmac.new(key, message, hashlib.sha256).hexdigest()
 
 

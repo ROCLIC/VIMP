@@ -1,0 +1,6 @@
+{
+  "name": "rp",
+  "version": "1.0.0",
+  "clientScript": "client.lua",
+  "clientPermissions": ["network"]
+}

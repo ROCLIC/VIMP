@@ -1,7 +1,7 @@
 # ROCLIC
 """VIMP server directory and enrollment utility."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from getpass import getpass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +22,7 @@ from managed_server import ManagedServer
 from operator_auth import OperatorAuth
 from panel_api import PanelRoutes
 from player_auth import PlayerAuth
+from game_invite import issue, read_key
 
 
 def parse_catalog_origin(value):
@@ -37,7 +38,8 @@ def parse_catalog_origin(value):
 
 
 class DirectoryHTTPServer(ThreadingHTTPServer):
-    def __init__(self, address, store, tls=None, panel=None, *, catalog_origin=None):
+    def __init__(self, address, store, tls=None, panel=None, *, catalog_origin=None, game=None):
+        self.game = game
         self.catalog_origin = catalog_origin
         self.metrics_lock = Lock()
         self.metrics = dict(responses=0, errors=0, limited=0, saturated=0)
@@ -82,6 +84,32 @@ def unique_object(pairs):
             raise ValueError("Duplicate key")
         result[key] = value
     return result
+
+
+class AccountInvitations:
+    """Explicit local approval for access to existing roleplay accounts on one server."""
+
+    def __init__(self, store, key, status, bindings):
+        self.status = status
+        self.key = read_key(key)
+        if bindings.stat().st_size > 262144:
+            raise ValueError("Too many player bindings")
+        ids = json.loads(bindings.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
+        if (not isinstance(ids, dict) or not 1 <= len(ids) <= 4096 or
+                any(type(i) is not int or not 1 <= i <= 2147483647 for i in ids.values()) or
+                len(set(ids.values())) != len(ids)):
+            raise ValueError("Expected unique positive player bindings")
+        with closing(store.connect()) as db:
+            for name in ids:
+                if not db.execute("SELECT 1 FROM player_accounts WHERE name=?", (name,)).fetchone():
+                    raise ValueError("Player binding requires an existing account")
+        self.ids = ids
+
+    def invite(self, account):
+        if account not in self.ids:
+            return None
+        return {"name": account, "ticket": issue(self.key, self.status, account, 30,
+                                                 account_id=self.ids[account])}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -193,12 +221,20 @@ class Handler(BaseHTTPRequestHandler):
             elif (self.path == "/v1/player/activate" and isinstance(body, dict)
                   and set(body) == {"name", "password", "code"}):
                 result = self.server.players.redeem(self.client_address[0], **body)
-            elif ((self.path in ("/v1/player/session", "/v1/player/logout") and body == {}) or
+            elif ((self.path in ("/v1/player/session", "/v1/player/logout", "/v1/player/invite") and body == {}) or
                   (self.path == "/v1/player/profile" and isinstance(body, dict) and set(body) == {"name", "mode"})):
                 headers = self.headers.get_all("Authorization") or []
                 token = headers[0][7:] if len(headers) == 1 and headers[0].startswith("Bearer ") else ""
                 result = self.server.players.session(token, logout=self.path.endswith("/logout"),
                                                      profile=body if body else None)
+                if result and self.path == "/v1/player/invite":
+                    try:
+                        game = self.server.game
+                        result = game.invite(result["name"]) if game else None
+                    except (ValueError, OSError, RecursionError):
+                        return self.reply(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "server_unavailable"})
+                    if not result:
+                        return self.reply(HTTPStatus.FORBIDDEN, {"error": "binding_required"})
             else:
                 raise ValueError("Invalid account request")
             if not result:
@@ -300,6 +336,9 @@ def main():
     serve = operations.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1", type=ipaddress.IPv4Address)
     serve.add_argument("--port", type=int, default=30201)
+    serve.add_argument("--player-join-key", type=pathlib.Path)
+    serve.add_argument("--player-status-file", type=pathlib.Path)
+    serve.add_argument("--player-bindings", type=pathlib.Path)
     serve.add_argument("--tls-cert")
     serve.add_argument("--tls-key")
     serve.add_argument("--admin-origin")
@@ -427,8 +466,12 @@ def main():
                 panel = PanelRoutes(args.admin_origin, store, managed) if args.admin_origin else None
                 if panel and tls is not None and not panel.secure:
                     raise ValueError("Use an HTTPS panel origin with a TLS listener")
+                sources = (args.player_join_key, args.player_status_file, args.player_bindings)
+                if any(sources) and not all(sources):
+                    raise ValueError("Player invitations require key, status file and bindings")
+                game = AccountInvitations(store, *sources) if all(sources) else None
                 server = stack.enter_context(DirectoryHTTPServer(
-                    (str(args.host), args.port), store, tls, panel, catalog_origin=args.catalog_origin))
+                    (str(args.host), args.port), store, tls, panel, catalog_origin=args.catalog_origin, game=game))
                 print(f"VIMP directory listening on {server.server_address[0]}:{server.server_port}", flush=True)
                 server.serve_forever()
     except KeyboardInterrupt:

@@ -134,6 +134,16 @@ Lee el nombre de una sesión.
 players.name("1")
 ```
 
+### `players.account` · servidor
+
+Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada.
+
+`players.account(peer:string) → integer?`
+
+```lua
+players.account("1")
+```
+
 ### `players.ping` · ambos
 
 Consulta el tiempo de ida y vuelta en ms.
@@ -302,6 +312,16 @@ Declara una orden local.
 
 ```lua
 commands.listen("ping")
+```
+
+### `commands.printable` · ambos
+
+Comprueba texto ASCII imprimible no vacío dentro del límite de un evento.
+
+`commands.printable(value:VimpValue) → boolean`
+
+```lua
+commands.printable("select 1")
 ```
 
 ### `commands.arguments` · ambos

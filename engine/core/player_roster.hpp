@@ -13,6 +13,8 @@ struct PlayerSession {
     std::uint64_t id;
     std::string name;
     std::optional<double> pingMs{};
+    // Server-local identity from a verified account ticket. Zero means unbound.
+    std::uint32_t accountId = 0;
 };
 
 // ROCLIC

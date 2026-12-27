@@ -73,7 +73,8 @@ JoinTickets::JoinTickets(const std::filesystem::path &keyFile) {
 JoinTickets::~JoinTickets() { OPENSSL_cleanse(key_.data(), key_.size()); }
 
 // ROCLIC
-bool JoinTickets::accept(std::string_view name, std::string_view ticket) {
+bool JoinTickets::accept(std::string_view name, std::string_view ticket, std::uint32_t &accountId) {
+    accountId = 0;
     if (!protocol::valid_join_ticket(ticket))
         return false;
     const auto sampled =
@@ -89,23 +90,35 @@ bool JoinTickets::accept(std::string_view name, std::string_view ticket) {
         expiry - current > max_age)
         return false;
     const auto payload = ticket.substr(0, expiry_length + nonce_length);
-    std::string message = "VIMP-JOIN-1\n" + epoch_ + "\n";
-    message.append(name).append("\n").append(payload);
-    std::array<unsigned char, 32> digest{};
-    unsigned int length = 0;
-    if (!HMAC(EVP_sha256(), key_.data(), static_cast<int>(key_.size()),
-              reinterpret_cast<const unsigned char *>(message.data()), message.size(),
-              digest.data(), &length) ||
-        length != digest.size())
-        return false;
-    const auto expected = hex(digest);
-    if (CRYPTO_memcmp(expected.data(), ticket.data() + payload.size(), expected.size()) != 0)
-        return false;
+    const auto verify = [&](std::string_view domain) {
+        std::string message(domain);
+        message.append("\n").append(epoch_).append("\n").append(name).append("\n").append(payload);
+        std::array<unsigned char, 32> digest{};
+        unsigned int length = 0;
+        if (!HMAC(EVP_sha256(), key_.data(), static_cast<int>(key_.size()),
+                  reinterpret_cast<const unsigned char *>(message.data()), message.size(),
+                  digest.data(), &length) || length != digest.size())
+            return false;
+        const auto expected = hex(digest);
+        return CRYPTO_memcmp(expected.data(), ticket.data() + payload.size(), expected.size()) == 0;
+    };
+    std::uint32_t bound = 0;
+    if (!verify("VIMP-JOIN-1")) {
+        if (!verify("VIMP-ACCOUNT-1"))
+            return false;
+        const auto *first = payload.data() + expiry_length;
+        const auto parsed = std::from_chars(first, first + 8, bound, 16);
+        if (parsed.ec != std::errc{} || parsed.ptr != first + 8 || !bound || bound > 2147483647U)
+            return false;
+    }
 
     std::erase_if(used_, [current](const auto &entry) { return entry.second <= current; });
     if (used_.size() >= max_tickets)
         return false;
-    return used_.emplace(std::string(payload.substr(expiry_length)), expiry).second;
+    if (!used_.emplace(std::string(payload.substr(expiry_length)), expiry).second)
+        return false;
+    accountId = bound;
+    return true;
 }
 } // namespace vimp
 // ROCLIC

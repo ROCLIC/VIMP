@@ -134,6 +134,11 @@ struct ScriptRuntime::Context {
                 return entry->name;
             return std::nullopt;
         });
+        roster.set_function("account", [this](std::string_view peer) -> std::optional<lua_Integer> {
+            if (const auto *entry = find_session(peer); entry && entry->accountId)
+                return entry->accountId;
+            return std::nullopt;
+        });
         roster.set_function("ping", [this](std::string_view peer) -> std::optional<double> {
             if (const auto *entry = find_session(peer))
                 return entry->pingMs;
@@ -202,6 +207,13 @@ struct ScriptRuntime::Context {
         auto commands = lua.create_named_table("commands");
         commands.set_function("listen", [this](std::string_view name) {
             return register_topic(commandTopics, name);
+        });
+        commands.set_function("printable", [](const sol::object &value) {
+            if (value.get_type() != sol::type::string)
+                return false;
+            const auto text = value.as<std::string_view>();
+            return !text.empty() && text.size() <= max_resource_event_text_bytes &&
+                   std::ranges::all_of(text, [](unsigned char c) { return c >= 32 && c <= 126; });
         });
         commands.set_function("arguments", [](std::string_view text, sol::this_state current) {
             auto args = sol::state_view(current).create_table();

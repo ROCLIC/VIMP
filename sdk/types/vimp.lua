@@ -81,6 +81,11 @@ function players.get(index) end
 ---@return string?
 function players.name(peer) end
 
+---Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada · servidor
+---@param peer string
+---@return integer?
+function players.account(peer) end
+
 ---Consulta el tiempo de ida y vuelta en ms · ambos
 ---@param peer string
 ---@return number?
@@ -177,6 +182,11 @@ commands = {}
 function commands.listen(name) end
 
 -- ROCLIC
+---Comprueba texto ASCII imprimible no vacío dentro del límite de un evento · ambos
+---@param value VimpValue
+---@return boolean
+function commands.printable(value) end
+
 ---Separa palabras del argumento · ambos
 ---@param text string
 ---@return string[]

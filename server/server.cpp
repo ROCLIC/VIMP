@@ -711,8 +711,11 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             drop(connection, p::ErrorCode::InternalError, "Session identifiers exhausted");
             return;
         }
+        std::uint32_t accountId = 0;
         if (tickets_ && (moderationUnavailable_ || blocked(hello->name) ||
-                         !tickets_->accept(hello->name, hello->joinTicket))) {
+                         !tickets_->accept(hello->name, hello->joinTicket, accountId) ||
+                         (accountId && std::ranges::find(sessions_, accountId, &PlayerSession::accountId)
+                                           != sessions_.end()))) {
             ++stats_.handshakeRejected;
             drop(connection, p::ErrorCode::AuthenticationFailed, "A valid invitation is required");
             return;
@@ -792,7 +795,7 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             close(connection, "Player assignment send failed", false);
             return;
         }
-        sessions_.push_back({session, std::move(hello->name)});
+        sessions_.push_back({session, std::move(hello->name), {}, accountId});
         record_player_change(PlayerChangeKind::Joined, sessions_.back());
         peer.session = session;
         peer.capabilities = capabilities;

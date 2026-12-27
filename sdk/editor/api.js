@@ -154,6 +154,17 @@ const vimpAPI = [
     "example": "players.name(\"1\")"
   },
   {
+    "name": "players.account",
+    "params": [
+      "peer:string"
+    ],
+    "returns": "integer?",
+    "side": "servidor",
+    "call": "players.account(peer)",
+    "description": "Devuelve el identificador vinculado por el servidor o nil si no hay cuenta verificada",
+    "example": "players.account(\"1\")"
+  },
+  {
     "name": "players.ping",
     "params": [
       "peer:string"
@@ -342,6 +353,17 @@ const vimpAPI = [
     "call": "commands.listen(name)",
     "description": "Declara una orden local",
     "example": "commands.listen(\"ping\")"
+  },
+  {
+    "name": "commands.printable",
+    "params": [
+      "value:VimpValue"
+    ],
+    "returns": "boolean",
+    "side": "ambos",
+    "call": "commands.printable(value)",
+    "description": "Comprueba texto ASCII imprimible no vacío dentro del límite de un evento",
+    "example": "commands.printable(\"select 1\")"
   },
   {
     "name": "commands.arguments",
