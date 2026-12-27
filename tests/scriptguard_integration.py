@@ -130,6 +130,25 @@ def exercise(root, binary):
         def install(home, identifier, side="server", version="1.0.0", ok=True):
             return cli(home, "install", origin, identifier, "harbor", version, side,
                        "--tool", tool, ok=ok)
+        install(device, community)
+        cli(vault, "unbind", community, fingerprint)
+        cli(vault, "unbind", community, fingerprint, ok=False)
+        cli(vault, "unbind", community, "bad", ok=False)
+        # An offline installation keeps its already issued lease until the next check.
+        invoke(*check, env=env)
+        cli(device, "sync", origin, "server", ok=False)
+        invoke(*check, env=env, ok=False)
+        with authority.database(vault) as db:
+            seats = db.execute("SELECT identity FROM bindings WHERE id=?", (community,)).fetchall()
+            assert [row[0] for row in seats] == [second]
+            actions = db.execute("SELECT detail FROM events WHERE action='unbind' AND subject=?",
+                                 (community,)).fetchall()
+            assert len(actions) == 1 and fingerprint in actions[0][0]
+            assert db.execute("SELECT revoked FROM grants WHERE id=?", (community,)).fetchone()[0] == 0
+        cli(vault, "bind", community, fingerprint)
+        install(device, community)
+        invoke(*check, env=env)
+        print("PASS individual seat release, signed denial, audit and seat reuse", flush=True)
         install(other, free, ok=False)
         install(device, free)
         install(other, paid, "client")
@@ -209,6 +228,7 @@ def exercise(root, binary):
         cli(vault, "transfer", free, second, fingerprint)
         install(device, free, version="1.1.0")
         cli(vault, "revoke", free)
+        cli(vault, "unbind", free, fingerprint, ok=False)
         cli(device, "sync", origin, "server", ok=False)
         invoke(*check, env=env, ok=False)
         assert g.split(path.read_bytes())[1] == g.split(snapshot)[1]

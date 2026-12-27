@@ -193,6 +193,7 @@ def parser():
     grant.add_argument("--grace", type=int, default=86400, help="Offline seconds")
     grant.add_argument("--expires", type=int, default=0, help="Unix time")
     command("bind", "license", "identity")
+    command("unbind", "license", "identity")
     command("transfer", "license", "previous", "identity")
     command("revoke", "license")
     command("renew", "license").add_argument("--expires", type=int, required=True)
@@ -227,7 +228,7 @@ def administer(home, a):
         elif a.action == "grant":
             print(authority.grant(db, a.name, a.side, a.plan, a.minimum, a.maximum,
                                   a.expires, a.grace, a.seats))
-        elif a.action in ("bind", "transfer", "revoke", "renew"):
+        elif a.action in ("bind", "unbind", "transfer", "revoke", "renew"):
             authority.change(db, a.license, a.action, getattr(a, "identity", None),
                              getattr(a, "previous", None), getattr(a, "expires", 0))
         elif a.action == "report":

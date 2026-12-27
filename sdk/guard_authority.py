@@ -104,6 +104,10 @@ def change(db, identifier, action, identity=None, previous=None, expires=0):
     g.require(row and not row["revoked"], "Unknown or revoked license")
     if action == "revoke":
         db.execute("UPDATE grants SET revoked=1 WHERE id=?", (identifier,))
+    elif action == "unbind":
+        g.require(repo.DIGEST.fullmatch(identity))
+        changed = db.execute("DELETE FROM bindings WHERE id=? AND identity=?", (identifier, identity))
+        g.require(changed.rowcount == 1, "Installation not bound to this license")
     elif action == "renew":
         g.require(row["expires"] != 0, "Perpetual licenses do not require renewal")
         g.require(expires > max(row["expires"], g.now()))

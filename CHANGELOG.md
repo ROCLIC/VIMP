@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- [ScriptGuard](docs/SCRIPTGUARD.md) permite liberar una plaza individual con `unbind` y conserva el resto de instalaciones vinculadas.
+
 - El [SDK](docs/SDK.md) reproduce los límites de Lua de una configuración local con `--budgets` en ambos perfiladores y en el laboratorio de recursos.
 
 - La vista previa NUI conserva el rechazo HTTP 403 en Windows al recibir un POST fragmentado de un origen no autorizado.
