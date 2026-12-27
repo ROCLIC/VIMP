@@ -2,9 +2,15 @@
 
 ## Estado del bloque 08
 
-**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 10 de 12 controles verificados durante la revisión de distribución. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
+**BLOCK INCOMPLETE**. Se verificaron 27 de 28 requisitos (96,4 % de esta lista). Hay 11 de 12 controles verificados. S36-05 está bloqueado por la falta de un entorno compatible de juego para PC y una vía de integración autorizada. G12 queda pendiente hasta poder validar ese requisito y repetir los controles aplicables. [Matriz de resultados](#cross-platform-verification-of-3ee394d) · [Evidencias](BLOCK_08_EVIDENCE.md) · [Lista](BLOCK_08_CHECKLIST.md).
 
 ## Auditoría independiente del bloque 08
+
+**Auditoría independiente bloque 08** `APPROVED` `a8b5416cf448d9ea5d827d6e38930e24afb070d0`
+
+La revisión técnica independiente de la [fase 0](EXPANSION_AUDIT.md) comprobó la incorporación de la [licencia de ROCLIC](../LICENSE.md), la continuidad del uso comunitario, la separación entre plantillas originales y recursos generados, la instalación por CMake, los avisos de terceros y el control de enlaces locales. El dictamen no es una revisión jurídica ni acredita la integración con el juego. Los ensayos se registran por separado.
+
+## Auditoría de ScriptGuard del bloque 08
 
 **Auditoría independiente bloque 08** `APPROVED` `bf02ee4ac731317023b4e81cfa109dafb247d13b`
 
