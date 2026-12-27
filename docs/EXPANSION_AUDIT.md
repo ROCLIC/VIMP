@@ -39,3 +39,24 @@ La versión funcional a8b5416 deja constancia del [permiso comunitario y la rese
 Se crearon LICENSE.md y este diagnóstico. Se modificaron CMakeLists.txt y tests/install_provenance_smoke.py para instalar y contrastar los avisos originales y validar los enlaces. Se actualizaron README.md, CHANGELOG.md, THIRD_PARTY.md, examples/roleplay/README.md y las guías ALPHA, DEVELOPMENT, PANEL, SDK y SCRIPTGUARD. El cambio de estado queda registrado en MASTER_AUDIT, ROADMAP, BLOCK_STATUS, BLOCK_08_CHECKLIST, DEVELOPMENT_PROGRESS y VERIFICATION_REPORT. No se modificaron binarios publicados, dependencias, formatos, módulos de ejecución ni esquemas de datos.
 
 La compilación incremental de Windows x64 con LLVM-MinGW volvió a configurar CMake sin advertencias nuevas. La regresión local pasó los 52 casos de CTest en 429,61 segundos. Los informes nativos registraron 349 pruebas sin fallos ni omisiones. Tras precisar el alcance comunitario se repitió vimp-install-provenance-smoke y se compararon raíz, instalación y ZIP de desarrollo. Los tres conservan la huella SHA-256 de LICENSE.md, `1d363df34a366cc256b4c2a0949f1ed5d2a623b7e2d623f027684873de8f6db7`. Se contrastaron con la base los archivos MIT, OFL y THIRD_PARTY_NOTICES.md. Desde una instalación nueva se ejecutaron quickstart, check y check-client sobre el recurso temporal piloto. Las validaciones pasaron. También pasaron las pruebas del control de bloques (11/11) y las marcas de 278 archivos. La [revisión funcional](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-08) cubre el empaquetado. No se midió el rendimiento del servidor de nuevo como criterio de licencia, ya que no cambió su ruta de ejecución.
+
+## Seguimiento de la expansión
+
+Revisión funcional 47e1752 sobre f781dff. Las fases indican el orden de los incrementos. Cubrir una fase con una mejora no implica cerrar todos sus requisitos. El [registro técnico](DEVELOPMENT_PROGRESS.md) identifica archivos, compilaciones, regresiones y pruebas dirigidas. La [revisión independiente](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-08) cubre esta revisión funcional.
+
+| Fase | Incremento comprobado en Windows | Trabajo restante y alcance |
+|---|---|---|
+| 1 | 36915d9 · rechazo 403 con cuerpos fragmentados | Mantener los controles del puente y las pruebas de recarga. |
+| 2 | dec7ba6 · perfilador de Lua y laboratorio con presupuestos configurables | Ampliar medidas de tiempo nativo, memoria externa y recarga con perfiles reales. |
+| 3 | d79094a · liberar una plaza y sincronizar la denegación | Custodia definitiva, operación redundante y validación comercial pendientes. |
+| 4 | d0b1d11 · retirar la sesión de la interfaz antes de cerrar Lua | Falta integrar la superficie web y el ciclo de vida completo en el cliente independiente. |
+| 5 | 957c42e · listas privadas y revocación durante la reconexión | Exponer gestión operativa y probar dispositivos en equipos distintos. |
+| 6 | 106f1e9 · identificador y apariencia por ranura | Conectar el personaje con la identidad autenticada y definir el ciclo de retirada de ranuras. |
+| 7 | cd855eb · intercambio de un artículo con escritura atómica de dos carteras | Solo orden local autorizada. Faltan aceptación de ambos usuarios, idempotencia y coordinación entre varios escritores. |
+| 8 | 1cbb60a y 7be7aa8 · investigación de auditoría con roles y paginación | Ampliar la tramitación de casos de moderación y los ensayos distribuidos. |
+| 9 | d2759e1 · rechazo de directorios ambiguos en el launcher | Falta autenticar el extremo UDP en redes reales y probar la custodia de firmas. |
+| 10 | 6b3ab48 · decisiones de denuncias del catálogo | Gestión local. Pendientes la publicación pública de perfiles, el servicio redundante y la conexión con un proveedor comercial. |
+| 11 | 683de79 · [métricas del dedicado y de cuatro clientes](validation/expansion-udp-windows.json) | Repetir con más duración, probar redes autorizadas y medir la infraestructura de destino. |
+| 12 | 47e1752 · referencia de jugador y vehículo para cámara o escucha | Contrato genérico probado con simulación. Sin implementación ni pruebas de funciones oficiales del juego. |
+
+Se mantiene el protocolo de red. Las ampliaciones de JSON de diagnóstico y de la API Lua son aditivas. Los consumidores C++ deben recompilarse con las cabeceras de esta revisión. Las bases del ejemplo conservan las claves existentes. El historial de denuncias se amplía con una tabla independiente. Ningún ensayo autoriza a extrapolar las cifras locales a Internet.

@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `47e17529231c114deb2d61a3f5cab1c9e63df13c`
+
+La revisión independiente del intervalo desde f781dff detectó que el filtro de operaciones pendientes incluía la propia petición de búsqueda. La corrección 7be7aa8 excluye solo ese identificador. La prueba del panel confirmó que otros pendientes siguen visibles y que la búsqueda se puede consultar al terminar. Se cotejaron los cálculos y las muestras del [perfil UDP de 120 segundos](validation/expansion-udp-windows.json) y la copia validada del objetivo de presentación. La revisión de código finalizó sin otros hallazgos materiales. El [registro](DEVELOPMENT_PROGRESS.md) distingue ensayos locales y validaciones externas pendientes. El dictamen no certifica el paso a producción ni la integración oficial.
+
+## Auditoría de distribución del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `a8b5416cf448d9ea5d827d6e38930e24afb070d0`
 
 La revisión técnica independiente de la [fase 0](EXPANSION_AUDIT.md) comprobó la incorporación de la [licencia de ROCLIC](../LICENSE.md), la continuidad del uso comunitario, la separación entre plantillas originales y recursos generados, la instalación por CMake, los avisos de terceros y el control de enlaces locales. El dictamen no es una revisión jurídica ni acredita la integración con el juego. Los ensayos se registran por separado.
