@@ -4,6 +4,7 @@ from contextlib import closing
 from directory_store import DirectoryConflict
 
 WRITES = {
+    "audit/search": "audit",
     "enroll": "directory", "edit": "directory", "rotate": "directory", "remove": "directory",
     "managed/action": "process", "managed/schedule": "process", "managed/config": "config",
     "managed/backup": "config", "managed/threshold": "config",

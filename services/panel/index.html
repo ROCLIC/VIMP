@@ -211,7 +211,17 @@
         <details>
           <summary>Auditoría de acceso y operaciones</summary>
           <p class="muted">HTTP 202 indica solicitud aceptada. Comprueba el estado final en el resumen. Los registros sin respuesta quedan como pendientes.</p>
+          <form id="audit-search" class="settings-grid">
+            <label>Operador<input name="operator" maxlength="80" placeholder="Todos"></label>
+            <label>Ámbito<input name="scope" maxlength="80" placeholder="Todos"></label>
+            <label>Operación<input name="operation" maxlength="80" placeholder="managed/kick"></label>
+            <label>Resultado HTTP<input type="number" name="result" min="0" max="599" placeholder="0 para pendientes"></label>
+            <button type="submit">Investigar</button>
+            <button id="audit-live" type="button">Volver al directo</button>
+          </form>
+          <p id="audit-status" class="muted" role="status">Últimas operaciones en directo</p>
           <ol id="audit" class="activity"></ol>
+          <button id="audit-older" type="button" hidden>Ver anteriores</button>
         </details>
         <ol id="activity" class="activity"></ol>
       </section>

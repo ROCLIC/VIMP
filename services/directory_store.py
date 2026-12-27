@@ -398,6 +398,39 @@ class DirectoryStore:
                     db.execute("DELETE FROM panel_audit WHERE seq<=?", (seq - 10000,))
 
 
+    def search_audit(self, filters):
+        fields = ("operator", "scope", "operation", "result", "before")
+        if set(filters) - set(fields):
+            raise ValueError("Unknown audit filter")
+        params = []
+        clauses = []
+        for field in fields[:3]:
+            value = filters.get(field, "")
+            if not isinstance(value, str) or len(value) > 80 or not value.isprintable():
+                raise ValueError("Invalid audit filter")
+            if value:
+                clauses.append(("action" if field == "operation" else field) + "=?")
+                params.append(value)
+        if "result" in filters:
+            result = filters["result"]
+            if type(result) is not int or not (result == 0 or 100 <= result <= 599):
+                raise ValueError("Invalid audit result")
+            clauses.append("result=?")
+            params.append(result)
+        if "before" in filters:
+            before = filters["before"]
+            if type(before) is not int or not 1 <= before < 2**63:
+                raise ValueError("Invalid audit cursor")
+            clauses.append("seq<?")
+            params.append(before)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        with closing(self.connect()) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT seq AS id,recorded_at,operator,action,scope,result,detail "
+                              "FROM panel_audit" + where + " ORDER BY seq DESC LIMIT 51", params).fetchall()
+            return {"events": [dict(row) for row in rows[:50]],
+                    "before": rows[49]["id"] if len(rows) > 50 else None}
+
     def recent_audit(self):
         with closing(self.connect()) as db:
             return [dict(zip(("id", "recorded_at", "operator", "action", "scope", "result", "detail"), row))

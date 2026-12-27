@@ -193,6 +193,8 @@ class PanelRoutes:
         if permission not in identity["rights"]:
             self.store.record(session["name"], "denied", handler.path)
             return handler.reply(HTTPStatus.FORBIDDEN, {"error": "permission_denied"})
+        if operation == "audit/search":
+            return handler.reply(HTTPStatus.OK, self.store.search_audit(body))
         if self.managed and handler.path == "/v1/admin/managed/threshold":
             if set(body) != {"percent"} or type(body["percent"]) is not int or not 1 <= body["percent"] <= 100:
                 raise ValueError("Invalid percentage")

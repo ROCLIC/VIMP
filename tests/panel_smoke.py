@@ -139,6 +139,23 @@ def main():
             for secret in (password, token, replacement, csrf, cookie):
                 assert secret.encode() not in raw
             assert replacement.encode("ascii") not in raw
+            audit_path = "/v1/admin/audit/search"
+            for bad in ({"before": -1}, {"result": True}, {"before": 2 ** 64},
+                        {"operator": ["operator"]}, {"scope": "x" * 81}, {"extra": "bad"}):
+                get(audit_path, request, method="POST", data=bad, status=400)
+            for _ in range(53):
+                seq = store.begin_audit("operator", "review", "harbor")
+                store.finish_audit(seq, 403)
+            filters = {"operation": "review", "scope": "harbor", "operator": "operator", "result": 403}
+            first = json.loads(get(audit_path, request, method="POST", data=filters)[0])
+            assert len(first["events"]) == 50 and first["before"] == first["events"][-1]["id"]
+            second = json.loads(get(audit_path, request, method="POST",
+                                    data=dict(filters, before=first["before"]))[0])
+            assert len(second["events"]) == 3 and second["before"] is None
+            assert len({row["id"] for row in first["events"] + second["events"]}) == 53
+            assert all(row["action"] == "review" for row in first["events"] + second["events"])
+            assert not json.loads(get(audit_path, request, method="POST",
+                                      data=dict(filters, scope="other"))[0])["events"]
             get("/v1/admin/remove", request, method="POST", data={"id": "rp", "revision": 2}, status=204)
             assert not store.heartbeat(replacement, 3, 16, True)
             get("/v1/admin/logout", request, method="POST", data={}, status=204)

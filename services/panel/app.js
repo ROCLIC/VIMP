@@ -84,7 +84,63 @@ async function request(path, data) {
   return result;
 }
 
+let auditQuery = null;
+let auditBefore = null;
+
+function renderAudit(events) {
+  get("audit").replaceChildren(...events.map(event => {
+    const row = document.createElement("li");
+    const result = event.result ? "HTTP " + event.result : "Pendiente";
+    row.textContent = formatTime(event.recorded_at) + " · " + event.operator + " · " +
+      event.scope + " · " + event.action + " " + event.detail + " · " + result;
+    return row;
+  }));
+}
+
+function resetAudit() {
+  auditQuery = auditBefore = null;
+  get("audit-search").reset();
+  get("audit-older").hidden = true;
+  get("audit-status").textContent = "Últimas operaciones en directo";
+  renderAudit([]);
+}
+
+async function searchAudit(filters) {
+  if (!can("audit")) return;
+  auditQuery = filters;
+  get("audit-older").hidden = true;
+  get("audit-status").textContent = "Buscando operaciones…";
+  renderAudit([]);
+  try {
+    const page = await request("audit/search", filters);
+    if (auditQuery !== filters || !can("audit")) return;
+    renderAudit(page.events);
+    auditBefore = page.before;
+    get("audit-older").hidden = !auditBefore;
+    get("audit-status").textContent = page.events.length
+      ? "Operaciones en esta página · " + page.events.length : "Sin coincidencias";
+  } catch (error) {
+    if (auditQuery === filters) get("audit-status").textContent = error.message;
+  }
+}
+
+get("audit-search").onsubmit = event => {
+  event.preventDefault();
+  const filters = Object.fromEntries(new FormData(event.currentTarget));
+  if (filters.result === "") delete filters.result;
+  else filters.result = Number(filters.result);
+  searchAudit(filters);
+};
+get("audit-older").onclick = () => {
+  if (auditQuery && auditBefore) searchAudit({...auditQuery, before: auditBefore});
+};
+get("audit-live").onclick = () => {
+  resetAudit();
+  refresh().catch(error => message(error.message, true));
+};
+
 function showLogin() {
+  resetAudit();
   const reset = Boolean(csrf);
   csrf = "";
   rights = [];
@@ -386,13 +442,8 @@ function refresh(afterWrite = false) {
     get("add-server").hidden = !can("directory");
     if (can("roles") && !accessLoaded) loadAccess().catch((error) => message(error.message, true));
     renderServers();
-    get("audit").replaceChildren(...(overview.audit || []).map(event => {
-      const row = document.createElement("li");
-      const result = event.result ? "HTTP " + event.result : "Pendiente";
-      row.textContent = formatTime(event.recorded_at) + " · " + event.operator + " · " +
-        event.scope + " · " + event.action + " " + event.detail + " · " + result;
-      return row;
-    }));
+    if (!can("audit")) resetAudit();
+    else if (!auditQuery) renderAudit(overview.audit || []);
     renderActivity(overview.activity);
     renderManaged(runtime.managed);
   }).catch((error) => {

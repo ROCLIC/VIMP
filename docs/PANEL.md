@@ -1,5 +1,7 @@
 # Panel de administración
 
+En **Actividad reciente → Auditoría de acceso y operaciones**, pulsa **Investigar** para consultar el historial conservado. Los filtros de operador, ámbito y operación son exactos. El resultado admite un código HTTP o 0 para respuestas pendientes. **Ver anteriores** recorre páginas de 50 por identificador descendente. **Volver al directo** recupera la vista de las últimas 80 operaciones. Se mantienen como máximo 10 000 registros. Las consultas también dejan rastro y requieren el permiso de auditoría. Los filtros no se copian al historial. La consulta `POST /v1/admin/audit/search` exige sesión, origen y CSRF. Admite `operator`, `scope`, `operation`, `result` y el cursor exclusivo `before`. No congela el historial mientras se consulta.
+
 Puedes usar los paquetes oficiales, configurar servidores y crear y compartir recursos propios. La [licencia de VIMP](../LICENSE.md) reserva a ROCLIC los permisos sobre el código fuente del proyecto.
 
 El panel muestra las entradas del directorio, su presencia y el último recuento de jugadores.
