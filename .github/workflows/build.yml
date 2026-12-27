@@ -88,6 +88,18 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }} --parallel 4
       - name: Test
         run: ctest --preset ${{ matrix.preset }} --output-junit "${{ github.workspace }}/build/${{ matrix.preset }}/suite.xml"
+      - name: Check sustained traffic and bidirectional drops
+        timeout-minutes: 3
+        shell: python
+        run: |
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          binary = Path("build/${{ matrix.preset }}/bin")
+          stationary = ["--stationary"] if os.name == "nt" else []
+          subprocess.run([sys.executable, "-B", "tests/profile_udp.py", "--bin-dir", binary,
+                          "--sustained-seconds", "60", *stationary], check=True)
       - name: Check UDP across isolated Linux network stacks
         if: runner.os == 'Linux'
         timeout-minutes: 3

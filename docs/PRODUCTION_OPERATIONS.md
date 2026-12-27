@@ -63,7 +63,7 @@ python -B tests/transport_conditions.py build/windows-mingw/bin --lag-ms 35 --lo
 python -B tests/profile_udp.py --bin-dir build/windows-mingw/bin --sustained-seconds 600
 ```
 
-El primer ensayo introduce una pérdida determinista y retardo en una cola local. El segundo usa cuatro procesos de cliente en movimiento, un dedicado a 30 Hz, 35 ms añadidos por sentido y un corte bidireccional de 150 ms cada minuto. Para repetirlo con los cuatro clientes quietos añade `--stationary`. La ventana de conteo comienza 1,25 segundos después del arranque y termina un segundo antes del final. Se cuentan los datagramas observados y los que descarta la cola en esa ventana. Un corte afecta a una cantidad variable de paquetes.
+El primer ensayo introduce una pérdida determinista y retardo en una cola local. El segundo usa cuatro procesos de cliente en movimiento, un dedicado a 30 Hz, 35 ms añadidos por sentido y un corte bidireccional de 150 ms por minuto. El corte empieza con el primer paquete de subida a partir del segundo 2,75 de cada minuto con margen suficiente. El informe registra el momento efectivo y los descartes por sentido de cada corte. Para repetirlo con los cuatro clientes quietos añade `--stationary`. La ventana de conteo comienza 1,25 segundos después del arranque y termina un segundo antes del final. Se cuentan los datagramas observados y los que descarta la cola en esa ventana. Un corte afecta a una cantidad variable de paquetes.
 
 En Linux, la prueba `bash tests/isolated_udp.sh build/linux/bin` necesita un entorno desechable con permisos de administración de red. Conecta dos espacios de nombres por un enlace virtual privado. El dedicado y los clientes se ejecutan sin privilegios. No se abre una ruta externa.
 

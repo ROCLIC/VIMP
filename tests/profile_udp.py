@@ -38,6 +38,11 @@ def capture(selector, server, delay, sustained=0):
     }
     sample_end = sustained - 1 if sustained else SAMPLE_END
     finish = sustained + 1.1 if sustained else 7.8
+    # Idle clients can send nothing during a fixed 150 ms interval. Anchor each
+    # sustained interruption to the first uplink packet after its scheduled time.
+    next_cut = OUTAGE_START
+    cut_end = 0.0
+    cuts = []
     while (now := time.perf_counter()) - started < finish:
         if len(queued) > 4096:
             raise RuntimeError("Local UDP relay queue exhausted")
@@ -62,8 +67,16 @@ def capture(selector, server, delay, sustained=0):
             else:
                 client_addresses[relay] = source
                 direction, target = "up", server
-            phase = elapsed % 60 if sustained else elapsed
-            dropped = bool(delay and OUTAGE_START <= phase < OUTAGE_END)
+            if sustained:
+                if direction == "up" and elapsed >= next_cut and next_cut + 1 < sample_end:
+                    cuts.append({"start_s": round(elapsed, 4), "up": 0, "down": 0})
+                    cut_end = elapsed + (OUTAGE_END - OUTAGE_START)
+                    next_cut += 60
+                dropped = elapsed < cut_end
+                if dropped:
+                    cuts[-1][direction] += 1
+            else:
+                dropped = bool(delay and OUTAGE_START <= elapsed < OUTAGE_END)
             if SAMPLE_START <= elapsed < sample_end:
                 counts = counters[direction]
                 counts["datagrams"] += 1
@@ -72,6 +85,10 @@ def capture(selector, server, delay, sustained=0):
             if not dropped:
                 serial += 1
                 heapq.heappush(queued, (now + delay, serial, relay, payload, target))
+    if sustained:
+        if next_cut + 1 < sample_end or not cuts or not all(cut["up"] and cut["down"] for cut in cuts):
+            raise RuntimeError("Missing directional traffic during a scheduled interruption")
+        counters["interruptions"] = cuts
     return counters
 
 
