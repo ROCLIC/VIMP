@@ -195,10 +195,26 @@ def main():
                 pass
             else:
                 raise AssertionError("Accepted a broken refresh")
+            endpoint = urlsplit(urljoin(old, "_vimp/exchange"))
+            pending = HTTPConnection(endpoint.hostname, endpoint.port, timeout=4)
+            pending.putrequest("POST", endpoint.path)
+            pending.putheader("Origin", "null")
+            pending.putheader("Content-Type", "text/plain")
+            body = b'[3,"echo","late"]'
+            pending.putheader("Content-Length", str(len(body)))
+            pending.endheaders(body[:1])
+            # The second exchange confirms the earlier TCP connection has been accepted.
             assert session.url == old and post(old, [2, "echo", 1])["messages"][0][1] == 2
             script.write_text(original.replace("count = count + 1", "count = count + 10"))
             (folder / "index.html").write_text("<main>New layout</main>")
-            new = session.reload()
+            try:
+                new = session.reload()
+                pending.send(body[1:])
+                with pending.getresponse() as reply:
+                    assert reply.status == 410 and reply.getheader("Access-Control-Allow-Origin") is None
+                    reply.read()
+            finally:
+                pending.close()
             assert urlsplit(new).netloc != urlsplit(old).netloc
             with urlopen(new, timeout=4) as response:
                 assert b"New layout" in response.read()

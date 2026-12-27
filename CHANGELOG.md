@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Al recargar una interfaz NUI se rechazan las peticiones tardías de la sesión retirada sin escribir en un proceso cerrado.
+
 - [ScriptGuard](docs/SCRIPTGUARD.md) permite liberar una plaza individual con `unbind` y conserva el resto de instalaciones vinculadas.
 
 - El [SDK](docs/SDK.md) reproduce los límites de Lua de una configuración local con `--budgets` en ambos perfiladores y en el laboratorio de recursos.

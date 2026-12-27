@@ -25,6 +25,8 @@ def preview(tool, folder, *, bridge=False, trace=None):
     files = {prefix + name: bytes.fromhex(value) for name, value in packet["files"].items()}
 
     lock = threading.Lock()
+    lifecycle = threading.Lock()
+    retired = False
     if bridge:
         files[prefix + "_vimp/windows.js"] = (Path(__file__).parent / "nui/windows.js").read_bytes()
         files[prefix + "_vimp/bridge.js"] = (Path(__file__).parent / "nui/bridge.js").read_bytes()
@@ -67,9 +69,17 @@ def preview(tool, folder, *, bridge=False, trace=None):
             if b"\n" in data or b"\r" in data or b"\0" in data:
                 return self.send_error(400)
             with lock:
-                host.stdin.write(data + b"\n")
-                host.stdin.flush()
-                result = host.stdout.readline(32768)
+                # An accepted request can finish reading after a reload. Never
+                # dispatch it to a retired host or reuse the replacement session.
+                try:
+                    with lifecycle:
+                        if retired:
+                            return self.send_error(410)
+                        host.stdin.write(data + b"\n")
+                        host.stdin.flush()
+                    result = host.stdout.readline(32768)
+                except OSError:
+                    return self.send_error(503)
             if not result:
                 return self.send_error(503)
             if trace:
@@ -130,6 +140,8 @@ def preview(tool, folder, *, bridge=False, trace=None):
         try:
             yield "http://" + address + prefix + packet["page"]
         finally:
+            with lifecycle:
+                retired = True
             server.shutdown()
             worker.join()
             if bridge:

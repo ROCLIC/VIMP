@@ -264,6 +264,8 @@ Con `PreviewSession` en Python, `reload()` valida una nueva instancia antes de r
 
 ### Terminal del puerto
 
+Durante una recarga correcta, las peticiones admitidas por el servidor anterior que aún estén recibiendo el cuerpo al retirarse su sesión reciben HTTP 410 al terminar de enviarlo. La interfaz debe abrir la nueva URL y reiniciar su secuencia. Una recarga fallida mantiene la sesión anterior.
+
 El puente recibe mensajes de hasta 2048 bytes con longitud explícita. Al rechazar un origen, descarta el cuerpo acotado aunque llegue en fragmentos y devuelve HTTP 403 sin invocar a Lua. La lectura del cuerpo tiene un plazo total de tres segundos. Las longitudes duplicadas o la codificación de transferencia se rechazan sin intentar leer un tamaño ambiguo.
 
 Desde la raíz en Windows, ejecuta `python sdk/nui_preview.py --tool build/windows-mingw/bin/vimp-resource.exe --bridge examples/nui/terminal` y abre la URL local mostrada. El ejemplo usa Lua para gestionar inventario, HUD simulado, teléfono local, moderación de avisos, personaje seleccionado, garaje y saldo ficticio. Los datos existen solo durante la sesión de prueba. Para comprobar todas las operaciones abre una sesión nueva y añade `#test` a su URL o ejecuta `ctest --preset windows-mingw -R vimp-nui-demo-smoke`.
