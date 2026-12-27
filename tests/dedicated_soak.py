@@ -35,12 +35,31 @@ def usage(process):
         if not memory(handle, c.byref(counters), c.sizeof(counters)) or not kernel.GetProcessTimes(
                 handle, *(c.byref(value) for value in stamps)):
             raise c.WinError(c.get_last_error())
-        return counters.resident, (stamps[2].value + stamps[3].value) / 1e7
+        cycles = c.c_ulonglong()
+        query = kernel.QueryProcessCycleTime
+        query.argtypes = [w.HANDLE, c.POINTER(c.c_ulonglong)]
+        query.restype = w.BOOL
+        count = cycles.value if query(handle, c.byref(cycles)) else None
+        return counters.resident, (stamps[2].value + stamps[3].value) / 1e7, count
 
     proc = Path("/proc") / str(process.pid)
     fields = (proc / "stat").read_text().rsplit(")", 1)[1].split()
     return int(fields[21]) * os.sysconf("SC_PAGE_SIZE"), (
-        int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+        int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK"), None
+
+
+def cpu_delta(start, end, precision):
+    _, start_time, start_cycles = start
+    _, end_time, end_cycles = end
+    if end_time < start_time:
+        raise RuntimeError("Process CPU time regressed")
+    elapsed = round(end_time - start_time, precision)
+    counters = dict(cpu_s=elapsed, cpu_time_advanced=elapsed > 0)
+    if start_cycles is not None and end_cycles is not None:
+        if end_cycles < start_cycles:
+            raise RuntimeError("Process cycle count regressed")
+        counters["windows_cycles"] = end_cycles - start_cycles
+    return counters
 
 
 def run(binary, folder, waves, count, seconds):
@@ -78,7 +97,7 @@ def run(binary, folder, waves, count, seconds):
             if time.monotonic() - started > 10:
                 raise RuntimeError("Dedicated failed to start")
             time.sleep(.1)
-        baseline, cpu_start = sample()
+        initial = sample()
         for wave in range(waves):
             output = folder / "sessions.json"
             errors = folder / "sessions.log"
@@ -106,10 +125,10 @@ def run(binary, folder, waves, count, seconds):
             for _ in range(6):
                 sample()
                 time.sleep(.5)
-            idle, cpu = sample()
+            drained = sample()
             row = dict(wave=wave + 1, sessions=count, pongs=session["client_pongs"],
                        median_rss_bytes=statistics.median(samples), peak_sampled_bytes=max(samples),
-                       drained_rss_bytes=idle, cpu_s=round(cpu - cpu_start, 3),
+                       drained_rss_bytes=drained[0], **cpu_delta(initial, drained, 3),
                        elapsed_s=round(time.monotonic() - started, 3), rtt_ms=session["rtt_ms"])
             rows.append(row)
             print(json.dumps(row), flush=True)
@@ -123,7 +142,7 @@ def run(binary, folder, waves, count, seconds):
     if result or closed != count * waves or state["players"] != 0 or state["online"] is not False:
         raise RuntimeError("Incomplete dedicated shutdown or session drain")
     return dict(platform=sys.platform, scope="dedicated_harbor_loopback", tick_hz=30, snapshot_hz=10,
-                wave_seconds=seconds, baseline_rss_bytes=baseline, graceful_disconnects=closed,
+                wave_seconds=seconds, baseline_rss_bytes=initial[0], graceful_disconnects=closed,
                 after_warmup_delta_bytes=rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"],
                 waves=rows, initial_tick_window=read_tick_profile(text, 30, True))
 

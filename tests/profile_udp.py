@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from dedicated_soak import usage
+from dedicated_soak import cpu_delta, usage
 from load_dedicated import read_output
 from load_smoke import stop
 from session_metrics import summarize
@@ -146,15 +146,15 @@ def run_profile(bin_dir, delay, folder, sustained=0, stationary=False):
                                        *control, "--run-for-ms", str(sustained * 1000) if sustained else "6700",
                                        "--network-stats-ms", "1000"], path, subprocess.PIPE)
             if sustained:
-                rss_start, cpu_start = usage(server)
+                initial = usage(server)
                 start = time.perf_counter()
             counters = capture(selector, ("127.0.0.1", port), delay, sustained)
             if sustained:
-                rss_end, cpu_end = usage(server)
+                final = usage(server)
                 seconds = sustained - 1 - SAMPLE_START
-                counters["dedicated"] = dict(cpu_s=round(cpu_end - cpu_start, 4),
+                counters["dedicated"] = dict(**cpu_delta(initial, final, 4),
                                              elapsed_s=round(time.perf_counter() - start, 4),
-                                             rss_start_bytes=rss_start, rss_end_bytes=rss_end)
+                                             rss_start_bytes=initial[0], rss_end_bytes=final[0])
                 for direction in ("up", "down"):
                     flow = counters[direction]
                     flow["datagrams_per_s"] = round(flow["datagrams"] / seconds, 3)
