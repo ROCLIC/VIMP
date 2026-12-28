@@ -42,6 +42,51 @@ TEST(Core, InitializationLoopAndShutdown) {
     engine.shutdown();
     EXPECT_FALSE(engine.initialized());
 }
+TEST(Core, ShutdownFromCallbacksStopsAtTheCurrentBoundary) {
+    for (int phase = 0; phase < 4; ++phase) {
+        SCOPED_TRACE(phase);
+        vimp::Engine engine(vimp::make_logger("stop-test", "off"));
+        engine.initialize();
+        unsigned calls = 0;
+        const auto visit = [&](int step) {
+            ++calls;
+            if (phase == step)
+                engine.shutdown();
+        };
+        engine.run(240, [&] { visit(1); }, [&] {
+            visit(0);
+            return calls > 4;
+        }, [&](const auto &) { visit(3); }, {120, [&] {
+            visit(2);
+            return true;
+        }});
+        EXPECT_EQ(calls, static_cast<unsigned>(phase + 1));
+        EXPECT_EQ(engine.ticks(), phase == 0 ? 0u : 1u);
+        EXPECT_FALSE(engine.initialized());
+        engine.initialize();
+        EXPECT_EQ(engine.ticks(), 0u);
+    }
+}
+
+TEST(Core, RejectsNestedRunsAndReleasesOwnershipAfterExceptions) {
+    vimp::Engine engine(vimp::make_logger("nested-test", "off"));
+    engine.initialize();
+    EXPECT_THROW(engine.run(30, {}, [] { return true; }), std::invalid_argument);
+    EXPECT_THROW(engine.run(30, [] {}, {}), std::invalid_argument);
+    EXPECT_THROW(engine.run(30, [&] {
+        EXPECT_THROW(engine.run(30, [] {}, [] { return true; }), std::logic_error);
+        throw std::runtime_error("tick failed");
+    }, [] { return false; }), std::runtime_error);
+    EXPECT_TRUE(engine.initialized());
+    EXPECT_EQ(engine.ticks(), 0u);
+    engine.run(30, [&] {
+        engine.shutdown();
+        EXPECT_THROW(engine.initialize(), std::logic_error);
+    }, [&] { return engine.ticks() > 0; });
+    EXPECT_EQ(engine.ticks(), 1u);
+    EXPECT_FALSE(engine.initialized());
+}
+
 TEST(Core, InvalidTickRate) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));
     engine.initialize();
