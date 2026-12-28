@@ -1,5 +1,13 @@
 # Launcher de Windows
 
+## Instalar en Windows x64
+
+1. Pulsa **Descargar para Windows** en la [portada](https://vimp-roclic.pages.dev/). Elige VIMP-Setup.exe en el verificador de [Descargas](https://vimp-roclic.pages.dev/descargas/) y selecciona el archivo guardado. Si la suma difiere, descártalo. Esta Alpha carece de firma Authenticode. La suma permite comparar archivos y no certifica al editor.
+2. En un equipo con .NET Framework 4.8 y WebView2 Runtime, abre el instalador y pulsa **Instalar**. El destino es %LOCALAPPDATA%\Programs\VIMP\Alpha-0.1.11. No se solicita elevación. El instalador incluye los ejecutables y funciona sin descargar dependencias.
+3. Pulsa **Abrir VIMP**, mantén **Observar** y pulsa **Probar Roleplay**. Para volver, busca **VIMP Launcher 0.1.11** en Inicio.
+
+Conserva VIMP-Setup.exe. Cierra VIMP y vuelve a ejecutar el instalador para **Reparar** o **Desinstalar**. La reparación repone toda la versión y deja la instalación anterior en una carpeta Anterior-… junto al destino. Recupera tus datos de esa copia si los necesitas. La desinstalación requiere confirmación y conserva preferencias, copias, archivos añadidos y archivos modificados. Si quedan archivos en el destino tras desinstalar, guárdalos en otro lugar antes de reinstalar. El asistente rechaza una carpeta sin su marcador. No hay entrada en Aplicaciones instaladas de Windows.
+
 ## Primera partida en la Alpha 0.1.11
 
 Descarga el [ZIP de Windows x64](https://vimp-roclic.pages.dev/descargas/), comprueba su suma SHA-256 y extrae la carpeta completa en un directorio local de confianza. Abre **bin/vimp-launcher.exe**, mantén **Observar** y pulsa **Probar Roleplay** antes de iniciar sesión. El ZIP incluye el intérprete y el anfitrión compilado. La ventana necesita .NET Framework 4.8 y [WebView2 Runtime de Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/). La Alpha se distribuye sin firma de producción.

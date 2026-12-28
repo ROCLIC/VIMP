@@ -46,7 +46,11 @@ Consulta el [informe de verificación](docs/VERIFICATION_REPORT.md) antes de pla
 
 ## Probar los ejecutables ya compilados
 
-Descarga el [ZIP de Windows x64](https://vimp-roclic.pages.dev/descargas/) y extráelo completo en una carpeta nueva. Abre `bin/vimp-launcher.exe` y pulsa **Probar Roleplay** en modo **Observar**. Se inicia una partida local temporal, sin registro ni compilación. El ZIP incluye el intérprete y el anfitrión de la ventana. Se necesitan .NET Framework 4.8 y WebView2 Runtime. [Requisitos y límites](docs/LAUNCHER.md).
+**[Descargar VIMP-Setup.exe para Windows x64](https://vimp-roclic.pages.dev/archivos/VIMP-Setup.exe)** · [SHA-256](https://vimp-roclic.pages.dev/archivos/VIMP-Setup-SHA256.txt)
+
+La Alpha aún no tiene firma de producción. Comprueba la descarga antes de ejecutarla. Pulsa **Instalar → Abrir VIMP → Probar Roleplay**. Conserva el instalador para reparar o desinstalar. [Guía del instalador](docs/LAUNCHER.md).
+
+Si prefieres la opción portátil, descarga el [ZIP de Windows x64](https://vimp-roclic.pages.dev/descargas/) y extráelo completo en una carpeta nueva. Abre `bin/vimp-launcher.exe` y pulsa **Probar Roleplay** en modo **Observar**. Se inicia una partida local temporal, sin registro ni compilación. El ZIP incluye el intérprete y el anfitrión de la ventana. Se necesitan .NET Framework 4.8 y WebView2 Runtime. [Requisitos y límites](docs/LAUNCHER.md).
 
 La publicación
 también incluye el paquete para Ubuntu 24.04 x64, el código fuente y las sumas SHA-256.

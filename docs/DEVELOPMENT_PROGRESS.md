@@ -1,5 +1,27 @@
 # Progreso de ingeniería de VIMP
 
+## Primer incremento de distribución del launcher para Windows
+
+**Auditoría y reutilización.** El launcher Win32 en C++23 ya permite buscar servidores, usar favoritos, historial, conexión directa, invitaciones locales y la demo. El cliente negocia la sesión con el dedicado mediante el protocolo existente. Los servicios de identidad y directorio, el panel, el SDK y Lua siguen separados del instalador. La ventana de la demo ya usa .NET Framework y WebView2. Se reutiliza el compilador de .NET Framework para el asistente sin añadir dependencias al núcleo ni recompilar el cliente. La Alpha pública de partida es la revisión 514c99c. Se conserva su ZIP íntegro.
+
+**Diseño y contrato.** launcher/setup/Wizard.cs separa la presentación de Installation.cs. Ventana grafito, acento magenta/coral, estado cian, Segoe UI, escala de pantalla, acción primaria, confirmación para retirar archivos y mensajes de error en la misma vista. La ventana principal del launcher conserva su aspecto. Sin argumentos se instala para el usuario. --portable sitúa los archivos y el acceso junto al instalador para probar en una carpeta privada. --verify comprueba el ZIP interno y devuelve 0 si coincide o 2 si falla. El asistente rechaza opciones desconocidas con 1 y otra instancia en la misma sesión con 3.
+
+**Ensayo en Windows x64 para responsables de publicación con autorización.** Desde la raíz, con Python 3 y el compilador de .NET Framework, usa una carpeta de salida nueva.
+
+~~~powershell
+python -B scripts/build_setup.py ../VIMP-0.1.11-windows-x64.zip build/setup-0111
+python -B tests/setup_windows.py build/setup-0111/VIMP-Setup.exe ../VIMP-0.1.11-windows-x64.zip
+~~~
+
+El generador rechazó una entrada distinta antes de crear el destino. En escritorio aislado, la prueba portátil verificó instalación, sumas de 210 archivos, acceso directo, apertura del launcher, reparación, copia anterior, conservación de cambios al desinstalar y rechazo de una carpeta ajena. Un conflicto provocado en el acceso directo comprobó la reversión al instalar y reparar. La comprobación de apertura desde el asistente no se ejecuta al usar el acceso directo. Quedan fuera del ensayo la carpeta real de Inicio, cortes de corriente, máquinas limpias de otras versiones de Windows y la reputación del editor. La instalación no descarga actualizaciones. SHA-256 comprueba la coincidencia con una referencia, sin acreditar al editor.
+
+**Prioridades siguientes del launcher.**
+
+1. Probar instalación por usuario en máquinas limpias y resolver la custodia de firma antes de habilitar actualizaciones públicas. El canal de prueba Ed25519 de cliente y launcher no firma esta distribución. Quedan pendientes diferenciales, canales adicionales y recuperación ante interrupciones abruptas.
+2. Aplicar componentes comunes al explorador, detalles de servidor, perfil, ajustes y diagnóstico. Mostrar progreso y errores derivados de la conexión real. Delimitar los comandos de desarrollo mediante permisos, sin intérprete del sistema.
+3. Validar el contrato versionado de identidad y enrolamiento con el portal para servidores propios antes de integrar el acceso web autenticado. Probar roles, revocación, auditoría, copias y gestión de recursos. Presencia, amigos y alojamiento administrado requieren servicios disponibles.
+4. Mantener la integración de juego pendiente de documentación y acceso autorizados. Continuar las pruebas con el adaptador simulado.
+
 **Alpha portátil 0.1.11.** La preparación de desarrollo guardaba la ruta de Python del equipo de compilación. El ZIP de Windows resuelve su intérprete privado dentro de la instalación y verifica también el contenido del runtime y los recursos del servidor de prueba. Se conserva la opción de desarrollo. El ensayo de tests/portable_launcher.py extrajo el ZIP en una ruta con espacios y acentos. Con solo directorios de Windows en PATH y rutas externas de Python inválidas, comprobó el rechazo de un script modificado, dos sesiones temporales con ping, los cierres desde la ventana y el launcher y el acceso con cuenta. Este ensayo usa un escritorio aislado de Windows con WebView2 instalado. No acredita todas las imágenes de Windows ni la firma de producción.
 
 La revisión independiente detectó un enlace local ausente en la instalación mínima y una ranura vacía al probar el perfil. Se corrigió el enlace y el dedicado crea a Luna mediante el comando del recurso antes de admitir al visitante. La prueba del segundo ZIP consultó su perfil desde una copia de la base temporal con el servidor instalado y verificó el resultado. El control de enlaces de instalación también pasó. Las compraventas se prueban aparte con dos sesiones.

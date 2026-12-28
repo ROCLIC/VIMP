@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Instalador adicional de Windows x64 para la Alpha 0.1.11. Incluye el ZIP original, comprueba su integridad, crea el acceso de Inicio y permite reparar o desinstalar desde el mismo asistente. Se mantienen los paquetes originales y su archivo de sumas.
+
 ## 0.1.11 Alpha
 
 - El ZIP para Windows x64 incluye la ventana de Roleplay compilada y un intérprete privado. **Probar Roleplay** inicia un servidor privado temporal y un cliente en el mismo equipo con una identidad de prueba. Los datos se descartan al finalizar la sesión.
