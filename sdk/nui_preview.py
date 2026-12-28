@@ -9,6 +9,7 @@ import tempfile
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -30,7 +31,8 @@ def _inspect(tool, folder):
 
 
 @contextmanager
-def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None, supervised=False):
+def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None, supervised=False,
+            launcher_rtt=None):
     if live is not None and not bridge:
         raise ValueError("A connected client needs the explicit bridge option")
     if ticket and not live:
@@ -159,6 +161,8 @@ def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None, s
                     raise ValueError("Expected a local server port")
                 command = [client, "--host", "127.0.0.1", "--port", str(port), "--name", name,
                            "--resources", Path(folder).resolve().parent, "--ui-stdio", Path(folder).name]
+                if launcher_rtt:
+                    command.extend(["--launcher-rtt", launcher_rtt])
                 if ticket:
                     environment["VIMP_JOIN_TICKET"] = ticket
             host = subprocess.Popen(command, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -243,9 +247,32 @@ def native_window(executable, url, *, hidden=False):
                 time.sleep(0.1)
 
 
-def run_window(executable, url, host, *, hidden=False):
+def launcher_handoff(metrics):
+    import ctypes
+    import msvcrt
+
+    if not re.fullmatch(r"[0-9]{1,10}-[0-9]{1,10}", metrics):
+        raise ValueError("Invalid launcher metrics")
+    handle = ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+    peek = ctypes.WinDLL("kernel32").PeekNamedPipe
+
+    def connected():
+        return bool(peek(handle, None, 0, None, None, None))
+
+    if not connected():
+        raise ValueError("Launcher pipe required")
+    ticket = sys.stdin.buffer.readline(114)
+    account = sys.stdin.buffer.readline(34)
+    if not re.fullmatch(rb"[0-9a-f]{112}\n", ticket) or not re.fullmatch(rb"[ -~]{1,32}\n", account):
+        raise ValueError("Invalid launcher handoff")
+    return ticket[:-1].decode("ascii"), account[:-1].decode("ascii"), connected
+
+
+def run_window(executable, url, host, *, hidden=False, connected=None):
     with native_window(executable, url, hidden=hidden) as window:
         while window.poll() is None:
+            if connected and not connected():
+                return
             if host is not None and host.poll() is not None:
                 raise RuntimeError("The VIMP interface owner exited")
             try:
@@ -328,6 +355,7 @@ def main():
     parser.add_argument("--client", type=Path, help="Connect the interface to a local VIMP client")
     parser.add_argument("--port", type=int, default=30120)
     parser.add_argument("--name", default="Player")
+    parser.add_argument("--launcher-rtt", help=argparse.SUPPRESS)
     parser.add_argument("--window", type=Path, help="Run a trusted local vimp-window.exe instead of a browser tab")
     parser.add_argument("--open", action="store_true", help="Open the local page in the default browser")
     parser.add_argument("folder", type=Path)
@@ -339,16 +367,21 @@ def main():
     if args.client and (not args.bridge or args.inspect):
         parser.error("--client requires --bridge and a running interface")
     invitation = os.environ.pop("VIMP_JOIN_TICKET", None)
+    connected = None
+    if args.launcher_rtt is not None:
+        if not (args.window and args.client) or invitation or args.trace:
+            parser.error("Launcher mode requires a private window and a pipe")
+        invitation, args.name, connected = launcher_handoff(args.launcher_rtt)
     ticket = invitation if args.client else None
     live = (args.client.resolve(), args.port, args.name) if args.client else None
     if args.inspect:
         print(json.dumps(inspect_bundle(args.tool.resolve(), args.folder), sort_keys=True))
         return
     with preview(args.tool.resolve(), args.folder, bridge=args.bridge, live=live, ticket=ticket,
-                 trace=log_trace if args.trace else None, supervised=True) as (url, host):
+                 trace=log_trace if args.trace else None, supervised=True, launcher_rtt=args.launcher_rtt) as (url, host):
         if args.window:
             try:
-                run_window(args.window, url, host)
+                run_window(args.window, url, host, connected=connected)
             except KeyboardInterrupt:
                 pass
             return

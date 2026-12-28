@@ -21,6 +21,7 @@ from launcher_smoke import enum_callback, eventually, stop, user32
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "sdk"), str(ROOT / "services")]
 from game_invite import issue, read_key
+from launcher_roleplay import check_launcher
 from nui.build_window import build
 from nui_preview import native_window, preview, run_window
 
@@ -126,7 +127,7 @@ def check_bridge(tool, root, window):
 
 
 # ROCLIC
-def check_connected(bins, root, window):
+def check_connected(bins, root, window, package):
     example = ROOT / "examples/roleplay"
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1", 0))
@@ -158,6 +159,7 @@ def check_connected(bins, root, window):
         assert host.returncode == 0
         eventually(lambda: "Client requested disconnect" in log.read_text())
         assert "verified for visitor" in log.read_text() and ticket not in log.read_text()
+        check_launcher(root, bins, package, port, status, key, log)
     finally:
         stop(server)
 
@@ -187,9 +189,9 @@ def main():
         with patch.object(tempfile, "tempdir", str(root)):
             with patch.dict(os.environ, VIMP_JOIN_TICKET="unused", WEBVIEW2_USER_DATA_FOLDER=str(root / "foreign")):
                 check_bridge(bins / "vimp-resource.exe", root, window)
-                check_connected(bins, root, window)
+                check_connected(bins, root, window, args.package.resolve())
         assert not (root / "foreign").exists() and not list(root.glob("vimp-webview-*"))
-    print("Native WebView2 verified Lua, reload, navigation confinement, closure and private UDP")
+    print("Native WebView2 verified Lua, reload, navigation confinement, closure, private UDP and launcher lifecycle")
 
 
 if __name__ == "__main__":

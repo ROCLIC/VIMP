@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El launcher de Windows permite [abrir Roleplay local](docs/SDK.md#roleplay-local-en-el-launcher) desde una cuenta vinculada en instalaciones de desarrollo preparadas. Al cerrar la ventana, la sesión de cuenta o el launcher, se solicita la desconexión del cliente. La conexión por consola sigue disponible.
+
 - Nuevo [ensayo de capacidad y restauración de recibos](docs/RECEIPT_CAPACITY.md) con dos comunidades sintéticas. El historial visible de cada cuenta conserva dos compras y dos ventas.
 
 - Nueva [ventana de recursos para Windows x64](docs/SDK.md#ventana-nativa-del-sdk-en-windows) de uso opcional. Se abre desde el SDK con un perfil temporal. El cierre de la ventana finaliza la sesión local. El navegador externo conserva su recorrido independiente.

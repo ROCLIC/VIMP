@@ -5,6 +5,7 @@
 #include "launcher/windows_bookmarks.hpp"
 #include "launcher/windows_directory.hpp"
 #include "launcher/windows_update.hpp"
+#include "launcher/windows_roleplay.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -67,7 +68,9 @@ struct Launcher {
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     HWND category{}, language{}, quick{}, occupancy{}, view{}, account{}, password{}, login{};
     HWND profiles{}, saveProfile{}, grant{}, activate{}, region{};
-    HWND localJoin{};
+    HWND localJoin{}, roleplayJoin{};
+    vimp::RoleplayWindow roleplay{};
+    bool requestedWindow = false, closing = false;
     std::future<std::wstring> requestingTicket{};
     std::wstring requestedPort{};
     std::future<vimp::PlayerProfiles> saving{};
@@ -203,9 +206,66 @@ void update_join_controls(Launcher &launcher) {
     EnableWindow(launcher.connect, ready);
     EnableWindow(launcher.quick, ready && launcher.bookmarks.quick().has_value());
     EnableWindow(launcher.localJoin, ready && !launcher.session.token.empty());
+    if (launcher.roleplayJoin)
+        EnableWindow(launcher.roleplayJoin, ready && !launcher.session.token.empty());
 }
 
-void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket = std::nullopt) {
+bool roleplay_ready(Launcher &launcher) {
+    if (!launcher.roleplayJoin || SendMessageW(launcher.mode, CB_GETCURSEL, 0, 0) != 0 ||
+        GetEnvironmentVariableW(L"VIMP_SCRIPTGUARD_CLIENT_RESOURCES", nullptr, 0)) {
+        SetWindowTextW(launcher.status, L"Roleplay local requiere el SDK, modo Observar y recursos sin ScriptGuard.");
+        return false;
+    }
+    return true;
+}
+
+HANDLE launch_console(Launcher &launcher, const std::filesystem::path &executable,
+                      const std::wstring &host, const std::wstring &port,
+                      const std::wstring &player, std::wstring &invitation) {
+    auto command = quote(executable.native()) + L" --host " + host + L" --port " + port +
+                   L" --name " + quote(player);
+    const auto mode = SendMessageW(launcher.mode, CB_GETCURSEL, 0, 0);
+    if (mode == 1)
+        command += L" --interactive walk";
+    if (mode == 2)
+        command += L" --interactive drive";
+    std::wstring protectedRoot(32768, L'\0');
+    const auto size = GetEnvironmentVariableW(L"VIMP_SCRIPTGUARD_CLIENT_RESOURCES",
+        protectedRoot.data(), static_cast<DWORD>(protectedRoot.size()));
+    if (size) {
+        if (size >= protectedRoot.size() ||
+            !std::filesystem::path(protectedRoot.substr(0, size)).is_absolute()) {
+            SetWindowTextW(launcher.status, L"ScriptGuard: ruta de recursos no válida.");
+            return nullptr;
+        }
+        protectedRoot.resize(size);
+        command += L" --resources " + quote(protectedRoot);
+    }
+    command += L" --launcher-rtt " + launcher.latency.create();
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    const auto directory = executable.parent_path();
+    DWORD errorCode = 0;
+    {
+        JoinEnvironment environment(invitation);
+        SecureZeroMemory(invitation.data(), invitation.size() * sizeof(wchar_t));
+        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
+                            CREATE_NEW_CONSOLE, nullptr, directory.c_str(), &startup, &process))
+            errorCode = GetLastError();
+    }
+    if (errorCode) {
+        const auto message =
+            L"No se pudo abrir vimp-client.exe. Código " + std::to_wstring(errorCode) + L".";
+        SetWindowTextW(launcher.status, message.c_str());
+        return nullptr;
+    }
+    CloseHandle(process.hThread);
+    return process.hProcess;
+}
+
+void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket = std::nullopt,
+                   bool window = false) {
     if (launcher.client || launcher.requestingTicket.valid())
         return;
     const auto host = field_text(launcher.host);
@@ -260,49 +320,27 @@ void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket =
         SetWindowTextW(launcher.status, L"Archivo alterado o ausente. Reinicia VIMP para recuperar la versión anterior.");
         return;
     }
-    auto command = quote(executable.native()) + L" --host " + host + L" --port " + port +
-                   L" --name " + quote(player);
-    const auto mode = SendMessageW(launcher.mode, CB_GETCURSEL, 0, 0);
-    if (mode == 1)
-        command += L" --interactive walk";
-    if (mode == 2)
-        command += L" --interactive drive";
-    std::wstring protectedRoot(32768, L'\0');
-    const auto size = GetEnvironmentVariableW(L"VIMP_SCRIPTGUARD_CLIENT_RESOURCES",
-        protectedRoot.data(), static_cast<DWORD>(protectedRoot.size()));
-    if (size) {
-        if (size >= protectedRoot.size() ||
-            !std::filesystem::path(protectedRoot.substr(0, size)).is_absolute()) {
-            SetWindowTextW(launcher.status, L"ScriptGuard: ruta de recursos no válida.");
+    if (window) {
+        if (!localTicket || !roleplay_ready(launcher))
             return;
+        try {
+            JoinEnvironment clear(L"");
+            launcher.client = launcher.roleplay.start(executable.parent_path(), port, player,
+                                                      launcher.latency.create(), invitation);
+        } catch (const std::exception &) {
+            launcher.latency.reset();
+            SetWindowTextW(launcher.status, L"No se pudo iniciar Roleplay. Comprueba la instalación local del SDK.");
         }
-        protectedRoot.resize(size);
-        command += L" --resources " + quote(protectedRoot);
-    }
-    command += L" --launcher-rtt " + launcher.latency.create();
-    STARTUPINFOW startup{};
-    startup.cb = sizeof(startup);
-    PROCESS_INFORMATION process{};
-    const auto directory = executable.parent_path();
-    DWORD errorCode = 0;
-    {
-        JoinEnvironment environment(invitation);
         SecureZeroMemory(invitation.data(), invitation.size() * sizeof(wchar_t));
-        if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
-                            CREATE_NEW_CONSOLE, nullptr, directory.c_str(), &startup, &process))
-            errorCode = GetLastError();
+    } else {
+        launcher.client = launch_console(launcher, executable, host, port, player, invitation);
     }
-    if (errorCode) {
-        const auto message =
-            L"No se pudo abrir vimp-client.exe. Código " + std::to_wstring(errorCode) + L".";
-        SetWindowTextW(launcher.status, message.c_str());
+    if (!launcher.client)
         return;
-    }
-    CloseHandle(process.hThread);
     SetWindowTextW(launcher.invitation, L"");
-    launcher.client = process.hProcess;
     update_join_controls(launcher);
-    SetWindowTextW(launcher.status, L"Cliente abierto. La consola muestra el estado de conexión.");
+    SetWindowTextW(launcher.status, window ? L"Roleplay local. Cierra la ventana de VIMP para salir."
+                                          : L"Cliente abierto. La consola muestra el estado de conexión.");
     try {
         if (const auto entry = vimp::bookmark_entry(host, port)) {
             launcher.bookmarks.remember(*entry);
@@ -597,7 +635,13 @@ void initialize_controls(Launcher &launcher) {
                                ES_PASSWORD | ES_AUTOHSCROLL);
     launcher.connect = add_control(launcher, L"BUTTON", L"Conectar", WS_TABSTOP | BS_OWNERDRAW,
                                    522, 438, 336, 35, connect_button_id);
-    launcher.localJoin = button(L"Entrar con cuenta local", 522, 481, 336, 127);
+    if (vimp::RoleplayWindow::configured(sibling_client().parent_path())) {
+        launcher.localJoin = button(L"Entrar con cuenta", 522, 481, 164, 127);
+        launcher.roleplayJoin = button(L"Roleplay local", 694, 481, 164, 128);
+        EnableWindow(launcher.roleplayJoin, FALSE);
+    } else {
+        launcher.localJoin = button(L"Entrar con cuenta local", 522, 481, 336, 127);
+    }
     EnableWindow(launcher.localJoin, FALSE);
     launcher.status = add_control(launcher, L"STATIC", L"Consulta el directorio o introduce una dirección.",
                                   SS_NOPREFIX, 24, 537, 460, 55, 105);
@@ -681,7 +725,10 @@ void authenticate(Launcher &launcher, bool activate) {
     launcher.signingOut = !launcher.session.token.empty();
     if (launcher.signingOut) {
         launcher.requestedPort.clear();
+        launcher.roleplay.stop();
         EnableWindow(launcher.localJoin, FALSE);
+        if (launcher.roleplayJoin)
+            EnableWindow(launcher.roleplayJoin, FALSE);
         launcher.authenticating = std::async(std::launch::async, vimp::sign_out_player,
                                              std::move(launcher.session));
         launcher.session = {};
@@ -704,7 +751,9 @@ void authenticate(Launcher &launcher, bool activate) {
     SetWindowTextW(launcher.status, L"Comprobando la sesión con el directorio…");
 }
 
-void join_with_account(Launcher &launcher) {
+void join_with_account(Launcher &launcher, bool window) {
+    if (window && !roleplay_ready(launcher))
+        return;
     if (launcher.client || launcher.requestingTicket.valid() || launcher.authenticating.valid() ||
         launcher.session.token.empty() || std::chrono::steady_clock::now() >= launcher.expiry)
         return;
@@ -719,6 +768,7 @@ void join_with_account(Launcher &launcher) {
         SetWindowTextW(launcher.status, L"Usa Conectar o borra la invitación manual antes de entrar con cuenta.");
         return;
     }
+    launcher.requestedWindow = window;
     launcher.requestedPort = port;
     launcher.requestingTicket = std::async(std::launch::async, vimp::request_local_invitation,
                                           launcher.session, static_cast<unsigned>(std::stoul(target->port)));
@@ -763,6 +813,7 @@ void poll_session(Launcher &launcher) {
     }
     if (!launcher.session.token.empty() && Clock::now() >= launcher.expiry) {
         launcher.requestedPort.clear();
+        launcher.roleplay.stop();
         launcher.session = {};
         display_session(launcher, L"Tu sesión ha caducado. Vuelve a iniciar sesión.");
     }
@@ -770,7 +821,7 @@ void poll_session(Launcher &launcher) {
         launcher.requestingTicket.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         try {
             auto ticket = launcher.requestingTicket.get();
-            launch_client(launcher, std::move(ticket));
+            launch_client(launcher, std::move(ticket), launcher.requestedWindow);
         } catch (const std::exception &) {
             SetWindowTextW(launcher.status, L"Acceso local fallido. Revisa el directorio, el vínculo de cuenta y el puerto.");
         }
@@ -853,9 +904,9 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             (LOWORD(wparam) == 101 || LOWORD(wparam) == 102 || LOWORD(wparam) == 107 ||
              LOWORD(wparam) == 109))
             launcher->requestedPort.clear();
-        if (LOWORD(wparam) == 127 && HIWORD(wparam) == BN_CLICKED) {
+        if ((LOWORD(wparam) == 127 || LOWORD(wparam) == 128) && HIWORD(wparam) == BN_CLICKED) {
             try {
-                join_with_account(*launcher);
+                join_with_account(*launcher, LOWORD(wparam) == 128);
             } catch (const std::exception &) {
                 SetWindowTextW(launcher->status, L"No se pudo solicitar la invitación local.");
             }
@@ -1008,7 +1059,17 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             return 0;
         }
         break;
+    case WM_CLOSE:
+        if (launcher->roleplay.active()) {
+            launcher->closing = true;
+            launcher->roleplay.stop();
+            EnableWindow(window, FALSE);
+            SetWindowTextW(launcher->status, L"Cerrando Roleplay…");
+            return 0;
+        }
+        break;
     case WM_TIMER:
+        launcher->roleplay.poll();
         poll_session(*launcher);
         if (wparam == client_timer) {
             finish_refresh(*launcher);
@@ -1038,12 +1099,19 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             GetExitCodeProcess(launcher->client, &code);
             CloseHandle(launcher->client);
             launcher->client = nullptr;
+            const bool roleplay = launcher->roleplay.active();
+            launcher->roleplay.reset();
+            if (launcher->closing) {
+                DestroyWindow(window);
+                return 0;
+            }
             launcher->latency.reset();
             launcher->lastSample = 0;
             SetWindowTextW(launcher->ping, L"Ping sin muestra");
             update_join_controls(*launcher);
-            SetWindowTextW(launcher->status, code ? L"Conexión fallida. Comprueba IP, puerto e invitación y vuelve a conectar."
-                                                  : L"Sesión cerrada.");
+            const auto *failure = roleplay ? L"Error de Roleplay. Revisa el servidor, el SDK y WebView2."
+                                           : L"Conexión fallida. Comprueba IP, puerto e invitación y vuelve a conectar.";
+            SetWindowTextW(launcher->status, code ? failure : L"Sesión cerrada.");
         }
         return 0;
     case WM_DESTROY:

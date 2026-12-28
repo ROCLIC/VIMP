@@ -20,7 +20,7 @@ sealed class ResourceWindow : Form {
     ResourceWindow(string url, string prefix, bool hidden) {
         page = url;
         root = prefix;
-        Text = "VIMP";
+        Text = "VIMP - Loading";
         ClientSize = new Size(1024, 720);
         MinimumSize = new Size(360, 320);
         StartPosition = FormStartPosition.CenterScreen;
@@ -58,6 +58,7 @@ sealed class ResourceWindow : Form {
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e) {
+        if (!stopping && e.CloseReason == CloseReason.UserClosing) result = 0;
         stopping = true;
         startup.Stop();
         base.OnFormClosing(e);
@@ -121,6 +122,7 @@ sealed class ResourceWindow : Form {
             }
             startup.Stop();
             result = 0;
+            Text = "VIMP";
             view.Focus();
         };
         core.Navigate(page);

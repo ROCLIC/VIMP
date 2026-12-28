@@ -15,7 +15,7 @@ La [auditoría de expansión](EXPANSION_AUDIT.md) dio lugar a la licencia y a un
 3. Probar un canal de actualizaciones con claves de producción bajo custodia del operador. Definir cómo admitir, revisar y revocar editores antes de abrir el catálogo.
 4. Validar el adaptador del juego cuando haya una versión de PC compatible y una interfaz autorizada. La [simulación](ADAPTER.md) permite continuar con las pruebas independientes.
 
-La [ventana de recursos en Windows](SDK.md#ventana-nativa-del-sdk-en-windows) ya tiene un ciclo de vida independiente en el SDK. Queda conectarla al launcher sin exponer la invitación. El [ensayo de capacidad de los recibos](RECEIPT_CAPACITY.md) sitúa la reserva global y la restauración entre los requisitos del archivo de compraventas.
+La [ventana de recursos en Windows](SDK.md#ventana-nativa-del-sdk-en-windows) se puede iniciar desde el SDK y desde el [launcher preparado](SDK.md#roleplay-local-en-el-launcher). Queda validar su distribución firmada y la experiencia en equipos de usuarios. El [ensayo de capacidad de los recibos](RECEIPT_CAPACITY.md) sitúa la reserva global y la restauración entre los requisitos del archivo de compraventas.
 
 ## Estado de la plataforma
 

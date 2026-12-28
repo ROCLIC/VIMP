@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import io
+import json
+import sys
 import os
 from pathlib import Path
 import subprocess
@@ -38,10 +40,41 @@ def build(package, destination):
     return executable
 
 
+def prepare_launcher(package):
+    root = Path(__file__).resolve().parents[2]
+    python = Path(sys.executable).resolve(strict=True)
+    if python.name != "python.exe" or not (root / "bin/vimp-launcher.exe").is_file():
+        raise ValueError("Use python.exe in a trusted Windows installation of VIMP")
+
+    def digest(path):
+        with path.open("rb") as stream:
+            hash_value = hashlib.sha256()
+            for block in iter(lambda: stream.read(65536), b""):
+                hash_value.update(block)
+            return hash_value.hexdigest()
+
+    files = {"python": digest(python)}
+    for name in ("bin/vimp-client.exe", "bin/vimp-resource.exe", "sdk/nui_preview.py",
+                 "sdk/nui/bridge.js", "sdk/nui/windows.js",
+                 *("examples/roleplay/client/rp/" + item for item in
+                   ("resource.json", "client.lua", "index.html", "app.js", "theme.css"))):
+        files[name] = digest(root / name)
+    destination = root / "sdk/nui/windows-x64"
+    executable = build(package, destination)
+    for name in (*ASSEMBLIES, "WebView2Loader.dll", executable.name):
+        files["sdk/nui/windows-x64/" + name] = digest(destination / name)
+    with (destination / "launcher.json").open("x", encoding="utf-8") as output:
+        json.dump({"python": str(python), "files": files}, output)
+    return executable
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
-    parser.add_argument("destination", type=Path)
+    parser.add_argument("destination", type=Path, nargs="?")
+    parser.add_argument("--launcher", action="store_true", help="Prepare this installed Windows launcher")
     args = parser.parse_args()
-    print(build(args.package, args.destination))
+    if args.launcher == bool(args.destination):
+        parser.error("Specify either a destination or --launcher")
+    print(prepare_launcher(args.package) if args.launcher else build(args.package, args.destination))
 # ROCLIC

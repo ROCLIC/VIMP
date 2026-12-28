@@ -291,6 +291,24 @@ cmake --build --preset windows-msvc --parallel 4
 ctest --preset windows-msvc -R "^vimp-nui-native-window$"
 ~~~
 
+### Roleplay local en el launcher
+
+Prepara una instalación de desarrollo completa y de confianza para Windows x64. Usa el runtime, el compilador y el paquete indicados arriba, junto con Python 3.10 o posterior. Elige un directorio nuevo bajo control del operador. Desde su raíz ejecuta este comando con la ruta del paquete ya definida en $package.
+
+~~~powershell
+python -I -S -B sdk/nui/build_window.py $package --launcher
+.\bin\vimp-launcher.exe
+~~~
+
+La preparación crea *sdk/nui/windows-x64* una sola vez. El fichero *launcher.json* identifica el intérprete local y guarda las huellas SHA-256 del intérprete, dos herramientas de VIMP, el supervisor, los dos puentes JavaScript, el anfitrión, sus tres bibliotecas y los cinco archivos del ejemplo. El launcher comprueba esas huellas en cada apertura y rechaza recursos hermanos de *rp*. El operador debe proteger la instalación, el manifiesto y Python contra escritura de terceros. Estas huellas detectan cambios respecto de la preparación local. Carecen de firma y el control de archivos no protege frente a cambios concurrentes por parte de un usuario con permisos de escritura. Prepara una instalación nueva tras actualizar el SDK o Python. Conserva el manifiesto en ese equipo. El canal de actualización de binarios queda fuera de este flujo.
+
+1. Arranca el [dedicado privado y el directorio con vínculos](../examples/roleplay/README.md#personajes-de-cuentas-verificadas) en el mismo equipo. Usa una cuenta de prueba vinculada.
+2. Inicia sesión en el launcher. Elige 127.0.0.1, el puerto UDP del dedicado y **Observar**. Deja vacía la invitación manual. La variable *VIMP_SCRIPTGUARD_CLIENT_RESOURCES* debe estar ausente para este ejemplo.
+3. Pulsa **Roleplay local** para abrir la interfaz. **Entrar con cuenta** conserva la consola. Si falta la preparación, solo aparece la opción habitual **Entrar con cuenta local**.
+4. Cierra la ventana para volver al launcher. Cerrar la sesión de cuenta, su caducidad o el cierre normal del launcher también solicitan la retirada del cliente y la ventana.
+
+El launcher envía la invitación y el nombre de cuenta al supervisor por una tubería anónima. El supervisor pasa la invitación al cliente en su entorno privado. Los argumentos, la página, el inspector del recurso y WebView2 quedan fuera de esa entrega. Un trabajo de Windows contiene el árbol de procesos. En un cierre solicitado desde el launcher hay hasta 20 segundos para liberar la sesión antes de forzar la retirada. Una terminación abrupta puede dejar un perfil temporal o requerir que el dedicado detecte la desconexión por tiempo de espera. La prueba opcional de WebView2 incluye el flujo del launcher en un escritorio aislado.
+
 ### Puente local de prueba
 
 Usa `python sdk/nui_preview.py --tool <vimp-resource> --bridge <carpeta>` con un recurso propio. El modo predeterminado solo presenta archivos. Al activar el puente se inicia un proceso `nui-host` con el cliente Lua de la carpeta seleccionada. Para un HTML situado en la raíz, carga `_vimp/bridge.js` antes de tu JavaScript. Desde una subcarpeta usa la ruta relativa correspondiente.

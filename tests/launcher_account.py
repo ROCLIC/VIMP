@@ -159,6 +159,7 @@ def main():
                         return db.execute("SELECT count(*) FROM player_sessions").fetchone()[0]
 
                 assert not user32.IsWindowEnabled(control(127))
+                assert not user32.GetDlgItem(window, 128)
                 set_text(control(107), origin)
                 set_text(control(113), "visitor")
                 for field, value in ((107, "http://127.0.0.1:1"), (113, "other")):

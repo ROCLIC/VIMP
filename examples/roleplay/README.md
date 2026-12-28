@@ -21,6 +21,8 @@ python services/directory_server.py --database private/directory.sqlite serve --
 
 En el launcher de desarrollo para Windows, inicia sesión en el directorio de 127.0.0.1, selecciona la misma dirección y el puerto UDP del dedicado, deja vacía la invitación y pulsa **Entrar con cuenta local**. El launcher solicita la invitación y la entrega al cliente automáticamente. El alias de un perfil no decide qué identidad usa el recurso.
 
+Si has [preparado la ventana del SDK](../../docs/SDK.md#roleplay-local-en-el-launcher), elige **Observar** y pulsa **Roleplay local** para usar la interfaz con esa cuenta. El botón contiguo **Entrar con cuenta** inicia la consola.
+
 El cliente autenticado llama a `POST /v1/player/invite` con JSON `{}` y la sesión Bearer de `/v1/player/login`. Solo se admite el entorno local o TLS. La respuesta proporciona `name` y `ticket`. Utiliza el nombre devuelto y entrega la invitación al proceso hijo mediante `VIMP_JOIN_TICKET`. No registres la sesión ni la invitación. Una sesión cerrada no permite emitir nuevas invitaciones. Las emitidas siguen siendo válidas hasta su consumo, vencimiento o reinicio del dedicado. Cerrar la sesión web no expulsa automáticamente del juego.
 
 Usa `--resources examples/roleplay/client --command rp:character --command-arg "get"` en el cliente. También admite `create 1 Luna`, `rename 1 Sol`, `select 1`, `profile 1` y `style 1 hair 3`. La identidad procede de la sesión validada por el dedicado. Un invitado sin vínculo recibe `unbound`. La consola del anfitrión conserva el acceso administrativo. No expongas su orden `rp:run` en la red.
