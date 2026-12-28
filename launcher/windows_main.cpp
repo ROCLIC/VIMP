@@ -372,6 +372,10 @@ const vimp::DirectoryEntry *selected_server(const Launcher &launcher) {
     return &entries[static_cast<std::size_t>(index)];
 }
 
+unsigned free_slots(const vimp::DirectoryEntry &entry) {
+    return entry.online && entry.players < entry.capacity ? entry.capacity - entry.players : 0;
+}
+
 void server_details(const Launcher &launcher) {
     const auto *entry = selected_server(launcher);
     const auto count = SendMessageW(launcher.servers,CB_GETCOUNT,0,0);
@@ -381,8 +385,15 @@ void server_details(const Launcher &launcher) {
         summary = entry->host + L":" + entry->port;
         if (server_view(launcher) == 0) {
             summary += entry->online ? L"    ·    En línea" : L"    ·    Sin conexión";
-            if (entry->capacity) summary += L"    ·    " + std::to_wstring(entry->players) + L"/" +
-                std::to_wstring(entry->capacity) + L" jugadores";
+            if (entry->online && entry->capacity) {
+                const auto slots = free_slots(*entry);
+                summary += L"   ·   " + std::to_wstring(entry->players) + L"/" +
+                           std::to_wstring(entry->capacity) + L"   ·   ";
+                if (!slots) summary += L"Completo";
+                else summary += std::to_wstring(slots) + (slots == 1 ? L" plaza libre" : L" plazas libres");
+            } else if (entry->online) {
+                summary += L"   ·   Capacidad desconocida";
+            }
             summary += L"\r\n";
             for (const auto *value : {&entry->region,&entry->language,&entry->category})
                 if (!value->empty()) summary += std::wstring(value->begin(),value->end()) + L"   ";
@@ -427,6 +438,7 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
                  static_cast<LPARAM>(entries.size() * 96 * sizeof(wchar_t)));
     LRESULT selectedRow = CB_ERR;
     bool selectedOnline = true;
+    bool hasVacancies = false;
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto &entry = entries[i];
         if (!region.empty() && std::wstring(entry.region.begin(), entry.region.end()) != region)
@@ -460,6 +472,7 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
             SendMessageW(launcher.servers, CB_DELETESTRING, rowIndex, 0);
             continue;
         }
+        hasVacancies = hasVacancies || free_slots(entry) > 0;
         if (selected && selectedRow == CB_ERR && entry.host == selected->host &&
             entry.port == selected->port) {
             selectedRow = row;
@@ -470,7 +483,7 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
         SendMessageW(launcher.servers, CB_SETCURSEL, static_cast<WPARAM>(selectedRow), 0);
     const auto matched = SendMessageW(launcher.servers, CB_GETCOUNT, 0, 0) > 0;
     EnableWindow(launcher.servers, matched);
-    EnableWindow(GetDlgItem(launcher.window,316),matched && browsing && !launcher.pending.valid());
+    EnableWindow(GetDlgItem(launcher.window,316),hasVacancies && browsing && !launcher.pending.valid());
     if (repaint) SendMessageW(launcher.servers, WM_SETREDRAW, TRUE, 0);
     server_details(launcher);
     RedrawWindow(launcher.servers, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
@@ -666,7 +679,7 @@ bool desktop_action(Launcher &app, int id) {
         for (LRESULT row = 0; row < count; ++row) {
             const auto index = SendMessageW(app.servers,CB_GETITEMDATA,static_cast<WPARAM>(row),0);
             const auto &entry = app.entries.at(static_cast<std::size_t>(index));
-            if (entry.online && entry.players < entry.capacity && (best == CB_ERR || entry.players > players)) {
+            if (free_slots(entry) && (best == CB_ERR || entry.players > players)) {
                 best = row;
                 players = entry.players;
             }

@@ -85,8 +85,28 @@ def check_directory_validation(window):
             assert send(listing,0x0146) == 3
             send(window,0x0111,316,user32.GetDlgItem(window,316))
             assert send(listing,0x0147) == 2
+            def detail():
+                buf = create_unicode_buffer(1024)
+                send(user32.GetDlgItem(window, 211), 0x000D, len(buf), cast(buf, c_void_p).value)
+                return buf.value
+
+            suggest = user32.GetDlgItem(window, 316)
+            assert "2 plazas libres" in detail()
+            set_text(search, "127.0.0.1:30120")
+            assert send(listing, 0x0146) == 1 and not user32.IsWindowEnabled(suggest)
+            send(listing, 0x014E, 0)
+            send(window, 0x0111, (1 << 16) | 108, listing)
+            assert "Completo" in detail()
             set_text(search,"#lago")
             assert send(listing,0x0146) == 1
+            assert user32.IsWindowEnabled(suggest)
+            send(window, 0x0111, 316, suggest)
+            assert "1 plaza libre" in detail()
+            fixture.payload = json.dumps({"servers": records[:3]}).encode()
+            send(window, 0x0111, 106, refresh)
+            eventually(lambda: user32.IsWindowEnabled(refresh))
+            assert "Sin conexión" in detail() and "9/10" not in detail()
+            assert not user32.IsWindowEnabled(suggest)
             set_text(search,"")
             set_text(user32.GetDlgItem(window,107),"http://127.0.0.1:2")
             assert send(listing,0x0146) == 0

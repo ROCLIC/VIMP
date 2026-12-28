@@ -12,6 +12,8 @@ La rama de desarrollo incluye la nueva interfaz. La descarga pública 0.1.11 con
 
 En Servidores, F3 enfoca el buscador y selecciona el texto para reemplazarlo. Esc en el buscador borra solo ese texto. Se conservan la dirección y el puerto manuales.
 
+En la ficha de un servidor en línea se muestran la ocupación y las plazas libres anunciadas. Si falta el aforo, aparece «Capacidad desconocida». Si el servidor deja de anunciarse, se oculta la ocupación anterior. «Sugerir destino» solo está disponible cuando algún resultado visible anuncia plazas libres. El número de plazas puede cambiar antes de conectar.
+
 Usa Tab y Mayús+Tab para recorrer cada vista. La barra superior también es accesible con teclado. El indicador de ping se alimenta de las muestras del cliente. Abrir un proceso no confirma que el servidor haya aceptado una conexión.
 
 ## Sesión del cliente en desarrollo
