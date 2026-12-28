@@ -1,0 +1,23 @@
+VIMP 0.1.11 Alpha · Windows x64 · ROCLIC
+
+1. Extrae todo el ZIP en una carpeta nueva de tu equipo.
+2. Abre bin\vimp-launcher.exe. Deja el modo Observar.
+3. Pulsa Probar Roleplay. El servidor y la cuenta de prueba se crean en este
+   equipo. No necesitas contraseña ni una instalación de Python. Cierra la
+   ventana para salir. Los datos de esta prueba son temporales.
+
+Para probar el puerto, abre Start-Puerto.cmd, deja la consola abierta y usa
+Conectar en el launcher con 127.0.0.1 y el puerto 30120. Cierra con Ctrl+C.
+El acceso con cuenta de comunidad requiere un directorio y un servidor
+configurados. Consulta examples\roleplay\README.md.
+
+La ventana de Roleplay requiere .NET Framework 4.8 y Microsoft Edge WebView2
+Runtime. Si falta este último, instala Evergreen x64 desde Microsoft.
+https://developer.microsoft.com/microsoft-edge/webview2/
+El intérprete incluido se reserva para la ventana. Los servicios opcionales
+y las herramientas de autor tienen requisitos propios. Consulta docs\SDK.md.
+
+Alpha experimental sin firma de producción. Comprueba la suma SHA-256 en
+https://vimp-roclic.pages.dev/descargas/ y conserva los controles de Windows.
+Utiliza una carpeta local de confianza. No instales encima de otra versión.
+Se utiliza un mundo simulado. No incluye el juego ni se conecta a él.

@@ -6,7 +6,7 @@
 
 [Ensayo de almacenamiento](docs/RECEIPT_CAPACITY.md) · [Recibos de compraventa](examples/roleplay/README.md#recibos-de-mi-cuenta) · [Acceso local con cuenta](docs/LAUNCHER.md#entrar-con-cuenta-local) · [Interfaz de sesión local](docs/SDK.md#interfaz-con-sesión-local) · [Personajes con cuenta verificada](examples/roleplay/README.md#personajes-de-cuentas-verificadas) · [Protocolo de invitaciones](docs/PROTOCOL.md)
 
-Prototipo **0.1.10 Alpha** de una plataforma multijugador independiente, escrito en C++23.
+Prototipo **0.1.11 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.
 
@@ -15,7 +15,7 @@ comunidades de roleplay de GTA VI en PC. El mundo simulado permite construir y v
 la infraestructura mientras se define una vía autorizada de integración con el juego.
 Las etapas de la plataforma y del futuro adaptador están en la [hoja de ruta](docs/ROADMAP.md).
 
-En la rama de desarrollo puedes [probar límites Lua del servidor](docs/SDK.md), recargar interfaces NUI, [abrir la interfaz de roleplay desde el launcher de Windows](docs/SDK.md#roleplay-local-en-el-launcher), [gestionar salas de voz](docs/API.md) y [buscar operaciones del panel](docs/PANEL.md). El [ejemplo de roleplay](examples/roleplay/README.md) añade apariencia por personaje y ventas con oferta y aceptación entre jugadores autenticados que actualizan dos inventarios en una transacción. Estas mejoras corresponden al código de desarrollo. Los paquetes Alpha históricos conservan su contenido.
+En la Alpha 0.1.11 puedes [probar límites Lua del servidor](docs/SDK.md), recargar interfaces NUI, [abrir la interfaz de roleplay desde el launcher de Windows](docs/SDK.md#roleplay-local-en-el-launcher), [gestionar salas de voz](docs/API.md) y [buscar operaciones del panel](docs/PANEL.md). El [ejemplo de roleplay](examples/roleplay/README.md) añade apariencia por personaje y ventas con oferta y aceptación entre jugadores autenticados que actualizan dos inventarios en una transacción. Los paquetes Alpha históricos conservan su contenido.
 
 [ScriptGuard](docs/SCRIPTGUARD.md) protege recursos Lua con paquetes separados para servidor y cliente, licencias vinculadas a la instalación y permisos temporales firmados para trabajar sin conexión. Incluye herramientas locales para autores y administradores. El procesamiento de pagos y el servicio público quedan pendientes.
 
@@ -30,7 +30,7 @@ Los siete primeros bloques reúnen **785 requisitos verificados**. El siguiente 
 | Crear un recurso para cliente y servidor | [SDK](docs/SDK.md) y [sistema de recursos](docs/RESOURCE_SYSTEM.md) |
 | Evaluar la plataforma antes de abrirla al público | [Evidencias, pruebas pendientes y límites](docs/BLOCK_08_EVIDENCE.md#production-assessment) |
 
-La **rama de desarrollo** permite [conectar un directorio al portal](docs/DIRECTORY.md#consultar-desde-el-portal) mediante `--catalog-origin`. También incorpora copias en caliente del directorio y las rutas de supervisión `/v1/live` y `/v1/ready`. La restauración crea una base nueva, mantiene los servidores desconectados y exige renovar las credenciales. Los paquetes **0.1.10 Alpha** corresponden a una versión anterior.
+La **Alpha 0.1.11** permite [conectar un directorio al portal](docs/DIRECTORY.md#consultar-desde-el-portal) mediante `--catalog-origin`. También incorpora copias en caliente del directorio y las rutas de supervisión `/v1/live` y `/v1/ready`. La restauración crea una base nueva, mantiene los servidores desconectados y exige renovar las credenciales. Los paquetes **0.1.10 Alpha** corresponden a una versión anterior.
 
 
 ### Preparación para producción
@@ -46,9 +46,11 @@ Consulta el [informe de verificación](docs/VERIFICATION_REPORT.md) antes de pla
 
 ## Probar los ejecutables ya compilados
 
-Descarga el paquete Windows x64 y abre dos terminales en la carpeta extraída. La publicación
+Descarga el [ZIP de Windows x64](https://vimp-roclic.pages.dev/descargas/) y extráelo completo en una carpeta nueva. Abre `bin/vimp-launcher.exe` y pulsa **Probar Roleplay** en modo **Observar**. Se inicia una partida local temporal, sin registro ni compilación. El ZIP incluye el intérprete y el anfitrión de la ventana. Se necesitan .NET Framework 4.8 y WebView2 Runtime. [Requisitos y límites](docs/LAUNCHER.md).
+
+La publicación
 también incluye el paquete para Ubuntu 24.04 x64, el código fuente y las sumas SHA-256.
-[VIMP 0.1.10 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha).
+[VIMP 0.1.11 Alpha](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.11-alpha).
 
 Para probar el escenario del puerto en Windows, abre `Start-Puerto.cmd` en la carpeta
 extraída. Después abre `bin/vimp-launcher.exe`, conecta a `127.0.0.1:30120` y elige
@@ -172,7 +174,7 @@ emplea la configuración de transporte descrita en [Seguridad](docs/SECURITY.md)
 
 ## Novedades de la rama principal
 
-Estas mejoras son posteriores al paquete 0.1.10 Alpha. Para probarlas, compila la rama principal.
+La Alpha 0.1.11 incorpora estas mejoras. Los servicios y el SDK conservan sus requisitos propios.
 
 - El [launcher](docs/LAUNCHER.md) admite alta y recuperación asistidas por el administrador y filtros por región.
 - El [panel](docs/PANEL.md) muestra CPU y RAM por proceso y permite gestionar la lista de acceso de cada servidor privado.

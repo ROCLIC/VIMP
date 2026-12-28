@@ -1,4 +1,4 @@
-# Arquitectura de VIMP 0.1.10
+# Arquitectura de VIMP 0.1.11
 
 The dedicated binary now selects its world implementation through a [provider contract](ADAPTER.md#dedicated-provider-lifecycle). The [entry audit](MASTER_AUDIT.md) describes the earlier revision and the remaining deployment limits.
 

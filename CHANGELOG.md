@@ -2,6 +2,11 @@
 
 ## En desarrollo
 
+## 0.1.11 Alpha
+
+- El ZIP para Windows x64 incluye la ventana de Roleplay compilada y un intérprete privado. **Probar Roleplay** inicia un servidor privado temporal y un cliente en el mismo equipo con una identidad de prueba. Los datos se descartan al finalizar la sesión.
+- Esta entrega reúne las mejoras de Lua, ScriptGuard, personajes, compraventas, copias, directorio y administración acumuladas desde 0.1.10. Las herramientas de autor y los servicios opcionales mantienen sus requisitos propios. La distribución Alpha carece de firma de producción.
+
 - El launcher de Windows permite [abrir Roleplay local](docs/SDK.md#roleplay-local-en-el-launcher) desde una cuenta vinculada en instalaciones de desarrollo preparadas. Al cerrar la ventana, la sesión de cuenta o el launcher, se solicita la desconexión del cliente. La conexión por consola sigue disponible.
 
 - Nuevo [ensayo de capacidad y restauración de recibos](docs/RECEIPT_CAPACITY.md) con dos comunidades sintéticas. El historial visible de cada cuenta conserva dos compras y dos ventas.

@@ -1,5 +1,7 @@
 # Partida de prueba
 
+En Windows x64 puedes [probar Roleplay desde el launcher](LAUNCHER.md#primera-partida-en-la-alpha-0111) sin registro ni compilación. Para probar el movimiento por consola sigue los pasos de esta página.
+
 Puedes usar los paquetes oficiales, configurar servidores y crear y compartir recursos propios. La [licencia de VIMP](../LICENSE.md) reserva a ROCLIC los permisos sobre el código fuente del proyecto.
 
 La Alpha ejecuta un mundo simulado con personajes, un vehículo compartido y objetos

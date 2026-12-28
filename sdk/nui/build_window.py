@@ -40,9 +40,9 @@ def build(package, destination):
     return executable
 
 
-def prepare_launcher(package):
+def prepare_launcher(package, portable=False):
     root = Path(__file__).resolve().parents[2]
-    python = Path(sys.executable).resolve(strict=True)
+    python = root / "runtime/python.exe" if portable else Path(sys.executable).resolve(strict=True)
     if python.name != "python.exe" or not (root / "bin/vimp-launcher.exe").is_file():
         raise ValueError("Use python.exe in a trusted Windows installation of VIMP")
 
@@ -54,6 +54,14 @@ def prepare_launcher(package):
             return hash_value.hexdigest()
 
     files = {"python": digest(python)}
+    if portable:
+        for folder in ("runtime", "examples/roleplay/resources"):
+            for path in sorted((root / folder).rglob("*")):
+                if path.is_file():
+                    files[path.relative_to(root).as_posix()] = digest(path)
+        for name in ("bin/vimp-server.exe", "sdk/roleplay_demo.py", "services/game_invite.py",
+                     "services/status_file.py", "services/private_file.py"):
+            files[name] = digest(root / name)
     for name in ("bin/vimp-client.exe", "bin/vimp-resource.exe", "sdk/nui_preview.py",
                  "sdk/nui/bridge.js", "sdk/nui/windows.js",
                  *("examples/roleplay/client/rp/" + item for item in
@@ -64,7 +72,7 @@ def prepare_launcher(package):
     for name in (*ASSEMBLIES, "WebView2Loader.dll", executable.name):
         files["sdk/nui/windows-x64/" + name] = digest(destination / name)
     with (destination / "launcher.json").open("x", encoding="utf-8") as output:
-        json.dump({"python": str(python), "files": files}, output)
+        json.dump({"python": "runtime/python.exe" if portable else str(python), "files": files}, output)
     return executable
 
 
@@ -73,8 +81,11 @@ if __name__ == "__main__":
     parser.add_argument("package", type=Path)
     parser.add_argument("destination", type=Path, nargs="?")
     parser.add_argument("--launcher", action="store_true", help="Prepare this installed Windows launcher")
+    parser.add_argument("--portable", action="store_true", help="Bundle an installed VIMP runtime")
     args = parser.parse_args()
+    if args.portable and not args.launcher:
+        parser.error("--portable requires --launcher")
     if args.launcher == bool(args.destination):
         parser.error("Specify either a destination or --launcher")
-    print(prepare_launcher(args.package) if args.launcher else build(args.package, args.destination))
+    print(prepare_launcher(args.package, args.portable) if args.launcher else build(args.package, args.destination))
 # ROCLIC

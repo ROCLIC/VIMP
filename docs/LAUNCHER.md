@@ -1,5 +1,15 @@
 # Launcher de Windows
 
+## Primera partida en la Alpha 0.1.11
+
+Descarga el [ZIP de Windows x64](https://vimp-roclic.pages.dev/descargas/), comprueba su suma SHA-256 y extrae la carpeta completa en un directorio local de confianza. Abre **bin/vimp-launcher.exe**, mantén **Observar** y pulsa **Probar Roleplay** antes de iniciar sesión. El ZIP incluye el intérprete y el anfitrión compilado. La ventana necesita .NET Framework 4.8 y [WebView2 Runtime de Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/). La Alpha se distribuye sin firma de producción.
+
+La prueba usa un servidor de una plaza en 127.0.0.1 con puerto dinámico. Crea una clave y una identidad temporales para ese servidor. El destino escrito en el launcher, los perfiles y la invitación manual quedan fuera de la prueba. Al cerrar la ventana o el launcher se retiran el cliente, el servidor y la base temporal. No uses esta sesión para guardar progreso. Un cierre forzado puede dejar archivos temporales.
+
+Para entrar con tu cuenta inicia sesión en un directorio local vinculado. **Roleplay local** usa el servidor privado configurado por su operador. [Guía del servidor](../examples/roleplay/README.md#personajes-de-cuentas-verificadas). El intérprete incluido se reserva para la ventana. Para las herramientas de autor y el panel consulta sus requisitos.
+
+## Conexión directa
+
 El paquete Windows x64 incluye `bin/vimp-launcher.exe`. Inicia un servidor
 o consigue la dirección IPv4 y el puerto de uno activo. Abre el launcher,
 introduce los datos y tu nombre, elige el modo y pulsa **Conectar**. Para descubrir

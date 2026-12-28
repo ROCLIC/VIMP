@@ -12,7 +12,7 @@ class RoleplayWindow {
     static bool configured(const std::filesystem::path &bin);
     HANDLE start(const std::filesystem::path &bin, const std::wstring &port,
                  const std::wstring &account, const std::wstring &metrics,
-                 const std::wstring &invitation);
+                 const std::wstring &invitation, bool demo = false);
     bool active() const { return job_ != nullptr; }
     void stop();
     void poll();

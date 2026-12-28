@@ -116,7 +116,7 @@ install(FILES docs/SCRIPTGUARD.md docs/SDK.md docs/RESOURCES.md docs/RESOURCE_SY
               docs/LUA_API.md DESTINATION docs)
 install(DIRECTORY sdk/types sdk/editor DESTINATION sdk)
 install(FILES sdk/scriptguard.py sdk/guard_authority.py sdk/guard_core.py sdk/guard-requirements.txt DESTINATION sdk)
-install(FILES sdk/resource.schema.json sdk/nui_preview.py sdk/resource_lab.py sdk/bundle.py sdk/repository.py sdk/distribute.py sdk/index.schema.json DESTINATION sdk)
+install(FILES sdk/resource.schema.json sdk/roleplay_demo.py sdk/nui_preview.py sdk/resource_lab.py sdk/bundle.py sdk/repository.py sdk/distribute.py sdk/index.schema.json DESTINATION sdk)
 install(FILES sdk/nui/bridge.js sdk/nui/windows.js sdk/nui/Window.cs sdk/nui/build_window.py DESTINATION sdk/nui)
 install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)
 install(DIRECTORY examples/nui DESTINATION examples)

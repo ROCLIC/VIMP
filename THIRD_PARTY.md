@@ -18,3 +18,7 @@ El material de terceros conserva las licencias de sus titulares.
 Cada incorporación de código de terceros requiere
 revisar la licencia aplicable al archivo, la versión y sus dependencias y conservar
 los avisos correspondientes.
+
+## Paquete portátil de Windows
+
+La Alpha 0.1.11 incluye el anfitrión compilado, las bibliotecas redistribuibles de WebView2 y su licencia en sdk/nui/windows-x64. Requiere un runtime WebView2 instalado. Incluye un subconjunto del [paquete integrable de CPython 3.13.17 x64](https://www.python.org/downloads/release/python-31317/) para el launcher, con el aviso original en runtime/LICENSE.txt. La receta scripts/package_windows.py comprueba el SHA-256 de la descarga antes de extraer los componentes. El intérprete privado no sustituye la instalación de desarrollo.

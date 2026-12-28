@@ -14,18 +14,50 @@ void plain(const fs::path &path) {
     require(flags != INVALID_FILE_ATTRIBUTES && !(flags & FILE_ATTRIBUTE_REPARSE_POINT), "link");
 }
 
-fs::path checked_python(const fs::path &root) {
+void verify_tree(const fs::path &root, const fs::path &folder, const Json &files) {
+    plain(root / folder);
+    std::size_t seen = 0;
+    const auto prefix = folder.generic_string() + "/";
+    for (const auto &entry : fs::recursive_directory_iterator(root / folder)) {
+        plain(entry.path());
+        if (!entry.is_directory()) {
+            const auto key = entry.path().lexically_relative(root).generic_string();
+            require(digest(entry.path()) == files.at(key).get<std::string>(), "portable file");
+            ++seen;
+        }
+    }
+    std::size_t expected = 0;
+    for (const auto &[name, value] : files.items())
+        if (name.starts_with(prefix))
+            ++expected;
+    require(seen && seen == expected, "incomplete portable installation");
+}
+
+fs::path checked_python(const fs::path &root, bool demo) {
     for (const auto *folder : {".", "bin", "sdk", "sdk/nui", "sdk/nui/windows-x64", "examples",
                                "examples/roleplay", "examples/roleplay/client", "examples/roleplay/client/rp"})
         plain(root / folder);
     plain(root / manifest);
-    const auto config = Json::parse(read(root / manifest, 8192));
+    const auto config = Json::parse(read(root / manifest, 16384));
     const auto encoded = config.at("python").get<std::string>();
-    const fs::path python(std::u8string(encoded.begin(), encoded.end()));
+    const bool portable = encoded == "runtime/python.exe";
+    require(portable || !demo, "portable demo required");
+    const fs::path python = portable ? root / "runtime/python.exe" :
+        fs::path(std::u8string(encoded.begin(), encoded.end()));
     require(python.is_absolute() && python.root_name().native().size() == 2 &&
             python.filename() == "python.exe" && encoded.find('\0') == std::string::npos &&
             encoded.find('"') == std::string::npos, "interpreter");
     const auto &files = config.at("files");
+    if (portable) {
+        verify_tree(root, "runtime", files);
+        verify_tree(root, "examples/roleplay/resources", files);
+        plain(root / "services");
+        for (const auto *name : {"bin/vimp-server.exe", "sdk/roleplay_demo.py", "services/game_invite.py",
+                                 "services/status_file.py", "services/private_file.py"}) {
+            plain(root / name);
+            require(digest(root / name) == files.at(name).get<std::string>(), "portable demo");
+        }
+    }
     plain(python);
     require(digest(python) == files.at("python").get<std::string>(), "interpreter");
     for (const auto *name : {"bin/vimp-client.exe", "bin/vimp-resource.exe", "sdk/nui_preview.py",
@@ -69,15 +101,22 @@ bool RoleplayWindow::configured(const fs::path &bin) {
 // ROCLIC
 HANDLE RoleplayWindow::start(const fs::path &bin, const std::wstring &port,
                              const std::wstring &account, const std::wstring &metrics,
-                             const std::wstring &invitation) {
-    require(!active() && configured(bin) && invitation.size() == protocol::join_ticket_size &&
-            !account.empty() && account.size() <= 32, "local window");
+                             const std::wstring &invitation, bool demo) {
+    require(!active() && configured(bin), "local window");
+    if (demo)
+        require(port.empty() && account.empty() && invitation.empty(), "isolated demo");
+    else
+        require(invitation.size() == protocol::join_ticket_size && !account.empty() &&
+                account.size() <= 32, "linked account");
     const auto root = bin.parent_path();
-    const auto python = checked_python(root);
+    const auto python = checked_python(root, demo);
     auto command = L"\"" + python.native() + L"\" -I -S -B sdk/nui_preview.py --bridge"
         L" --tool bin/vimp-resource.exe --client bin/vimp-client.exe"
         L" --window sdk/nui/windows-x64/vimp-window.exe examples/roleplay/client/rp --port " +
         port + L" --launcher-rtt " + metrics;
+
+    if (demo)
+        command = L"\"" + python.native() + L"\" -I -S -B sdk/roleplay_demo.py " + metrics;
 
     Handle job(CreateJobObjectW(nullptr, nullptr));
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};

@@ -1,5 +1,9 @@
 # Matriz de compatibilidad de VIMP
 
+En Windows se probaron las cuatro combinaciones de cliente y servidor de 0.1.10 y 0.1.11 con el recorrido de movimiento de tests/compatibility.py. Cada sesión recibió dos instantáneas distintas y cerró la conexión correctamente. El ensayo no cubre el intercambio de funciones exclusivas de 0.1.11.
+
+## Referencia histórica
+
 A identifica la [Alpha 0.1.10 de Windows](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha), código e91b158 y etiqueta 579b94f. B identifica el desarrollo del bloque 6, instalado desde a3e0ba9. Ambos anuncian 0.1.10 Alpha. Los hashes de los artefactos y la revisión distinguen las compilaciones.
 
 | Servidor | Cliente | Caso probado en Windows x64 |

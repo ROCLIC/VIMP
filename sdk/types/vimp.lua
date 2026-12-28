@@ -1,6 +1,6 @@
 -- ROCLIC
 ---@meta
----VIMP 0.1.10 Alpha
+---VIMP 0.1.11 Alpha
 ---@alias VimpValue string|number|boolean
 
 world = {}

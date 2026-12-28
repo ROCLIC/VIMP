@@ -64,6 +64,7 @@ principal se detallan con sus pruebas en el [progreso de ingeniería](DEVELOPMEN
 | 0.1.8 | Primer escenario por perfil | Selección de recursos y dependencias, puerto simulado, paquetes con guía de arranque y prueba real del cliente |
 | 0.1.9 | Reglas de escenario configurables | Sesiones de jugador en Lua, opciones por recurso y temporizadores comprobados en el puerto |
 | 0.1.10 | Eventos de sesión y búsqueda de servidores | Entrega ordenada de entradas y salidas, mensajes entre recursos del puerto y selección estable en el launcher |
+| 0.1.11 | Roleplay local y cuentas vinculadas | Launcher portátil, ventana de recursos, servidor temporal y compraventas autenticadas |
 | Cuando exista una vía autorizada | Adaptador para GTA VI | Viabilidad técnica y legal verificada, entorno de integración permitido y pruebas verificables |
 
 ## Avance 0.1.0 y siguientes incrementos

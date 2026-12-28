@@ -1,4 +1,4 @@
-# Referencia Lua · VIMP 0.1.10 Alpha
+# Referencia Lua · VIMP 0.1.11 Alpha
 
 Generada con `python scripts/lua_reference.py --tool ruta_al_ejecutable`. Añade `--check` para comparar con los archivos publicados.
 

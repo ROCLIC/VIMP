@@ -253,7 +253,7 @@ def native_window(executable, url, *, hidden=False):
                 time.sleep(0.1)
 
 
-def launcher_handoff(metrics):
+def launcher_connection(metrics):
     import ctypes
     import msvcrt
 
@@ -267,6 +267,11 @@ def launcher_handoff(metrics):
 
     if not connected():
         raise ValueError("Launcher pipe required")
+    return connected
+
+
+def launcher_handoff(metrics):
+    connected = launcher_connection(metrics)
     ticket = sys.stdin.buffer.readline(114)
     account = sys.stdin.buffer.readline(34)
     if not re.fullmatch(rb"[0-9a-f]{112}\n", ticket) or not re.fullmatch(rb"[ -~]{1,32}\n", account):

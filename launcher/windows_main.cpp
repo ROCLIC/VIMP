@@ -68,7 +68,7 @@ struct Launcher {
     HWND directory{}, refresh{}, servers{}, invitation{}, filter{};
     HWND category{}, language{}, quick{}, occupancy{}, view{}, account{}, password{}, login{};
     HWND profiles{}, saveProfile{}, grant{}, activate{}, region{};
-    HWND localJoin{}, roleplayJoin{};
+    HWND localJoin{}, roleplayJoin{}, demo{};
     vimp::RoleplayWindow roleplay{};
     bool requestedWindow = false, closing = false;
     std::future<std::wstring> requestingTicket{};
@@ -206,6 +206,12 @@ void update_join_controls(Launcher &launcher) {
     EnableWindow(launcher.connect, ready);
     EnableWindow(launcher.quick, ready && launcher.bookmarks.quick().has_value());
     EnableWindow(launcher.localJoin, ready && !launcher.session.token.empty());
+    if (launcher.demo) {
+        const bool guest = launcher.session.token.empty();
+        ShowWindow(launcher.demo, guest ? SW_SHOWNA : SW_HIDE);
+        ShowWindow(launcher.roleplayJoin, guest ? SW_HIDE : SW_SHOWNA);
+        EnableWindow(launcher.demo, ready && guest && !launcher.authenticating.valid());
+    }
     if (launcher.roleplayJoin)
         EnableWindow(launcher.roleplayJoin, ready && !launcher.session.token.empty());
 }
@@ -638,6 +644,12 @@ void initialize_controls(Launcher &launcher) {
     if (vimp::RoleplayWindow::configured(sibling_client().parent_path())) {
         launcher.localJoin = button(L"Entrar con cuenta", 522, 481, 164, 127);
         launcher.roleplayJoin = button(L"Roleplay local", 694, 481, 164, 128);
+        std::error_code error;
+        if (std::filesystem::is_regular_file(sibling_client().parent_path().parent_path() /
+                                            "runtime/python.exe", error)) {
+            ShowWindow(launcher.roleplayJoin, SW_HIDE);
+            launcher.demo = button(L"Probar Roleplay", 694, 481, 164, 129);
+        }
         EnableWindow(launcher.roleplayJoin, FALSE);
     } else {
         launcher.localJoin = button(L"Entrar con cuenta local", 522, 481, 336, 127);
@@ -904,6 +916,23 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             (LOWORD(wparam) == 101 || LOWORD(wparam) == 102 || LOWORD(wparam) == 107 ||
              LOWORD(wparam) == 109))
             launcher->requestedPort.clear();
+        if (LOWORD(wparam) == 129 && HIWORD(wparam) == BN_CLICKED) {
+            if (!launcher->demo || launcher->client || launcher->requestingTicket.valid() ||
+                launcher->authenticating.valid() || !launcher->session.token.empty() ||
+                !roleplay_ready(*launcher))
+                return 0;
+            try {
+                JoinEnvironment clear(L"");
+                launcher->client = launcher->roleplay.start(sibling_client().parent_path(), L"", L"",
+                                                            launcher->latency.create(), L"", true);
+                update_join_controls(*launcher);
+                SetWindowTextW(launcher->status, L"Prueba local temporal. Los datos se descartan al salir.");
+            } catch (const std::exception &) {
+                launcher->latency.reset();
+                SetWindowTextW(launcher->status, L"Comprueba que has extraído el ZIP completo en una carpeta nueva.");
+            }
+            return 0;
+        }
         if ((LOWORD(wparam) == 127 || LOWORD(wparam) == 128) && HIWORD(wparam) == BN_CLICKED) {
             try {
                 join_with_account(*launcher, LOWORD(wparam) == 128);
