@@ -39,8 +39,10 @@ def rejected(function, *args):
 
 
 @contextmanager
-def local(home, rate=120):
+def local(home, rate=120, clock=None):
     with authority.Authority(home, 0, rate) as http:
+        if clock is not None:
+            http.clock = clock
         thread = threading.Thread(target=http.serve_forever, daemon=True)
         thread.start()
         try:
@@ -186,9 +188,13 @@ def exercise(root, binary):
         rejected(sdk.exchange, origin, req)
         rejected(sdk.exchange, origin, dict(req, nonce="0" * 32))
         rejected(sdk.exchange, "http://invalid.example", req)
-        with local(vault, 1) as limited:
+        instant = 59.75
+        with local(vault, 1, lambda: instant) as limited:
             sdk.exchange(limited, g.request(device, free, "harbor", "1.0.0", "server"))
-            rejected(sdk.exchange, limited, g.request(device, free, "harbor", "1.0.0", "server"))
+            for instant in (60.0, 119.5):
+                rejected(sdk.exchange, limited, g.request(device, free, "harbor", "1.0.0", "server"))
+            instant = 119.75
+            sdk.exchange(limited, g.request(device, free, "harbor", "1.0.0", "server"))
         print("PASS replay, forged requests, plaintext remote transport and rate limit rejection", flush=True)
         original = path.read_bytes()
         lease, package = g.split(original)

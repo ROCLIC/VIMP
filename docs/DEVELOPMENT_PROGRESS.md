@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## ScriptGuard · ventana móvil
+
+En la [CI de 0a0fc2f](https://github.com/ROCLIC/VIMP/actions/runs/52360459143) falló el límite de activaciones en Windows. Se reprodujo localmente con una petición a 59,75 s y otra a 60,00 s del reloj monotónico. El contador por minuto fijo admitía ambas con cuota uno. La ventana móvil rechaza la segunda y el intento a 119,50 s y admite a 119,75 s. Solo se controla el reloj del contador. Las solicitudes, el servidor HTTP y la validación de licencias usan la ruta de integración local con claves efímeras. Pasó la integración de ScriptGuard en Windows LLVM-MinGW. La comprobación local de saturación verificó los límites de direcciones e intentos y la liberación a los 60 s.
+
 ## Launcher · recuperación del guardado local
 
 En 3a6e027, con el archivo principal bloqueado y un temporal anterior con el mismo identificador de proceso, launcher-smoke reprodujo la desaparición del temporal. El guardado ahora exige creación exclusiva, verifica el tamaño, los bytes escritos y el vaciado de búferes antes del reemplazo. La prueba confirma que se mantienen los bytes originales, el favorito visible y el temporal anterior. Al liberar el bloqueo, el reintento cambia el favorito, conserva el historial y no deja temporales nuevos. Windows LLVM-MinGW Release pasó 4/4 en 18,67 s y 57/57 en la suite completa con dos procesos en 280,87 s. El bloqueo de archivo no reproduce un corte eléctrico. Se mantiene la nota del launcher hasta revisar la distribución.

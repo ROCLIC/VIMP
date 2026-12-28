@@ -1,5 +1,6 @@
 # ROCLIC
 """Local administration and transactional issuance for ScriptGuard."""
+from collections import deque
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import re
@@ -237,14 +238,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         server = self.server
-        minute = int(time.monotonic() // 60)
-        if minute != server.minute:
-            server.minute, server.attempts = minute, {}
-        address = self.client_address[0]
-        if len(server.attempts) >= 4096 or server.attempts.get(address, 0) >= server.rate:
+        if not server.admit(self.client_address[0]):
             self.send_error(429)
             return
-        server.attempts[address] = server.attempts.get(address, 0) + 1
         try:
             size = int(self.headers["Content-Length"])
             g.require(self.path == "/v1/activate" and 0 < size <= 4096 and
@@ -272,8 +268,26 @@ class Handler(BaseHTTPRequestHandler):
 class Authority(HTTPServer):
     def __init__(self, home, port, rate=120):
         g.require(1 <= rate <= 10000)
-        self.home, self.rate, self.minute, self.attempts = home, rate, -1, {}
+        self.clock = time.monotonic
+        self.home, self.rate = home, rate
+        self.attempts = {}
+        self.recent = deque()
         super().__init__(("127.0.0.1", port), Handler)
+
+    def admit(self, address):
+        """Count admitted attempts in (now - 60, now] on the single HTTPServer thread."""
+        now = self.clock()
+        while self.recent and self.recent[0][0] <= now - 60:
+            _, previous = self.recent.popleft()
+            self.attempts[previous] -= 1
+            if not self.attempts[previous]:
+                del self.attempts[previous]
+        count = self.attempts.get(address, 0)
+        if count >= self.rate or len(self.recent) >= 65536 or (not count and len(self.attempts) >= 4096):
+            return False
+        self.recent.append((now, address))
+        self.attempts[address] = count + 1
+        return True
 
     def get_request(self):
         sock, address = super().get_request()
