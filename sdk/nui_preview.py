@@ -19,13 +19,23 @@ MIME = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/ja
         ".txt": "text/plain", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2"}
 
 
+def _tool_environment():
+    environment = dict(os.environ)
+    environment.pop("VIMP_JOIN_TICKET", None)
+    return environment
+
+
+def _inspect(tool, folder):
+    return json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8, env=_tool_environment()))
+
+
 @contextmanager
-def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None):
+def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None, supervised=False):
     if live is not None and not bridge:
         raise ValueError("A connected client needs the explicit bridge option")
     if ticket and not live:
         raise ValueError("Invitations require a connected client")
-    packet = json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8))
+    packet = _inspect(tool, folder)
     prefix = "/" + secrets.token_hex(20) + "/"
     files = {prefix + name: bytes.fromhex(value) for name, value in packet["files"].items()}
 
@@ -141,9 +151,8 @@ def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None):
             files[key] = files[key].replace(b"__VIMP_PAGE__", page.encode("ascii"))
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         if bridge:
+            environment = _tool_environment()
             command = [tool, "nui-host", folder]
-            environment = dict(os.environ)
-            environment.pop("VIMP_JOIN_TICKET", None)
             if live:
                 client, port, name = live
                 if type(port) is not int or not 1 <= port <= 65535:
@@ -172,7 +181,8 @@ def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None):
                 watchdog.cancel()
         worker.start()
         try:
-            yield "http://" + address + prefix + packet["page"]
+            url = "http://" + address + prefix + packet["page"]
+            yield (url, host if bridge else None) if supervised else url
         finally:
             with lifecycle:
                 retired = True
@@ -186,6 +196,64 @@ def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None):
                     host.kill()
                     host.wait()
                 host.stdout.close()
+
+
+@contextmanager
+def native_window(executable, url, *, hidden=False):
+    """Own one native UI process, its lifetime pipe and its temporary WebView2 profile."""
+    if sys.platform != "win32":
+        raise ValueError("The native WebView2 window requires Windows x64")
+    command = [executable.resolve(strict=True)]
+    if hidden:
+        command.append("--hidden")
+    allowed = {"APPDATA", "LOCALAPPDATA", "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP",
+               "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "USERPROFILE",
+               "ALLUSERSPROFILE", "PROGRAMDATA", "USERNAME", "USERDOMAIN", "COMSPEC",
+               "SYSTEMDRIVE", "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS"}
+    environment = {key: value for key, value in os.environ.items() if key.upper() in allowed}
+    folder = tempfile.TemporaryDirectory(prefix="vimp-webview-")
+    try:
+        process = subprocess.Popen(command, cwd=folder.name, env=environment, stdin=subprocess.PIPE,
+                                   stdout=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            process.stdin.write(url.encode("ascii") + b"\n")
+            process.stdin.flush()
+            yield process
+        finally:
+            try:
+                process.stdin.close()
+            except BrokenPipeError:
+                pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                raise RuntimeError("Native VIMP window did not close")
+    finally:
+        # The browser process can briefly retain file locks after the controller exits.
+        deadline = time.monotonic() + 8
+        while True:
+            try:
+                folder.cleanup()
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.1)
+
+
+def run_window(executable, url, host, *, hidden=False):
+    with native_window(executable, url, hidden=hidden) as window:
+        while window.poll() is None:
+            if host is not None and host.poll() is not None:
+                raise RuntimeError("The VIMP interface owner exited")
+            try:
+                window.wait(timeout=0.2)
+            except subprocess.TimeoutExpired:
+                pass
+        if window.returncode:
+            raise RuntimeError(f"Native VIMP window failed ({window.returncode})")
 
 
 class PreviewSession:
@@ -219,7 +287,7 @@ class PreviewSession:
             self.url = None
 
 def inspect_bundle(tool, folder):
-    packet = json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8))
+    packet = _inspect(tool, folder)
     files = {}
     for name, value in packet["files"].items():
         data = bytes.fromhex(value)
@@ -240,7 +308,7 @@ def test_page(browser, url):
         process = subprocess.run([browser, "--headless", "--no-first-run",
                                   "--disable-background-networking", "--user-data-dir=" + profile,
                                   "--virtual-time-budget=3000", "--dump-dom", url],
-                                 capture_output=True, timeout=25, check=True)
+                                 capture_output=True, timeout=25, check=True, env=_tool_environment())
         report = TestReport()
         report.feed(process.stdout.decode("utf8", errors="replace"))
         if not report.passed:
@@ -260,18 +328,30 @@ def main():
     parser.add_argument("--client", type=Path, help="Connect the interface to a local VIMP client")
     parser.add_argument("--port", type=int, default=30120)
     parser.add_argument("--name", default="Player")
+    parser.add_argument("--window", type=Path, help="Run a trusted local vimp-window.exe instead of a browser tab")
     parser.add_argument("--open", action="store_true", help="Open the local page in the default browser")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
+    if args.window and (args.test or args.inspect or args.open or sys.platform != "win32"):
+        parser.error("--window requires Windows and cannot be used with --open, --inspect or --test")
+    if args.window and not args.window.is_file():
+        parser.error("Expected a compiled vimp-window.exe")
     if args.client and (not args.bridge or args.inspect):
         parser.error("--client requires --bridge and a running interface")
-    ticket = os.environ.pop("VIMP_JOIN_TICKET", None) if args.client else None
+    invitation = os.environ.pop("VIMP_JOIN_TICKET", None)
+    ticket = invitation if args.client else None
     live = (args.client.resolve(), args.port, args.name) if args.client else None
     if args.inspect:
         print(json.dumps(inspect_bundle(args.tool.resolve(), args.folder), sort_keys=True))
         return
     with preview(args.tool.resolve(), args.folder, bridge=args.bridge, live=live, ticket=ticket,
-                 trace=log_trace if args.trace else None) as url:
+                 trace=log_trace if args.trace else None, supervised=True) as (url, host):
+        if args.window:
+            try:
+                run_window(args.window, url, host)
+            except KeyboardInterrupt:
+                pass
+            return
         if args.open:
             import webbrowser
             webbrowser.open(url)

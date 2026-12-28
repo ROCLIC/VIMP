@@ -117,7 +117,7 @@ install(FILES docs/SCRIPTGUARD.md docs/SDK.md docs/RESOURCES.md docs/RESOURCE_SY
 install(DIRECTORY sdk/types sdk/editor DESTINATION sdk)
 install(FILES sdk/scriptguard.py sdk/guard_authority.py sdk/guard_core.py sdk/guard-requirements.txt DESTINATION sdk)
 install(FILES sdk/resource.schema.json sdk/nui_preview.py sdk/resource_lab.py sdk/bundle.py sdk/repository.py sdk/distribute.py sdk/index.schema.json DESTINATION sdk)
-install(FILES sdk/nui/bridge.js sdk/nui/windows.js DESTINATION sdk/nui)
+install(FILES sdk/nui/bridge.js sdk/nui/windows.js sdk/nui/Window.cs sdk/nui/build_window.py DESTINATION sdk/nui)
 install(DIRECTORY examples/roleplay examples/persistence DESTINATION examples)
 install(DIRECTORY examples/nui DESTINATION examples)
 install(DIRECTORY configs DESTINATION .)
@@ -359,6 +359,13 @@ if(VIMP_BUILD_TESTS)
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")
   set_tests_properties(vimp-invite-smoke PROPERTIES TIMEOUT 25)
   if(WIN32)
+    set(VIMP_WEBVIEW2_PACKAGE "" CACHE FILEPATH "Local Microsoft.Web.WebView2 1.0.4402.50 package for native window tests")
+    if(VIMP_WEBVIEW2_PACKAGE)
+      add_test(NAME vimp-nui-native-window COMMAND "${Python3_EXECUTABLE}" -B
+        "${PROJECT_SOURCE_DIR}/tests/nui_native_window.py"
+        --package "${VIMP_WEBVIEW2_PACKAGE}" --bin-dir "$<TARGET_FILE_DIR:vimp-client>")
+      set_tests_properties(vimp-nui-native-window PROPERTIES TIMEOUT 100)
+    endif()
     add_test(NAME vimp-launcher-update COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/launcher_update.py"
       --bin-dir "$<TARGET_FILE_DIR:vimp-launcher>")
     set_tests_properties(vimp-launcher-update PROPERTIES TIMEOUT 100)
