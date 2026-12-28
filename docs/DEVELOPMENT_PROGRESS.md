@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Escala y tiempo de arranque del launcher
+
+Una compilación de laboratorio forzó la escala del contenido a 64, 80, 96, 120, 144 y 192 sobre el mismo escritorio Windows. Con la escala compacta el cálculo anterior restaba demasiado poco para el marco y recortaba el pie. Se usa ahora el marco del sistema para determinar el área disponible y se centra la ventana. Se revisaron 30 vistas y 702 controles visibles contando repeticiones, sin recortes exteriores ni solapes superiores a un píxel entre controles hermanos tras el cambio. La prueba de acceso comprueba también los límites del pie. Quedan por medir pantallas físicas de distinta densidad, cambios de monitor y áreas menores que el mínimo admitido.
+
+Se carga la misma portada en paralelo a la creación de controles cuando el sistema lo permite. La ventana espera al resultado antes de mostrarse. En 16 pares alternos sobre el mismo equipo, el recorrido completo de --vimp-health bajó de 124,44 a 89,75 ms de mediana. El control de búsqueda pasó de 117,69 a 82,70 ms con el catálogo local de 500 entradas. La mediana de filtrado fue 1,16 y 1,15 ms, respectivamente. El tiempo de carga del catálogo subió de 27,50 a 41,36 ms. La memoria residente fue 18,44 y 18,48 MiB. La referencia secuencial se compiló con el ajuste de marco y selectores de laboratorio inactivos, en la misma configuración LLVM-MinGW. Son tiempos en el equipo de desarrollo con otras pruebas en curso. No miden una primera ejecución en una máquina limpia.
+
 ## Instalador portátil para la vista previa 51f9ad2
 
 El generador conserva la huella del ZIP público por defecto. El modo explícito de vista previa admite únicamente el ZIP de prueba con la huella fijada en scripts/build_setup.py. Un paquete recompilado puede tener otra huella y requiere una revisión separada. Los ensayos cruzados de los dos paquetes y dos ensayos con un byte alterado fallaron antes de crear el destino, como se esperaba. La comprobación de suma no sustituye una firma del editor.

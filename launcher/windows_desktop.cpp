@@ -112,7 +112,11 @@ void Desktop::prepare(HWND parent, UINT resolution) {
     tips = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX,
                            0, 0, 0, 0, window, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (tips) SendMessageW(tips, TTM_SETMAXTIPWIDTH, 0, scale(350));
-    cover = artwork(scale(width), scale(352));
+}
+
+HBITMAP Desktop::loadCover(UINT resolution) {
+    const int scaleDpi = static_cast<int>(resolution);
+    return artwork(MulDiv(width, scaleDpi, 96), MulDiv(352, scaleDpi, 96));
 }
 
 void Desktop::track(HWND control, Screen screen) {

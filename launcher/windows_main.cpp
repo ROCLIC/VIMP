@@ -752,14 +752,14 @@ void initialize_controls(Launcher &launcher) {
         return field;
     };
     const auto version = vimp::version;
-    label(std::wstring(version.begin(), version.end()).c_str(), 152, 26, 92, 202);
+    label(std::wstring(version.begin(), version.end()).c_str(), 152, 26, 102, 202);
     button(L"Inicio", 257, 2, 84, 301, 71);
     button(L"Servidores", 349, 2, 116, 302, 71);
     button(L"Cuenta", 473, 2, 94, 303, 71);
     button(L"Ajustes", 575, 2, 94, 304, 71);
     ui.tooltip(button(L"Consola   F8", 711, 2, 126, 305, 71), L"F8 abre y cierra la consola local.");
     launcher.ping = label(L"Ping sin muestra", 873, 26, 175, 121);
-    launcher.status = label(L"Elige una opción para empezar.",51,636,631,105,44);
+    launcher.status = label(L"Elige una opción para empezar.",51,636,631,105,42);
     launcher.phase = label(L"",699,642,177,334);
     launcher.leave = button(L"Desconectar",882,634,144,333,37);
     EnableWindow(launcher.leave,FALSE);
@@ -1376,12 +1376,19 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
         return startup.code;
     SetProcessDPIAware();
     Launcher launcher{instance};
+    // Windows draws the frame at system DPI even when the content must shrink.
     launcher.dpi = GetDpiForSystem();
+    RECT frame{};
+    if (!AdjustWindowRectExForDpi(&frame, window_style, FALSE, 0, launcher.dpi))
+        return 1;
+    const auto frameWidth = frame.right - frame.left;
+    const auto frameHeight = frame.bottom - frame.top;
     RECT work{};
-    if (SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0)) {
-        const auto fit = std::min((work.right - work.left - 16) * 96 / vimp::Desktop::width,
-                                  (work.bottom - work.top - 64) * 96 / vimp::Desktop::height);
-        launcher.dpi = std::min(launcher.dpi,static_cast<UINT>(std::max(64L,fit)));
+    const bool hasWorkArea = SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0) != FALSE;
+    if (hasWorkArea) {
+        const auto fit = std::min((work.right - work.left - frameWidth - 12) * 96 / vimp::Desktop::width,
+                                  (work.bottom - work.top - frameHeight - 12) * 96 / vimp::Desktop::height);
+        launcher.dpi = std::min(launcher.dpi, static_cast<UINT>(std::max(64L, fit)));
     }
     WNDCLASSW type{};
     type.lpfnWndProc = handle_window;
@@ -1391,11 +1398,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
     type.lpszClassName = class_name;
     if (!RegisterClassW(&type))
         return 1;
-    RECT size{0, 0, launcher.scale(vimp::Desktop::width), launcher.scale(vimp::Desktop::height)};
-    AdjustWindowRectExForDpi(&size, window_style, FALSE, 0, launcher.dpi);
+    const int width = launcher.scale(vimp::Desktop::width) + frameWidth;
+    const int height = launcher.scale(vimp::Desktop::height) + frameHeight;
+    const int x = hasWorkArea ? work.left + std::max(0L, (work.right - work.left - width) / 2) : CW_USEDEFAULT;
+    const int y = hasWorkArea ? work.top + std::max(0L, (work.bottom - work.top - height) / 2) : CW_USEDEFAULT;
+    // Decode into a detached bitmap while the UI thread creates the controls.
+    auto artwork = std::async(std::launch::async | std::launch::deferred,
+                              vimp::Desktop::loadCover, launcher.dpi);
     const auto window = CreateWindowExW(
-        0, class_name, L"VIMP", window_style, CW_USEDEFAULT, CW_USEDEFAULT, size.right - size.left,
-        size.bottom - size.top, nullptr, nullptr, instance, &launcher);
+        0, class_name, L"VIMP", window_style, x, y, width, height, nullptr, nullptr, instance, &launcher);
+    launcher.desktop.cover = artwork.get();
     if (!window)
         return 1;
     if (std::string_view(arguments) == "--vimp-health") {

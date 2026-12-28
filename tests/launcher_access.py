@@ -24,6 +24,20 @@ def check_access(binary, root):
             wait_for_exit(child, 5)
 
 
+def check_footer(window):
+    user32.GetClientRect.argtypes = [wintypes.HWND, wintypes.LPVOID]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, wintypes.LPVOID]
+    user32.MapWindowPoints.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPVOID, wintypes.UINT]
+    area = wintypes.RECT()
+    assert user32.GetClientRect(window, byref(area))
+    for item in (105, 333, 334):
+        box = wintypes.RECT()
+        assert user32.GetWindowRect(user32.GetDlgItem(window, item), byref(box))
+        user32.MapWindowPoints(None, window, byref(box), 2)
+        assert 0 <= box.left < box.right <= area.right, item
+        assert 0 <= box.top < box.bottom <= area.bottom, item
+
+
 def traverse(window, desktop, root):
     def field(item):
         return eventually(lambda: user32.GetDlgItem(window, item))
@@ -68,6 +82,7 @@ def traverse(window, desktop, root):
     account = [113, 114, 115, 125, 126]
     assert set(fields) == set(servers + [107, 106] + account)
     cycle(home + nav)
+    check_footer(window)
     key(314, 9)
     eventually(lambda: focus() == field(311))
     key(311, 13)

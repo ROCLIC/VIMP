@@ -29,6 +29,7 @@ struct Desktop {
     Desktop(const Desktop &) = delete;
     Desktop &operator=(const Desktop &) = delete;
     ~Desktop();
+    static HBITMAP loadCover(UINT resolution);
     void prepare(HWND parent, UINT resolution);
     void track(HWND control, Screen screen);
     void tooltip(HWND control, const wchar_t *hint) const;
