@@ -132,15 +132,21 @@ namespace Vimp.Setup {
         }
 
         void CheckIdle() {
-            foreach (string name in new[] { Entry, @"bin\vimp-client.exe", @"bin\vimp-server.exe",
-                                           @"runtime\python.exe", @"sdk\nui\windows-x64\vimp-window.exe" }) {
-                string path = CheckedPath(Folder, name);
-                if (!File.Exists(path)) continue;
-                try {
-                    using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {}
-                } catch (IOException) {
-                    throw new IOException("Cierra VIMP, el servidor y la ventana de Roleplay antes de continuar.");
-                }
+            foreach (string name in files.Keys)
+                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    CheckWritable(name);
+        }
+
+        void CheckWritable(string name) {
+            string path = CheckedPath(Folder, name);
+            if (!File.Exists(path)) return;
+            try {
+                if ((File.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
+                    throw new UnauthorizedAccessException();
+                using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {}
+            } catch (Exception error) {
+                if (!(error is IOException || error is UnauthorizedAccessException)) throw;
+                throw new IOException("Cierra VIMP y comprueba el bloqueo y los permisos de escritura de " + name, error);
             }
         }
 
@@ -209,7 +215,10 @@ namespace Vimp.Setup {
             VerifyPackage();
             RequireOwned();
             CheckIdle();
-            foreach (string name in files.Keys) CheckedPath(Folder, name);
+            CheckWritable(Marker);
+            foreach (string name in files.Keys) {
+                if (Matches(Folder, name)) CheckWritable(name);
+            }
             Shortcut(true);
             RemoveKnown(Folder);
             return Present ? "Se conservaron archivos añadidos o modificados en " + Folder :

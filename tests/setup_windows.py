@@ -7,6 +7,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import tempfile
 from unittest.mock import patch
@@ -112,6 +113,16 @@ def check(exe, archive, root):
             action("Cerrar")
         prior, = target.parent.glob("Anterior-*")
         assert (prior / script).read_bytes() == b"fixture"
+        (target / script).chmod(stat.S_IREAD)
+        try:
+            with wizard(desktop, setup, "Desinstalar") as action:
+                action("Sí, desinstalar")
+                action("No se pudo completar la operación", False)
+                action("Cerrar")
+            verify()
+            assert (target / ".vimp-install").is_file()
+        finally:
+            (target / script).chmod(stat.S_IWRITE)
         extra = target / "personal.txt"
         extra.write_text("personal")
         (target / script).write_bytes(b"custom")
@@ -125,7 +136,7 @@ def check(exe, archive, root):
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert extra.read_text() == "personal" and (target / script).read_bytes() == b"custom"
-    print("Setup passed: install, rollback, 210 hashes, shortcut, launch, repair, retained edits, uninstall and ownership refusal")
+    print("Setup passed: install, rollback, 210 hashes, shortcut, launch, repair, read-only refusal, retained edits, uninstall and ownership refusal")
 
 
 if __name__ == "__main__":
