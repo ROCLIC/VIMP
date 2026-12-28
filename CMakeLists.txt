@@ -261,6 +261,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-roleplay-accounts COMMAND "${Python3_EXECUTABLE}" -B
     "${PROJECT_SOURCE_DIR}/tests/roleplay_accounts.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-roleplay-accounts PROPERTIES TIMEOUT 100)
+  add_test(NAME vimp-receipt-capacity COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/receipt_capacity.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
+  set_tests_properties(vimp-receipt-capacity PROPERTIES TIMEOUT 120)
   add_test(NAME vimp-roleplay-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/roleplay_smoke.py" --bin-dir "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-roleplay-smoke PROPERTIES TIMEOUT 180)

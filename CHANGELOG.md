@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Nuevo [ensayo de capacidad y restauración de recibos](docs/RECEIPT_CAPACITY.md) con dos comunidades sintéticas. El historial visible de cada cuenta conserva dos compras y dos ventas.
+
 - Nueva [ventana de recursos para Windows x64](docs/SDK.md#ventana-nativa-del-sdk-en-windows) de uso opcional. Se abre desde el SDK con un perfil temporal. El cierre de la ventana finaliza la sesión local. El navegador externo conserva su recorrido independiente.
 
 - El recurso de roleplay muestra las dos últimas compras y las dos últimas ventas confirmadas de cada cuenta en la consola y en la interfaz local. Las carteras y los recibos se actualizan juntos. [Uso y compatibilidad](examples/roleplay/README.md#recibos-de-mi-cuenta).

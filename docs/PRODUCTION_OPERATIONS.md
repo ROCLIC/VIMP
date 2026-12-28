@@ -2,6 +2,10 @@
 
 Esta guía corresponde a la rama de desarrollo. Las pruebas usan el mundo simulado. Los ejecutables publicados de la Alpha 0.1.10 conservan sus funciones originales.
 
+## Límites del almacenamiento de compraventas
+
+El recurso mantiene dos recibos recientes de cada tipo por cuenta. El [ensayo de capacidad y recuperación](RECEIPT_CAPACITY.md) usa una base temporal, dos comunidades y cuotas de prueba. Las tablas del ensayo no forman parte de una instalación de producción. Mantén copias coordinadas de los recursos y sus vínculos de cuenta.
+
 ## Recuperar un directorio
 
 El [procedimiento de recuperación](DIRECTORY_RECOVERY.md) crea una imagen independiente. Protege esa imagen y conserva su huella en un lugar de confianza separado. No abras el tráfico hasta comprobar los permisos y restablecer las credenciales bajo control de cada titular.
