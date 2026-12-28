@@ -4,7 +4,7 @@ from ctypes import Structure, byref, sizeof, wintypes
 import os
 from pathlib import Path
 from unittest.mock import patch
-from launcher_smoke import eventually, find_window, user32
+from launcher_smoke import eventually, find_window, send, set_text, user32
 from launcher_desktop import isolated, launcher_desktop, wait_for_exit
 
 
@@ -37,17 +37,69 @@ def traverse(window, desktop, root):
         return info.focus
 
     fields = [101, 102, 103, 104, 109, 1, 119, 113, 114, 115, 125, 126, 107, 106, 110, 124, 111, 112, 118, 122, 123]
-    for item in fields:
-        handle = field(item)
-        try:
-            eventually(lambda: focus() == handle, timeout=2)
-        except AssertionError as error:
-            current = focus()
-            actual = user32.GetDlgCtrlID(current) if current else None
-            raise AssertionError(f"Expected focus on {item}, got {actual}") from error
-        assert user32.PostMessageW(handle, 0x0100, 9, 0)
-        assert user32.PostMessageW(handle, 0x0101, 9, 0)
+    def key(item, code):
+        assert user32.PostMessageW(field(item), 0x0100, code, 0)
+        assert user32.PostMessageW(field(item), 0x0101, code, 0)
+
+    def cycle(items):
+        for item in [*items, items[0]]:
+            handle = field(item)
+            try:
+                eventually(lambda: focus() == handle, timeout=2)
+            except AssertionError as error:
+                current = focus()
+                actual = user32.GetDlgCtrlID(current) if current else None
+                raise AssertionError(f"Expected focus on {item}, got {actual}") from error
+            key(item, 9)
+        eventually(lambda: focus() == field(items[1]))
+
+    def click(item):
+        send(window, 0x0111, item, field(item))
+
+    def content(item):
+        from ctypes import create_unicode_buffer, addressof
+        value = create_unicode_buffer(2048)
+        send(field(item), 0x000D, len(value), addressof(value))
+        return value.value
+
+    nav = [301, 302, 303, 304, 305]
+    home = [310, 314, 311, 312, 313]
+    servers = [110, 124, 118, 122, 123, 111, 112, 101, 102, 103, 104, 109, 1, 119]
+    account = [113, 114, 115, 125, 126]
+    assert set(fields) == set(servers + [107, 106] + account)
+    cycle(home + nav)
+    click(302)
+    cycle(servers + nav + [107, 106])
+    click(303)
+    cycle(account + [315] + nav)
+    click(304)
+    cycle([320, 322, 323, 324, 325, 326, 327] + nav + [321])
+    assert "vimp-client.exe" in content(321)
+    key(322, 0x77)
+    cycle([330, 331] + nav + [332])
+    set_text(field(330), "untrusted-argument")
+    key(330, 13)
+    eventually(lambda: "no permitido" in content(332))
+    assert "untrusted-argument" not in content(332) and not content(330)
+    for cmd, expected in [("cuenta", "denegado"), ("estado", "Cliente cerrado"),
+                          ("ping", "sin muestra"), ("listas", "Favoritos: 0")]:
+        set_text(field(330), cmd)
+        click(331)
+        assert expected in content(332)
+    set_text(field(330), "limpiar")
+    click(331)
+    assert not content(332)
+    key(330, 0x77)
+    eventually(lambda: focus() == field(320))
+    click(311)
+    assert send(field(111), 0x0147) == 1
+    click(301)
+    click(312)
+    assert send(field(111), 0x0147) == 2
+    click(301)
+    click(314)
     eventually(lambda: focus() == field(101))
+    fields.extend(nav + home + [315, 320, 321, 322, 323, 324, 325, 326, 327, 330, 331, 332])
     # ROCLIC
     handles = ",".join(str(field(item)) for item in fields)
     command = """

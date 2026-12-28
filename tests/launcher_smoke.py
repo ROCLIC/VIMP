@@ -66,12 +66,30 @@ def check_directory_validation(window):
                                       ([dict(entry, name="Muelle\u202e1")], 0),
                                       ([dict(entry, name="Muelle\x00oculto")], 0),
                                       ([dict(entry, host="224.0.0.1")], 0),
+                                      ([dict(entry,tags=["test","test"])], 0),
+                                      ([dict(entry,tags=["<invalid>"])], 0),
+                                      ([dict(entry,tags=["tag"] * 9)], 0),
                                       (None, 0), ([entry], 1)):
                 fixture.payload = json.dumps({"servers": records}).encode() if records else (
                     b'{"servers":[{"host":"127.0.0.1","name":"Dock","port":1,"port":2}]}')
                 send(window, 0x0111, 106, refresh)
                 eventually(lambda: user32.IsWindowEnabled(refresh))
                 assert send(listing, 0x0146) == expected, records
+            records = [dict(entry, id="s"+str(i), port=30120+i, players=n, capacity=10,
+                            tags=["lago" if i==3 else "urbano"]) for i,n in enumerate((10, 3, 8, 9))]
+            fixture.payload = json.dumps({"servers": records}).encode()
+            send(window,0x0111,106,refresh)
+            eventually(lambda: user32.IsWindowEnabled(refresh))
+            search = user32.GetDlgItem(window,110)
+            set_text(search,"URBANO")
+            assert send(listing,0x0146) == 3
+            send(window,0x0111,316,user32.GetDlgItem(window,316))
+            assert send(listing,0x0147) == 2
+            set_text(search,"#lago")
+            assert send(listing,0x0146) == 1
+            set_text(search,"")
+            set_text(user32.GetDlgItem(window,107),"http://127.0.0.1:2")
+            assert send(listing,0x0146) == 0
         finally:
             fixture.shutdown()
             worker.join()

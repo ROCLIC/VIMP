@@ -11,6 +11,7 @@ struct DirectoryEntry {
     unsigned players = 0, capacity = 0;
     bool online = true;
     std::string language{}, category{}, region{};
+    std::wstring tags{};
 };
 
 struct PlayerProfile {

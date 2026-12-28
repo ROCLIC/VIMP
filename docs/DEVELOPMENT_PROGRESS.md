@@ -2,6 +2,10 @@
 
 ## Launcher de Windows · interfaz y acceso
 
+La presentación Win32 en windows_desktop usa una ilustración original integrada en los recursos del ejecutable, GDI+ para escalarla al inicio y controles nativos para conservar el teclado y UI Automation. La portada se separa de Servidores, Cuenta, Ajustes y Consola. Se reutilizan el protocolo C++23, el cliente, el gestor de procesos, el canal de actualización, el SDK, la persistencia y las sesiones. Los datos de búsqueda se descartan si cambia el origen. Se conservan los accesos privados con invitación y las pruebas locales. La consola F8 admite solo consultas locales y limpieza del registro en memoria.
+
+Se probaron los cuatro recorridos de CTest del launcher en Windows, con inventario de nombres accesibles y navegación por teclado en las cinco vistas, rechazo de órdenes no permitidas, búsqueda por etiquetas y sugerencias sobre respuestas HTTP locales. Se amplió la prueba de foco de la ventana única manteniendo los 21 identificadores del recorrido original.
+
 Al repetir las cuatro pruebas del launcher en 1c9affe se reprodujo una carrera de inicialización. La ventana exponía el botón de entrada local habilitado antes de comprobar la sesión. Se crean deshabilitados los accesos con cuenta y la conexión rápida hasta confirmar sus requisitos. Las comprobaciones de sesión al procesar las acciones se conservan.
 
 ## Primer incremento de distribución del launcher para Windows

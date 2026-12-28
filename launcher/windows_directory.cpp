@@ -260,6 +260,20 @@ std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {
         if (item.category.size() > 32 || item.category.find_first_not_of(
                 "abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos)
             throw std::invalid_argument("Invalid category");
+        if (entry.contains("tags")) {
+            const auto &tags = entry.at("tags");
+            if (!tags.is_array() || tags.size() > 8) throw std::invalid_argument("Invalid tags");
+            std::vector<std::string> seen;
+            for (const auto &value : tags) {
+                const auto tag = value.get<std::string>();
+                if (tag.empty() || tag.size() > 20 || tag.front() == '-' ||
+                    tag.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-") != std::string::npos ||
+                    std::ranges::find(seen,tag) != seen.end())
+                    throw std::invalid_argument("Invalid directory tag");
+                seen.push_back(tag);
+                item.tags += L" #" + std::wstring(tag.begin(),tag.end());
+            }
+        }
         result.push_back(std::move(item));
     }
     return result;

@@ -125,13 +125,18 @@ install(DIRECTORY examples/scripts examples/resources examples/scenarios DESTINA
 install(DIRECTORY services DESTINATION . FILES_MATCHING
   PATTERN "*.py" PATTERN "*.html" PATTERN "*.css" PATTERN "*.js" PATTERN "__pycache__" EXCLUDE)
 if(WIN32)
+  enable_language(RC)
+  add_library(vimp-art OBJECT launcher/windows_art.rc)
+  target_include_directories(vimp-art PRIVATE "${PROJECT_SOURCE_DIR}/launcher")
+  set_property(SOURCE launcher/windows_art.rc APPEND PROPERTY OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/launcher/harbor.png")
   add_executable(vimp-launcher WIN32 launcher/windows_main.cpp launcher/windows_directory.cpp
+    launcher/windows_desktop.cpp $<TARGET_OBJECTS:vimp-art>
     launcher/windows_bookmarks.cpp launcher/windows_update.cpp launcher/windows_roleplay.cpp)
   add_executable(vimp-release sdk/release_sign.cpp)
   target_link_libraries(vimp-release PRIVATE vimp_options OpenSSL::Crypto nlohmann_json::nlohmann_json crypt32)
   target_compile_definitions(vimp-launcher PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
   target_link_libraries(vimp-launcher PRIVATE vimp_core vimp_protocol nlohmann_json::nlohmann_json
-    user32 gdi32 winhttp ole32 oleacc uuid oleaut32 comctl32 uiautomationcore OpenSSL::Crypto)
+    user32 gdi32 gdiplus shlwapi shell32 winhttp ole32 oleacc uuid oleaut32 comctl32 uiautomationcore OpenSSL::Crypto)
   install(TARGETS vimp-launcher RUNTIME DESTINATION bin)
   install(FILES scripts/Start-Puerto.cmd DESTINATION .)
 endif()

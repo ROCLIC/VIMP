@@ -23,6 +23,8 @@
 #include <initguid.h>
 #include <oleacc.h>
 #include "launcher/windows_access.hpp"
+#include "launcher/windows_desktop.hpp"
+#include <shellapi.h>
 
 namespace {
 constexpr wchar_t class_name[] = L"VimpLauncherWindow";
@@ -35,9 +37,7 @@ constexpr int favorite_button_id = 112;
 constexpr LRESULT favorites_view = 1, history_view = 2;
 constexpr UINT_PTR client_timer = 1;
 constexpr auto window_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-constexpr int layout_width = 900;
-constexpr int account_row = 40;
-constexpr int layout_height = 600 + account_row;
+using vimp::Screen;
 
 struct Accessibility {
     HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -87,22 +87,11 @@ struct Launcher {
     HWND ping{};
     vimp::WindowsLatency latency{};
     LONG lastSample = 0;
-    HFONT normal{}, title{}, heading{};
-    HBRUSH navy = CreateSolidBrush(RGB(14, 32, 55));
-    HBRUSH mist = CreateSolidBrush(RGB(235, 241, 247));
-    HBRUSH accent = CreateSolidBrush(RGB(28, 218, 184));
+    vimp::Desktop desktop{};
+    HWND command{}, logs{}, details{}, diagnostics{};
     UINT dpi = 96;
     ~Launcher() {
-        if (client)
-            CloseHandle(client);
-        DeleteObject(navy);
-        DeleteObject(mist);
-        DeleteObject(accent);
-        DeleteObject(heading);
-        if (title)
-            DeleteObject(title);
-        if (normal)
-            DeleteObject(normal);
+        if (client) CloseHandle(client);
     }
     int scale(int value) const { return MulDiv(value, static_cast<int>(dpi), 96); }
 };
@@ -122,19 +111,6 @@ const std::vector<vimp::DirectoryEntry> &listed_servers(const Launcher &launcher
     default:
         return launcher.entries;
     }
-}
-
-HWND add_control(const Launcher &launcher, const wchar_t *kind, const wchar_t *label, DWORD style,
-                 int x, int y, int width, int height, int id = 0, DWORD extended = 0) {
-    const auto control = CreateWindowExW(
-        extended, kind, label, WS_CHILD | WS_VISIBLE | style, launcher.scale(x),
-        launcher.scale(y >= 98 ? y + account_row : y),
-        launcher.scale(width), launcher.scale(height), launcher.window,
-        reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), launcher.instance, nullptr);
-    if (!control)
-        throw std::runtime_error("Control creation failed");
-    SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(launcher.normal), FALSE);
-    return control;
 }
 
 std::wstring field_text(HWND field) {
@@ -206,12 +182,8 @@ void update_join_controls(Launcher &launcher) {
     EnableWindow(launcher.connect, ready);
     EnableWindow(launcher.quick, ready && launcher.bookmarks.quick().has_value());
     EnableWindow(launcher.localJoin, ready && !launcher.session.token.empty());
-    if (launcher.demo) {
-        const bool guest = launcher.session.token.empty();
-        ShowWindow(launcher.demo, guest ? SW_SHOWNA : SW_HIDE);
-        ShowWindow(launcher.roleplayJoin, guest ? SW_HIDE : SW_SHOWNA);
-        EnableWindow(launcher.demo, ready && guest && !launcher.authenticating.valid());
-    }
+    if (launcher.demo)
+        EnableWindow(launcher.demo, ready && launcher.session.token.empty() && !launcher.authenticating.valid());
     if (launcher.roleplayJoin)
         EnableWindow(launcher.roleplayJoin, ready && !launcher.session.token.empty());
 }
@@ -370,6 +342,7 @@ void refresh_directory(Launcher &launcher) {
     launcher.pending = std::async(std::launch::async, vimp::fetch_directory, std::move(url));
     SetTimer(launcher.window, client_timer, 16, nullptr);
     EnableWindow(launcher.refresh, FALSE);
+    EnableWindow(GetDlgItem(launcher.window,316),FALSE);
     SetWindowTextW(launcher.status, L"Consultando el directorio…");
 }
 
@@ -382,6 +355,26 @@ const vimp::DirectoryEntry *selected_server(const Launcher &launcher) {
     if (index < 0 || static_cast<std::size_t>(index) >= entries.size())
         return nullptr;
     return &entries[static_cast<std::size_t>(index)];
+}
+
+void server_details(const Launcher &launcher) {
+    const auto *entry = selected_server(launcher);
+    const auto count = SendMessageW(launcher.servers,CB_GETCOUNT,0,0);
+    std::wstring summary = count > 0 ? std::to_wstring(count) + L" destinos disponibles. Elige uno para ver sus datos."
+                                    : L"Sin resultados. Revisa la lista y los filtros.";
+    if (entry) {
+        summary = entry->host + L":" + entry->port;
+        if (server_view(launcher) == 0) {
+            summary += entry->online ? L"    ·    En línea" : L"    ·    Sin conexión";
+            if (entry->capacity) summary += L"    ·    " + std::to_wstring(entry->players) + L"/" +
+                std::to_wstring(entry->capacity) + L" jugadores";
+            summary += L"\r\n";
+            for (const auto *value : {&entry->region,&entry->language,&entry->category})
+                if (!value->empty()) summary += std::wstring(value->begin(),value->end()) + L"   ";
+            summary += entry->tags;
+        } else summary += L"    ·    Destino guardado, estado sin comprobar";
+    }
+    SetWindowTextW(launcher.details,summary.c_str());
 }
 
 bool matches_query(const std::wstring &label, std::wstring_view query) {
@@ -412,7 +405,8 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
     const auto language = browsing ? SendMessageW(launcher.language, CB_GETCURSEL, 0, 0) : 0;
     const auto population = browsing ? SendMessageW(launcher.occupancy, CB_GETCURSEL, 0, 0) : 0;
     const auto &entries = listed_servers(launcher);
-    SendMessageW(launcher.servers, WM_SETREDRAW, FALSE, 0);
+    const bool repaint = launcher.desktop.page == Screen::servers;
+    if (repaint) SendMessageW(launcher.servers, WM_SETREDRAW, FALSE, 0);
     SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
     SendMessageW(launcher.servers, CB_INITSTORAGE, entries.size(),
                  static_cast<LPARAM>(entries.size() * 96 * sizeof(wchar_t)));
@@ -432,7 +426,7 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
             ((population == 1 || population == 3) && entry.players >= entry.capacity) ||
             ((population == 2 || population == 3) && entry.players == 0)))
             continue;
-        if (!matches_query(entry.label, query))
+        if (!matches_query(entry.tags.empty() ? entry.label : entry.label + entry.tags, query))
             continue;
         std::wstring prefix;
         if (browsing) {
@@ -461,7 +455,9 @@ void filter_servers(const Launcher &launcher, const vimp::DirectoryEntry *select
         SendMessageW(launcher.servers, CB_SETCURSEL, static_cast<WPARAM>(selectedRow), 0);
     const auto matched = SendMessageW(launcher.servers, CB_GETCOUNT, 0, 0) > 0;
     EnableWindow(launcher.servers, matched);
-    SendMessageW(launcher.servers, WM_SETREDRAW, TRUE, 0);
+    EnableWindow(GetDlgItem(launcher.window,316),matched && browsing && !launcher.pending.valid());
+    if (repaint) SendMessageW(launcher.servers, WM_SETREDRAW, TRUE, 0);
+    server_details(launcher);
     RedrawWindow(launcher.servers, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
     if (!launcher.client && !launcher.pending.valid()) {
         if (selectedRow != CB_ERR)
@@ -486,6 +482,10 @@ void finish_refresh(Launcher &launcher) {
     EnableWindow(launcher.refresh, TRUE);
     try {
         auto entries = launcher.pending.get();
+        if (launcher.pendingOrigin != field_text(launcher.directory)) {
+            SetWindowTextW(launcher.status,L"Directorio cambiado. Pulsa Consultar de nuevo.");
+            return;
+        }
         if (launcher.loadedOrigin == launcher.pendingOrigin) {
             for (const auto &old : launcher.entries) {
                 if (entries.size() == 500)
@@ -512,17 +512,19 @@ void finish_refresh(Launcher &launcher) {
         if (server_view(launcher) == 0) {
             SendMessageW(launcher.servers, CB_RESETCONTENT, 0, 0);
             EnableWindow(launcher.servers, FALSE);
+            SetWindowTextW(launcher.details,L"No se pudo consultar el directorio.");
         }
         SetWindowTextW(launcher.status, L"Directorio inaccesible. Revisa la URL HTTPS o el puerto local y pulsa Consultar.");
     }
 }
 
 void select_server(const Launcher &launcher) {
+    server_details(launcher);
     if (const auto *selected = selected_server(launcher)) {
         SetWindowTextW(launcher.host, selected->host.c_str());
         SetWindowTextW(launcher.port, selected->port.c_str());
         if (!launcher.client && !launcher.pending.valid())
-            SetWindowTextW(launcher.status, selected->online ? L"Servidor seleccionado. Puedes conectar."
+            SetWindowTextW(launcher.status, server_view(launcher) != 0 ? L"Destino guardado seleccionado." : selected->online ? L"Servidor seleccionado. Puedes conectar."
                                                             : L"El servidor ya no aparece en el directorio.");
     }
 }
@@ -544,130 +546,295 @@ void toggle_favorite(Launcher &launcher) {
                    saved ? L"Servidor guardado en Favoritos." : L"Servidor quitado de Favoritos.");
 }
 
+void append_log(const Launcher &app, const wchar_t *value) {
+    if (!app.logs || !value || !*value) return;
+    SYSTEMTIME now{};
+    GetLocalTime(&now);
+    wchar_t row[640]{};
+    swprintf_s(row, 640, L"  %02u:%02u:%02u   %.510s\r\n", static_cast<unsigned>(now.wHour),
+               static_cast<unsigned>(now.wMinute), static_cast<unsigned>(now.wSecond), value);
+    if (GetWindowTextLengthW(app.logs) > 28000) SetWindowTextW(app.logs, L"");
+    SendMessageW(app.logs, EM_SETSEL, static_cast<WPARAM>(-1), -1);
+    SendMessageW(app.logs, EM_REPLACESEL, FALSE, reinterpret_cast<LPARAM>(row));
+    SendMessageW(app.logs, EM_SCROLLCARET, 0, 0);
+}
+
+LRESULT CALLBACK log_status(HWND control, UINT message, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR data) {
+    if (message == WM_SETTEXT) append_log(*reinterpret_cast<Launcher *>(data), reinterpret_cast<const wchar_t *>(lp));
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(control, log_status, id);
+    return DefSubclassProc(control, message, wp, lp);
+}
+
+void diagnose(const Launcher &app) {
+    const auto bin = sibling_client().parent_path();
+    std::wstring report = L"  VIMP  /  Windows x64\r\n\r\n";
+    for (const auto *file : {L"vimp-client.exe", L"vimp-server.exe", L"vimp-resource.exe", L"updates.json"}) {
+        std::error_code error;
+        report += L"  " + std::wstring(file) +
+                  (std::filesystem::is_regular_file(bin / file,error) ? L"    ·    presente\r\n" : L"    ·    ausente\r\n");
+    }
+    report += app.desktop.portable ? L"  Roleplay de prueba disponible" : L"  Sin paquete de prueba integrado";
+    report += L"\r\n\r\n  Carpeta del launcher\r\n  " + bin.wstring();
+    report += L"\r\n\r\n  Para reparar la Alpha instalada, cierra VIMP y vuelve a abrir VIMP-Setup.exe.";
+    SetWindowTextW(app.diagnostics, report.c_str());
+}
+
+void show_page(Launcher &app, Screen page) {
+    if (app.desktop.page == Screen::account && page != Screen::account) {
+        SetWindowTextW(app.password,L"");
+        SetWindowTextW(app.grant,L"");
+    }
+    if (page == Screen::settings) diagnose(app);
+    if (page == Screen::account) {
+        const auto &name = app.session.account;
+        app.desktop.initials = app.desktop.signedIn ? name.substr(0,2) : L"?";
+        SetDlgItemTextW(app.window,215,app.desktop.signedIn ? name.c_str() : L"Invitado");
+        const auto origin = field_text(app.directory);
+        const auto address = origin.find_first_of(L"@?#") == std::wstring::npos ? origin : L"Revisa el directorio en Servidores";
+        SetDlgItemTextW(app.window,216,address.c_str());
+    }
+    app.desktop.navigate(page);
+}
+
+void list_view(Launcher &app, int kind) {
+    SendMessageW(app.view,CB_SETCURSEL,static_cast<WPARAM>(kind),0);
+    SetWindowTextW(app.filter,L"");
+    filter_servers(app,nullptr);
+    show_page(app,Screen::servers);
+}
+
+constexpr wchar_t help_text[] = L"Comandos: ayuda, estado, ping, listas, cuenta, limpiar";
+void console_command(Launcher &app) {
+    auto cmd = field_text(app.command);
+    SetWindowTextW(app.command,L"");
+    CharLowerBuffW(cmd.data(),static_cast<DWORD>(cmd.size()));
+    if (cmd == L"ayuda") append_log(app,help_text);
+    else if (cmd == L"estado") {
+        append_log(app,app.client ? L"Cliente abierto" : L"Cliente cerrado");
+        append_log(app,app.loadedOrigin.empty() ? L"Sin directorio cargado" : L"Directorio cargado");
+    } else if (cmd == L"ping") append_log(app,field_text(app.ping).c_str());
+    else if (cmd == L"listas")
+        append_log(app,(L"Directorio: " + std::to_wstring(app.entries.size()) + L"   Favoritos: " +
+            std::to_wstring(app.bookmarks.favorites().size()) + L"   Recientes: " +
+            std::to_wstring(app.bookmarks.history().size())).c_str());
+    else if (cmd == L"cuenta")
+        append_log(app,app.session.token.empty() ? L"Acceso denegado. Inicia sesión en Cuenta." :
+                   (L"Perfiles de la sesión: " + std::to_wstring(app.session.profiles.size())).c_str());
+    else if (cmd == L"limpiar") SetWindowTextW(app.logs,L"");
+    else append_log(app,L"Comando no permitido. Escribe ayuda.");
+    SetFocus(app.command);
+}
+
+bool desktop_action(Launcher &app, int id) {
+    if (id >= 301 && id <= 305) {
+        show_page(app,static_cast<Screen>(id));
+        return true;
+    }
+    const wchar_t *url = nullptr;
+    switch (id) {
+    case 310: list_view(app,0); return true;
+    case 311: list_view(app,1); return true;
+    case 312: list_view(app,2); return true;
+    case 313: url = L"https://vimp-roclic.pages.dev/puerto/"; break;
+    case 314: case 315: show_page(app,Screen::servers); SetFocus(app.host); return true;
+    case 316: {
+        if (server_view(app) || app.pending.valid() || app.loadedOrigin.empty() ||
+            field_text(app.directory) != app.loadedOrigin) {
+            SetWindowTextW(app.status,L"Consulta el directorio actual antes de pedir una sugerencia.");
+            return true;
+        }
+        LRESULT best = CB_ERR;
+        unsigned players = 0;
+        const auto count = SendMessageW(app.servers,CB_GETCOUNT,0,0);
+        for (LRESULT row = 0; row < count; ++row) {
+            const auto index = SendMessageW(app.servers,CB_GETITEMDATA,static_cast<WPARAM>(row),0);
+            const auto &entry = app.entries.at(static_cast<std::size_t>(index));
+            if (entry.online && entry.players < entry.capacity && (best == CB_ERR || entry.players > players)) {
+                best = row;
+                players = entry.players;
+            }
+        }
+        if (best == CB_ERR) SetWindowTextW(app.status,L"Sin plazas libres confirmadas con estos filtros.");
+        else {
+            SendMessageW(app.servers,CB_SETCURSEL,static_cast<WPARAM>(best),0);
+            select_server(app);
+            SetWindowTextW(app.status,L"Sugerencia por ocupación y plazas libres. Revisa el destino antes de conectar.");
+        }
+        return true;
+    }
+    case 320: diagnose(app); SetWindowTextW(app.status,L"Se revisó la presencia de los archivos locales."); return true;
+    case 322: show_page(app,Screen::console); return true;
+    case 323: url = L"https://vimp-roclic.pages.dev/descargas/"; break;
+    case 324: url = L"https://vimp-roclic.pages.dev/desarrollo/"; break;
+    case 325: url = L"https://vimp-roclic.pages.dev/desarrolladores/"; break;
+    case 326: url = L"https://vimp-roclic.pages.dev/documentacion/"; break;
+    case 327: {
+        auto folder = sibling_client().parent_path();
+        if (reinterpret_cast<INT_PTR>(ShellExecuteW(app.window,L"open",folder.c_str(),nullptr,nullptr,SW_SHOWNORMAL)) <= 32)
+            SetWindowTextW(app.status,L"No se pudo abrir la carpeta.");
+        return true;
+    }
+    case 331: console_command(app); return true;
+    default: return false;
+    }
+    if (reinterpret_cast<INT_PTR>(ShellExecuteW(app.window,L"open",url,nullptr,nullptr,SW_SHOWNORMAL)) <= 32)
+        SetWindowTextW(app.status,L"No se pudo abrir el navegador.");
+    return true;
+}
+
 void initialize_controls(Launcher &launcher) {
-    launcher.normal = CreateFontW(-launcher.scale(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                                  DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    launcher.title = CreateFontW(-launcher.scale(29), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
-                                 DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    launcher.heading = CreateFontW(-launcher.scale(21), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
-                                    DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    const auto label = [&](const wchar_t *text, int x, int y, int width, int id = 0) {
-        return add_control(launcher, L"STATIC", text, SS_NOPREFIX, x, y, width, 24, id);
+    auto &ui = launcher.desktop;
+    ui.prepare(launcher.window, launcher.dpi);
+    auto screen = Screen::common;
+    const auto add = [&](const wchar_t *kind, const wchar_t *text, DWORD style,
+                         int x, int y, int width, int height, int id = 0) {
+        const auto control = CreateWindowExW(0, kind, text, WS_CHILD | style,
+            ui.scale(x), ui.scale(y), ui.scale(width), ui.scale(height), launcher.window,
+            reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), launcher.instance, nullptr);
+        if (!control) throw std::runtime_error("Control creation failed");
+        ui.track(control, screen);
+        SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(ui.normal), FALSE);
+        return control;
+    };
+    const auto label = [&](const wchar_t *text, int x, int y, int width, int id = 0, int height = 24) {
+        return add(L"STATIC", text, SS_NOPREFIX, x, y, width, height, id);
     };
     const auto edit = [&](const wchar_t *text, int x, int y, int width, int id, int limit,
                           DWORD flags = ES_AUTOHSCROLL) {
-        auto field = add_control(launcher, L"EDIT", text, WS_TABSTOP | flags, x, y, width, 30,
-                                 id, WS_EX_CLIENTEDGE);
+        const auto field = add(L"EDIT", text, WS_TABSTOP | flags, x, y, width, 30, id);
         SendMessageW(field, EM_SETLIMITTEXT, static_cast<WPARAM>(limit), 0);
+        const int pad = ui.scale(8);
+        SendMessageW(field, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(pad,pad));
         return field;
     };
-    const auto button = [&](const wchar_t *text, int x, int y, int width, int id) {
-        return add_control(launcher, L"BUTTON", text, WS_TABSTOP | BS_OWNERDRAW |
-                               ((id == 127 || id == 128 || id == 120) ? WS_DISABLED : 0U),
-                           x, y, width, 31, id);
+    const auto button = [&](const wchar_t *text, int x, int y, int width, int id, int height = 36) {
+        return add(L"BUTTON", text, WS_TABSTOP | BS_OWNERDRAW |
+                   ((id == 127 || id == 128 || id == 120) ? WS_DISABLED : 0U),
+                   x, y, width, height, id);
     };
-    const auto section = [&](const wchar_t *text, int x, int width) {
-        auto control = add_control(launcher, L"STATIC", text, 0, x, 116, width, 32);
-        SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(launcher.heading), FALSE);
+    const auto choice = [&](int x, int y, int width, int id, std::initializer_list<const wchar_t *> items) {
+        const auto field = add(L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
+                               x, y, width, 230, id);
+        for (const auto *item : items)
+            SendMessageW(field, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item));
+        if (items.size()) SendMessageW(field, CB_SETCURSEL, 0, 0);
+        SendMessageW(field, CB_SETITEMHEIGHT, static_cast<WPARAM>(-1), ui.scale(24));
+        return field;
     };
     const auto version = vimp::version;
-    const auto heading = add_control(launcher, L"STATIC", L"VIMP", 0, 42, 17, 90, 44, 201);
-    SendMessageW(heading, WM_SETFONT, reinterpret_cast<WPARAM>(launcher.title), FALSE);
-    label(std::wstring(version.begin(), version.end()).c_str(), 139, 13, 160, 202);
-    launcher.ping = label(L"Ping sin muestra", 139, 39, 166, 121);
-    label(L"Cuenta de jugador", 310, 6, 210, 204);
-    launcher.account = edit(L"", 310, 32, 180, 113, 32);
-    label(L"Contraseña", 504, 6, 200, 205);
-    launcher.password = edit(L"", 504, 32, 210, 114, 128, ES_PASSWORD | ES_AUTOHSCROLL);
-    launcher.login = button(L"Iniciar sesión", 728, 32, 150, 115);
-    label(L"Código de alta o recuperación", 42, 78, 258, 206);
-    launcher.grant = edit(L"", 310, 73, 404, 125, 43, ES_PASSWORD | ES_AUTOHSCROLL);
-    launcher.activate = button(L"Aplicar código", 728, 73, 150, 126);
-    launcher.profiles = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                    310, 32, 180, 220, 116);
-    launcher.saveProfile = button(L"Guardar perfil", 504, 32, 210, 117);
-    ShowWindow(launcher.profiles, SW_HIDE);
-    ShowWindow(launcher.saveProfile, SW_HIDE);
-    section(L"Explorar servidores", 42, 350);
-    label(L"Directorio de servidores", 42, 162, 300);
-    launcher.directory = edit(L"http://127.0.0.1:30201", 42, 188, 288, 107, 512);
-    launcher.refresh = button(L"Consultar", 342, 188, 116, refresh_button_id);
-    label(L"Buscar por nombre, dirección o puerto", 42, 232, 320);
-    launcher.filter = edit(L"", 42, 258, 320, directory_filter_id, 80);
-    label(L"Región", 374, 232, 84);
-    launcher.region = edit(L"", 374, 258, 84, 124, 2, ES_UPPERCASE);
-    label(L"Mostrar", 42, 302, 180);
-    launcher.view = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                42, 328, 218, 150, server_view_id);
-    for (const auto *text : {L"Directorio", L"Favoritos", L"Recientes"})
-        SendMessageW(launcher.view, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
-    SendMessageW(launcher.view, CB_SETCURSEL, 0, 0);
-    button(L"Guardar o quitar favorito", 272, 326, 186, favorite_button_id);
-    label(L"Servidor", 42, 370, 410);
-    launcher.servers = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                   42, 396, 416, 190, directory_list_id);
-    EnableWindow(launcher.servers, FALSE);
-    label(L"Ocupación", 42, 435, 130, 203);
-    launcher.occupancy = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                     42, 461, 180, 180, 118);
-    for (const auto *text : {L"Todas", L"Plazas libres", L"Con jugadores", L"Con gente y sitio"})
-        SendMessageW(launcher.occupancy, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
-    SendMessageW(launcher.occupancy, CB_SETCURSEL, 0, 0);
-    label(L"Idioma", 231, 435, 100);
-    launcher.language = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                    231, 461, 108, 200, 122);
-    for (const auto *text : {L"Todos", L"Español", L"English", L"Português", L"Français", L"Deutsch"})
-        SendMessageW(launcher.language, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
-    SendMessageW(launcher.language, CB_SETCURSEL, 0, 0);
-    label(L"Categoría", 348, 435, 110);
-    launcher.category = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                    348, 461, 110, 180, 123);
-    for (const auto *text : {L"Todas", L"Roleplay", L"Carreras", L"Libre"})
-        SendMessageW(launcher.category, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
-    SendMessageW(launcher.category, CB_SETCURSEL, 0, 0);
-    section(L"Conexión", 522, 310);
-    label(L"Dirección IPv4", 522, 162, 220);
-    launcher.host = edit(L"127.0.0.1", 522, 188, 220, 101, 15);
-    label(L"Puerto", 754, 162, 104);
-    launcher.port = edit(L"30120", 754, 188, 104, 102, 5, ES_NUMBER);
-    label(L"Nombre del jugador", 522, 232, 300);
-    launcher.player = edit(L"Player", 522, 258, 336, 103, 32);
-    label(L"Modo de juego", 522, 302, 190);
-    launcher.mode = add_control(launcher, L"COMBOBOX", L"", WS_TABSTOP | CBS_DROPDOWNLIST,
-                                522, 328, 336, 132, 104);
-    for (const auto *text : {L"Observar", L"Caminar", L"Conducir"})
-        SendMessageW(launcher.mode, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(text));
-    SendMessageW(launcher.mode, CB_SETCURSEL, 0, 0);
-    label(L"Invitación para servidor privado", 522, 370, 336);
-    launcher.invitation = edit(L"", 522, 396, 336, 109, vimp::protocol::join_ticket_size,
-                               ES_PASSWORD | ES_AUTOHSCROLL);
-    launcher.connect = add_control(launcher, L"BUTTON", L"Conectar", WS_TABSTOP | BS_OWNERDRAW,
-                                   522, 438, 336, 35, connect_button_id);
-    if (vimp::RoleplayWindow::configured(sibling_client().parent_path())) {
-        launcher.localJoin = button(L"Entrar con cuenta", 522, 481, 164, 127);
-        launcher.roleplayJoin = button(L"Roleplay local", 694, 481, 164, 128);
-        std::error_code error;
-        if (std::filesystem::is_regular_file(sibling_client().parent_path().parent_path() /
-                                            "runtime/python.exe", error)) {
-            ShowWindow(launcher.roleplayJoin, SW_HIDE);
-            launcher.demo = button(L"Probar Roleplay", 694, 481, 164, 129);
-        }
-        EnableWindow(launcher.roleplayJoin, FALSE);
-    } else {
-        launcher.localJoin = button(L"Entrar con cuenta local", 522, 481, 336, 127);
+    label(std::wstring(version.begin(), version.end()).c_str(), 152, 26, 92, 202);
+    button(L"Inicio", 257, 2, 84, 301, 71);
+    button(L"Servidores", 349, 2, 116, 302, 71);
+    button(L"Cuenta", 473, 2, 94, 303, 71);
+    button(L"Ajustes", 575, 2, 94, 304, 71);
+    ui.tooltip(button(L"Consola   F8", 711, 2, 126, 305, 71), L"F8 abre y cierra la consola local.");
+    launcher.ping = label(L"Ping sin muestra", 873, 26, 175, 121);
+    launcher.status = label(L"Elige una opción para empezar.", 51, 642, 965, 105, 38);
+    const auto bin = sibling_client().parent_path();
+    const bool sdk = vimp::RoleplayWindow::configured(bin);
+    std::error_code error;
+    ui.portable = sdk && std::filesystem::is_regular_file(bin.parent_path() / "runtime/python.exe", error);
+    screen = Screen::home;
+    if (ui.portable) {
+        launcher.demo = button(L"Probar Roleplay", 48, 329, 187, 129, 48);
+        ui.tooltip(launcher.demo, L"Partida local para un jugador en modo Observar. Se descarta al cerrar.");
     }
-    EnableWindow(launcher.localJoin, FALSE);
-    launcher.status = add_control(launcher, L"STATIC", L"Consulta el directorio o introduce una dirección.",
-                                  SS_NOPREFIX, 24, 537, 460, 55, 105);
-    button(L"Fijar destino", 522, 548, 152, 119);
-    launcher.quick = button(L"Conexión rápida", 686, 548, 172, 120);
+    button(L"Buscar servidores", 48, 329, 187, 310, 48);
+    button(L"Conexión directa", 248, 329, 178, 314, 48);
+    button(L"Favoritos", 30, 495, 322, 311, 100);
+    button(L"Recientes", 367, 495, 322, 312, 100);
+    ui.tooltip(button(L"Crear servidor", 704, 495, 322, 313, 100),
+               L"Abrir la guía del puerto en la web oficial de VIMP.");
+
+    screen = Screen::servers;
+    label(L"Directorio de servidores", 54, 173, 340);
+    launcher.directory = edit(L"http://127.0.0.1:30201", 54, 198, 348, 107, 512);
+    launcher.refresh = button(L"Consultar", 414, 195, 126, refresh_button_id);
+    label(L"Nombre, dirección, puerto o etiqueta", 54, 241, 346);
+    launcher.filter = edit(L"", 54, 266, 348, directory_filter_id, 80);
+    label(L"Región", 414, 241, 126);
+    launcher.region = edit(L"", 414, 266, 126, 124, 2, ES_UPPERCASE | ES_AUTOHSCROLL);
+    label(L"Ocupación", 54, 309, 173);
+    launcher.occupancy = choice(54,334,177,118,{L"Todas", L"Plazas libres", L"Con jugadores", L"Con gente y sitio"});
+    label(L"Idioma", 244,309,140);
+    launcher.language = choice(244,334,140,122,{L"Todos", L"Español", L"English", L"Português", L"Français", L"Deutsch"});
+    label(L"Categoría", 397,309,143);
+    launcher.category = choice(397,334,143,123,{L"Todas", L"Roleplay", L"Carreras", L"Libre"});
+    label(L"Mostrar", 54, 378, 180);
+    launcher.view = choice(54,403,230,server_view_id,{L"Directorio", L"Favoritos", L"Recientes"});
+    button(L"Guardar o quitar favorito", 297, 400, 243, favorite_button_id);
+    label(L"Servidor", 54, 450, 200);
+    auto suggest = button(L"Sugerir destino",366,441,174,316,30);
+    ui.tooltip(suggest,L"Seleccionar el servidor visible con más jugadores y plazas libres.");
+    EnableWindow(suggest,FALSE);
+    launcher.servers = choice(54,475,486,directory_list_id,{});
+    SendMessageW(launcher.servers, CB_SETDROPPEDWIDTH, static_cast<WPARAM>(ui.scale(640)), 0);
+    EnableWindow(launcher.servers, FALSE);
+    launcher.details = label(L"Consulta un directorio o abre tus listas guardadas.",54,522,486,211,62);
+    label(L"Dirección IPv4", 610, 173, 222);
+    launcher.host = edit(L"127.0.0.1", 610, 198, 250, 101, 15);
+    label(L"Puerto", 874, 173, 125);
+    launcher.port = edit(L"30120", 874, 198, 126, 102, 5, ES_NUMBER | ES_AUTOHSCROLL);
+    label(L"Jugador", 610, 241, 180);
+    launcher.player = edit(L"Player", 610, 266, 198, 103, 32);
+    label(L"Modo", 822, 241, 178);
+    launcher.mode = choice(822,266,178,104,{L"Observar", L"Caminar", L"Conducir"});
+    label(L"Invitación privada  ·  opcional", 610, 309, 390);
+    launcher.invitation = edit(L"", 610, 334, 390, 109, vimp::protocol::join_ticket_size,
+                               ES_PASSWORD | ES_AUTOHSCROLL);
+    launcher.connect = button(L"Conectar",610,389,390,connect_button_id,46);
+    launcher.localJoin = button(sdk ? L"Entrar con cuenta" : L"Entrar con cuenta local",
+                                610,450,sdk ? 189 : 390,127,41);
+    if (sdk) launcher.roleplayJoin = button(L"Roleplay local",811,450,189,128,41);
+    ui.tooltip(launcher.localJoin, L"Inicia sesión en Cuenta para solicitar una invitación local.");
+    ui.tooltip(button(L"Fijar destino", 610, 533, 189, 119,41), L"Guardar la dirección y el puerto para la conexión rápida.");
+    launcher.quick = button(L"Conexión rápida",811,533,189,120,41);
+
+    screen = Screen::account;
+    label(L"Cuenta de jugador",54,185,232,204);
+    launcher.account = edit(L"",54,213,232,113,32);
+    label(L"Contraseña",301,185,236,205);
+    launcher.password = edit(L"",301,213,236,114,128,ES_PASSWORD | ES_AUTOHSCROLL);
+    launcher.profiles = choice(54,213,232,116,{});
+    launcher.saveProfile = button(L"Guardar perfil",301,210,236,117);
+    launcher.login = button(L"Iniciar sesión",54,270,483,115,45);
+    label(L"Código de alta o recuperación",54,368,480,206);
+    launcher.grant = edit(L"",54,397,483,125,43,ES_PASSWORD | ES_AUTOHSCROLL);
+    launcher.activate = button(L"Aplicar código",54,445,206,126,40);
+    label(L"Para registrarte o recuperar el acceso, completa los tres campos y pulsa Aplicar código.",54,508,480,217,65);
+    label(L"Selecciona un perfil para recuperar tu nombre y modo. Guardar perfil conserva los valores de Servidores.",54,364,477,218,86);
+    label(L"Invitado",700,212,300,215);
+    label(L"",610,274,390,216,44);
+    button(L"Abrir Servidores",610,398,213,315,43);
+
+    screen = Screen::settings;
+    launcher.diagnostics = add(L"EDIT",L"",ES_MULTILINE | ES_READONLY | WS_VSCROLL | WS_TABSTOP,
+                               54,184,484,304,321);
+    button(L"Revisar instalación",54,518,226,320,44);
+    button(L"Ver registro",295,518,243,322,44);
+    button(L"Descargas y reparación",610,266,390,323,45);
+    button(L"Novedades de VIMP",610,326,390,324,45);
+    button(L"Desarrollar recursos",610,386,390,325,45);
+    button(L"Documentación",610,446,390,326,45);
+    button(L"Abrir carpeta de instalación",610,506,390,327,45);
+
+    screen = Screen::console;
+    launcher.logs = add(L"EDIT",L"",ES_MULTILINE | ES_READONLY | WS_VSCROLL | WS_TABSTOP,
+                        54,178,945,325,332);
+    launcher.command = edit(L"",54,537,793,330,80);
+    button(L"Ejecutar",861,533,138,331,38);
+    for (HWND control : {launcher.logs, launcher.command})
+        SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(ui.mono),FALSE);
+    launcher.accessibility.name(launcher.command,L"Comando de VIMP");
+    launcher.accessibility.name(launcher.logs,L"Registro local de VIMP");
+    launcher.accessibility.name(launcher.diagnostics,L"Diagnóstico de la instalación");
     launcher.accessibility.name(launcher.host, L"Dirección IPv4");
     launcher.accessibility.name(launcher.port, L"Puerto");
     launcher.accessibility.name(launcher.player, L"Nombre del jugador");
     launcher.accessibility.name(launcher.mode, L"Modo de juego");
     launcher.accessibility.name(launcher.invitation, L"Invitación para servidor privado");
     launcher.accessibility.name(launcher.directory, L"Directorio de servidores");
-    launcher.accessibility.name(launcher.filter, L"Buscar por nombre, dirección o puerto");
+    launcher.accessibility.name(launcher.filter, L"Buscar por nombre, dirección, puerto o etiqueta");
     launcher.accessibility.name(launcher.view, L"Mostrar servidores");
     launcher.accessibility.name(launcher.servers, L"Servidor");
     launcher.accessibility.name(launcher.occupancy, L"Ocupación");
@@ -691,6 +858,9 @@ void initialize_controls(Launcher &launcher) {
     } catch (const std::exception &) {
         SetWindowTextW(launcher.status, L"No se pudieron leer los servidores guardados.");
     }
+    SetWindowSubclass(launcher.status,log_status,3,reinterpret_cast<DWORD_PTR>(&launcher));
+    append_log(launcher,help_text);
+    ui.navigate(Screen::home,false);
     if (!SetTimer(launcher.window, client_timer, 200, nullptr))
         throw std::runtime_error("Process timer unavailable");
 }
@@ -709,15 +879,12 @@ void show_profiles(Launcher &launcher) {
 
 void display_session(Launcher &launcher, const wchar_t *status) {
     const bool signedIn = !launcher.session.token.empty();
-    if (!signedIn && (launcher.signingOut || (GetWindowLongPtrW(launcher.profiles, GWL_STYLE) & WS_VISIBLE))) {
+    if (!signedIn && (launcher.signingOut || launcher.desktop.signedIn)) {
         SetWindowTextW(launcher.player, L"Player");
         SetWindowTextW(launcher.invitation, L"");
         SendMessageW(launcher.mode, CB_SETCURSEL, 0, 0);
     }
-    for (auto field : {launcher.account, launcher.password})
-        ShowWindow(field, signedIn ? SW_HIDE : SW_SHOW);
-    for (auto field : {launcher.profiles, launcher.saveProfile})
-        ShowWindow(field, signedIn ? SW_SHOW : SW_HIDE);
+    launcher.desktop.signedIn = signedIn;
     SetDlgItemTextW(launcher.window, 204, signedIn ? L"Mis perfiles" : L"Cuenta de jugador");
     SetDlgItemTextW(launcher.window, 205, signedIn ? launcher.session.account.c_str() : L"Contraseña");
     show_profiles(launcher);
@@ -729,6 +896,8 @@ void display_session(Launcher &launcher, const wchar_t *status) {
     EnableWindow(launcher.grant, !signedIn);
     EnableWindow(launcher.activate, !signedIn);
     update_join_controls(launcher);
+    if (launcher.desktop.page == Screen::account) show_page(launcher,Screen::account);
+    else launcher.desktop.navigate(launcher.desktop.page,false);
     SetWindowTextW(launcher.status, status);
 }
 
@@ -862,58 +1031,46 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             return -1;
         }
         return 0;
-    case WM_ERASEBKGND: {
-        auto dc = reinterpret_cast<HDC>(wparam);
-        auto fill = [&](int x, int y, int right, int bottom, HBRUSH brush) {
-            RECT area{launcher->scale(x), launcher->scale(y), launcher->scale(right),
-                      launcher->scale(bottom)};
-            FillRect(dc, &area, brush);
-        };
-        fill(0, 0, layout_width, layout_height, launcher->mist);
-        fill(0, 0, layout_width, 76 + account_row, launcher->navy);
-        fill(23, 25, 30, 53, launcher->accent);
-        fill(20, 98 + account_row, 480, 520 + account_row, GetSysColorBrush(COLOR_WINDOW));
-        fill(500, 98 + account_row, 880, 520 + account_row, GetSysColorBrush(COLOR_WINDOW));
+    case WM_ERASEBKGND:
+        launcher->desktop.paint(reinterpret_cast<HDC>(wparam));
         return TRUE;
-    }
-    case WM_CTLCOLORSTATIC: {
-        auto dc = reinterpret_cast<HDC>(wparam);
-        const int id = GetDlgCtrlID(reinterpret_cast<HWND>(lparam));
-        const bool header = id == 201 || id == 202 || id == 204 || id == 205 || id == 206 || id == 121;
-        SetTextColor(dc, header ? (id == 201 ? RGB(255,255,255) : RGB(141,239,222))
-                                : (id == 105 ? RGB(22,50,77) : GetSysColor(COLOR_WINDOWTEXT)));
-        SetBkMode(dc, TRANSPARENT);
-        return reinterpret_cast<LRESULT>(header ? launcher->navy : id == 105 ? launcher->mist
-                                                                             : GetSysColorBrush(COLOR_WINDOW));
-    }
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX:
+    case WM_CTLCOLORSTATIC:
+        return launcher->desktop.color(reinterpret_cast<HWND>(lparam), reinterpret_cast<HDC>(wparam),
+                                       message != WM_CTLCOLORSTATIC || GetDlgCtrlID(reinterpret_cast<HWND>(lparam)) == 332 ||
+                                       GetDlgCtrlID(reinterpret_cast<HWND>(lparam)) == 321);
     case WM_DRAWITEM: {
         const auto &item = *reinterpret_cast<DRAWITEMSTRUCT *>(lparam);
-        if (item.CtlType != ODT_BUTTON)
-            break;
-        const bool primary = item.CtlID == connect_button_id;
-        RECT area = item.rcItem;
-        const bool disabled = item.itemState & ODS_DISABLED;
-        const bool pressed = item.itemState & ODS_SELECTED;
-        const auto background = disabled ? launcher->mist : pressed ? launcher->navy :
-                                primary ? launcher->accent : launcher->mist;
-        FillRect(item.hDC, &area, background);
-        SetTextColor(item.hDC, pressed ? RGB(255,255,255) : disabled ? RGB(77,92,110) : RGB(14,32,55));
-        SetBkMode(item.hDC, TRANSPARENT);
-        const auto old = SelectObject(item.hDC, primary ? launcher->heading : launcher->normal);
-        wchar_t caption[96]{};
-        GetWindowTextW(item.hwndItem, caption, 96);
-        DrawTextW(item.hDC, primary && disabled ? L"Cliente abierto" : caption, -1, &area,
-                  DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        SelectObject(item.hDC, old);
-        if (item.itemState & ODS_FOCUS) {
-            InflateRect(&area, -4, -4);
-            DrawFocusRect(item.hDC, &area);
-        }
+        if (item.CtlType != ODT_BUTTON) break;
+        launcher->desktop.draw(item);
         return TRUE;
     }
     case DM_GETDEFID:
-        return MAKELRESULT(connect_button_id, DC_HASDEFID);
+        if (launcher->desktop.page == Screen::console) return MAKELRESULT(331, DC_HASDEFID);
+        if (launcher->desktop.page == Screen::servers) return MAKELRESULT(connect_button_id, DC_HASDEFID);
+        if (launcher->desktop.page == Screen::account) return MAKELRESULT(115, DC_HASDEFID);
+        return 0;
     case WM_COMMAND:
+        if (HIWORD(wparam) == BN_CLICKED && LOWORD(wparam) >= 301 && LOWORD(wparam) <= 331) {
+            try {
+                if (desktop_action(*launcher,LOWORD(wparam))) return 0;
+            } catch (const std::exception &) {
+                SetWindowTextW(launcher->status,L"No se pudo completar la acción.");
+                return 0;
+            }
+        }
+        if (HIWORD(wparam) == EN_CHANGE && LOWORD(wparam) == 107 && launcher->details &&
+            !launcher->loadedOrigin.empty() && launcher->loadedOrigin != field_text(launcher->directory)) {
+            launcher->entries.clear();
+            launcher->loadedOrigin.clear();
+            if (!server_view(*launcher)) {
+                SendMessageW(launcher->servers,CB_RESETCONTENT,0,0);
+                EnableWindow(launcher->servers,FALSE);
+                EnableWindow(GetDlgItem(window,316),FALSE);
+                SetWindowTextW(launcher->details,L"Nuevo directorio. Pulsa Consultar para cargar sus servidores.");
+            }
+        }
         if (HIWORD(wparam) == EN_CHANGE && launcher->requestingTicket.valid() &&
             (LOWORD(wparam) == 101 || LOWORD(wparam) == 102 || LOWORD(wparam) == 107 ||
              LOWORD(wparam) == 109))
@@ -1161,6 +1318,12 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
     SetProcessDPIAware();
     Launcher launcher{instance};
     launcher.dpi = GetDpiForSystem();
+    RECT work{};
+    if (SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0)) {
+        const auto fit = std::min((work.right - work.left - 16) * 96 / vimp::Desktop::width,
+                                  (work.bottom - work.top - 64) * 96 / vimp::Desktop::height);
+        launcher.dpi = std::min(launcher.dpi,static_cast<UINT>(std::max(64L,fit)));
+    }
     WNDCLASSW type{};
     type.lpfnWndProc = handle_window;
     type.hInstance = instance;
@@ -1169,7 +1332,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
     type.lpszClassName = class_name;
     if (!RegisterClassW(&type))
         return 1;
-    RECT size{0, 0, launcher.scale(layout_width), launcher.scale(layout_height)};
+    RECT size{0, 0, launcher.scale(vimp::Desktop::width), launcher.scale(vimp::Desktop::height)};
     AdjustWindowRectExForDpi(&size, window_style, FALSE, 0, launcher.dpi);
     const auto window = CreateWindowExW(
         0, class_name, L"VIMP", window_style, CW_USEDEFAULT, CW_USEDEFAULT, size.right - size.left,
@@ -1183,10 +1346,26 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
     if (startup.notice)
         SetWindowTextW(launcher.status, startup.notice);
     ShowWindow(window, show);
-    SetFocus(launcher.host);
+    launcher.desktop.navigate(Screen::home);
     MSG message{};
     BOOL result = FALSE;
     while ((result = GetMessageW(&message, nullptr, 0, 0)) > 0) {
+        if (message.message == WM_KEYDOWN && message.wParam == VK_TAB &&
+            (message.hwnd == launcher.logs || message.hwnd == launcher.diagnostics)) {
+            SetFocus(GetNextDlgTabItem(window, message.hwnd, GetKeyState(VK_SHIFT) < 0));
+            continue;
+        }
+        if (message.message == WM_KEYDOWN && message.wParam == VK_F8) {
+            if (!(message.lParam & (1L << 30))) {
+                const auto target = launcher.desktop.page == Screen::console ? launcher.desktop.previous : Screen::console;
+                SendMessageW(window,WM_COMMAND,static_cast<WPARAM>(target),0);
+            }
+            continue;
+        }
+        if (message.message == WM_KEYDOWN && message.wParam == VK_RETURN && message.hwnd == launcher.command) {
+            SendMessageW(window,WM_COMMAND,331,0);
+            continue;
+        }
         if (!IsDialogMessageW(window, &message)) {
             TranslateMessage(&message);
             DispatchMessageW(&message);

@@ -1,5 +1,17 @@
 # Launcher de Windows
 
+## Interfaz en desarrollo
+
+La rama de desarrollo incluye la nueva interfaz. La descarga pública 0.1.11 conserva su presentación original. La navegación se organiza en cinco vistas.
+
+- **Inicio** lleva al puerto de prueba en el paquete con runtime. En la compilación de desarrollo abre el buscador. También permite ir a Favoritos, Recientes, conexión directa y la guía para crear servidores.
+- **Servidores** reúne el directorio, los filtros y el destino manual. Busca también etiquetas con #. Sugerir destino selecciona entre los resultados en línea con plazas libres el de mayor número de jugadores. Los empates se resuelven en orden de lista. Revisa IP y puerto y pulsa Conectar. Una entrada guardada no certifica disponibilidad.
+- **Cuenta** muestra el directorio elegido, el acceso con contraseña, el alta mediante código y los perfiles por comunidad. Al salir de la vista se vacían la contraseña y el código. El avatar de iniciales deriva del nombre de cuenta.
+- **Ajustes** comprueba la presencia de archivos, muestra la ruta y abre las guías, novedades, descargas y registro. El diagnóstico de presencia no sustituye la comprobación de integridad del instalador.
+- **Consola** se abre y se cierra con F8. Admite ayuda, estado, ping, listas, cuenta y limpiar. El comando cuenta exige sesión. Los mensajes se mantienen en memoria, con un límite de tamaño. La entrada de comandos no se copia al registro. La consola no ejecuta programas ni órdenes del sistema.
+
+Usa Tab y Mayús+Tab para recorrer cada vista. La barra superior también es accesible con teclado. El indicador de ping se alimenta de las muestras del cliente. Abrir un proceso no confirma que el servidor haya aceptado una conexión.
+
 ## Instalar en Windows x64
 
 1. Pulsa **Descargar para Windows** en la [portada](https://vimp-roclic.pages.dev/). Elige VIMP-Setup.exe en el verificador de [Descargas](https://vimp-roclic.pages.dev/descargas/) y selecciona el archivo guardado. Si la suma difiere, descártalo. Esta Alpha carece de firma Authenticode. La suma permite comparar archivos y no certifica al editor.
