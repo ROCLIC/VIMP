@@ -2,6 +2,17 @@
 
 La [aceptación del bloque 7](BLOCK_07_EVIDENCE.md) identifica la revisión comprobada, los ensayos del ZIP 0.1.10 y los resultados posteriores. Los recuentos de la revisión original que siguen son históricos.
 
+## Segundo ciclo de CI
+
+Revisión `8d5b63e2ac50274973d215804fcbfeff6f381ffa`. Los cuatro flujos terminaron correctamente.
+
+- [Compilación y pruebas](https://github.com/ROCLIC/VIMP/actions/runs/52312644095) en Windows MSVC y Ubuntu, reconstrucción de 0.1.10 y cruce en ambos sentidos. También se comprobó tráfico sostenido. Linux añade red aislada, instalación y sanitizadores de direcciones y comportamiento indefinido.
+- [Restauración del directorio](https://github.com/ROCLIC/VIMP/actions/runs/52312643985) entre Windows y Linux en ambas direcciones.
+- [Contratos de almacenamiento](https://github.com/ROCLIC/VIMP/actions/runs/52312644012) de SQLite, PostgreSQL, MySQL y MariaDB. El archivo experimental se ensayó en SQLite.
+- [Diagnóstico nativo](https://github.com/ROCLIC/VIMP/actions/runs/52312644103) con ThreadSanitizer.
+
+La ampliación local con la Alpha 0.1.9 de Windows cotejó las dos huellas de la [referencia histórica](validation/S30-compatibility-019.json). Sus cuatro combinaciones también terminaron correctamente, con dos snapshots distintos cada una. En total se observaron dieciséis sesiones al contar las tres matrices externas y la reconstruida. Véanse los [informes y huellas](validation/evolution-02.json).
+
 ## Evolución de ingeniería
 
 La [segunda revisión](DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas) sobre `f8482cd` pasó 57/57 en 200,75 s en Windows x64 LLVM-MinGW Release con tres procesos y navegador activado. La matriz histórica se ejecutó además de la suite normal. Para repetir cada variante, consultar los [argumentos y el alcance del informe](COMPATIBILITY_MATRIX.md#evidencia-reproducible-por-tipo-de-cruce). Los resultados de MSVC, Linux y los proveedores externos se consultan en los trabajos de Actions correspondientes al commit publicado.

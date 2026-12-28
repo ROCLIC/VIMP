@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El perfil opcional del dedicado registra contadores y máximos durante toda la sesión. Los percentiles conservan la ventana de 8.192 muestras. Consulta la [guía de medición](docs/PRODUCTION_OPERATIONS.md#detectar-crecimiento-de-memoria).
+
 - Core conserva ticks completados si falla el registro al reiniciar. Se validan las dependencias de las extensiones en ambos extremos y la vigencia de las vistas espaciales.
 - El [contrato de adaptación](docs/ADAPTER.md) rechaza giros no admitidos. El editor avisa al usar una API del lado equivocado y la activación de recursos limpia su temporal si falla.
 - Al cambiar host o puerto de un servidor, sustituye la credencial del agente según la [guía del directorio](docs/DIRECTORY.md). Se amplían las [pruebas de recuperación y compatibilidad](docs/DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas).

@@ -19,7 +19,7 @@ Cada letra vale un punto acreditado. Sin prueba suficiente se conserva el punto 
 
 ## Registro
 
-Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se refieren a esta carpeta. La tabla incluye la [segunda revisión](DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas) sobre `f8482cd`.
+Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se refieren a esta carpeta. La tabla incluye la [segunda revisión](DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas) y el [seguimiento de la medición](DEVELOPMENT_PROGRESS.md#seguimiento-de-la-medición-completa).
 
 | Sistema | Nota actual | Nota objetivo | Evidencia | Pendiente |
 |---|---:|---:|---|---|
@@ -37,10 +37,12 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 12 Panel | 5 | 10 | ITNDR · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación ante caída después del despacho y carga concurrente |
 | 13 Cuentas | 5 | 10 | ITNDR · directory-contract, dos sesiones revocadas y una ajena preservada, DIRECTORY | Pruebas multidispositivo en red y recuperación pública |
 | 14 Persistencia | 5 | 10 | ITNDM · storage-tests, lote SQLite interrumpido y restaurado, RECEIPT_CAPACITY | Migración de datos reales y equivalencia de archivo entre proveedores |
-| 15 QA y documentación | 5 | 10 | ITNDV · version-matrix, rechazo sin referencia, COMPATIBILITY_MATRIX, cruces 0.1.10 y 0.1.11 | Confirmar CI de la revisión, ampliar versiones y ensayos prolongados |
+| 15 QA y documentación | 6 | 10 | ITNDRV · version-matrix, rechazo sin referencia, COMPATIBILITY_MATRIX, cruces 0.1.9 a 0.1.11, CI de 8d5b63e | Ampliar versiones y ensayos prolongados con escenarios de comunidad |
 
 En [56b8372](DEVELOPMENT_PROGRESS.md#evolución-de-ingeniería--fase-1), Core pasa de 5 a 6 por R. UDP y protocolo pasan de 5 a 7 por R y V. El alcance V es conexión, movimiento, snapshots y cierre con 0.1.10 en ambos sentidos. No acredita reanudación ni todas las extensiones entre versiones. La puntuación de los otros doce sistemas se mantiene. G11 queda pendiente.
 
 En `f8482cd` entidades y sincronización pasan de 5 a 6 por R. Adaptadores pasa de 3 a 5 por N y R. Lua pasa de 4 a 6 por M y R. Recursos, directorio, panel y cuentas pasan de 4 a 5 por R. SDK pasa de 5 a 6 por R. QA pasa de 4 a 5 por V, acotado a la matriz bidireccional. El resto conserva su nota. El perfil temporal del launcher y el lote sintético de SQLite cubren solo una parte de sus condiciones R. Ningún sistema acredita S, L o P.
+
+En `8d5b63e`, QA pasa de 5 a 6 por R. La [CI, recuperación y documentación](VALIDATION.md#segundo-ciclo-de-ci) coinciden en la misma revisión. El [ensayo local de seis rondas](BENCHMARK_RESULTS.md#evolución-2--seis-rondas-en-el-puerto) satisface sus límites internos. La muestra inicial de ticks y la carga local uniforme limitan su alcance. Se conserva L pendiente.
 
 Se conservan las [actas anteriores](BLOCK_STATUS.md). Sus totales corresponden a alcances distintos. Ninguna nota acredita rendimiento por Internet ni integración con un juego.

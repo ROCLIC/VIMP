@@ -1,5 +1,19 @@
 # Banco local de sesiones de VIMP
 
+## Evolución 2 · seis rondas en el puerto
+
+En Windows x64 LLVM-MinGW Release, revisión `8d5b63e`, se mantuvo el mismo dedicado local con 128 sesiones por ronda durante seis rondas de 150 s. Se usaron 30 Hz de simulación y 10 Hz de snapshots. [Datos y presupuestos](validation/evolution-02.json) · [Procedimiento](PRODUCTION_OPERATIONS.md#detectar-crecimiento-de-memoria).
+
+| Medida | Criterio local previo | Resultado |
+|---|---|---|
+| Cierres solicitados y completados | 768 | 768 |
+| Incremento de memoria residente tras vaciar, última menos primera ronda | Menos de 16 MiB | 1,71 MiB |
+| Trabajo p95 de la ventana inicial | Menos de 33,33 ms | 0,1103 ms |
+
+El ensayo duró 925,507 s. El mayor RTT p95 de una ronda fue 35,675 ms. La CPU acumulada del servidor fue 1,047 s según el contador de Windows. Se ejecutó también el cruce con 0.1.9 en el mismo equipo durante el ensayo. Las sesiones conectadas por bucle local no representan tráfico por Internet ni garantizan capacidad para una comunidad.
+
+El perfil inicial cubrió 8.192 de 27.768 ticks y registró cero incumplimientos en esa ventana. El cambio posterior añade contadores y máximos para todo el proceso. Se comprobó el desbordamiento de la ventana con un dedicado vacío en bucle local a 240 Hz durante 40 s. Se contaron 9.600 de 9.600 ticks, con 8.192 muestras detalladas. La frecuencia alta solo acelera este control. Se conservan los valores de producción configurados por el operador.
+
 ## Evolución 1 · carga local de 56b8372
 
 [Resultados estructurados](validation/evolution-01.json) · [condiciones de red y compatibilidad](VALIDATION.md#resultados-locales-de-56b8372).

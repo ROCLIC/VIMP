@@ -1,0 +1,656 @@
+{
+  "environment": "Windows x64 LLVM-MinGW Release, CTest -j 3, local simulation only",
+  "baseline": {
+    "source": "8d5b63e2ac50274973d215804fcbfeff6f381ffa",
+    "ctest": {
+      "passed": 57,
+      "elapsed_s": 200.75
+    },
+    "compatibility": [
+      {
+        "scope": "cross-version",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "604ef36c652e20735095c472bda3fa0cafa38ce7cb6ef8be3693aa5c926f72fb",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.9",
+            "server": "d720eb94f79ba8a3b3e6157b70d97d7b9e138f62b05c6725cada53ca62055798",
+            "client": "de88dd22993418ae1e439e29b7a14ce87633b4e0f05448f3a058352890d9e73f",
+            "code_commit": "df3b2011c665b914ca18fe47f3168640d8fa5208"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "external"
+      },
+      {
+        "scope": "cross-version",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "604ef36c652e20735095c472bda3fa0cafa38ce7cb6ef8be3693aa5c926f72fb",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.10",
+            "server": "1b4af570797500303a94ba06f2323c1dec539c94a99d4417cd94442b4008d64e",
+            "client": "ea125c0939e6024ab2c9aaa14f9f69a083bd45022295523f24886b21d50f6848",
+            "code_commit": "e91b158c0b8d02afa7b14f9bc4c880f4646dc701"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "external"
+      },
+      {
+        "scope": "cross-build",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "604ef36c652e20735095c472bda3fa0cafa38ce7cb6ef8be3693aa5c926f72fb",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.11",
+            "server": "aef08fb6b4181ded2f40c8c690ce8a7f1275f039728e7cf7346c65e6f032de4f",
+            "client": "305812635cafa9cdef2c5d531ae350a91470dda5f88037aca8c654829601c50f",
+            "code_commit": "c51638a415c0f3519164a01f7b4031fdb18adec5"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 1,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 1,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "external"
+      },
+      {
+        "scope": "cross-version",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "604ef36c652e20735095c472bda3fa0cafa38ce7cb6ef8be3693aa5c926f72fb",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.10",
+            "server": "d648f94021d9faaa3a395219a18f1fb7a01dc6857eba8db869ae701253ccbc22",
+            "client": "be74c5decf3f503759be731be8183a35ae123c62a2d6f975c82464bdc0a57851",
+            "code_commit": "e91b158c0b8d02afa7b14f9bc4c880f4646dc701"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "rebuilt"
+      }
+    ],
+    "budgets": {
+      "graceful_disconnects": 768,
+      "max_exclusive_drained_rss_increase_bytes": 16777216,
+      "max_exclusive_window_p95_work_ns": 33330000
+    },
+    "soak": {
+      "platform": "win32",
+      "scope": "dedicated_harbor_loopback",
+      "tick_hz": 30,
+      "snapshot_hz": 10,
+      "wave_seconds": 150,
+      "baseline_rss_bytes": 9486336,
+      "graceful_disconnects": 768,
+      "after_warmup_delta_bytes": 1794048,
+      "waves": [
+        {
+          "wave": 1,
+          "sessions": 128,
+          "pongs": 19092,
+          "median_rss_bytes": 12500992.0,
+          "peak_sampled_bytes": 12742656,
+          "drained_rss_bytes": 12750848,
+          "cpu_s": 0.188,
+          "cpu_time_advanced": true,
+          "windows_cycles": 3987708442,
+          "elapsed_s": 154.347,
+          "rtt_ms": {
+            "samples": 128,
+            "median": 25.275,
+            "p95": 29.506,
+            "p99": 29.519,
+            "max": 29.523
+          }
+        },
+        {
+          "wave": 2,
+          "sessions": 128,
+          "pongs": 19096,
+          "median_rss_bytes": 13545472.0,
+          "peak_sampled_bytes": 14106624,
+          "drained_rss_bytes": 13692928,
+          "cpu_s": 0.328,
+          "cpu_time_advanced": true,
+          "windows_cycles": 8063945060,
+          "elapsed_s": 308.581,
+          "rtt_ms": {
+            "samples": 128,
+            "median": 12.596,
+            "p95": 33.25,
+            "p99": 33.572,
+            "max": 33.577
+          }
+        },
+        {
+          "wave": 3,
+          "sessions": 128,
+          "pongs": 19096,
+          "median_rss_bytes": 13811712.0,
+          "peak_sampled_bytes": 14716928,
+          "drained_rss_bytes": 13504512,
+          "cpu_s": 0.578,
+          "cpu_time_advanced": true,
+          "windows_cycles": 12363047563,
+          "elapsed_s": 462.819,
+          "rtt_ms": {
+            "samples": 128,
+            "median": 21.898,
+            "p95": 30.112,
+            "p99": 30.115,
+            "max": 30.119
+          }
+        },
+        {
+          "wave": 4,
+          "sessions": 128,
+          "pongs": 19096,
+          "median_rss_bytes": 14118912.0,
+          "peak_sampled_bytes": 14573568,
+          "drained_rss_bytes": 13840384,
+          "cpu_s": 0.719,
+          "cpu_time_advanced": true,
+          "windows_cycles": 16389239787,
+          "elapsed_s": 617.046,
+          "rtt_ms": {
+            "samples": 128,
+            "median": 21.773,
+            "p95": 34.683,
+            "p99": 34.691,
+            "max": 34.695
+          }
+        },
+        {
+          "wave": 5,
+          "sessions": 128,
+          "pongs": 19096,
+          "median_rss_bytes": 14098432.0,
+          "peak_sampled_bytes": 14565376,
+          "drained_rss_bytes": 13787136,
+          "cpu_s": 0.859,
+          "cpu_time_advanced": true,
+          "windows_cycles": 20437875926,
+          "elapsed_s": 771.275,
+          "rtt_ms": {
+            "samples": 128,
+            "median": 21.598,
+            "p95": 35.675,
+            "p99": 35.681,
+            "max": 35.69
+          }
+        },
+        {
+          "wave": 6,
+          "sessions": 128,
+          "pongs": 19088,
+          "median_rss_bytes": 14544896.0,
+          "peak_sampled_bytes": 14544896,
+          "drained_rss_bytes": 14544896,
+          "cpu_s": 1.047,
+          "cpu_time_advanced": true,
+          "windows_cycles": 24481493230,
+          "elapsed_s": 925.507,
+          "rtt_ms": {
+            "samples": 128,
+            "median": 23.913,
+            "p95": 34.072,
+            "p99": 34.075,
+            "max": 34.076
+          }
+        }
+      ],
+      "initial_tick_window": {
+        "tick_rate_hz": 30,
+        "period_ns": 33333333,
+        "total_ticks": 27768,
+        "sample_ticks": 8192,
+        "deadline_misses": 0,
+        "work_overruns": 0,
+        "status_writes": 267,
+        "idle_tick_rate_hz": 0,
+        "idle_ticks": 0,
+        "rate_changes": 0,
+        "first_rate_hz": 30,
+        "last_rate_hz": 30,
+        "mean_idle_interval_ns": 0,
+        "mean_active_interval_ns": 33333353,
+        "work_ns": {
+          "p50": 25900,
+          "p95": 110300,
+          "p99": 161200,
+          "max": 3656900
+        },
+        "start_delay_ns": {
+          "p50": 738072,
+          "p95": 1655928,
+          "p99": 1884214,
+          "max": 2292961
+        },
+        "finish_delay_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "simulation_ns": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "lua_ns": {
+          "p50": 5200,
+          "p95": 14300,
+          "p99": 17000,
+          "max": 89200
+        },
+        "receive_ns": {
+          "p50": 1700,
+          "p95": 42500,
+          "p99": 57600,
+          "max": 3645000
+        },
+        "sessions_ns": {
+          "p50": 1900,
+          "p95": 63400,
+          "p99": 108200,
+          "max": 156400
+        },
+        "replication_ns": {
+          "p50": 600,
+          "p95": 1100,
+          "p99": 1300,
+          "max": 12600
+        },
+        "status_write_ns": {
+          "p50": 844900,
+          "p95": 1113700,
+          "p99": 1207500,
+          "max": 6507300
+        }
+      }
+    }
+  },
+  "candidate": {
+    "source": "02897e2508eaf3ea341ddcf0bec3d2618f6c2083",
+    "ctest": {
+      "passed": 57,
+      "elapsed_s": 181.23
+    },
+    "compatibility": [
+      {
+        "scope": "cross-version",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "56496b702fbf6b8d024a62e47d54d8e1bd88e2c3cb8c27297187b970fbdfd6d9",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.9",
+            "server": "d720eb94f79ba8a3b3e6157b70d97d7b9e138f62b05c6725cada53ca62055798",
+            "client": "de88dd22993418ae1e439e29b7a14ce87633b4e0f05448f3a058352890d9e73f",
+            "code_commit": "df3b2011c665b914ca18fe47f3168640d8fa5208"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "external"
+      },
+      {
+        "scope": "cross-version",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "56496b702fbf6b8d024a62e47d54d8e1bd88e2c3cb8c27297187b970fbdfd6d9",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.10",
+            "server": "1b4af570797500303a94ba06f2323c1dec539c94a99d4417cd94442b4008d64e",
+            "client": "ea125c0939e6024ab2c9aaa14f9f69a083bd45022295523f24886b21d50f6848",
+            "code_commit": "e91b158c0b8d02afa7b14f9bc4c880f4646dc701"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "external"
+      },
+      {
+        "scope": "cross-build",
+        "binaries": {
+          "candidate": {
+            "version": "0.1.11",
+            "server": "56496b702fbf6b8d024a62e47d54d8e1bd88e2c3cb8c27297187b970fbdfd6d9",
+            "client": "fefffc6ec7c67648e1a73d49608e25752a46a90edb9433a053b709f7adcc1468"
+          },
+          "release": {
+            "version": "0.1.11",
+            "server": "aef08fb6b4181ded2f40c8c690ce8a7f1275f039728e7cf7346c65e6f032de4f",
+            "client": "305812635cafa9cdef2c5d531ae350a91470dda5f88037aca8c654829601c50f",
+            "code_commit": "c51638a415c0f3519164a01f7b4031fdb18adec5"
+          }
+        },
+        "sessions": [
+          {
+            "server": "candidate",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 2,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "candidate",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 1,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "release",
+            "client": "candidate",
+            "snapshots": 2,
+            "observations": 1,
+            "extension_mask": 47,
+            "compression": true
+          },
+          {
+            "server": "release",
+            "client": "release",
+            "snapshots": 2,
+            "observations": 0,
+            "extension_mask": null,
+            "compression": null
+          }
+        ],
+        "reference_source": "external"
+      }
+    ],
+    "empty_world_40s": {
+      "tick_rate_hz": 240,
+      "period_ns": 4166666,
+      "total_ticks": 9600,
+      "lifetime": {
+        "observed_ticks": 9600,
+        "deadline_misses": 0,
+        "work_overruns": 0,
+        "max_work_ns": 22200,
+        "max_finish_delay_ns": 0
+      },
+      "sample_ticks": 8192,
+      "deadline_misses": 0,
+      "work_overruns": 0,
+      "status_writes": 0,
+      "idle_tick_rate_hz": 0,
+      "idle_ticks": 0,
+      "rate_changes": 0,
+      "first_rate_hz": 240,
+      "last_rate_hz": 240,
+      "mean_idle_interval_ns": 0,
+      "mean_active_interval_ns": 4166719,
+      "work_ns": {
+        "p50": 2800,
+        "p95": 11800,
+        "p99": 14000,
+        "max": 22200
+      },
+      "start_delay_ns": {
+        "p50": 717032,
+        "p95": 1655366,
+        "p99": 1948856,
+        "max": 2007226
+      },
+      "finish_delay_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "simulation_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "lua_ns": {
+        "p50": 200,
+        "p95": 300,
+        "p99": 400,
+        "max": 9100
+      },
+      "receive_ns": {
+        "p50": 1700,
+        "p95": 10500,
+        "p99": 12700,
+        "max": 17000
+      },
+      "sessions_ns": {
+        "p50": 100,
+        "p95": 200,
+        "p99": 400,
+        "max": 12700
+      },
+      "replication_ns": {
+        "p50": 100,
+        "p95": 100,
+        "p99": 200,
+        "max": 13100
+      },
+      "status_write_ns": {
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    }
+  }
+}

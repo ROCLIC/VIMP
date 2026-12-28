@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Seguimiento de la medición completa
+
+La [CI de 8d5b63e](VALIDATION.md#segundo-ciclo-de-ci) pasó en Windows MSVC y Ubuntu. El [ensayo del puerto](BENCHMARK_RESULTS.md#evolución-2--seis-rondas-en-el-puerto) mostró que faltaban contadores fuera de la ventana de 8.192 muestras. En `02897e2` se añaden totales y máximos en memoria constante al perfil opcional del servidor. Los modos fijo y adaptativo pasaron 2/2 y la suite Windows LLVM-MinGW pasó 57/57 en 181,23 s. El [informe](validation/evolution-02.json) distingue cada compilación por revisión y huellas. Se repitieron las doce sesiones contra binarios externos, con dos snapshots distintos y cierre normal en cada una.
+
+Al exigir cobertura completa, el lector rechazó un perfil antiguo sin totales y tres variantes con conteo incompleto, máximo inferior al de la ventana o más retrasos que ticks. Sin la opción estricta aceptó el perfil histórico. El ensayo a 240 Hz solo comprueba los contadores más allá de la ventana. Se mantienen las restricciones de despliegue y de integración.
+
 ## Segunda revisión de los quince sistemas
 
 Base `0d1b73f`, revisión funcional `f8482cd`. Windows x64, Release LLVM-MinGW, Python 3.13 y navegador activado. [Criterios](QUALITY_SCORECARD.md) · [Matriz reproducible](COMPATIBILITY_MATRIX.md#evidencia-reproducible-por-tipo-de-cruce). Las selecciones de CTest se solapan. El total de la suite se registra por separado.
