@@ -55,6 +55,19 @@ std::filesystem::path separate_database_path(const vimp::Arguments &args, const 
 
 constexpr std::size_t tick_profile_capacity = 8192;
 
+struct TickTotals {
+    std::uint64_t observed{}, deadlineMisses{}, workOverruns{};
+    vimp::Clock::duration maxWork{}, maxDelay{};
+
+    void observe(const vimp::TickTiming &tick) {
+        ++observed;
+        deadlineMisses += tick.finishDelay > vimp::Clock::duration::zero();
+        workOverruns += tick.work > std::chrono::nanoseconds{1'000'000'000 / tick.rateHz};
+        maxWork = std::max(maxWork, tick.work);
+        maxDelay = std::max(maxDelay, tick.finishDelay);
+    }
+};
+
 struct DedicatedTickSample {
     vimp::TickTiming tick;
     vimp::Clock::duration simulation{}, lua{};
@@ -63,15 +76,13 @@ struct DedicatedTickSample {
 
 void write_tick_profile(std::span<const DedicatedTickSample> samples,
                         std::span<const vimp::Clock::duration> statusWrites,
+                        const TickTotals &lifetime,
                         std::uint64_t total, std::uint32_t rate, std::uint32_t idleRate) {
     using Nanoseconds = std::chrono::nanoseconds;
     const auto period = Nanoseconds{1000000000 / rate};
-    const auto misses = std::ranges::count_if(samples, [](const auto &sample) {
-        return sample.tick.finishDelay > vimp::Clock::duration::zero();
-    });
-    const auto overruns = std::ranges::count_if(samples, [](const auto &sample) {
-        return sample.tick.work > Nanoseconds{1'000'000'000 / sample.tick.rateHz};
-    });
+    TickTotals window;
+    for (const auto &sample : samples)
+        window.observe(sample.tick);
     const auto idleTicks = std::ranges::count_if(samples, [idleRate](const auto &sample) {
         return sample.tick.rateHz == idleRate;
     });
@@ -93,8 +104,13 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
     }
     std::cout << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
               << ",\"period_ns\":" << period.count() << ",\"total_ticks\":" << total
-              << ",\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << misses
-              << ",\"work_overruns\":" << overruns << ",\"status_writes\":" << statusWrites.size()
+              << ",\"lifetime\":{\"observed_ticks\":" << lifetime.observed
+              << ",\"deadline_misses\":" << lifetime.deadlineMisses
+              << ",\"work_overruns\":" << lifetime.workOverruns
+              << ",\"max_work_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxWork).count()
+              << ",\"max_finish_delay_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxDelay).count()
+              << "},\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << window.deadlineMisses
+              << ",\"work_overruns\":" << window.workOverruns << ",\"status_writes\":" << statusWrites.size()
               << ",\"idle_tick_rate_hz\":" << idleRate << ",\"idle_ticks\":" << idleTicks
               << ",\"rate_changes\":" << rateChanges
               << ",\"first_rate_hz\":" << (samples.empty() ? 0 : samples.front().tick.rateHz)
@@ -359,6 +375,7 @@ int main(int argc, char **argv) {
         auto nextSupervisorCheck = started;
         bool statusFailed = false;
         std::vector<DedicatedTickSample> tickSamples;
+        TickTotals lifetime;
         DedicatedTickSample phaseSample{};
         std::vector<vimp::Clock::duration> statusSamples;
         std::function<void(const vimp::TickTiming &)> observeTick;
@@ -380,6 +397,7 @@ int main(int argc, char **argv) {
             if (status)
                 statusSamples.reserve(tick_profile_capacity);
             observeTick = [&](const vimp::TickTiming &sample) {
+                lifetime.observe(sample);
                 if (tickSamples.size() < tick_profile_capacity) {
                     phaseSample.tick = sample;
                     tickSamples.push_back(phaseSample);
@@ -462,7 +480,7 @@ int main(int argc, char **argv) {
             collectStatus(profileTicks && engine.ticks() <= tick_profile_capacity);
         }
         if (profileTicks)
-            write_tick_profile(tickSamples, statusSamples, engine.ticks(), config.tickRate,
+            write_tick_profile(tickSamples, statusSamples, lifetime, engine.ticks(), config.tickRate,
                                config.idleTickRate);
         const auto &stats = server.stats();
         logger->debug("[WORLD] Encoded {} fragments, queued {} fragments ({} VIMP bytes)",

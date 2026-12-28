@@ -24,7 +24,7 @@ def stop_process(process, grace_seconds=0):
         return process.wait(timeout=3)
 
 
-def read_tick_profile(output, rate, publish_status, idle_rate=0):
+def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_lifetime=False):
     prefix = "VIMP_TICK_PROFILE "
     reports = [line[len(prefix):] for line in output.splitlines() if line.startswith(prefix)]
     if len(reports) != 1:
@@ -37,6 +37,19 @@ def read_tick_profile(output, rate, publish_status, idle_rate=0):
     for key in ("deadline_misses", "work_overruns", "status_writes"):
         if not 0 <= profile[key] <= profile["sample_ticks"]:
             raise RuntimeError(f"Tick profile has an invalid {key} count")
+    if require_lifetime or "lifetime" in profile:
+        summary = profile.get("lifetime", {})
+        if summary.get("observed_ticks") != profile["total_ticks"]:
+            raise RuntimeError("Tick profile did not observe the entire run")
+        tail = profile["total_ticks"] - profile["sample_ticks"]
+        for key in ("deadline_misses", "work_overruns"):
+            if not 0 <= summary[key] - profile[key] <= tail:
+                raise RuntimeError(f"Tick profile has inconsistent lifetime {key}")
+        for key in ("work_ns", "finish_delay_ns"):
+            maximum = summary["max_" + key]
+            window = profile[key]["max"]
+            if maximum < window or (not tail and maximum != window):
+                raise RuntimeError(f"Tick profile has inconsistent lifetime maximum for {key}")
     if bool(profile["status_writes"]) != publish_status:
         raise RuntimeError("Tick profile disagrees with the status publication mode")
     phases = ("simulation_ns", "lua_ns", "receive_ns", "sessions_ns", "replication_ns")
@@ -196,7 +209,8 @@ end
             raise RuntimeError("Dedicated did not publish its offline state")
     if args.tick_profile:
         result["server_tick_profile"] = read_tick_profile(
-            server_output, config.get("tickRate", 30), args.publish_status, idle_rate)
+            server_output, config.get("tickRate", 30), args.publish_status, idle_rate,
+            require_lifetime=args.require_lifetime)
         if args.world == "demo" and result["server_tick_profile"]["simulation_ns"]["max"] <= 0:
             raise RuntimeError("Tick profile did not measure the demo simulation")
         result["server_published_status"] = args.publish_status
@@ -223,12 +237,15 @@ def main():
     parser.add_argument("--hold-ms", type=int, default=3000, help="2000..30000 ms (default: 3000)")
     parser.add_argument("--disconnect", choices=("burst", "paced"), default="burst")
     parser.add_argument("--tick-profile", action="store_true", help="Measure the complete dedicated tick")
+    parser.add_argument("--require-lifetime", action="store_true", help="Require counters for all ticks")
     parser.add_argument("--idle-tick-rate", type=int, help="Override idleTickRate for the dedicated server")
     parser.add_argument("--publish-status", action="store_true", help="Publish status during the benchmark")
     parser.add_argument("--resources", type=Path, help="Load server Lua resources during the benchmark")
     parser.add_argument("--world", choices=("empty", "demo"), default="empty")
     parser.add_argument("--storage-load", action="store_true", help="Profile four SQLite writers")
     args = parser.parse_args()
+    if args.require_lifetime:
+        args.tick_profile = True
     if args.storage_load:
         if args.resources:
             parser.error("--storage-load provides its own resources")
