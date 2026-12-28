@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `fe8705ae23326ef4b1984bd859145c6b4e17d766`
+
+La revisión desde 494cf72 aprobó la Alpha portátil en fe8705a tras corregir un enlace de instalación y preparar un personaje temporal antes de la entrada. Se comprobó el ZIP en un escritorio aislado. La comprobación del perfil consultó una copia con el servidor instalado. El clic sobre el botón de perfil y la diversidad de instalaciones de Windows requieren comprobaciones separadas. El dictamen es independiente de la publicación, la CI y la firma. S36-05 y G12 continúan pendientes.
+
+## Auditoría del acceso local desde el launcher del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `bf7f615ff4cd01d3d2de1447338a31b16fe02794`
 
 La revisión de 8ebcd31 a bf7f615 aprobó el [acceso local desde el launcher](SDK.md#roleplay-local-en-el-launcher) tras corregir la cancelación durante la preparación y vincular la duración del dedicado de prueba a su supervisor. El dictamen cubre la instalación de desarrollo, la entrega por tubería, las restricciones de identidad y la retirada de los procesos. La prueba opcional se realiza en Windows con una cuenta de laboratorio y un escritorio aislado. La revisión no certifica el canal de distribución ni la operación por internet. S36-05 y G12 siguen pendientes.
