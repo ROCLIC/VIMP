@@ -35,7 +35,7 @@ namespace Vimp.Setup {
             ForeColor = Color.White;
             DoubleBuffered = true;
             LabelAt("VIMP", 36, 19, 138, 58, 28, Color.White, true);
-            LabelAt(Release.Preview ? "VISTA PREVIA   /   51f9ad2" : "LAUNCHER    /    ALPHA " + Installation.Version,
+            LabelAt(Release.Preview ? "VISTA PREVIA   /   " + Release.Revision : "LAUNCHER    /    ALPHA " + Installation.Version,
                     170, 34, 315, 30, 11,
                     Color.FromArgb(95, 225, 213), true);
             LabelAt("ROCLIC", 527, 34, 100, 30, 11, Color.Silver, true);

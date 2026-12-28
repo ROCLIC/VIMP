@@ -12,7 +12,7 @@ namespace Vimp.Setup {
         internal const string Version = "0.1.11";
         const string Prefix = "VIMP-" + Version + "-windows-x64/";
         const string Marker = ".vimp-install";
-        static readonly string LinkName = Release.Preview ? "VIMP Preview 51f9ad2.lnk" : "VIMP Launcher " + Version + ".lnk";
+        static readonly string LinkName = Release.Preview ? "VIMP Preview " + Release.Revision + ".lnk" : "VIMP Launcher " + Version + ".lnk";
         const string Entry = @"bin\vimp-launcher.exe";
         internal readonly string Folder;
         readonly string root, shortcuts;
@@ -25,7 +25,7 @@ namespace Vimp.Setup {
             shortcuts = portable ? home : Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             if (!Path.IsPathRooted(home) || !Path.IsPathRooted(shortcuts))
                 throw new IOException("No se encontró la carpeta personal.");
-            root = portable ? Path.Combine(home, Release.Preview ? "VIMP-preview-51f9ad2" : "VIMP-portable")
+            root = portable ? Path.Combine(home, Release.Preview ? "VIMP-preview-" + Release.Revision : "VIMP-portable")
                             : Path.Combine(home, "Programs", "VIMP");
             Folder = Path.Combine(root, "Alpha-" + Version);
         }

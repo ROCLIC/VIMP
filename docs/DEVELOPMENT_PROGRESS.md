@@ -6,6 +6,10 @@ Una compilación de laboratorio forzó la escala del contenido a 64, 80, 96, 120
 
 Se carga la misma portada en paralelo a la creación de controles cuando el sistema lo permite. La ventana espera al resultado antes de mostrarse. En 16 pares alternos sobre el mismo equipo, el recorrido completo de --vimp-health bajó de 124,44 a 89,75 ms de mediana. El control de búsqueda pasó de 117,69 a 82,70 ms con el catálogo local de 500 entradas. La mediana de filtrado fue 1,16 y 1,15 ms, respectivamente. El tiempo de carga del catálogo subió de 27,50 a 41,36 ms. La memoria residente fue 18,44 y 18,48 MiB. La referencia secuencial se compiló con el ajuste de marco y selectores de laboratorio inactivos, en la misma configuración LLVM-MinGW. Son tiempos en el equipo de desarrollo con otras pruebas en curso. No miden una primera ejecución en una máquina limpia.
 
+## Instaladores de vista previa por revisión
+
+El mismo comando con --preview acepta los ZIP fijados de 51f9ad2 y c51638a. La huella del archivo selecciona el identificador de la cabecera, la carpeta y el acceso directo. El ZIP de la Alpha continúa en un canal independiente. La prueba coteja la identificación del asistente con BUILD-INFO.json antes de pulsar Instalar. Los perfiles de Windows se comparten entre versiones.
+
 ## Instalador portátil para la vista previa 51f9ad2
 
 El generador conserva la huella del ZIP público por defecto. El modo explícito de vista previa admite únicamente el ZIP de prueba con la huella fijada en scripts/build_setup.py. Un paquete recompilado puede tener otra huella y requiere una revisión separada. Los ensayos cruzados de los dos paquetes y dos ensayos con un byte alterado fallaron antes de crear el destino, como se esperaba. La comprobación de suma no sustituye una firma del editor.

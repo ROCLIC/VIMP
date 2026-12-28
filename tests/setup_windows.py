@@ -4,7 +4,9 @@ import argparse
 from contextlib import contextmanager
 from ctypes import byref, create_unicode_buffer, wintypes
 from hashlib import sha256
+import json
 import os
+import re
 from pathlib import Path
 import shutil
 import stat
@@ -51,8 +53,8 @@ def controls(window):
 
 
 @contextmanager
-def wizard(desktop, exe, opener, *, preview=False):
-    args = () if preview else ("--portable",)
+def wizard(desktop, exe, opener, *, revision):
+    args = () if revision else ("--portable",)
     with isolated(desktop, exe.parent, exe, *args) as process:
         hwnd = eventually(lambda: locate(process.pid))
 
@@ -63,9 +65,9 @@ def wizard(desktop, exe, opener, *, preview=False):
                 raise AssertionError((label, list(controls(hwnd)))) from None
             if click:
                 send(button, 0x00F5)
-        if preview:
-            action("VISTA PREVIA   /   51f9ad2", False)
-        folder = "VIMP-preview-51f9ad2" if preview else "VIMP-portable"
+        if revision:
+            action("VISTA PREVIA   /   " + revision, False)
+        folder = "VIMP-preview-" + revision if revision else "VIMP-portable"
         action(str(exe.parent / folder / "Alpha-0.1.11"), False)
         action(opener)
         yield action
@@ -76,11 +78,16 @@ def check(exe, archive, root, *, preview=False):
     assert subprocess.run([exe, "--verify"], timeout=15).returncode == 0
     setup = root / exe.name
     shutil.copyfile(exe, setup)
+    revision = ""
     with zipfile.ZipFile(archive) as bundle:
+        if preview:
+            code = json.loads(bundle.read(archive.stem + "/BUILD-INFO.json"))["code_commit"]
+            assert re.fullmatch("[0-9a-f]{40}", code)
+            revision = code[:7]
         files = {Path(n).relative_to(archive.stem): sha256(bundle.read(n)).digest() for n in bundle.namelist()}
     assert len(files) == 210
-    target = root / ("VIMP-preview-51f9ad2" if preview else "VIMP-portable") / "Alpha-0.1.11"
-    link = root / ("VIMP Preview 51f9ad2.lnk" if preview else "VIMP Launcher 0.1.11.lnk")
+    target = root / ("VIMP-preview-" + revision if preview else "VIMP-portable") / "Alpha-0.1.11"
+    link = root / ("VIMP Preview " + revision + ".lnk" if preview else "VIMP Launcher 0.1.11.lnk")
     if preview:
         public = root / "VIMP-portable" / "Alpha-0.1.11"
         public.mkdir(parents=True)
@@ -95,12 +102,12 @@ def check(exe, archive, root, *, preview=False):
     # ROCLIC
     with launcher_desktop() as desktop, patch.dict(os.environ, LOCALAPPDATA=str(root)):
         link.mkdir()
-        with wizard(desktop, setup, "Instalar", preview=preview) as action:
+        with wizard(desktop, setup, "Instalar", revision=revision) as action:
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert link.is_dir() and not target.exists() and not list(target.parent.glob("Nueva-*"))
         link.rmdir()
-        with wizard(desktop, setup, "Instalar", preview=preview) as action:
+        with wizard(desktop, setup, "Instalar", revision=revision) as action:
             action("VIMP está listo", False)
             verify()
             action("Abrir VIMP")
@@ -112,13 +119,13 @@ def check(exe, archive, root, *, preview=False):
         old_link = root / "original.lnk"
         link.rename(old_link)
         link.mkdir()
-        with wizard(desktop, setup, "Reparar", preview=preview) as action:
+        with wizard(desktop, setup, "Reparar", revision=revision) as action:
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert (target / script).read_bytes() == b"fixture" and link.is_dir()
         link.rmdir()
         old_link.rename(link)
-        with wizard(desktop, setup, "Reparar", preview=preview) as action:
+        with wizard(desktop, setup, "Reparar", revision=revision) as action:
             action("VIMP está listo", False)
             verify()
             action("Cerrar")
@@ -126,7 +133,7 @@ def check(exe, archive, root, *, preview=False):
         assert (prior / script).read_bytes() == b"fixture"
         (target / script).chmod(stat.S_IREAD)
         try:
-            with wizard(desktop, setup, "Desinstalar", preview=preview) as action:
+            with wizard(desktop, setup, "Desinstalar", revision=revision) as action:
                 action("Sí, desinstalar")
                 action("No se pudo completar la operación", False)
                 action("Cerrar")
@@ -137,13 +144,13 @@ def check(exe, archive, root, *, preview=False):
         extra = target / "personal.txt"
         extra.write_text("personal")
         (target / script).write_bytes(b"custom")
-        with wizard(desktop, setup, "Desinstalar", preview=preview) as action:
+        with wizard(desktop, setup, "Desinstalar", revision=revision) as action:
             action("Sí, desinstalar")
             action("Desinstalación finalizada", False)
             action("Cerrar")
         assert extra.read_text() == "personal" and (target / script).read_bytes() == b"custom"
         assert not link.exists() and not (target / "bin/vimp-launcher.exe").exists()
-        with wizard(desktop, setup, "Reparar", preview=preview) as action:
+        with wizard(desktop, setup, "Reparar", revision=revision) as action:
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert extra.read_text() == "personal" and (target / script).read_bytes() == b"custom"
