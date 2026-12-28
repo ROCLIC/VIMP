@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `51f9ad228a87430748fa8509937abfa3363593f1`
+
+La revisión estática de 51f9ad2 conserva el primer campo de RTT, verifica el cierre normal del cliente y limita el selector de reintentos a conexiones de consola sin invitación. La prueba automatizada comprueba fase activa, cierre observado por el dedicado y limpieza de indicadores. Las versiones mixtas y los cortes de transporte se evalúan por separado. No constituye validación de la CI, de la distribución ni de redes externas. S36-05 y G12 continúan pendientes.
+
+## Auditoría de la interfaz de escritorio del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `713a1bfeb21423bbd8b4070400ce06f95d28704d`
 
 La revisión independiente desde 1c9affe solicitó corregir el despacho de Intro y describir correctamente la sesión temporal de Luna. El recorrido de teclado conserva los campos anteriores y comprueba el foco de las cinco vistas. Se revisaron el enlace para operadores y los cambios transaccionales de metadatos del directorio. La aprobación de c051d70 se revalidó tras renombrar la fuente secundaria para evitar una colisión del SDK de Windows en 713a1bf. Dictamen estático. La CI, la distribución y las pruebas de escritorio se acreditan por separado. S36-05 y G12 siguen pendientes.
