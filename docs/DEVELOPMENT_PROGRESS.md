@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Launcher · recuperación del guardado local
+
+En 3a6e027, con el archivo principal bloqueado y un temporal anterior con el mismo identificador de proceso, launcher-smoke reprodujo la desaparición del temporal. El guardado ahora exige creación exclusiva, verifica el tamaño, los bytes escritos y el vaciado de búferes antes del reemplazo. La prueba confirma que se mantienen los bytes originales, el favorito visible y el temporal anterior. Al liberar el bloqueo, el reintento cambia el favorito, conserva el historial y no deja temporales nuevos. Windows LLVM-MinGW Release pasó 4/4 en 18,67 s y 57/57 en la suite completa con dos procesos en 280,87 s. El bloqueo de archivo no reproduce un corte eléctrico. Se mantiene la nota del launcher hasta revisar la distribución.
+
 ## Launcher · disponibilidad del destino
 
 En Windows LLVM-MinGW Release, la prueba de ficha falló en a87ef20 al exigir el número de plazas libres. Se unificó el cálculo para la ficha, la habilitación del botón y la sugerencia. La prueba local comprueba dos plazas, aforo completo, una plaza y desaparición tras refrescar. Las cuatro pruebas del launcher pasaron en 19,15 s. La disponibilidad corresponde al último anuncio del directorio. No se reserva una plaza ni se comprueba el destino por Internet. Se mantiene la nota de 4/10 hasta verificar la distribución.

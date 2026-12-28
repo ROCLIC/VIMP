@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- El launcher conserva los temporales de sesiones anteriores cuando se vuelve a guardar el perfil y comprueba la escritura antes de reemplazarlo.
+
 - El perfil opcional del dedicado registra contadores y máximos durante toda la sesión. Los percentiles conservan la ventana de 8.192 muestras. Consulta la [guía de medición](docs/PRODUCTION_OPERATIONS.md#detectar-crecimiento-de-memoria).
 
 - Core conserva ticks completados si falla el registro al reiniciar. Se validan las dependencias de las extensiones en ambos extremos y la vigencia de las vistas espaciales.

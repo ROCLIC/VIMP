@@ -120,24 +120,36 @@ nlohmann::json write_entries(const std::vector<DirectoryEntry> &entries) {
 // ROCLIC
 void write_settings(const std::filesystem::path &file, const Bookmarks &settings) {
     std::filesystem::create_directories(file.parent_path());
-    auto temporary = file;
-    temporary += L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
-    try {
-        const nlohmann::json data{{"version", 1}, {"choices", settings.choices}, {"quick", write_entries(settings.quick)},
-                                  {"favorites", write_entries(settings.favorites)},
-                                  {"history", write_entries(settings.history)}};
-        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-        output.exceptions(std::ios::badbit | std::ios::failbit);
-        output << data.dump(2) << '\n';
-        output.close();
-        if (!MoveFileExW(temporary.c_str(), file.c_str(),
-                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-            throw std::runtime_error("Could not replace launcher settings");
-    } catch (...) {
-        std::error_code ignored;
-        std::filesystem::remove(temporary, ignored);
-        throw;
+    const nlohmann::json data{{"version", 1}, {"choices", settings.choices}, {"quick", write_entries(settings.quick)},
+                              {"favorites", write_entries(settings.favorites)},
+                              {"history", write_entries(settings.history)}};
+    const auto bytes = data.dump(2) + '\n';
+    if (bytes.size() > 8192)
+        throw std::runtime_error("Launcher settings exceed the read limit");
+
+    // Create exclusively so a recycled process ID never truncates an interrupted save.
+    const auto prefix = file.wstring() + L"." + std::to_wstring(GetCurrentProcessId());
+    for (unsigned attempt = 0; attempt < 32; ++attempt) {
+        const auto temporary = prefix + (attempt ? L"." + std::to_wstring(attempt) : L"") + L".tmp";
+        const auto output = CreateFileW(temporary.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                        FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (output == INVALID_HANDLE_VALUE) {
+            if (GetLastError() == ERROR_FILE_EXISTS)
+                continue;
+            throw std::runtime_error("Could not create launcher settings");
+        }
+        DWORD written{};
+        const auto size = static_cast<DWORD>(bytes.size());
+        const bool saved = WriteFile(output, bytes.data(), size, &written, nullptr) &&
+                           written == size && FlushFileBuffers(output);
+        const bool closed = CloseHandle(output) != FALSE;
+        if (saved && closed && MoveFileExW(temporary.c_str(), file.c_str(),
+                                           MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return;
+        DeleteFileW(temporary.c_str());
+        throw std::runtime_error("Could not commit launcher settings");
     }
+    throw std::runtime_error("No free launcher settings temporary file");
 }
 } // namespace
 

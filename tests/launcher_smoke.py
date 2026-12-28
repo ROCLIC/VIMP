@@ -286,8 +286,20 @@ def main():
             assert send(server_list, 0x0146) == 1
             assert send(server_list, 0x014E, 0) == 0
             send(window, 0x0111, (1 << 16) | 108, server_list)
+            # A previous interrupted save may have left a file under a recycled process ID.
+            stale = settings_file.with_name(f"{settings_file.name}.{launcher.pid}.tmp")
+            stale.write_bytes(b"previous-save")
+            original = settings_file.read_bytes()
+            with settings_file.open("rb") as locked:
+                send(window, 0x0111, 112, user32.GetDlgItem(window, 112))
+                assert locked.read() == original and settings_file.read_bytes() == original
+                assert send(server_list, 0x0146) == 1
+                assert stale.read_bytes() == b"previous-save"
+                assert list(settings_file.parent.glob("launcher-servers.json.*.tmp")) == [stale]
             send(window, 0x0111, 112, user32.GetDlgItem(window, 112))
             assert send(server_list, 0x0146) == 0
+            assert stale.read_bytes() == b"previous-save"
+            assert list(settings_file.parent.glob("launcher-servers.json.*.tmp")) == [stale]
             saved = json.loads(settings_file.read_text(encoding="utf-8"))
             assert saved["favorites"] == [] and saved["history"] == [endpoint], saved
             check_directory_validation(window)
