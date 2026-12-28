@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `bf7f615ff4cd01d3d2de1447338a31b16fe02794`
+
+La revisión de 8ebcd31 a bf7f615 aprobó el [acceso local desde el launcher](SDK.md#roleplay-local-en-el-launcher) tras corregir la cancelación durante la preparación y vincular la duración del dedicado de prueba a su supervisor. El dictamen cubre la instalación de desarrollo, la entrega por tubería, las restricciones de identidad y la retirada de los procesos. La prueba opcional se realiza en Windows con una cuenta de laboratorio y un escritorio aislado. La revisión no certifica el canal de distribución ni la operación por internet. S36-05 y G12 siguen pendientes.
+
+## Auditoría del ensayo de capacidad del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `cc736e1718edbb9ea7faf1b1e41d3c1806ba6b54`
 
 La revisión desde d8d0202 aprobó el [ensayo de capacidad de los recibos](RECEIPT_CAPACITY.md) de cc736e1. Se verificaron el aislamiento de la base temporal, las cuotas de dos comunidades, la reversión ante errores y los controles de recuperación. La [muestra local](validation/receipt-capacity.json) incluye tablas de cuotas y contadores. El dictamen se limita al ensayo y no acredita un archivo de producción. S36-05 y G12 siguen pendientes.
