@@ -68,6 +68,10 @@ La conexión directa al servidor conserva el mismo protocolo de juego.
 
 ## Metadatos públicos
 
+Programación de la ficha desde el panel de la rama de desarrollo. Al registrar o editar un servidor con el permiso `directory`, el operador puede especificar región, idioma, categoría, etiquetas y visibilidad. La capacidad disponible se obtiene del dedicado. Si desmarcas la visibilidad, la entrada queda fuera de la lista pública desde la primera transacción. Ocultar un destino no sustituye las invitaciones para el acceso privado.
+
+Las operaciones POST /v1/admin/enroll y POST /v1/admin/edit aceptan un objeto catalog opcional. Incluye las cuatro claves, por ejemplo {"region":"CO","language":"es","category":"rp","tags":["puerto","urbano"]}. Una cadena vacía o una lista vacía retira el valor del campo. El alta acepta también listed de tipo booleano, con valor predeterminado true para clientes anteriores. Si se omite catalog al editar, los valores previos se conservan. Se aplican las mismas reglas de permisos y CSRF del panel. Un catálogo inválido revierte toda la edición. Los cambios por CLI de idioma, categoría o región y etiquetas ahora incrementan revision. Si la revisión no coincide, vuelve a consultar el registro antes de editar o rotar el token.
+
 Tras `python services/directory_server.py --database directory.sqlite` usa las operaciones `category local rp`, `language local es` o `metadata local ES costas urbano`. Se aceptan categorías rp, racing y sandbox e idiomas es, en, pt, fr y de. La región tiene dos letras mayúsculas. Se pueden asignar hasta ocho etiquetas distintas de 1 a 20 caracteres alfanuméricos ASCII en minúsculas, con guiones interiores o finales. Sin etiquetas se guarda la lista vacía. Los campos opcionales sin configurar se omiten. El servidor solo anuncia online y los contadores de plazas, sin nombres de jugadores.
 
 ## API pública v1

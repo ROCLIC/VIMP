@@ -115,7 +115,11 @@ def main():
             raw, _ = get("/v1/servers")
             assert json.loads(raw)["servers"][0]["id"] == "rp"
             assert set(json.loads(raw)["servers"][0]) == {"id", "name", "host", "port", "players", "capacity", "online"}
-            edited = dict(record, name="Updated", listed=False, revision=0)
+            catalog = dict(language="es", region="CO", category="rp", tags=["puerto", "urbano"])
+            invalid = dict(record, name="Wrong", listed=False, revision=0, catalog=dict(catalog, tags=["a", "a"]))
+            get("/v1/admin/edit", request, method="POST", data=invalid, status=400)
+            assert json.loads(get("/v1/servers")[0])["servers"][0]["name"] == record["name"]
+            edited = dict(record, name="Updated", listed=False, revision=0, catalog=catalog)
             get("/v1/admin/edit", request, method="POST", data=edited, status=204)
             assert store.heartbeat(token, 3, 16, True)
             assert not json.loads(get("/v1/servers")[0])["servers"]
@@ -128,6 +132,7 @@ def main():
             raw, _ = get("/v1/admin/overview", request)
             overview = json.loads(raw)
             entry = next(row for row in overview["servers"] if row["id"] == "rp")
+            assert all(entry[key] == value for key, value in catalog.items())
             assert entry["name"] == "Updated" and entry["revision"] == 2 and entry["last_seen"]
             assert not entry["listed"] and entry["online"]
             assert [event["action"] for event in overview["activity"][:3]] == ["rotate", "edit", "enroll"]

@@ -158,9 +158,26 @@ class DirectoryStore:
         if type(port) is not int or not 1 <= port <= 65535:
             raise ValueError("Invalid server port")
 
-    def enroll(self, server_id, name, host, port, *, operator="cli", private=False):
+    @staticmethod
+    def validate_catalog(catalog):
+        if not isinstance(catalog, dict) or set(catalog) != {"region", "tags", "category", "language"}:
+            raise ValueError("Invalid catalog fields")
+        language, category = catalog["language"], catalog["category"]
+        region, tags = catalog["region"], catalog["tags"]
+        if language not in ("", "es", "en", "pt", "fr", "de") or category not in ("", "rp", "racing", "sandbox"):
+            raise ValueError("Unsupported language or category")
+        if region != "" and (not isinstance(region, str) or not re.fullmatch(r"[A-Z]{2}", region)):
+            raise ValueError("Expected a two-letter region")
+        if (not isinstance(tags, list) or len(tags) > 8 or
+                any(not isinstance(tag, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}", tag)
+                    for tag in tags) or len(tags) != len(set(tags))):
+            raise ValueError("Expected up to eight unique tags")
+        return language or None, category or None, region or None, json.dumps(tags) if tags else None
+
+    def enroll(self, server_id, name, host, port, *, operator="cli", private=False, catalog=None):
         self.validate_id(server_id)
         self.validate_address(name, host, port)
+        metadata = self.validate_catalog(catalog) if catalog is not None else (None,) * 4
         token = secrets.token_urlsafe(32)
         with closing(self.connect()) as database, database:
             database.execute("BEGIN IMMEDIATE")
@@ -168,8 +185,9 @@ class DirectoryStore:
                 raise DirectoryConflict("Directory is at capacity")
             try:
                 database.execute(
-                    "INSERT INTO servers (id, name, host, port, token_digest, listed) VALUES (?, ?, ?, ?, ?, ?)",
-                    (server_id, name, host, port, self.digest(token), not private),
+                    """INSERT INTO servers (id, name, host, port, token_digest, listed, language, category, region, tags)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (server_id, name, host, port, self.digest(token), not private, *metadata),
                 )
             except sqlite3.IntegrityError as error:
                 raise DirectoryConflict("Server identifier or address already enrolled") from error
@@ -210,7 +228,7 @@ class DirectoryStore:
         if language not in ("es", "en", "pt", "fr", "de"):
             raise ValueError("Unsupported language")
         with closing(self.connect()) as db, db:
-            if not db.execute("UPDATE servers SET language=? WHERE id=?", (language, server_id)).rowcount:
+            if not db.execute("UPDATE servers SET language=?,revision=revision+1 WHERE id=?", (language, server_id)).rowcount:
                 raise ValueError("Unknown entry")
             self._record(db, "cli", "language", server_id)
 
@@ -219,7 +237,7 @@ class DirectoryStore:
         if category not in ("rp", "racing", "sandbox"):
             raise ValueError("Unsupported category")
         with closing(self.connect()) as db, db:
-            if not db.execute("UPDATE servers SET category=? WHERE id=?", (category, server_id)).rowcount:
+            if not db.execute("UPDATE servers SET category=?,revision=revision+1 WHERE id=?", (category, server_id)).rowcount:
                 raise ValueError("Unknown entry")
             self._record(db, "cli", "category", server_id)
 
@@ -246,12 +264,9 @@ class DirectoryStore:
         self.validate_id(server_id)
         if not isinstance(region, str) or not re.fullmatch(r"[A-Z]{2}", region):
             raise ValueError("Expected a two-letter region")
-        if (not isinstance(tags, list) or len(tags) > 8 or
-                any(not isinstance(tag, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,19}", tag)
-                    for tag in tags) or len(tags) != len(set(tags))):
-            raise ValueError("Expected up to eight unique tags")
+        self.validate_catalog(dict(region=region, tags=tags, language="", category=""))
         with closing(self.connect()) as db, db:
-            if not db.execute("UPDATE servers SET region=?,tags=? WHERE id=?",
+            if not db.execute("UPDATE servers SET region=?,tags=?,revision=revision+1 WHERE id=?",
                               (region, json.dumps(tags), server_id)).rowcount:
                 raise ValueError("Unknown entry")
             self._record(db, "cli", "metadata", server_id)
@@ -296,10 +311,12 @@ class DirectoryStore:
             database.execute("BEGIN")
             servers = database.execute(
                 """SELECT id, name, host, port, players, capacity, expires > ? AS online,
-                          listed, last_seen, revision FROM servers ORDER BY id""",
+                          listed, last_seen, revision, region, language, category, tags FROM servers ORDER BY id""",
                 (current,),
             )
             entries = [dict(row, online=bool(row["online"]), listed=bool(row["listed"])) for row in servers]
+            for entry in entries:
+                entry["tags"] = json.loads(entry["tags"]) if entry["tags"] else []
             activity = database.execute(
                 """SELECT recorded_at, operator, action, target FROM directory_activity
                    ORDER BY seq DESC LIMIT 40"""
@@ -307,7 +324,7 @@ class DirectoryStore:
             return {"servers": entries, "activity": [dict(row) for row in activity]}
 
     def change(self, server_id, revision, *, operator, action, name=None, host=None,
-               port=None, listed=None, token_file=None):
+               port=None, listed=None, token_file=None, catalog=None):
         self.validate_id(server_id)
         if type(revision) is not int or revision < 0:
             raise ValueError("Invalid revision")
@@ -329,6 +346,9 @@ class DirectoryStore:
                            WHERE id = ?""",
                         (name, host, port, listed, server_id),
                     )
+                    if catalog is not None:
+                        database.execute("UPDATE servers SET language=?, category=?, region=?, tags=? WHERE id=?",
+                                         (*self.validate_catalog(catalog), server_id))
                 except sqlite3.IntegrityError as error:
                     raise DirectoryConflict("Server address already enrolled") from error
             elif action == "rotate":

@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Panel de operador con visibilidad inicial y ficha de región, idioma, categoría y etiquetas. Las modificaciones por CLI de estos campos incrementan la revisión del servidor.
+
 - Interfaz de Windows con portada, servidores, cuenta, ajustes y consola local F8. Búsqueda por etiquetas y sugerencias por ocupación. Accesos privados desactivados desde su creación hasta que se valida la sesión.
 
 - Instalador adicional de Windows x64 para la Alpha 0.1.11. Incluye el ZIP original, comprueba su integridad, crea el acceso de Inicio y permite reparar o desinstalar desde el mismo asistente. Se mantienen los paquetes originales y su archivo de sumas.

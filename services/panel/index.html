@@ -237,7 +237,14 @@
         <label>IPv4<input name="host" inputmode="decimal" required maxlength="15"></label>
         <label>Puerto<input name="port" type="number" value="30120" min="1" max="65535" required></label>
       </div>
-      <label id="visibility" class="check" hidden><input name="listed" type="checkbox"> Mostrar en el directorio público</label>
+      <div class="address-fields">
+        <label>Idioma<select name="language"><option value="">Sin indicar</option><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option></select></label>
+        <label>Región<input name="region" placeholder="CO" maxlength="2" pattern="[A-Za-z]{2}"></label>
+      </div>
+      <label>Categoría<select name="category"><option value="">Sin indicar</option><option value="rp">Roleplay</option><option value="racing">Carreras</option><option value="sandbox">Libre</option></select></label>
+      <label>Etiquetas separadas por comas<input name="tags" maxlength="174" placeholder="puerto, costa, urbano" aria-describedby="tag-help"></label>
+      <small id="tag-help">Hasta ocho etiquetas distintas, de 1 a 20 letras sin acentos, números o guiones. Empieza con una letra o número.</small>
+      <label id="visibility" class="check"><input name="listed" type="checkbox" checked> Mostrar en el directorio público</label>
       <p id="server-form-error" class="failure" role="alert" hidden></p>
       <div class="actions dialog-actions">
         <button id="cancel-edit" type="button" class="secondary">Cancelar</button>

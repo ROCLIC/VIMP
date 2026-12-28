@@ -465,8 +465,9 @@ function openServer(server = null) {
   get("server-dialog-title").textContent = server ? "Editar servidor" : "Registrar servidor";
   get("save-server").textContent = server ? "Guardar cambios" : "Registrar";
   form.elements.id.readOnly = Boolean(server);
-  get("visibility").hidden = !server;
   if (server) {
+    for (const key of ["region", "language", "category"]) form.elements[key].value = server[key] || "";
+    form.elements.tags.value = (server.tags || []).join(", ");
     for (const key of ["id", "name", "host", "port"]) form.elements[key].value = server[key];
     form.elements.listed.checked = server.listed;
   }
@@ -561,11 +562,15 @@ get("server-form").onsubmit = async (event) => {
   save.disabled = true;
   get("server-form-error").hidden = true;
   data.port = Number(data.port);
-  delete data.listed;
-  if (editing) {
-    data.revision = editing.revision;
-    data.listed = form.elements.listed.checked;
-  }
+  data.listed = form.elements.listed.checked;
+  data.catalog = {
+    language: data.language,
+    category: data.category,
+    region: data.region.toUpperCase(),
+    tags: data.tags.trim() ? data.tags.split(",").map(tag => tag.trim().toLowerCase()) : []
+  };
+  for (const key of Object.keys(data.catalog)) delete data[key];
+  if (editing) data.revision = editing.revision;
   try {
     const edited = Boolean(editing);
     const { token } = await request(edited ? "edit" : "enroll", data);

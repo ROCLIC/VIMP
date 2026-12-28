@@ -264,10 +264,13 @@ class PanelRoutes:
             self.store.record(session["name"], "kick", str(body["session"]))
             return handler.reply(HTTPStatus.OK, {"managed": self.snapshot(identity)})
         if handler.path == "/v1/admin/enroll":
-            if set(body) != {"id", "name", "host", "port"}:
+            if (set(body) - {"listed", "catalog"} != {"id", "name", "host", "port"} or
+                    type(body.get("listed", True)) is not bool or
+                    ("catalog" in body and not isinstance(body["catalog"], dict))):
                 raise ValueError("Invalid enrollment data")
             token = self.store.enroll(body["id"], body["name"], body["host"], body["port"],
-                                      operator=session["name"])
+                                      operator=session["name"], private=not body.get("listed", True),
+                                      catalog=body.get("catalog"))
             return handler.reply(HTTPStatus.CREATED, {"token": token})
         if handler.path in {"/v1/admin/edit", "/v1/admin/rotate", "/v1/admin/remove"}:
             return self.change_entry(handler, body, session["name"])
@@ -313,6 +316,8 @@ class PanelRoutes:
         required = {"id", "revision"}
         if action == "edit":
             required |= {"name", "host", "port", "listed"}
+            if "catalog" in body and isinstance(body["catalog"], dict):
+                required.add("catalog")
         if set(body) != required:
             raise ValueError("Invalid directory record")
         server_id = body.pop("id")

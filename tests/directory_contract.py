@@ -272,7 +272,17 @@ def run(store, api):
         assert not api.public()
         assert agent.heartbeat(token, 2, 8, True)
         assert api.public()
-        agent.change("north", 0, operator="cli", action="edit", name="Norte",
+        from directory_store import DirectoryConflict
+        revision = next(row["revision"] for row in agent.overview()["servers"] if row["id"] == "north")
+        assert revision > by_id["north"]["revision"]
+        try:
+            agent.change("north", by_id["north"]["revision"], operator="cli", action="edit", name="Stale",
+                         host="127.0.0.1", port=30120, listed=False)
+        except DirectoryConflict:
+            pass
+        else:
+            raise AssertionError("Stale metadata revision accepted")
+        agent.change("north", revision, operator="cli", action="edit", name="Norte",
                      host="127.0.0.1", port=30120, listed=False)
         assert not api.public()
 
