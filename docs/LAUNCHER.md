@@ -4,7 +4,7 @@
 
 La rama de desarrollo incluye la nueva interfaz. La descarga pública 0.1.11 conserva su presentación original. La navegación se organiza en cinco vistas.
 
-- **Inicio** lleva al puerto de prueba en el paquete con runtime. En la compilación de desarrollo abre el buscador. También permite ir a Favoritos, Recientes, conexión directa y la guía para crear servidores.
+- **Inicio** abre la partida temporal de Roleplay con Luna en el paquete con runtime. En la compilación de desarrollo abre el buscador. También permite ir a Favoritos, Recientes, conexión directa y la guía para crear servidores.
 - **Servidores** reúne el directorio, los filtros y el destino manual. Busca también etiquetas con #. Sugerir destino selecciona entre los resultados en línea con plazas libres el de mayor número de jugadores. Los empates se resuelven en orden de lista. Revisa IP y puerto y pulsa Conectar. Una entrada guardada no certifica disponibilidad.
 - **Cuenta** muestra el directorio elegido, el acceso con contraseña, el alta mediante código y los perfiles por comunidad. Al salir de la vista se vacían la contraseña y el código. El avatar de iniciales deriva del nombre de cuenta.
 - **Ajustes** comprueba la presencia de archivos, muestra la ruta y abre las guías, novedades, descargas y registro. El diagnóstico de presencia no sustituye la comprobación de integridad del instalador.

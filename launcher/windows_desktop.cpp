@@ -211,7 +211,7 @@ void Desktop::paint(HDC dc) const {
         label(48,108,390,27,L"V I M P    /    R O L E P L A Y",small,aqua);
         label(43,139,465,68,L"TU CIUDAD.",poster,bright);
         label(43,196,465,68,L"TUS REGLAS.",poster,pink);
-        label(48,277,465,29,portable && !signedIn ? L"Explora el puerto en una partida local temporal." :
+        label(48,277,465,29,portable && !signedIn ? L"Prueba una sesión local de Roleplay con Luna." :
               L"Elige un servidor o conecta con tu comunidad.",normal,bright);
         label(31,448,440,31,L"Acceso rápido",title,bright);
         label(898,452,134,24,L"VIMP  /  ROCLIC",small,muted);

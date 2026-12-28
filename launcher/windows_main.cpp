@@ -1362,8 +1362,20 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
             }
             continue;
         }
-        if (message.message == WM_KEYDOWN && message.wParam == VK_RETURN && message.hwnd == launcher.command) {
-            SendMessageW(window,WM_COMMAND,331,0);
+        if (message.message == WM_KEYDOWN && message.wParam == VK_RETURN) {
+            const auto focus = GetFocus();
+            wchar_t kind[24]{};
+            GetClassNameW(focus,kind,24);
+            if (focus && (GetWindowLongPtrW(focus,GWL_STYLE) & WS_VISIBLE) && IsWindowEnabled(focus) && !(message.lParam & (1L << 30))) {
+                if (!lstrcmpiW(kind,L"Button")) SendMessageW(focus,BM_CLICK,0,0);
+                else if (!lstrcmpiW(kind,L"ComboBox")) SendMessageW(focus,CB_SHOWDROPDOWN,FALSE,0);
+                else if (focus == launcher.command) SendMessageW(launcher.window,WM_COMMAND,331,0);
+                else if (focus == launcher.directory) SendMessageW(launcher.refresh,BM_CLICK,0,0);
+                else if (focus == launcher.password || focus == launcher.account) SendMessageW(launcher.login,BM_CLICK,0,0);
+                else if (focus == launcher.grant) SendMessageW(launcher.activate,BM_CLICK,0,0);
+                else if (focus == launcher.host || focus == launcher.port || focus == launcher.player ||
+                         focus == launcher.invitation) SendMessageW(launcher.connect,BM_CLICK,0,0);
+            }
             continue;
         }
         if (!IsDialogMessageW(window, &message)) {
