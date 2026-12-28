@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `713a1bfeb21423bbd8b4070400ce06f95d28704d`
+
+La revisión independiente desde 1c9affe solicitó corregir el despacho de Intro y describir correctamente la sesión temporal de Luna. El recorrido de teclado conserva los campos anteriores y comprueba el foco de las cinco vistas. Se revisaron el enlace para operadores y los cambios transaccionales de metadatos del directorio. La aprobación de c051d70 se revalidó tras renombrar la fuente secundaria para evitar una colisión del SDK de Windows en 713a1bf. Dictamen estático. La CI, la distribución y las pruebas de escritorio se acreditan por separado. S36-05 y G12 siguen pendientes.
+
+## Auditoría del instalador del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `e143d355c6f4ec95cd081cdb248f610358b3a794`
 
 La revisión independiente del instalador desde 514c99c detectó un posible fallo parcial al desinstalar un original de solo lectura y un ejecutable omitido. En e143d35 se verifican los seis ejecutables y, antes de retirar el acceso, el marcador y los originales que se van a retirar. La prueba de regresión conserva el enlace y los 210 archivos ante el rechazo. La revisión fue estática. No certifica la publicación, la firma, la CI ni la tolerancia de la desinstalación ante cambios concurrentes. S36-05 y G12 siguen pendientes.
