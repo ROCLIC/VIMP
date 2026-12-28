@@ -569,7 +569,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (const auto *reply = std::get_if<p::Extensions>(&*packet)) {
         if (extensions_ || !(capabilities_ & p::extension_capability) || reply->session != session_ ||
-            (reply->mask & ~(options_.requestedExtensions & p::supported_extensions))) {
+            reply->mask != p::negotiated_extensions(reply->mask & options_.requestedExtensions)) {
             finish(ClientState::Failed, "Invalid extension response");
             return;
         }
@@ -578,6 +578,8 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
             return;
         }
         extensions_ = reply->mask;
+        logger_->info("[NET] Negotiated extensions={} compression={}", *extensions_,
+                      (capabilities_ & p::compressed_world_capability) != 0);
         return;
     }
     if (const auto *event = std::get_if<p::WorldEvent>(&*packet)) {

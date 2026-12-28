@@ -26,9 +26,10 @@ Engine::~Engine() { shutdown(); }
 void Engine::initialize() {
     if (initialized_ || running_)
         throw std::logic_error("Engine already initialized or stopping");
+    // Preserve the last completed run if a custom logging backend rejects startup.
+    logger_->info("[CORE] Engine initialized");
     started_ = Clock::now();
     ticks_ = 0;
-    logger_->info("[CORE] Engine initialized");
     initialized_ = true;
 }
 void Engine::run(std::uint32_t tickRate, const std::function<void()> &tick,

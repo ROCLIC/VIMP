@@ -128,6 +128,20 @@ TEST(Protocol, SingleBitMutationsOfValidFramesRejectOrRoundTrip) {
     }
 }
 
+TEST(Protocol, OptionalExtensionsRequireTheirCompleteDependencyChain) {
+    for (std::uint32_t request = 0; request <= p::supported_extensions; ++request) {
+        const auto accepted = p::negotiated_extensions(request | 0x80000000u);
+        EXPECT_EQ(accepted & ~request, 0u);
+        EXPECT_EQ(p::negotiated_extensions(accepted), accepted);
+        const auto state = p::vehicle_state_extension;
+        const auto dynamics = state | p::vehicle_dynamics_extension;
+        const auto details = dynamics | p::vehicle_details_extension;
+        EXPECT_EQ(bool(accepted & state), bool(request & state));
+        EXPECT_EQ(bool(accepted & p::vehicle_dynamics_extension), (request & dynamics) == dynamics);
+        EXPECT_EQ(bool(accepted & p::vehicle_details_extension), (request & details) == details);
+    }
+}
+
 TEST(Protocol, RandomInputsStayBounded) {
     std::mt19937 random(0x56494d50);
     for (int trial = 0; trial < 10000; ++trial) {

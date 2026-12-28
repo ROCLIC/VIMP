@@ -1,5 +1,11 @@
 # Protocolo VIMP, versión 2
 
+## Negociación comprobable
+
+La solicitud puede contener extensiones futuras. Ambos extremos aplican la misma regla a los vehículos. Los detalles necesitan dinámica y la dinámica necesita estado. Una respuesta que incluya bits no pedidos o carezca de sus dependencias se rechaza. El registro de negociación contiene máscara y permiso de compresión, sin credenciales. El indicador permite comprimir fragmentos cuando se reduce su tamaño, no cuenta fragmentos comprimidos.
+
+Para contrastar una referencia moderna, ejecutar `python tests/compatibility.py build/windows-mingw/bin --reference CARPETA --require-extensions`. El ensayo exige observación en cada extremo candidato y acuerdo cuando ambos la registran. La pareja de referencia sin instrumentación conserva la prueba básica. Para la Alpha 0.1.10 omitir la opción.
+
 ## Evolución compatible de v2
 
 Los identificadores del 1 al 26 están asignados explícitamente en [Type](../engine/protocol/protocol.hpp). La compilación comprueba cada posición de Packet. Conservar los números publicados aun cuando deje de emitirse un mensaje. Añadir tipos al final, actualizar el control de correspondencia y negociar la capacidad antes de enviarlos. Para cambiar el significado de campos obligatorios se requiere otra versión y rechazo explícito de la versión incompatible. Mantener vectores binarios, mutaciones con cabecera válida y ensayos de cliente y servidor en ambos sentidos.

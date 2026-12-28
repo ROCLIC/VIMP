@@ -48,14 +48,20 @@ def pair(server, client):
                 if (result.returncode or len(set(snapshots)) < 2
                         or "Disconnected cleanly" not in result.stdout or process.wait(timeout=6)):
                     raise RuntimeError(result.stdout + result.stderr + log.read_text(encoding="utf8"))
-                return len(snapshots)
+                offers = re.findall(r"\[NET\] Negotiated extensions=(\d+) compression=(true|false)",
+                                    result.stdout + log.read_text(encoding="utf8"))
+                if len(set(offers)) > 1:
+                    raise ValueError("Endpoints disagree on extensions")
+                return dict(snapshots=len(snapshots), observations=len(offers),
+                            extension_mask=int(offers[0][0]) if offers else None,
+                            compression=offers[0][1] == "true" if offers else None)
             finally:
                 if process.poll() is None:
                     process.terminate()
 
 
 # ROCLIC
-def matrix(current, reference):
+def matrix(current, reference, require_extensions=False):
     root = Path(__file__).resolve().parents[1]
     version = (root / "VERSION.txt").read_text().strip()
     builds = {"candidate": (current, version)}
@@ -83,8 +89,13 @@ def matrix(current, reference):
     else:
         raise RuntimeError("Accepted undeclared client version")
     for host, guest in itertools.product(builds, repeat=2):
-        frames = pair(files[host, "server"], files[guest, "client"])
-        report["sessions"].append(dict(server=host, client=guest, snapshots=frames))
+        evidence = pair(files[host, "server"], files[guest, "client"])
+        observers = (host == "candidate") + (guest == "candidate")
+        if observers and (require_extensions or observers == 2):
+            if (evidence["observations"] < observers or not evidence["compression"]
+                    or not evidence["extension_mask"]):
+                raise ValueError("Missing negotiated extensions or compression")
+        report["sessions"].append(dict(server=host, client=guest, **evidence))
     return report
 
 
@@ -93,8 +104,10 @@ if __name__ == "__main__":
     args.add_argument("bin", type=Path)
     args.add_argument("--reference", type=Path)
     args.add_argument("--out", type=Path)
+    args.add_argument("--require-extensions", action="store_true")
     options = args.parse_args()
-    data = matrix(options.bin.resolve(), options.reference.resolve() if options.reference else None)
+    data = matrix(options.bin.resolve(), options.reference.resolve() if options.reference else None,
+                  options.require_extensions)
     print(json.dumps(data["sessions"]))
     if options.out:
         with options.out.open("x", encoding="utf8", newline="\n") as stream:

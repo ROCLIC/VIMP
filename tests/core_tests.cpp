@@ -7,6 +7,7 @@
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
+#include <spdlog/sinks/callback_sink.h>
 #include <limits>
 #include <random>
 #include <thread>
@@ -85,6 +86,25 @@ TEST(Core, RejectsNestedRunsAndReleasesOwnershipAfterExceptions) {
     }, [&] { return engine.ticks() > 0; });
     EXPECT_EQ(engine.ticks(), 1u);
     EXPECT_FALSE(engine.initialized());
+}
+
+TEST(Core, FailedLoggerPreservesLastRunAndAllowsCleanRestart) {
+    bool reject = false;
+    auto sink = std::make_shared<spdlog::sinks::callback_sink_mt>([&](const auto &) {
+        if (reject)
+            throw std::runtime_error("sink offline");
+    });
+    auto logger = std::make_shared<spdlog::logger>("sink-test", sink);
+    logger->set_error_handler([](const auto &) { throw std::runtime_error("log failed"); });
+    vimp::Engine engine(logger);
+    engine.initialize();
+    engine.run(240, [&] { reject = true; engine.shutdown(); }, [] { return false; });
+    EXPECT_THROW(engine.initialize(), std::runtime_error);
+    EXPECT_FALSE(engine.initialized());
+    EXPECT_EQ(engine.ticks(), 1u);
+    reject = false;
+    engine.initialize();
+    EXPECT_EQ(engine.ticks(), 0u);
 }
 
 TEST(Core, InvalidTickRate) {

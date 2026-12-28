@@ -57,6 +57,15 @@ inline constexpr std::uint32_t attachment_extension = 1U << 5;
 inline constexpr std::uint32_t supported_extensions =
     world_events_extension | vehicle_state_extension | vehicle_dynamics_extension | vehicle_details_extension |
     voice_extension | attachment_extension;
+// Optional request bits are filtered. A response must already satisfy these dependencies.
+constexpr std::uint32_t negotiated_extensions(std::uint32_t requested) {
+    auto mask = requested & supported_extensions;
+    if (!(mask & vehicle_state_extension))
+        mask &= ~vehicle_dynamics_extension;
+    if (!(mask & vehicle_dynamics_extension))
+        mask &= ~vehicle_details_extension;
+    return mask;
+}
 inline constexpr std::uint64_t dynamics_view = 1ULL << 32;
 inline constexpr std::uint64_t details_view = 1ULL << 33;
 inline constexpr std::uint64_t attachment_view = 1ULL << 34;

@@ -848,13 +848,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
     } else if (const auto *extensions = std::get_if<p::Extensions>(&*decoded);
                extensions && extensions->session == peer.session && !peer.extensions &&
                (peer.capabilities & p::extension_capability)) {
-        peer.extensions = extensions->mask & p::supported_extensions;
+        peer.extensions = p::negotiated_extensions(extensions->mask);
         if (voiceRadius_ <= 0 || !peer.player || !(peer.capabilities & p::fragmented_world_capability))
             *peer.extensions &= ~p::voice_extension;
-        if (!(*peer.extensions & p::vehicle_state_extension))
-            *peer.extensions &= ~p::vehicle_dynamics_extension;
-        if (!(*peer.extensions & p::vehicle_dynamics_extension))
-            *peer.extensions &= ~p::vehicle_details_extension;
         if ((*peer.extensions & p::vehicle_state_extension) &&
             std::ranges::any_of(lastWorld_, [](const auto &item) { return item.vehicle != VehicleState{}; }))
             peer.worldRevisionSent = 0;
@@ -863,6 +859,9 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
             peer.worldRevisionSent = 0;
         if (!network_.send(connection, p::Extensions{peer.session, *peer.extensions}))
             close(connection, "Extension reply failed", false);
+        else
+            logger_->info("[NET] Negotiated extensions={} compression={}", *peer.extensions,
+                          (peer.capabilities & p::compressed_world_capability) != 0);
     } else if (const auto *prop = std::get_if<p::PropRequest>(&*decoded);
                prop && prop->session == peer.session && (peer.capabilities & p::interaction_capability)) {
         handle_prop(peer, *prop, now);
