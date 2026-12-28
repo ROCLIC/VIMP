@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Nueva [ventana de recursos para Windows x64](docs/SDK.md#ventana-nativa-del-sdk-en-windows) de uso opcional. Se abre desde el SDK con un perfil temporal. El cierre de la ventana finaliza la sesión local. El navegador externo conserva su recorrido independiente.
+
 - El recurso de roleplay muestra las dos últimas compras y las dos últimas ventas confirmadas de cada cuenta en la consola y en la interfaz local. Las carteras y los recibos se actualizan juntos. [Uso y compatibilidad](examples/roleplay/README.md#recibos-de-mi-cuenta).
 
 - El directorio añade copias privadas y restauración de los [vínculos de cuentas por servidor](examples/roleplay/README.md#custodia-de-los-vínculos-por-servidor). La comprobación de la etiqueta al arrancar es opcional. Los vínculos requieren archivos normales sin enlaces simbólicos o duros.

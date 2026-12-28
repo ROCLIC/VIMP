@@ -254,7 +254,42 @@ python sdk/nui_preview.py --tool bin/vimp-resource.exe --client bin/vimp-client.
 
 La herramienta abre una página local en el navegador predeterminado. El cliente independiente conecta por UDP a 127.0.0.1 y ejecuta el recurso y sus dependencias en la sesión. El proceso HTTP se comunica con ese cliente mediante dos tuberías locales. El programa de inspección y el navegador no reciben la invitación desde esta orden. La dirección temporal permite enviar solicitudes a esa sesión. No la compartas ni la registres. Mantén una sola pestaña por cliente. Al recargar conserva el contador de mensajes. Cierra la herramienta con Ctrl+C para terminar la sesión. Cerrar solo la pestaña no la termina.
 
-La prueba `vimp-nui-live-smoke` requiere Playwright y la opción de CMake `VIMP_PANEL_BROWSER_TEST`. Verifica conexión, recarga, denegación de origen, oferta, aceptación, saldo y cierre desde dos contextos de Chromium. Se usa un navegador externo. Sigue pendiente incrustar una superficie web nativa en la ventana del cliente.
+La prueba `vimp-nui-live-smoke` requiere Playwright y la opción de CMake `VIMP_PANEL_BROWSER_TEST`. Verifica conexión, recarga, denegación de origen, oferta, aceptación, saldo y cierre desde dos contextos de Chromium. Esta prueba conserva el navegador externo.
+
+### Ventana nativa del SDK en Windows
+
+El SDK ofrece una ventana independiente de Windows para recursos HTML, CSS y JavaScript. El control WebView2 vive en un proceso auxiliar. Se puede usar con el cliente Lua local o con el cliente conectado al dedicado. La superficie dentro del cliente del juego sigue pendiente.
+
+En un equipo de desarrollo autorizado con Windows x64, .NET Framework 4.8 y el runtime WebView2 instalado, guarda el [paquete de desarrollo 1.0.4402.50](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) en una carpeta privada. Desde la raíz de la instalación, ajusta la ruta del paquete y elige un directorio de salida nuevo.
+
+~~~powershell
+$package = "D:\VIMP-lab\microsoft.web.webview2.1.0.4402.50.nupkg"
+$destination = "D:\VIMP-lab\ventana"
+python -B sdk/nui/build_window.py $package $destination
+if ($LASTEXITCODE -ne 0) { throw "No se pudo compilar la ventana" }
+$window = Join-Path $destination "vimp-window.exe"
+python -B sdk/nui_preview.py --tool bin/vimp-resource.exe --bridge --window $window examples/nui/terminal
+~~~
+
+Para usar el ejemplo de roleplay, prepara la invitación efímera del apartado anterior y sustituye el nombre y puerto por los de tu cuenta y dedicado locales.
+
+~~~powershell
+python -B sdk/nui_preview.py --tool bin/vimp-resource.exe --client bin/vimp-client.exe --bridge --window $window --port 30120 --name alice examples/roleplay/client/rp
+~~~
+
+El preparador comprueba la huella SHA-256 del paquete antes de extraer las bibliotecas y su licencia. Los binarios opcionales se construyen localmente. Usa solo un ejecutable de confianza, controlado por el operador. Una ruta de ejecutable elegida por un recurso le daría acceso a la sesión. La opción de ventana es incompatible con las opciones de navegador, inspección y autoprueba.
+
+La dirección efímera viaja por una tubería. El anfitrión acepta la página local de la sesión y restringe la navegación, las ventanas emergentes, los permisos y las descargas. Usa un perfil temporal privado y mantiene deshabilitados los objetos del anfitrión y la mensajería directa de WebView2. El puente HTTP sigue siendo el único canal de la aplicación con Lua. Consulta las [recomendaciones de seguridad de WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security). Ejecuta recursos revisados en un entorno aislado. Los controles de la interfaz no sustituyen al aislamiento del sistema operativo.
+
+Cierra la ventana para finalizar la sesión y liberar el perfil. Si termina el proceso Lua o el cliente, el supervisor retira la ventana y comunica el error. Si se corta la tubería del supervisor, el auxiliar solicita su propio cierre. Una interrupción forzada del supervisor puede dejar el directorio temporal en disco. Ante un error de inicio comprueba el runtime y que las bibliotecas estén junto al ejecutable.
+
+En el árbol de desarrollo, habilita la prueba opcional del runtime con el mismo paquete. El modo habitual de navegador sigue disponible en las demás plataformas.
+
+~~~powershell
+cmake --preset windows-msvc "-DVIMP_WEBVIEW2_PACKAGE:FILEPATH=$package"
+cmake --build --preset windows-msvc --parallel 4
+ctest --preset windows-msvc -R "^vimp-nui-native-window$"
+~~~
 
 ### Puente local de prueba
 
