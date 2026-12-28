@@ -91,6 +91,14 @@ def traverse(window, desktop, root):
     click(301)
     click(310)
     cycle(servers + nav + [107, 106])
+    endpoint = content(101), content(102)
+    set_text(field(110), "harbor")
+    key(124, 0x72)  # F3
+    eventually(lambda: focus() == field(110))
+    assert send(field(110), 0x00B0) == len("harbor") << 16  # EM_GETSEL
+    key(110, 0x1B)
+    eventually(lambda: not content(110))
+    assert focus() == field(110) and endpoint == (content(101), content(102))
     click(303)
     cycle(account + [315] + nav)
     click(304)

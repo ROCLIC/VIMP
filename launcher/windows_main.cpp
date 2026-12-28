@@ -783,7 +783,7 @@ void initialize_controls(Launcher &launcher) {
     label(L"Directorio de servidores", 54, 173, 340);
     launcher.directory = edit(L"http://127.0.0.1:30201", 54, 198, 348, 107, 512);
     launcher.refresh = button(L"Consultar", 414, 195, 126, refresh_button_id);
-    label(L"Nombre, dirección, puerto o etiqueta", 54, 241, 346);
+    label(L"Nombre, IP, puerto o etiqueta (F3)", 54, 241, 346);
     launcher.filter = edit(L"", 54, 266, 348, directory_filter_id, 80);
     label(L"Región", 414, 241, 126);
     launcher.region = edit(L"", 414, 266, 126, 124, 2, ES_UPPERCASE | ES_AUTOHSCROLL);
@@ -1425,6 +1425,19 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR arguments, int show) {
             (message.hwnd == launcher.logs || message.hwnd == launcher.diagnostics)) {
             SetFocus(GetNextDlgTabItem(window, message.hwnd, GetKeyState(VK_SHIFT) < 0));
             continue;
+        }
+        if (message.message == WM_KEYDOWN && launcher.desktop.page == Screen::servers &&
+            IsWindowEnabled(launcher.filter)) {
+            if (message.wParam == VK_F3) {
+                SetFocus(launcher.filter);
+                SendMessageW(launcher.filter, EM_SETSEL, 0, -1);
+                continue;
+            }
+            if (message.wParam == VK_ESCAPE && message.hwnd == launcher.filter &&
+                GetWindowTextLengthW(launcher.filter) > 0) {
+                SetWindowTextW(launcher.filter, L"");
+                continue;
+            }
         }
         if (message.message == WM_KEYDOWN && message.wParam == VK_F8) {
             if (!(message.lParam & (1L << 30))) {
