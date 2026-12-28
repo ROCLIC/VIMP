@@ -33,6 +33,13 @@ function suggest(all = false) {
     row.onclick = () => complete(i);
     return row;
   }));
+  const known = vimpAPI.find(item => item.name === prefix);
+  if (!options.length && known && known.side !== "ambos") {
+    get("hint").textContent = known.name + " · Disponible en " + known.side +
+      ". Comprueba el recurso con " + (get("side").value === "cliente" ? "check-client" : "check") + ".";
+    index = 0;
+    return;
+  }
   select(0);
 }
 // ROCLIC

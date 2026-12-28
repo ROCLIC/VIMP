@@ -1,5 +1,9 @@
 # SDK de recursos de VIMP
 
+El editor indica el lado admitido cuando se escribe el nombre completo de una API exclusiva del otro lado. Es una sugerencia basada en el catálogo. Ejecuta `check` o `check-client` para validar el recurso en el runtime. La prueba del editor compara ambos resultados con un recurso temporal instalado desde la plantilla paired.
+
+El despliegue verifica el conjunto completo antes de sustituir `active.json`. Si falla la sustitución, conserva la versión activa anterior y permite reintentar. Una versión ya preparada puede quedar sin activar. El ensayo de fallo inyecta un error de escritura en la sustitución final, sin simular el verificador ni el runtime.
+
 Puedes usar los paquetes oficiales, configurar servidores y crear y compartir recursos propios. La [licencia de VIMP](../LICENSE.md) reserva a ROCLIC los permisos sobre el código fuente del proyecto.
 
 Para publicar Lua con acceso por licencia, consulta [ScriptGuard](SCRIPTGUARD.md). Los recursos tradicionales siguen utilizando las herramientas que se describen aquí.

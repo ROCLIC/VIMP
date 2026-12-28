@@ -38,7 +38,7 @@ def write_graph(root):
     for name, deps, source in [
         ("base", [], provider),
         ("leaf", ["base"], "-- ROCLIC\n-- ROCLIC\nfunction on_start() console.info('leaf ready') end\n-- ROCLIC"),
-        ("other", [], "-- ROCLIC\n-- ROCLIC\nfunction on_start() console.info('other ready') end\n-- ROCLIC")
+        ("other", [], "-- ROCLIC\n-- ROCLIC\nfunction on_start() commands.listen('probe') console.info('other ready') end\nfunction on_command(name) if name == 'probe' then console.info('probe handled') end end\n-- ROCLIC")
     ]:
         resource = root / name
         resource.mkdir()
@@ -56,7 +56,7 @@ def run(bins, folder):
         port = sock.getsockname()[1]
     config = folder / "server.json"
     limits = dict(heapKiB=512, instructionBlocks=1, cpuUnitsPerTick=0)
-    budgets = {"base":limits, "other":dict(heapKiB=768,instructionBlocks=4)}
+    budgets = {"base":limits, "leaf":dict(heapKiB=1024), "other":dict(heapKiB=768,instructionBlocks=4)}
     config.write_text(json.dumps(dict(port=port, logLevel="info", host='127.0.0.1', resourceBudgets=budgets,
                                       resourceSettings={'base': {'manual': True}})))
     result = dict(budgets=budgets, config_sha256=hashlib.sha256(config.read_bytes()).hexdigest())
@@ -91,6 +91,7 @@ def run(bins, folder):
         with log.open("wb") as out:
             proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT)
         frames = []
+        heaps = []
         def observe(predicate):
             end = time.monotonic() + 7
             while time.monotonic() < end and proc.poll() is None:
@@ -99,6 +100,9 @@ def run(bins, folder):
                     frame = json.loads((folder/"panel.json").read_bytes())
                     states = {r["name"]:r["active"] for r in frame["resources"]}
                     if predicate(frame,states):
+                        if all(states.values()):
+                            heaps.append(sum(row["heap_bytes"] for row in frame["resources"]
+                                             if row["name"] in ("base", "leaf")))
                         frames.append(dict(sequence=frame["sequence"],accepted=frame["accepted"],active=states))
                         return
                 except (OSError,json.JSONDecodeError):
@@ -127,16 +131,22 @@ def run(bins, folder):
             return not s["base"] and not s["leaf"] and s["other"] and s["contention"]
         try:
             observe(lambda f,s:len(s)==4 and all(s.values()))
-            command(1,"restart","base")
-            assert all(frames[-1]["active"].values())
-            command(2,"command","base:trip")
+            for seq in range(1, 101):
+                command(seq,"restart","base")
+                assert all(frames[-1]["active"].values())
+            restart_heaps = heaps[-100:]
+            assert len(restart_heaps) == 100 and min(restart_heaps) > 0
+            assert max(restart_heaps) <= sum(budgets[name]["heapKiB"] for name in ("base","leaf")) * 1024
+            command(101,"command","base:trip")
             observe(stopped)
-            command(3,"start","leaf",False)
-            command(4,"start","base")
-            command(5,"start","leaf")
+            command(102,"command","other:probe")
+            command(103,"start","leaf",False)
+            command(104,"start","base")
+            command(105,"start","leaf")
             assert all(frames[-1]["active"].values())
-            command(6,"command","base:trip")
+            command(106,"command","base:trip")
             observe(stopped)
+            command(107,"command","other:probe")
             deadline = time.monotonic() + 5
             while "ticks advanced while four writes were blocked" not in log.read_text(errors="replace"):
                 os.utime(lease)
@@ -149,9 +159,10 @@ def run(bins, folder):
                 proc.kill()
                 proc.wait(timeout=5)
         trace = log.read_text(errors="replace")
-        assert trace.count("[RESOURCE:base] provider ready")==3, trace
-        assert trace.count("[RESOURCE:leaf] leaf ready")==3, trace
+        assert trace.count("[RESOURCE:base] provider ready")==102, trace
+        assert trace.count("[RESOURCE:leaf] leaf ready")==102, trace
         assert trace.count("[RESOURCE:other] other ready")==1, trace
+        assert trace.count("[RESOURCE:other] probe handled")==2, trace
         assert trace.count("execution budget")==2 and trace.count("Dependency stopped")==2, trace
         assert trace.count("ticks advanced while four writes were blocked")==1, trace
         assert writer.in_transaction
@@ -159,8 +170,10 @@ def run(bins, folder):
         assert writer.execute("SELECT value FROM resource_values WHERE resource='contention' AND key='balance'").fetchone()==(7,)
         assert writer.execute("PRAGMA integrity_check").fetchone()==("ok",)
     assert hashlib.sha256(config.read_bytes()).hexdigest()==result["config_sha256"]
-    result.update(frames=frames, busy_writes=4, stored_balance=7, integrity="ok", provider_starts=3,
-                  consumer_starts=3, other_starts=1, budget_stops=2, dependency_stops=2)
+    result.update(frames=frames, busy_writes=4, stored_balance=7, integrity="ok", provider_starts=102,
+                  restart_heap_bytes=dict(min=min(restart_heaps), max=max(restart_heaps),
+                                          first=restart_heaps[0], last=restart_heaps[-1]),
+                  consumer_starts=102, other_starts=1, budget_stops=2, dependency_stops=2)
     return result
 
 if __name__=="__main__":

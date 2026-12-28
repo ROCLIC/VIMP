@@ -28,6 +28,12 @@ def test_editor(tool, editor, browser):
             page.select_option("#side", "cliente")
             source.fill("world.")
             expect(page.locator("#options")).to_be_empty()
+            source.fill("world.spawn_vehicle")
+            expect(page.locator("#hint")).to_contain_text("Disponible en servidor")
+            expect(page.locator("#hint")).to_contain_text("check-client")
+            (root / "client.lua").write_text("function on_start() world.spawn_vehicle(1,2,3) end")
+            invalid = subprocess.run([tool, "check-client", folder], capture_output=True, timeout=10)
+            assert invalid.returncode != 0 and b"world" in invalid.stdout + invalid.stderr
             source.fill("function on_tick(dt)\n    console.in")
             source.press("Control+Space")
             source.press("Tab")

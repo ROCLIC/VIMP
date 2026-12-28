@@ -40,11 +40,17 @@ def decode(data):
 def atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = path.with_name(".pending-" + secrets.token_hex(16))
-    with pending.open("xb") as out:
-        out.write(data)
-        out.flush()
-        os.fsync(out.fileno())
-    os.replace(pending, path)
+    out = pending.open("xb")
+    try:
+        with out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(pending, path)
+    except OSError:
+        # Only discard the uncommitted temporary file that this call created.
+        pending.unlink(missing_ok=True)
+        raise
 
 
 @contextmanager

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk"))
 import distribute as dist
@@ -98,6 +99,21 @@ def exercise(root, tool):
             publish("port", "1.1.0", ["lib@^1.0.0"])
             publish("port", "2.0.0", ["lib@2.0.0"])
             assert releases(install(home, policy="patch"))["port"] == "1.0.1"
+            # Fail the final pointer swap after all signed dependencies have been staged.
+            before_swap = (home / "active.json").read_bytes()
+            previous = home / "releases" / dist.active(home)["current"]
+            original = {p.relative_to(previous): p.read_bytes() for p in previous.rglob("*") if p.is_file()}
+            replace = repo.os.replace
+            def interrupt(source, target):
+                if Path(target) == home / "active.json":
+                    raise OSError("Interrupted activation")
+                return replace(source, target)
+            with patch.object(repo.os, "replace", interrupt):
+                rejected(install, home, policy="compatible", match="Interrupted activation")
+            assert not list(home.glob(".pending-*"))
+            assert (home / "active.json").read_bytes() == before_swap
+            assert original == {p.relative_to(previous): p.read_bytes() for p in previous.rglob("*") if p.is_file()}
+            dist.preflight(tool, previous / "resources", "port")
             upgrade = install(home, policy="compatible")
             assert releases(upgrade) == {"port": "1.1.0", "lib": "1.10.0"}
             next_release = install(home, policy="major")
