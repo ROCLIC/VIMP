@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `c8114a1066f3428f60ac76ed5c6cc8230877f7d5`
+
+La revisión estática verificó el cálculo del marco, la espera de la portada antes de mostrar la ventana y el control de límites del pie. Se cotejaron los resultados de geometría y rendimiento, las huellas de los tres ZIP y la del instalador de c51638a. Cada vista previa tiene carpeta y acceso propios. La revisión no cubre pruebas físicas en otros monitores, la CI ni la firma. S36-05 y G12 siguen pendientes.
+
+## Auditoría del instalador de vista previa del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `6d4231d9abaf22559d4ffc4737976436c5711875`
 
 La revisión estática del instalador de vista previa comprobó la selección de paquete, las dos sumas fijadas, las carpetas y los accesos separados y el modo portátil obligatorio. El ensayo protege testigos de la Alpha y no prueba dos instalaciones completas simultáneas. El perfil de preferencias sigue compartido. El dictamen no acredita publicación, firma de producción ni la CI. S36-05 y G12 continúan pendientes.
