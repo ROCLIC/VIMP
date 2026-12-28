@@ -36,6 +36,10 @@ Al intentar pasar de 32 768 a 65 536 filas en una transacción se agotaron las p
 - Las cuotas se amplían solo en la base temporal para medir el límite global. Cada lote comprueba el resultado de la transacción y al final se cotejan los contadores con las filas persistidas.
 - El ensayo ejecuta las órdenes reales de copia y restauración de `scripts/resource_backup.py`. El dedicado vuelve a leer ambas carteras en la base restaurada. El ensayo compara sus bytes y la huella SHA-256 de las filas ordenadas, verifica los contadores y ejecuta `PRAGMA integrity_check`.
 
+## Recuperación del lote experimental
+
+El ensayo termina un proceso hijo después de la primera inserción y antes del commit. La conexión principal comprueba que filas y contadores vuelven a cero. Repite el lote de dos comunidades, rechaza la misma clave con otro precio y comprueba la reversión de una inserción previa del mismo lote. Tras restaurar la copia, vuelve a importar el lote y comprueba huella, contadores, carteras e integridad de SQLite. Solo se prueban filas sintéticas en el formato de la tabla experimental. Los registros breves de Lua no contienen todos esos campos y siguen intactos. No hay migración automática de datos reales.
+
 ## Decisión de diseño
 
 Mantener los recibos breves del recurso actual. La confirmación usa las seis condiciones de `storage.commit_checked` y comparte una cuota de 128 claves por recurso. Crear una clave por venta agotaría ese espacio. Una tabla adicional en el mismo proveedor permite diseñar una escritura atómica con las carteras, pero el límite global observado exige reservar espacio para los demás datos.

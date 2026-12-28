@@ -69,6 +69,33 @@ def rejected(db, attempted, reason):
     assert counts(db) == usage
 
 
+def migrate_trial(db, records):
+    """Replay one batch from a synthetic archive without charging wallets or quotas twice."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        for record in records:
+            current = db.execute("SELECT * FROM trial_receipts WHERE scope=? AND seller=? AND seq=?",
+                                 record[:3]).fetchone()
+            if current is None:
+                db.execute(INSERT, record)
+            elif current != record:
+                raise ValueError("Conflicting receipt")
+
+
+def initial_batch():
+    return [row(scope, 1) for scope in ("community-0", "community-1")]
+
+
+def interrupted_batch(db):
+    # Make the worker exit without unwinding the partially applied transaction.
+    def records():
+        yield initial_batch()[0]
+        assert db.execute("SELECT count(*) FROM trial_receipts").fetchone() == (1,)
+        os._exit(37)
+
+    migrate_trial(db, records())
+
+
 def measure(db):
     db.execute("PRAGMA trusted_schema=OFF")
     assert db.execute("PRAGMA max_page_count=1024").fetchone()[0] == 1024
@@ -81,9 +108,27 @@ def measure(db):
 
     record(0)
     db.executescript(SCHEMA)
-    with db:
-        for scope in ("community-0", "community-1"):
-            db.execute(INSERT, row(scope, 1))
+    wallets = db.execute(WALLETS).fetchall()
+    path = db.execute("PRAGMA database_list").fetchone()[2]
+    worker = subprocess.run([sys.executable, "-B", "-c",
+                             "import receipt_capacity as m, sys; "
+                             "m.interrupted_batch(m.sqlite3.connect(sys.argv[1]))", path],
+                            cwd=Path(__file__).resolve().parent, timeout=15)
+    assert worker.returncode == 37
+    assert db.execute("SELECT count(*) FROM trial_receipts").fetchone() == (0,)
+    assert db.execute("SELECT sum(used) FROM trial_policy").fetchone() == (0,)
+    migrate_trial(db, initial_batch())
+    migrate_trial(db, initial_batch())
+    assert counts(db) == {"community-0": 1, "community-1": 1}
+    before = fingerprint(db)
+    try:
+        migrate_trial(db, [row("community-1", 2), (*initial_batch()[0][:-2], 176, 1800000001)])
+    except ValueError as error:
+        assert str(error) == "Conflicting receipt"
+    else:
+        raise AssertionError("Receipt conflict ignored")
+    assert fingerprint(db) == before and db.execute(WALLETS).fetchall() == wallets
+    assert counts(db) == {"community-0": 1, "community-1": 1}
     rejected(db, row("community-0", 2), "receipt quota")
     rejected(db, row("unconfigured", 1), "receipt quota")
     rejected(db, row("community-1", 1), "UNIQUE")
@@ -132,6 +177,7 @@ def check(server, root):
     launch(server, restored.parent, "inventory 20 get", "[RESOURCE:rp] rp read 0 0 2 0 0 0 0")
     launch(server, restored.parent, "inventory 21 get", "[RESOURCE:rp] rp read 500 0 0 0 0 1 500")
     with closing(sqlite3.connect(restored)) as db:
+        migrate_trial(db, initial_batch())
         assert db.execute(WALLETS).fetchall() == wallets
         assert fingerprint(db) == report["sha256"]
         assert sum(counts(db).values()) == report["restored_rows"]

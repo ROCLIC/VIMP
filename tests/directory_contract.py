@@ -85,17 +85,28 @@ def player_grants(api, root):
         db.execute("UPDATE player_grants SET expires=0 WHERE name=?", (username,))
     post(expired, updated, 401)
     players.throttle = LoginThrottle()
+    second = api.call("/v1/player/login", body=dict(name=username, password=password))["token"]
+    assert second != token
+    peer = dict(name="peer_account", password=secrets.token_urlsafe(22))
+    players.set_password(**peer)
+    independent = api.call("/v1/player/login", body=peer)["token"]
+    for active in (token, second):
+        assert api.call("/v1/player/session", body={}, token=active)["name"] == username
     reset = grant("recover", "reset")
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: players.redeem("127.0.0.1", username, updated, reset), range(2)))
     assert results.count({"applied": True}) == results.count(None) == 1
     api.call("/v1/player/session", 401, {}, token)
+    api.call("/v1/player/session", 401, {}, second)
+    assert api.call("/v1/player/session", body={}, token=independent)["name"] == peer["name"]
     api.call("/v1/player/login", 401, dict(name=username, password=password))
     token = api.call("/v1/player/login", body=dict(name=username, password=updated))["token"]
     assert api.call("/v1/player/session", body={}, token=token)["profiles"] == [{"name": "Port", "mode": 1}]
     superseded = grant("recover", "obsolete")
     players.set_password(username, password)
     post(superseded, updated, 401)
+    api.call("/v1/player/session", 401, {}, token)
+    assert api.call("/v1/player/session", body={}, token=independent)["name"] == peer["name"]
 
 
 def presence(store, api):
