@@ -71,6 +71,19 @@ class SingleEntityWorld : public vimp::IGameAdapter {
     vimp::EntityId nextId_ = 42;
 };
 
+TEST(AdapterContract, PositionOnlyProviderRejectsRotationWithoutPartialMovement) {
+    SingleEntityWorld world;
+    world.initialize();
+    const auto car = world.spawn_entity({}, vimp::EntityKind::Vehicle);
+    ASSERT_TRUE(car);
+    EXPECT_FALSE(world.drive_vehicle(*car, {7, 0, 0}, 9000));
+    EXPECT_EQ(world.position(*car), vimp::Position{});
+    EXPECT_TRUE(world.drive_vehicle(*car, {8, 0, 0}, 0));
+    EXPECT_EQ(world.position(*car), (vimp::Position{8, 0, 0}));
+    world.shutdown();
+    EXPECT_FALSE(world.position(*car));
+}
+
 class LifecycleWorld final : public vimp::IServerAdapter {
   public:
     LifecycleWorld(std::vector<int> &events, bool fail) : events_(events), fail_(fail) {}
@@ -3385,6 +3398,17 @@ TEST_F(NetworkTest, PersistentStateSurvivesRestartAndRejectedSaves) {
         return worker && worker->position == vimp::Position{-4.5, 2, 1} &&
                worker->kind == Npc && worker->state == Working && worker->status.health == 68 &&
                has_state(late, ids.at(70), Prop, Open);
+    }));
+    const auto expired = ids.at(70);
+    ASSERT_TRUE(restored.despawn_entity(expired));
+    const auto replacement = restored.spawn_entity({1, 2, 3}, Prop);
+    ASSERT_TRUE(replacement);
+    EXPECT_NE(*replacement, expired);
+    EXPECT_FALSE(restored.update_entity(expired, {}));
+    EXPECT_FALSE(restored.despawn_entity(expired));
+    EXPECT_EQ(restored.position(*replacement), (vimp::Position{1, 2, 3}));
+    EXPECT_TRUE(until([&] {
+        return !rendered_entity(late, expired) && rendered_entity(late, *replacement);
     }));
 }
 

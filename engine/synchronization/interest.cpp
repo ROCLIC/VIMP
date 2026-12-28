@@ -21,10 +21,12 @@ std::int64_t WorldInterest::cell(std::int64_t coordinate) const {
 
 void WorldInterest::rebuild(std::span<const protocol::WorldEntity> world) {
     cells_.clear();
+    indexedSize_ = 0;
     for (std::size_t i = 0; i < world.size(); ++i) {
         const auto &position = world[i].position;
         cells_[{cell(position.xMm), cell(position.yMm)}].push_back(i);
     }
+    indexedSize_ = world.size();
 }
 
 // ROCLIC
@@ -32,6 +34,8 @@ std::vector<protocol::WorldEntity>
 WorldInterest::select(std::span<const protocol::WorldEntity> world, MotionPoint center,
                       EntityId owned, std::span<const protocol::WorldEntity> previous,
                       std::size_t limit, EntityId occupiedVehicle) const {
+    if (indexedSize_ != world.size())
+        throw std::invalid_argument("Rebuild spatial index after changing the entity count");
     if (!limit)
         return {};
     const auto retention = radiusMm_ + radiusMm_ / 8;

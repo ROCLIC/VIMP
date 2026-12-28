@@ -20,6 +20,7 @@ class WorldInterest {
     using Cell = std::pair<std::int64_t, std::int64_t>;
     std::int64_t cell(std::int64_t coordinate) const;
     std::int64_t radiusMm_;
+    std::size_t indexedSize_ = 0;
     std::map<Cell, std::vector<std::size_t>> cells_;
 };
 } // namespace vimp

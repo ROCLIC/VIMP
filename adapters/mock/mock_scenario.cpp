@@ -101,7 +101,7 @@ std::optional<EntityId> MockScenario::ensure_vehicle(std::size_t slot) {
             world_.despawn_entity(*created);
             return std::nullopt;
         }
-        const auto prior = std::count_if(slots_.begin(), slots_.begin() + (slot - 1),
+        const auto prior = std::count_if(slots_.begin(), slots_.begin() + static_cast<std::ptrdiff_t>(slot - 1),
                                          [](const Slot &item) { return item.entity != 0; });
         vehicles_.insert(vehicles_.begin() + prior, *created);
     } catch (...) {

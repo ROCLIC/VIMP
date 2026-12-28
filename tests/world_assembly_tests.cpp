@@ -1,5 +1,7 @@
 // ROCLIC
 #include "engine/synchronization/world_assembly.hpp"
+#include "engine/synchronization/interest.hpp"
+#include <algorithm>
 #include <random>
 #include <gtest/gtest.h>
 
@@ -15,6 +17,64 @@ p::WorldFragment first(std::uint64_t sequence) {
 
 p::WorldFragment last(std::uint64_t sequence) {
     return {1, sequence, 11, 10, {{{11, 1200, 0, 0}, vimp::EntityKind::Vehicle}}};
+}
+
+TEST(WorldAssembly, ReorderedRefreshConvergesAfterLossAcrossBoundedViews) {
+    for (const unsigned count : {16u, 64u, 256u}) {
+        SCOPED_TRACE(count);
+        std::vector<p::WorldEntity> entities;
+        for (unsigned i = 0; i < count; ++i)
+            entities.push_back({{i + 1, static_cast<int>(i * 100), 0, 0}, vimp::EntityKind::Object});
+        vimp::WorldInterest index(100);
+        index.rebuild(entities);
+        EXPECT_THROW(index.select(std::span(entities).first(count - 1), {}, 0, {}, 64),
+                     std::invalid_argument);
+        for (unsigned offset = 0; offset < count; offset += p::max_world_entities) {
+            const auto n = std::min<std::size_t>(count - offset, p::max_world_entities);
+            const vimp::MotionPoint center{static_cast<int>((offset + n / 2) * 100 - 50), 0, 0};
+            const auto view = index.select(entities, center, 0, {}, n);
+            ASSERT_EQ(view.size(), n);
+            vimp::WorldAssembly receiver;
+            std::vector<p::WorldFragment> chunks;
+            for (std::size_t i = 0; i < n; i += p::world_fragment_capacity) {
+                const auto end = std::min(n, i + p::world_fragment_capacity);
+                chunks.push_back({1, 1, static_cast<std::uint8_t>(n), static_cast<std::uint8_t>(i),
+                                  {view.data() + i, view.data() + end}});
+            }
+            const auto delayed = chunks.front();
+            unsigned published = 0;
+            for (auto &part : chunks) {
+                if (part.start != 0) {
+                    const auto partial = receiver.accept(part);
+                    ASSERT_TRUE(partial && !*partial);
+                }
+                part.sequence = 2;
+                for (auto &entry : part.entities)
+                    entry.position.yMm = 123;
+            }
+            std::ranges::reverse(chunks);
+            for (const auto &part : chunks) {
+                const auto bytes = p::encode(part);
+                const auto packet = p::decode(bytes);
+                ASSERT_TRUE(packet);
+                const auto result = receiver.accept(std::get<p::WorldFragment>(*packet));
+                ASSERT_TRUE(result);
+                if (*result) {
+                    ++published;
+                    const auto &received = (**result).positions.entities;
+                    ASSERT_EQ(received.size(), n);
+                    for (std::size_t j = 0; j < n; ++j) {
+                        auto truth = entities[offset + j].position;
+                        truth.yMm = 123;
+                        EXPECT_EQ(received[j], truth);
+                    }
+                }
+                const auto stale = receiver.accept(delayed);
+                EXPECT_TRUE(stale && !*stale);
+            }
+            EXPECT_EQ(published, 1u);
+        }
+    }
 }
 
 TEST(WorldAssembly, AttachmentNegotiationPreservesFullAndDeltaGraphs) {

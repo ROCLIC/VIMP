@@ -22,7 +22,8 @@ class IGameAdapter {
     virtual bool set_vehicle(EntityId, VehicleState) { return false; }
     virtual bool set_light(EntityId, unsigned, bool) { return false; }
     virtual bool drive_vehicle(EntityId id, Position position, std::uint16_t yaw) {
-        return yaw < 36000 && update_entity(id, position);
+        // The position-only fallback cannot commit a requested rotation.
+        return yaw == 0 && update_entity(id, position);
     }
     virtual std::optional<EntityId> spawn_entity(Position position,
                                                  EntityKind kind = EntityKind::Object) = 0;

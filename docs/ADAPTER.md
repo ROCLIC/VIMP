@@ -1,5 +1,9 @@
 # Contrato de adaptación
 
+Un adaptador que solo implemente posiciones conserva la actualización con giro cero. Para ángulos distintos de cero debe implementar `drive_vehicle` y aplicar posición y orientación juntas. La antigua alternativa descartaba el ángulo y aceptaba el movimiento. Ahora lo rechaza sin mover el vehículo. El proveedor simulado y el contrato dedicado ya implementan esta operación. La prueba de migración de un proveedor mínimo conserva la ruta sin giro.
+
+Tras restaurar una entidad, conservar la correspondencia de claves persistentes y referencias actuales. Destruir y volver a crear invalida la referencia anterior. Reconstruir el índice de interés al modificar el conjunto o las posiciones antes de consultar. Se rechaza una cantidad distinta a la indexada, pero el mismo tamaño no garantiza que las posiciones sigan vigentes.
+
 El servidor dedicado usa `IGameAdapter` para consultar entidades, cambiar posiciones,
 crear o retirar objetos y aplicar eventos. El transporte, el directorio, el panel y
 la verificación de invitaciones operan fuera del adaptador.
