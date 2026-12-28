@@ -1,4 +1,4 @@
-# Validación de VIMP 0.1.10
+# Validación de VIMP
 
 La [aceptación del bloque 7](BLOCK_07_EVIDENCE.md) identifica la revisión comprobada, los ensayos del ZIP 0.1.10 y los resultados posteriores. Los recuentos de la revisión original que siguen son históricos.
 
@@ -7,6 +7,18 @@ La [aceptación del bloque 7](BLOCK_07_EVIDENCE.md) identifica la revisión comp
 Entrada `e315801` con Windows x64, LLVM-MinGW Release, CMake 4.5.1, Python 3.13, suite de navegador activada y sin sanitizadores. El build incremental estaba al día. CTest con tres procesos completó 57/57 en 188,49 s. Estas pruebas incluyen ventanas locales y Chromium. En el intermediario UDP local con 35 ms por dirección se recibieron 220 datagramas, se descartaron 11 y el RTT mediano de la aplicación fue 102,855 ms. Las tasas de GNS marcaron cero en esta muestra breve. El ensayo de SDK obtuvo medianas de 41,088 y 15,452 ms para tres y un comando, respectivamente, en nueve repeticiones. El ensayo de recibos alcanzó 32 768 filas y 2 392 064 bytes. No son garantías de capacidad pública.
 
 Para repetir, usar el [entorno de desarrollo](DEVELOPMENT.md), compilar con `cmake --build --preset windows-mingw --parallel 4` y ejecutar `ctest --preset windows-mingw -j 3 --output-on-failure` con `VIMP_PANEL_BROWSER_TEST=ON`. Revisar el total y las opciones de CMake. Ejecutar las pruebas dirigidas antes de la suite completa. Contrastar binarios históricos con `python tests/compatibility.py build/windows-mingw/bin --reference dist/windows-x64` y verificar primero la versión de BUILD-INFO.json. Los ensayos WAN requieren un servidor controlado y autorizado. Linux y MSVC se validan por separado en CI.
+
+### Resultados locales de 56b8372
+
+La recompilación completó 110 pasos y CTest pasó 57/57 en 179,71 s. Los tres ejecutables GoogleTest informaron 342, 69 y 16 casos, todos superados. Las 11 pruebas de control de bloques también pasaron. El cruce de la candidata 0.1.11 con la distribución Windows 0.1.10 de e91b158 produjo dos snapshots y cierre limpio por pareja en cuatro combinaciones. El caso de pérdida total registró 514,316 ms desde el fin del corte hasta el estado activo de la misma sesión. Se obtuvieron 514,686 ms en la repetición dirigida. Estas muestras no establecen un percentil.
+
+| Retardo por sentido | Objetivo de pérdida | Descartados / recibidos | RTT mediano (ms) | Cambio absoluto medio del RTT (ms) | Subida / bajada reenviada (B/s) |
+|---:|---:|---:|---:|---:|---:|
+| 0 ms | 0 % | 0 / 227 | 29,53 | 3,39 | 1619 / 3061 |
+| 35 ms | 5 % | 11 / 224 | 104,18 | 16,33 | 1345 / 2587 |
+| 70 ms | 10 % | 23 / 230 | 164,64 | 9,71 | 1369 / 2457 |
+
+[Intermediario UDP](NETWORKING.md#heartbeat-observations) con cuatro respuestas nuevas por perfil y cargas concurrentes de laboratorio. El RTT a 35 ms subió 1,32 ms frente a la muestra de entrada. No se deduce una tendencia de una muestra por condición. En otro ensayo, cuatro clientes móviles completaron 60 s con retardo de 35 ms y corte de 150 ms. Cada uno recibió 59 Pong, con RTT p95 entre 124,2 y 125,1 ms. El dedicado registró 0,0156 s de CPU con resolución limitada, 1 386 997 992 ciclos y RSS de 8 257 536 a 9 592 832 bytes. Se necesita más duración para evaluar retención.
 
 ## Incremento validado en la rama principal
 

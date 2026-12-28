@@ -1,5 +1,13 @@
 # Progreso de ingeniería de VIMP
 
+## Evolución de ingeniería · fase 1
+
+Entrada e315801 y revisión de código 56b8372. [Auditoría](MASTER_AUDIT.md#revisión-de-evolución) · [plan](ROADMAP.md#evolución-de-los-quince-sistemas) · [notas](QUALITY_SCORECARD.md) · [mediciones](VALIDATION.md#evolución-de-ingeniería).
+
+Los dos casos de cierre y reentrada y el de repetición de Ping fallaron en la base antes de corregirlos. 7745032 controla las fronteras de ejecución. 6965e35 separa solicitudes de latido y respuestas, mide caudal en el intermediario y registra el tiempo de reanudación. 56b8372 fija los 26 identificadores y comprueba mutaciones sobre ocho tramas. La suite Windows LLVM-MinGW pasó de 57/57 a 57/57 con cinco casos internos nuevos. El cruce con 0.1.10 obtuvo al menos dos snapshots y cierre normal en cada una de las cuatro parejas.
+
+La [primera ejecución de CI](https://github.com/ROCLIC/VIMP/actions/runs/52304254961) se detuvo en ambos sistemas antes de compilar porque G11 aún apuntaba al código anterior. Se reabre G11 para una nueva revisión independiente. Permanecen pendientes WAN autorizada, firma definitiva e integración del juego.
+
 ## Escala y tiempo de arranque del launcher
 
 Una compilación de laboratorio forzó la escala del contenido a 64, 80, 96, 120, 144 y 192 sobre el mismo escritorio Windows. Con la escala compacta el cálculo anterior restaba demasiado poco para el marco y recortaba el pie. Se usa ahora el marco del sistema para determinar el área disponible y se centra la ventana. Se revisaron 30 vistas y 702 controles visibles contando repeticiones, sin recortes exteriores ni solapes superiores a un píxel entre controles hermanos tras el cambio. La prueba de acceso comprueba también los límites del pie. Quedan por medir pantallas físicas de distinta densidad, cambios de monitor y áreas menores que el mínimo admitido.

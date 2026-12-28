@@ -23,9 +23,9 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 
 | Sistema | Nota actual | Nota objetivo | Evidencia | Pendiente |
 |---|---:|---:|---|---|
-| 1 Core | 5 | 10 | ITNDM · tests, InvalidTickRate, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Cierre desde callbacks, reentrada y recuperación |
-| 2 UDP | 5 | 10 | ITNDM · tests, pérdida total y reintento, NETWORKING, transport-conditions | Duplicados de Ping, caudal y WAN |
-| 3 Protocolo | 5 | 10 | ITNDM · protocol-tests, tramas truncadas, PROTOCOL, wire-bench | Identificadores, mutaciones válidas y cruce de versiones |
+| 1 Core | 6 | 10 | ITNDMR · tests, InvalidTickRate, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
+| 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
+| 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench | Cruzar extensiones y compresión, ampliar el corpus de fuzzing |
 | 4 Entidades | 5 | 10 | ITNDM · tests, identificadores caducados, ARCHITECTURE, entity-bench | Reuso tras restaurar y referencias huérfanas |
 | 5 Sincronización | 5 | 10 | ITNDM · state-properties, duplicados de fragmentos, NETWORKING, view-jobs | Convergencia bajo carga variable y pérdida |
 | 6 Adaptadores | 3 | 10 | ITD · tests, scenario-smoke, ADAPTER, proveedor simulado | Conformidad independiente y proveedor autorizado |
@@ -38,5 +38,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 13 Cuentas | 4 | 10 | ITND · launcher-account, roleplay-accounts, DIRECTORY, acceso denegado | Revocación entre dispositivos y recuperación pública |
 | 14 Persistencia | 5 | 10 | ITNDM · storage-tests, contención, RECEIPT_CAPACITY, receipt-capacity | Migración de recibos y restauración bajo fallos |
 | 15 QA y documentación | 4 | 10 | ITND · install-provenance-smoke, version-matrix, VALIDATION, versión incorrecta | Matriz histórica explícita, ensayos largos y documentación de canales |
+
+En [56b8372](DEVELOPMENT_PROGRESS.md#evolución-de-ingeniería--fase-1), Core pasa de 5 a 6 por R. UDP y protocolo pasan de 5 a 7 por R y V. El alcance V es conexión, movimiento, snapshots y cierre con 0.1.10 en ambos sentidos. No acredita reanudación ni todas las extensiones entre versiones. La puntuación de los otros doce sistemas se mantiene. G11 queda pendiente.
 
 Se conservan las [actas anteriores](BLOCK_STATUS.md). Sus totales corresponden a alcances distintos. Ninguna nota acredita rendimiento por Internet ni integración con un juego.

@@ -2,6 +2,10 @@
 
 ## En desarrollo
 
+- Core detiene el bucle al cerrar desde un callback y protege el ciclo de ejecución ante reentrada y excepciones.
+- Cliente y servidor filtran Ping repetidos y conservan el reordenamiento reciente. El banco local separa caudal observado y variación de RTT.
+- Se fijan los 26 identificadores de protocolo v2 y se prueban mutaciones de paquetes válidos.
+
 - Indicador de sesión alimentado por el cliente, cierre desde el launcher y selector de reintentos de conexión pública para Windows.
 
 - Panel de operador con visibilidad inicial y ficha de región, idioma, categoría y etiquetas. Las modificaciones por CLI de estos campos incrementan la revisión del servidor.
