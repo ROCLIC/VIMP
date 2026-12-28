@@ -4,6 +4,20 @@ Baseline `6512a17cda0ba6a862d0be387fc8cac9682c12fe`, 26 December 2026. This is a
 
 La [auditoría de expansión](EXPANSION_AUDIT.md) actualiza el estado de distribución. El diagnóstico original se conserva como registro de entrada.
 
+## Revisión de evolución
+
+El 28-12-2026 se contrastó `e315801` con la rama remota y el árbol local limpio. Se enumeraron los 495 archivos, se procesaron 491 textos y se identificaron cuatro imágenes. Se analizaron con AST 103 archivos Python y se leyeron 93 JSON. Se revisaron inclusiones locales, CMake, configuración, pruebas y rutas críticas de los quince sistemas. La lectura detallada se concentró en transición de estados, entrada de red, persistencia y fronteras entre módulos. Esta inspección no acredita todas las ramas ni constituye una certificación de seguridad.
+
+[Estado y puntuación](QUALITY_SCORECARD.md) · [plan por sistema](ROADMAP.md#evolución-de-los-quince-sistemas) · [pruebas](VALIDATION.md#evolución-de-ingeniería).
+
+- Conservar el ciclo monohilo y el transporte GNS. En la entrada el bucle de Engine no revisaba el cierre solicitado por una función de usuario, y permitía llamadas anidadas. La gestión de Pong ya consume cada muestra una vez. El Ping recibido podía renovar actividad repetidamente. El índice de la variante determinaba el identificador binario.
+- Las dependencias locales del Core no incluyen adaptadores. El proveedor dedicado ya se selecciona en la composición del servidor. El proveedor activo es simulado. EnTT representa entidades y la sincronización consume el protocolo. El servidor concentra admisión, movimiento y entrega en 1608 líneas. Separar responsabilidades bajo pruebas de transición antes de mover código.
+- El límite Lua usa hooks y presupuesto. El gestor valida dependencias y permisos. SDK y servidor reutilizan estas rutas. Un examen de ventanas de doce líneas consecutivas con más de 280 caracteres encontró coincidencias entre gangs y organizations y entre bank y economy. Revisar las reglas de autorización y transacción antes de extraer utilidades compartidas de los ejemplos.
+- El servicio de directorio gestiona identidad y presencia. La verificación de invitaciones no demuestra por sí sola identidad del extremo UDP. La opción de transporte IP sin autenticación sigue presente. Conservar uso aislado y separar pruebas de WAN, identidad y revocación. Panel y cuentas comparten estado persistente. La ruta de usuario no debe asumir privilegios de operador.
+- SQLite usa transacciones y trabajo en cola. PostgreSQL y MySQL son opcionales y quedaron desactivados en la compilación local. Mantener SQLite hasta medir contención, tiempo de espera y recuperación con varios escritores representativos.
+- La guía de validación de 0.1.10 y la primera auditoría son históricas. Ya existe LICENSE.md. La interfaz del ZIP 0.1.11 y la vista previa del instalador son diferentes. La verificación de actualizaciones de laboratorio no certifica el instalador público. El aviso histórico de Defender sobre el instalador anterior sigue sin dictamen definitivo.
+- El banco UDP observó tráfico con tasas del transporte iguales a cero. Registrar también los bytes del intermediario. La matriz local sin referencia solo realizó una pareja actual contra actual. Mantener una referencia explícita para afirmar compatibilidad entre versiones.
+
 ## Method
 
 The initial tree matched origin/main. Inventory covered 415 tracked files, 412 text files and three prior screenshots. We enumerated module includes, declarations, scripts, dependencies and build targets, parsed Python and JSON sources, and inspected implementation and test paths below. The review covers the application contracts and selected error paths. It cannot certify absence of defects in every branch. The [prior CI run](https://github.com/ROCLIC/VIMP/actions/runs/51925364820) exercised Windows MSVC and Ubuntu. The baseline local run used Release LLVM MinGW, Python 3.13, CTest, Chromium and the installed TypeScript toolchain. See [baseline test results](validation/master-baseline.json).

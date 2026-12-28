@@ -2,6 +2,12 @@
 
 La [aceptación del bloque 7](BLOCK_07_EVIDENCE.md) identifica la revisión comprobada, los ensayos del ZIP 0.1.10 y los resultados posteriores. Los recuentos de la revisión original que siguen son históricos.
 
+## Evolución de ingeniería
+
+Entrada `e315801` con Windows x64, LLVM-MinGW Release, CMake 4.5.1, Python 3.13, suite de navegador activada y sin sanitizadores. El build incremental estaba al día. CTest con tres procesos completó 57/57 en 188,49 s. Estas pruebas incluyen ventanas locales y Chromium. En el intermediario UDP local con 35 ms por dirección se recibieron 220 datagramas, se descartaron 11 y el RTT mediano de la aplicación fue 102,855 ms. Las tasas de GNS marcaron cero en esta muestra breve. El ensayo de SDK obtuvo medianas de 41,088 y 15,452 ms para tres y un comando, respectivamente, en nueve repeticiones. El ensayo de recibos alcanzó 32 768 filas y 2 392 064 bytes. No son garantías de capacidad pública.
+
+Para repetir, usar el [entorno de desarrollo](DEVELOPMENT.md), compilar con `cmake --build --preset windows-mingw --parallel 4` y ejecutar `ctest --preset windows-mingw -j 3 --output-on-failure` con `VIMP_PANEL_BROWSER_TEST=ON`. Revisar el total y las opciones de CMake. Ejecutar las pruebas dirigidas antes de la suite completa. Contrastar binarios históricos con `python tests/compatibility.py build/windows-mingw/bin --reference dist/windows-x64` y verificar primero la versión de BUILD-INFO.json. Los ensayos WAN requieren un servidor controlado y autorizado. Linux y MSVC se validan por separado en CI.
+
 ## Incremento validado en la rama principal
 
 La compilación local de Windows del commit `78b3d07` completó 12 suites, con 103 casos

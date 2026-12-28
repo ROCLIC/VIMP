@@ -6,6 +6,30 @@ pruebas y documentación. La capacidad de jugadores se determinará mediante med
 
 [Plan de implementación por bloques](IMPLEMENTATION_PLAN.md) · [Matriz de compatibilidad](COMPATIBILITY_MATRIX.md) · [Punto exacto de reanudación](NEXT_ACTIONS.md).
 
+## Evolución de los quince sistemas
+
+[Auditoría de entrada](MASTER_AUDIT.md#revisión-de-evolución) · [criterios y notas](QUALITY_SCORECARD.md) · [registro](DEVELOPMENT_PROGRESS.md) · [validación](VALIDATION.md#evolución-de-ingeniería).
+
+Cada fila define la siguiente entrega y su prueba de aceptación R. Para cerrar un sistema se exigen además los demás controles de la tabla de calidad. Mantener el orden de fases. Las pruebas y la documentación acompañan a cada entrega.
+
+| Fase y sistema | Implementación a conservar y archivos de intervención | Riesgo o dependencia | Entrega y condición de aceptación |
+|---|---|---|---|
+| 1.1 Core | engine/core/core.cpp y core.hpp, tests/core_tests.cpp | Un callback puede cerrar y reentrar en el bucle | Detener sin invocar más callbacks, contar el tick completado y permitir reinicio tras una excepción |
+| 1.2 UDP | engine/networking/ping_tracker.hpp, client/client.cpp, server/server.cpp, tests/transport_conditions.py | GNS admite reordenamiento y se renueva la conexión | Aceptar cada Ping reciente una vez, expirar ante repeticiones, medir caudal y variación de RTT en local |
+| 1.3 Protocolo | engine/protocol/protocol.hpp y protocol.cpp, tests/protocol_tests.cpp | Cambio accidental de identificadores | Fijar los 26 valores, mutar cabeceras y cuerpos, mantener sesiones cruzadas con la versión anterior |
+| 2.4 Entidades | engine/entities/entity_store.cpp, server/world_checkpoint.cpp | Reuso de identificadores de EnTT | Restaurar, destruir y recrear, comprobar que referencias caducadas nunca actúan sobre otra entidad |
+| 2.5 Sincronización | engine/synchronization/world_assembly.cpp e interest.cpp | Dependencia de línea base y visibilidad | Comparar estado final con el servidor en 16, 64 y 256 entidades bajo pérdida y reordenación |
+| 2.6 Adaptadores | adapters/interface, adapters/mock/server_provider.cpp | Semántica de coordenadas y capacidades opcionales | Probar arranque, rechazo de capacidad ausente y cierre con el mismo contrato, mantener bloqueada la integración externa |
+| 3.7 Lua | engine/scripting/script_runtime.cpp, tests/lua_matrix.py | Presupuestos y presión de memoria | Medir 100 reinicios, aislar un recurso agotado y verificar que otro sigue recibiendo eventos |
+| 3.8 Recursos | engine/resources/resource_manager.cpp, sdk/packages.hpp | Mezcla de versiones durante un fallo | Interrumpir una actualización de una dependencia y recuperar un conjunto íntegro verificable |
+| 3.9 SDK | sdk/resource_tool.cpp, sdk/manifest_audit.cpp, sdk/editor | Divergencia de diagnósticos | Desde una instalación limpia crear, comprobar y ejecutar un recurso externo. Comparar diagnósticos de CLI y editor para reutilizarlos en Script Studio |
+| 4.10 Launcher | launcher/windows_main.cpp, windows_update.cpp, setup/Installation.cs | Distribución sin firma definitiva | Probar actualización interrumpida y recuperación de perfiles en Windows limpio con artefacto revisado |
+| 4.11 Directorio | services/directory_store.py y presence_agent.py | Identidad declarada y caducidad | Rechazar presencia antigua y comprobar que cambiar de extremo obliga a verificar de nuevo |
+| 4.12 Panel | services/panel_api.py, panel_roles.py, managed_server.py | Escritura sin auditoría o doble ejecución | Simular auditoría inaccesible durante un reinicio y acreditar denegación o recuperación trazable |
+| 5.13 Cuentas | services/player_auth.py y operator_auth.py | Revocación y privilegios cruzados | Con dos sesiones, recuperar la cuenta e invalidar ambas sin invalidar otra cuenta |
+| 5.14 Persistencia | engine/resources/resource_database.cpp, scripts/resource_backup.py | Contención y confirmación parcial | Interrumpir migración de recibos y restaurar sin duplicar operaciones. Contrastar proveedores bajo idéntico contrato |
+| 6.15 QA y guías | tests/compatibility.py, .github/workflows/build.yml, docs/VALIDATION.md | Evidencia antigua o autocruce | Exigir referencia real por versión publicada y contrastar guías, recuperación y CI sobre el mismo cambio |
+
 ## Prioridades de la rama principal
 
 La [auditoría de expansión](EXPANSION_AUDIT.md) dio lugar a la licencia y a una serie de incrementos en las doce fases. La reproducción de NUI en Windows identificó dos fallos de cierre ya corregidos. Consulta el [estado y trabajo restante](EXPANSION_AUDIT.md#seguimiento-de-la-expansión). S36-05 y G12 siguen abiertos.
