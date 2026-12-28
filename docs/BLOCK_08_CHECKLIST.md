@@ -69,5 +69,5 @@ This ledger tracks the new directive after the seven original blocks. Section ID
 | G08 | Measure repeatable performance | VERIFIED | [Repeatable paired measurements](BENCHMARK_RESULTS.md#follow-up-on-3ee394d) |
 | G09 | Update documentation and contracts | VERIFIED | [Networking, resources, API and SDK references](API.md) |
 | G10 | Cite evidence for each requirement | VERIFIED | [Traceable evidence and documented dependency](BLOCK_08_EVIDENCE.md) · [Matrix](VERIFICATION_REPORT.md#cross-platform-verification-of-3ee394d) |
-| G11 | Obtain independent approval for the functional revision | PENDING | [Installer review required](DEVELOPMENT_PROGRESS.md) |
+| G11 | Obtain independent approval for the functional revision | VERIFIED | [Independent functional audit](VERIFICATION_REPORT.md#auditoría-independiente-del-bloque-08) · `e143d355c6f4ec95cd081cdb248f610358b3a794` |
 | G12 | Finalize and cross-check the acceptance report | PENDING | [Acceptance remains open for S36-05](BLOCK_08_EVIDENCE.md#production-assessment) |

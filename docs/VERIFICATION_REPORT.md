@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `e143d355c6f4ec95cd081cdb248f610358b3a794`
+
+La revisión independiente del instalador desde 514c99c detectó un posible fallo parcial al desinstalar un original de solo lectura y un ejecutable omitido. En e143d35 se verifican los seis ejecutables y, antes de retirar el acceso, el marcador y los originales que se van a retirar. La prueba de regresión conserva el enlace y los 210 archivos ante el rechazo. La revisión fue estática. No certifica la publicación, la firma, la CI ni la tolerancia de la desinstalación ante cambios concurrentes. S36-05 y G12 siguen pendientes.
+
+## Auditoría de la Alpha portátil del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `fe8705ae23326ef4b1984bd859145c6b4e17d766`
 
 La revisión desde 494cf72 aprobó la Alpha portátil en fe8705a tras corregir un enlace de instalación y preparar un personaje temporal antes de la entrada. Se comprobó el ZIP en un escritorio aislado. La comprobación del perfil consultó una copia con el servidor instalado. El clic sobre el botón de perfil y la diversidad de instalaciones de Windows requieren comprobaciones separadas. El dictamen es independiente de la publicación, la CI y la firma. S36-05 y G12 continúan pendientes.
