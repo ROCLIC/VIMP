@@ -576,6 +576,9 @@ void diagnose(const Launcher &app) {
     report += app.desktop.portable ? L"  Roleplay de prueba disponible" : L"  Sin paquete de prueba integrado";
     report += L"\r\n\r\n  Carpeta del launcher\r\n  " + bin.wstring();
     report += L"\r\n\r\n  Para reparar la Alpha instalada, cierra VIMP y vuelve a abrir VIMP-Setup.exe.";
+    const auto panel = vimp::operator_panel(field_text(app.directory));
+    SetDlgItemTextW(app.window,329,panel.empty() ? L"Revisa la URL en Servidores." : panel.c_str());
+    EnableWindow(GetDlgItem(app.window,328),panel == L"http://127.0.0.1:30201/panel");
     SetWindowTextW(app.diagnostics, report.c_str());
 }
 
@@ -590,8 +593,7 @@ void show_page(Launcher &app, Screen page) {
         app.desktop.initials = app.desktop.signedIn ? name.substr(0,2) : L"?";
         SetDlgItemTextW(app.window,215,app.desktop.signedIn ? name.c_str() : L"Invitado");
         const auto origin = field_text(app.directory);
-        const auto address = origin.find_first_of(L"@?#") == std::wstring::npos ? origin : L"Revisa el directorio en Servidores";
-        SetDlgItemTextW(app.window,216,address.c_str());
+        SetDlgItemTextW(app.window,216,vimp::operator_panel(origin).empty() ? L"Revisa el directorio en Servidores" : origin.c_str());
     }
     app.desktop.navigate(page);
 }
@@ -674,6 +676,10 @@ bool desktop_action(Launcher &app, int id) {
             SetWindowTextW(app.status,L"No se pudo abrir la carpeta.");
         return true;
     }
+    case 328:
+        if (vimp::operator_panel(field_text(app.directory)) != L"http://127.0.0.1:30201/panel") return true;
+        url = L"http://127.0.0.1:30201/panel";
+        break;
     case 331: console_command(app); return true;
     default: return false;
     }
@@ -812,11 +818,16 @@ void initialize_controls(Launcher &launcher) {
                                54,184,484,304,321);
     button(L"Revisar instalación",54,518,226,320,44);
     button(L"Ver registro",295,518,243,322,44);
-    button(L"Descargas y reparación",610,266,390,323,45);
-    button(L"Novedades de VIMP",610,326,390,324,45);
-    button(L"Desarrollar recursos",610,386,390,325,45);
-    button(L"Documentación",610,446,390,326,45);
-    button(L"Abrir carpeta de instalación",610,506,390,327,45);
+    button(L"Descargas y reparación",610,250,390,323,38);
+    button(L"Novedades de VIMP",610,299,390,324,38);
+    button(L"Desarrollar recursos",610,348,193,325,38);
+    button(L"Documentación",814,348,186,326,38);
+    button(L"Abrir carpeta de instalación",610,397,390,327,38);
+    label(L"Panel del directorio  ·  Ctrl+C para copiar",610,456,393);
+    auto endpoint = edit(L"",610,485,390,329,280,ES_READONLY | ES_AUTOHSCROLL);
+    launcher.accessibility.name(endpoint,L"Dirección del panel de operador");
+    ui.tooltip(button(L"Abrir panel local",610,535,390,328,40),
+               L"Requiere un panel local de VIMP en el puerto 30201 y una cuenta de operador.");
 
     screen = Screen::console;
     launcher.logs = add(L"EDIT",L"",ES_MULTILINE | ES_READONLY | WS_VSCROLL | WS_TABSTOP,

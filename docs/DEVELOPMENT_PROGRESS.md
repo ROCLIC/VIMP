@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Ficha de servidor y enlace para operadores
+
+Se reutiliza el directorio de SQLite sin cambios de esquema. El formulario del panel autenticado admite idioma, región, categoría, etiquetas y visibilidad al registrar y editar. Las API conservan las peticiones anteriores. Se verifica la revisión para evitar sobrescribir cambios de metadatos realizados por otro operador desde la CLI. El panel local predeterminado se abre desde Ajustes. Los destinos alternativos se muestran para revisión y copia. No se reenvían tokens de jugador.
+
+Pasaron las ocho pruebas de directorio y panel, incluida la de navegador con una ficha inicialmente oculta y su posterior edición. Se probó también el rechazo de una revisión obsoleta y de etiquetas repetidas sin cambios parciales. En Windows se comprobó que Intro sobre Favoritos o Revisar instalación no activa la conexión y que los destinos de panel no válidos quedan inhabilitados. Se aclaró que la demo de Luna usa un mundo vacío.
+
 ## Launcher de Windows · interfaz y acceso
 
 La presentación Win32 en windows_desktop usa una ilustración original integrada en los recursos del ejecutable, GDI+ para escalarla al inicio y controles nativos para conservar el teclado y UI Automation. La portada se separa de Servidores, Cuenta, Ajustes y Consola. Se reutilizan el protocolo C++23, el cliente, el gestor de procesos, el canal de actualización, el SDK, la persistencia y las sesiones. Los datos de búsqueda se descartan si cambia el origen. Se conservan los accesos privados con invitación y las pruebas locales. La consola F8 admite solo consultas locales y limpieza del registro en memoria.

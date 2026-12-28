@@ -6,6 +6,8 @@
 
 [Ensayo de almacenamiento](docs/RECEIPT_CAPACITY.md) · [Recibos de compraventa](examples/roleplay/README.md#recibos-de-mi-cuenta) · [Acceso local con cuenta](docs/LAUNCHER.md#entrar-con-cuenta-local) · [Interfaz de sesión local](docs/SDK.md#interfaz-con-sesión-local) · [Personajes con cuenta verificada](examples/roleplay/README.md#personajes-de-cuentas-verificadas) · [Protocolo de invitaciones](docs/PROTOCOL.md)
 
+**Launcher de Windows en desarrollo** · [Interfaz, servidor y consola F8](docs/LAUNCHER.md#interfaz-en-desarrollo) · [Directorio y panel de operador](docs/DIRECTORY.md). La descarga 0.1.11 publicada mantiene su interfaz original.
+
 Prototipo **0.1.11 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,
 protocolo binario versionado y adaptador de videojuego simulado.

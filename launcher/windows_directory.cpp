@@ -35,9 +35,7 @@ std::wstring wide(const std::string &text) {
     return result;
 }
 
-std::string download(const std::wstring &address, const wchar_t *path = L"/v1/servers",
-                     std::string bodyData = {}, const std::string &token = {},
-                     bool localOnly = false) {
+URL_COMPONENTS parse_origin(const std::wstring &address, bool localOnly) {
     URL_COMPONENTS url{};
     url.dwStructSize = sizeof(url);
     url.dwHostNameLength = url.dwUrlPathLength = url.dwExtraInfoLength = DWORD(-1);
@@ -52,6 +50,15 @@ std::string download(const std::wstring &address, const wchar_t *path = L"/v1/se
     if (!secure && (url.nScheme != INTERNET_SCHEME_HTTP || host != L"127.0.0.1"))
         throw std::invalid_argument("Remote directories require HTTPS");
 
+    return url;
+}
+
+std::string download(const std::wstring &address, const wchar_t *path = L"/v1/servers",
+                     std::string bodyData = {}, const std::string &token = {},
+                     bool localOnly = false) {
+    const auto url = parse_origin(address,localOnly);
+    const std::wstring host(url.lpszHostName,url.dwHostNameLength);
+    const bool secure = url.nScheme == INTERNET_SCHEME_HTTPS;
     auto session = checked(WinHttpOpen(L"VIMP", WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME,
                                        WINHTTP_NO_PROXY_BYPASS, 0));
     if (!WinHttpSetTimeouts(session.get(), 2000, 2000, 2000, 2000))
@@ -200,6 +207,28 @@ std::wstring request_local_invitation(PlayerLogin login, unsigned port) {
 PlayerLogin sign_out_player(PlayerLogin login) {
     download(login.origin, L"/v1/player/logout", "{}", login.token);
     return {};
+}
+
+std::wstring operator_panel(std::wstring address) {
+    if (address.ends_with(L'/')) address.pop_back();
+    if (address.empty() || address.size() > 254 ||
+        address.find_first_not_of(L"abcdefghijklmnopqrstuvwxyz0123456789.:/-") != std::wstring::npos)
+        return {};
+    try {
+        const auto url = parse_origin(address,false);
+        const std::wstring host(url.lpszHostName,url.dwHostNameLength);
+        if (!url.nPort || host.front() == L'.' || host.back() == L'.' ||
+            host.find(L"..") != std::wstring::npos ||
+            host.find_first_not_of(L"abcdefghijklmnopqrstuvwxyz0123456789.-") != std::wstring::npos)
+            return {};
+        const auto scheme = url.nScheme == INTERNET_SCHEME_HTTPS ? L"https://" : L"http://";
+        const auto origin = scheme + host;
+        if (address != origin && address != origin + L":" + std::to_wstring(url.nPort))
+            return {};
+        return address + L"/panel";
+    } catch (const std::invalid_argument &) {
+        return {};
+    }
 }
 
 std::vector<DirectoryEntry> fetch_directory(const std::wstring &url) {

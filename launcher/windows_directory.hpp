@@ -33,6 +33,7 @@ PlayerLogin sign_out_player(PlayerLogin login);
 std::wstring request_local_invitation(PlayerLogin login, unsigned port);
 
 // ROCLIC
+std::wstring operator_panel(std::wstring address);
 std::vector<DirectoryEntry> fetch_directory(const std::wstring &url);
 } // namespace vimp
 // ROCLIC

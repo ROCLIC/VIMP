@@ -7,7 +7,7 @@ La rama de desarrollo incluye la nueva interfaz. La descarga pública 0.1.11 con
 - **Inicio** abre la partida temporal de Roleplay con Luna en el paquete con runtime. En la compilación de desarrollo abre el buscador. También permite ir a Favoritos, Recientes, conexión directa y la guía para crear servidores.
 - **Servidores** reúne el directorio, los filtros y el destino manual. Busca también etiquetas con #. Sugerir destino selecciona entre los resultados en línea con plazas libres el de mayor número de jugadores. Los empates se resuelven en orden de lista. Revisa IP y puerto y pulsa Conectar. Una entrada guardada no certifica disponibilidad.
 - **Cuenta** muestra el directorio elegido, el acceso con contraseña, el alta mediante código y los perfiles por comunidad. Al salir de la vista se vacían la contraseña y el código. El avatar de iniciales deriva del nombre de cuenta.
-- **Ajustes** comprueba la presencia de archivos, muestra la ruta y abre las guías, novedades, descargas y registro. El diagnóstico de presencia no sustituye la comprobación de integridad del instalador.
+- **Ajustes** comprueba la presencia de archivos, muestra la ruta y abre las guías, novedades, descargas y registro. El diagnóstico de presencia no sustituye la comprobación de integridad del instalador. El botón de operador abre el panel local predeterminado si la URL elegida es http://127.0.0.1:30201. El operador debe haber iniciado el servicio con el panel habilitado. Para otro origen HTTPS canónico con nombre DNS o IPv4, copia la dirección de panel mostrada. El operador se autentica en el navegador. La sesión del jugador permanece en el launcher.
 - **Consola** se abre y se cierra con F8. Admite ayuda, estado, ping, listas, cuenta y limpiar. El comando cuenta exige sesión. Los mensajes se mantienen en memoria, con un límite de tamaño. La entrada de comandos no se copia al registro. La consola no ejecuta programas ni órdenes del sistema.
 
 Usa Tab y Mayús+Tab para recorrer cada vista. La barra superior también es accesible con teclado. El indicador de ping se alimenta de las muestras del cliente. Abrir un proceso no confirma que el servidor haya aceptado una conexión.
@@ -38,7 +38,7 @@ selecciona un servidor activo. El launcher rellena su dirección y su puerto.
 
 El launcher rechaza listas ambiguas con claves JSON repetidas, direcciones duplicadas, identificadores repetidos o nombres con controles de dirección de texto. Si el directorio publica identificadores, deben respetar el formato del servicio. Se mantienen las listas antiguas sin identificador. Se excluyen la dirección sin especificar y las IPv4 de multidifusión. Estas comprobaciones de formato no acreditan la identidad del servidor UDP.
 
-**Buscar por nombre, dirección o puerto** filtra la última lista descargada por
+**Nombre, dirección, puerto o etiqueta** filtra la última lista descargada por
 nombre, IPv4 o puerto. La búsqueda admite mayúsculas y tildes. Borra el filtro para
 volver a ver todas las entradas. Si el servidor seleccionado sigue visible al cambiar
 el filtro o al consultar el directorio de nuevo, el launcher conserva la selección.
