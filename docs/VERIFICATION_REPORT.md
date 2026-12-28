@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `46c9243a2d6a350df3ee73c026c9bfc93da9c400`
+
+La revisión de lectura desde a2105bf aprobó la ventana opcional del SDK en 46c9243. Cubrió la entrega por tubería de la dirección efímera, las restricciones de navegación, el entorno del proceso, la supervisión de su propietario y la retirada del perfil temporal. El ensayo de WebView2 usa una ventana oculta en Windows. La presentación visible, el rendimiento gráfico y la integración del juego requieren validación aparte. El dictamen es independiente de la integración continua. S36-05 y G12 siguen pendientes.
+
+## Auditoría de los recibos de compraventa del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `9cbd7782f66da5cd9dfbbbc536c561c4740c896a`
 
 La revisión desde c1a273e comprobó el historial limitado de ventas y compras, las seis condiciones de la transacción, la consulta ligada a la cuenta, la interfaz local y las pruebas de recuperación. La revisión inicial detectó una diferencia de permisos durante la suspensión. Tras aplicar la autorización de la cartera a ambas consultas y probar el formato de cinco campos, se aprobó 9cbd778. El dictamen funcional es independiente de la integración continua. S36-05 y G12 siguen pendientes.
