@@ -138,11 +138,21 @@ def check_connected(bins, root, window, package):
     path.write_text(json.dumps(config))
     key, status, log = root / "join.key", root / "status.json", root / "server.log"
     key.write_text(secrets.token_hex(32), encoding="ascii")
+    lease = root / "server.lease"
+    lease.touch()
+    done = threading.Event()
+
+    def maintain_server():
+        while not done.wait(3):
+            lease.touch()
+
+    heartbeat = threading.Thread(target=maintain_server, daemon=True)
     with log.open("wb") as output:
         server = subprocess.Popen([bins / "vimp-server.exe", "--config", path, "--world", "empty",
                                    "--resources", example / "resources", "--resource-db", root / "rp.sqlite",
-                                   "--status-file", status, "--join-key", key, "--run-for-ms", "50000"],
+                                   "--status-file", status, "--join-key", key, "--supervisor-lease", lease],
                                   stdout=output, stderr=subprocess.STDOUT, cwd=root)
+    heartbeat.start()
     try:
         eventually(lambda: status.exists() or server.poll() is not None)
         assert server.poll() is None
@@ -161,7 +171,13 @@ def check_connected(bins, root, window, package):
         assert "verified for visitor" in log.read_text() and ticket not in log.read_text()
         check_launcher(root, bins, package, port, status, key, log)
     finally:
-        stop(server)
+        done.set()
+        heartbeat.join()
+        try:
+            lease.unlink()
+            assert server.wait(timeout=5) == 0
+        finally:
+            stop(server)
 
 
 def main():

@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from directory_server import AccountInvitations, DirectoryHTTPServer
 from directory_store import DirectoryStore
+import nui_preview as sdk
 from launcher_account import text
 from launcher_desktop import isolated, launcher_desktop, wait_for_exit
 from launcher_smoke import enum_callback, eventually, find_window, send, set_text, user32
@@ -52,8 +53,34 @@ def prepare(root, bins, package):
     return base
 
 
+def check_cancelled_preparation(bins, folder):
+    reader, writer = os.pipe()
+    with os.fdopen(reader, "r") as source, os.fdopen(writer, "wb") as parent, patch.object(sys, "stdin", source):
+        parent.write(b"a" * 112 + b"\nvisitor\n")
+        parent.flush()
+        ticket, account, connected = sdk.launcher_handoff("123-1")
+        assert connected() and account == "visitor"
+        inspect = sdk._inspect
+
+        def cancelled(tool, path):
+            packet = inspect(tool, path)
+            parent.close()
+            return packet
+
+        with patch.object(sdk, "_inspect", cancelled):
+            try:
+                with sdk.preview(bins / "vimp-resource.exe", folder, bridge=True, ticket=ticket,
+                                 live=(bins / "absent.exe", 1, account), connected=connected):
+                    raise AssertionError("Unexpected session after cancellation")
+            except sdk.LauncherClosed:
+                assert not connected()
+        # The same pipe can close while waiting for the client greeting.
+        sdk.run_window(bins / "absent.exe", "", None, connected=connected)
+
+
 def check_launcher(root, bins, package, port, status, key, log):
     base = prepare(root, bins, package)
+    check_cancelled_preparation(bins, base / "examples/roleplay/client/rp")
     store = DirectoryStore(root / "directory.sqlite")
     bindings = root / "bindings.json"
     bindings.write_text('{"visitor":20}', encoding="ascii")

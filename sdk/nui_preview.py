@@ -1,7 +1,7 @@
 # ROCLIC
 """Serve an inspected VIMP interface from memory on an ephemeral loopback origin."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 from html.parser import HTMLParser
@@ -30,9 +30,13 @@ def _inspect(tool, folder):
     return json.loads(subprocess.check_output([tool, "inspect-ui", folder], timeout=8, env=_tool_environment()))
 
 
+class LauncherClosed(Exception):
+    """The launcher cancelled the request before client startup."""
+
+
 @contextmanager
 def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None, supervised=False,
-            launcher_rtt=None):
+            launcher_rtt=None, connected=None):
     if live is not None and not bridge:
         raise ValueError("A connected client needs the explicit bridge option")
     if ticket and not live:
@@ -165,6 +169,8 @@ def preview(tool, folder, *, bridge=False, trace=None, live=None, ticket=None, s
                     command.extend(["--launcher-rtt", launcher_rtt])
                 if ticket:
                     environment["VIMP_JOIN_TICKET"] = ticket
+            if connected and not connected():
+                raise LauncherClosed()
             host = subprocess.Popen(command, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
             watchdog = threading.Timer(12, host.kill)
             watchdog.daemon = True
@@ -269,6 +275,8 @@ def launcher_handoff(metrics):
 
 
 def run_window(executable, url, host, *, hidden=False, connected=None):
+    if connected and not connected():
+        return
     with native_window(executable, url, hidden=hidden) as window:
         while window.poll() is None:
             if connected and not connected():
@@ -377,8 +385,11 @@ def main():
     if args.inspect:
         print(json.dumps(inspect_bundle(args.tool.resolve(), args.folder), sort_keys=True))
         return
-    with preview(args.tool.resolve(), args.folder, bridge=args.bridge, live=live, ticket=ticket,
-                 trace=log_trace if args.trace else None, supervised=True, launcher_rtt=args.launcher_rtt) as (url, host):
+    with suppress(LauncherClosed), preview(
+        args.tool.resolve(), args.folder, bridge=args.bridge, live=live, ticket=ticket,
+        trace=log_trace if args.trace else None, supervised=True,
+        launcher_rtt=args.launcher_rtt, connected=connected,
+    ) as (url, host):
         if args.window:
             try:
                 run_window(args.window, url, host, connected=connected)
