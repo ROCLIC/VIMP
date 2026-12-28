@@ -19,7 +19,7 @@ struct Desktop {
     HWND window{}, tips{};
     UINT dpi = 96;
     HBITMAP cover{};
-    HFONT normal{}, strong{}, title{}, poster{}, small{}, mono{}, icon{};
+    HFONT normal{}, strong{}, title{}, poster{}, captionFont{}, mono{}, icon{};
     HBRUSH background{}, panel{}, field{};
     bool signedIn = false, portable = false;
     std::wstring initials = L"?";

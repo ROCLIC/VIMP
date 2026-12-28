@@ -85,7 +85,7 @@ LRESULT CALLBACK hover(HWND control, UINT message, WPARAM wp, LPARAM lp, UINT_PT
 } // namespace
 
 Desktop::~Desktop() {
-    for (auto font : {normal, strong, title, poster, small, mono, icon})
+    for (auto font : {normal, strong, title, poster, captionFont, mono, icon})
         if (font) DeleteObject(font);
     for (auto brush : {background, panel, field})
         if (brush) DeleteObject(brush);
@@ -101,7 +101,7 @@ void Desktop::prepare(HWND parent, UINT resolution) {
     };
     normal = font(16, FW_NORMAL);
     strong = font(16, FW_SEMIBOLD);
-    small = font(14, FW_SEMIBOLD);
+    captionFont = font(14, FW_SEMIBOLD);
     title = font(25, FW_BOLD);
     poster = font(58, FW_HEAVY, L"Impact", true);
     mono = font(16, FW_NORMAL, L"Consolas");
@@ -208,13 +208,13 @@ void Desktop::paint(HDC dc) const {
             SelectObject(image,old);
             DeleteDC(image);
         }
-        label(48,108,390,27,L"V I M P    /    R O L E P L A Y",small,aqua);
+        label(48,108,390,27,L"V I M P    /    R O L E P L A Y",captionFont,aqua);
         label(43,139,465,68,L"TU CIUDAD.",poster,bright);
         label(43,196,465,68,L"TUS REGLAS.",poster,pink);
         label(48,277,465,29,portable && !signedIn ? L"Prueba una sesión local de Roleplay con Luna." :
               L"Elige un servidor o conecta con tu comunidad.",normal,bright);
         label(31,448,440,31,L"Acceso rápido",title,bright);
-        label(898,452,134,24,L"VIMP  /  ROCLIC",small,muted);
+        label(898,452,134,24,L"VIMP  /  ROCLIC",captionFont,muted);
     } else if (page == Screen::servers) {
         card(28,538,L"Explorar servidores");
         card(584,444,L"Conexión directa");
@@ -234,7 +234,7 @@ void Desktop::paint(HDC dc) const {
         label(610,214,390,24,L"Se abren en tu navegador predeterminado.",normal,muted);
     } else {
         card(28,1000,L"Consola de desarrollo");
-        label(644,117,355,28,L"F8   /   Solo comandos locales de VIMP",small,aqua);
+        label(644,117,355,28,L"F8   /   Solo comandos locales de VIMP",captionFont,aqua);
     }
 }
 
@@ -269,7 +269,7 @@ void Desktop::draw(const DRAWITEMSTRUCT &item) const {
             constexpr COLORREF colors[]{pink,aqua,coral};
             text(dc,icon,{scale(20),0,scale(54),r.bottom},symbols[k],colors[k],DT_CENTER);
             text(dc,strong,{scale(68),scale(19),r.right-scale(34),scale(51)},caption,bright);
-            text(dc,small,{scale(68),scale(47),r.right-scale(32),scale(76)},descriptions[k],muted);
+            text(dc,captionFont,{scale(68),scale(47),r.right-scale(32),scale(76)},descriptions[k],muted);
             text(dc,strong,{r.right-scale(32),0,r.right,r.bottom},k == 2 ? L"↗" : L"→",muted);
         } else {
             text(dc,strong,r,caption,disabled ? RGB(146,148,168) : primary || pressed ? base : bright,DT_CENTER);

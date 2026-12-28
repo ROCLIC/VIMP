@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Compatibilidad con el SDK de Windows
+
+La compilación MSVC de la primera interfaz en 3846cf7 falló por el identificador small en la declaración de fuentes. Los encabezados de Windows lo expandían como char. La fuente secundaria ahora usa captionFont.
+
 ## Ficha de servidor y enlace para operadores
 
 Se reutiliza el directorio de SQLite sin cambios de esquema. El formulario del panel autenticado admite idioma, región, categoría, etiquetas y visibilidad al registrar y editar. Las API conservan las peticiones anteriores. Se verifica la revisión para evitar sobrescribir cambios de metadatos realizados por otro operador desde la CLI. El panel local predeterminado se abre desde Ajustes. Los destinos alternativos se muestran para revisión y copia. No se reenvían tokens de jugador.
