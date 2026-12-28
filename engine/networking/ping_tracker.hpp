@@ -1,6 +1,7 @@
 // ROCLIC
 #pragma once
 #include "engine/core/core.hpp"
+#include <algorithm>
 #include <bitset>
 #include <optional>
 #include <stdexcept>
@@ -43,8 +44,25 @@ class PingTracker {
             *sentAt = sentAt_[slot];
         return std::chrono::duration<double, std::milli>(elapsed).count();
     }
+    // Incoming requests have a separate sequence space from our outgoing RTT samples.
+    bool accept_request(std::uint64_t sequence) noexcept {
+        if (!sequence)
+            return false;
+        if (sequence > newestRequest_) {
+            const auto gap = sequence - newestRequest_;
+            received_ <<= static_cast<std::size_t>(std::min<std::uint64_t>(gap, capacity));
+            newestRequest_ = sequence;
+        }
+        const auto age = newestRequest_ - sequence;
+        if (age >= capacity || received_[static_cast<std::size_t>(age)])
+            return false;
+        received_.set(static_cast<std::size_t>(age));
+        return true;
+    }
     void reset() noexcept {
         pending_.reset();
+        received_.reset();
+        newestRequest_ = 0;
         next_ = 1;
     }
     void discard_last() {
@@ -58,6 +76,8 @@ class PingTracker {
 
     std::vector<Clock::time_point> sentAt_;
     std::bitset<capacity> pending_;
+    std::bitset<capacity> received_;
+    std::uint64_t newestRequest_ = 0;
     std::size_t retained_;
     std::uint64_t next_ = 1;
 };

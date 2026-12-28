@@ -45,7 +45,9 @@ def observe(binary, lag_ms, loss_percent):
                         queued = collections.deque()
                         observed = []
                         received = dropped = 0
-                        deadline = time.monotonic() + 9
+                        forwarded = {"up": 0, "down": 0}
+                        started = time.monotonic()
+                        deadline = started + 9
                         # ROCLIC
                         while client.poll() is None:
                             now = time.monotonic()
@@ -53,7 +55,9 @@ def observe(binary, lag_ms, loss_percent):
                                 raise RuntimeError("Loopback budget exceeded")
                             while queued and now >= queued[0][0] + lag_ms / 1000:
                                 arrived, packet, target = queued.popleft()
-                                channel.sendto(packet, target)
+                                sent = channel.sendto(packet, target)
+                                assert sent == len(packet)
+                                forwarded["up" if target == address else "down"] += sent
                                 observed.append(1000 * (time.monotonic() - arrived))
                             if not select.select([channel], [], [], .002)[0]:
                                 continue
@@ -72,13 +76,23 @@ def observe(binary, lag_ms, loss_percent):
                     finally:
                         if client.poll() is None:
                             client.terminate()
+                elapsed = time.monotonic() - started
                 data = output.read_text(encoding="utf8")
                 rtt = [float(value) for value in re.findall(r"RTT ([\d.]+) ms", data)]
                 assert client.returncode == 0 and "Disconnected cleanly" in data and rtt, data
                 assert received > 40 and len(observed) + len(queued) + dropped == received
                 assert min(observed) >= lag_ms and statistics.median(rtt) >= 2 * lag_ms
                 assert dropped == received * loss_percent // 100 and (not loss_percent or dropped)
-                return {"client": summarize(output, 3), "lag_ms": lag_ms, "queue_median_ms": statistics.median(observed),
+                assert elapsed > 0 and min(forwarded.values()) > 0
+                # Each log line corresponds to a fresh Pong, unlike periodic status samples.
+                differences = [abs(a - b) for a, b in zip(rtt, rtt[1:])]
+                relay = {"seconds": elapsed, "forwarded_bytes": forwarded,
+                         "forwarded_bytes_per_s": {key: size / elapsed for key, size in forwarded.items()},
+                         "forwarded_datagrams_per_s": len(observed) / elapsed}
+                return {"client": summarize(output, 3), "relay": relay,
+                        "fresh_rtt_samples": len(rtt),
+                        "mean_abs_rtt_delta_ms": statistics.mean(differences) if differences else None,
+                        "lag_ms": lag_ms, "queue_median_ms": statistics.median(observed),
                         "rtt_median_ms": statistics.median(rtt), "received": received, "dropped": dropped,
                         "pending_at_exit": len(queued), "loss_target_pct": loss_percent,
                         "loss_observed_pct": 100 * dropped / received}

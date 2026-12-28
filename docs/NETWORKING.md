@@ -9,6 +9,12 @@ The [binary specification](PROTOCOL.md) defines the wire format. The [protocol h
 - [Client](../client/client.cpp) negotiates extensions, tracks application RTT and sends movement intent. The server selects the controlled entity. The client buffers confirmed transforms and replays outstanding local inputs after correction. Reconnection can resume a reserved session when both ends negotiate support and the server accepts the token.
 - Application packets are bounded to 256 bytes including the 12-byte header. Resource network messages have an additional limit of 12 events and 3072 bytes per second. These values exclude transport overhead.
 
+## Heartbeat observations
+
+Both endpoints keep a 64-sequence receive window for Ping requests per transport connection. An unseen sequence within that window may arrive out of order. A repeated or older request produces no reply and does not extend the activity deadline. A new connection starts with an empty window, including a resumed session. The separate outgoing history still requires a pending sequence for each Pong. This filter does not authenticate a peer.
+
+Run `python tests/transport_conditions.py build/windows-mingw/bin` to measure loopback impairment. The relay counts UDP payload bytes forwarded after drops, including transport framing and excluding IP and UDP headers. Up is client to server. Rates cover the interval from relay startup to client exit. The mean absolute change in consecutive fresh application RTTs is unavailable with fewer than two responses. It is distinct from one-way jitter. Transport rate estimates may still be zero in a short run. For CPU, memory and a longer four-client local run use `python tests/profile_udp.py --bin-dir build/windows-mingw/bin --sustained-seconds 60`.
+
 ## From world to view
 
 1. [Capture](../engine/synchronization/positions.cpp) quantizes positions and checks IDs and state. [Interest selection](../engine/synchronization/interest.cpp) limits relevance per viewer when enabled.

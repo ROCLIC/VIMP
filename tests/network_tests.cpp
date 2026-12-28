@@ -1062,6 +1062,32 @@ TEST_F(NetworkTest, TransportOnlyDisconnectWhenGracefulCapabilityNotNegotiated) 
     ASSERT_TRUE(until([&] { return server->connection_count() == 0; }));
     EXPECT_EQ(server->stats().disconnectRequests, 0);
 }
+TEST_F(NetworkTest, RepeatedPingCannotKeepAnIdleConnectionAlive) {
+    start();
+    auto connection = raw();
+    raw_ready(*connection);
+    ASSERT_TRUE(network.send(connection->handle, p::ClientHello{1, "Repeated"}));
+    ASSERT_TRUE(until([&] { return server->player_count() == 1; }));
+    const auto session = server->player_roster().sessions.front().id;
+    auto next = vimp::Clock::now();
+    unsigned attempts = 0;
+    ASSERT_TRUE(until([&] {
+        if (server->connection_count() == 0)
+            return true;
+        const auto now = vimp::Clock::now();
+        if (now >= next) {
+            EXPECT_TRUE(network.send(connection->handle, p::Ping{session, 8}));
+            ++attempts;
+            next = now + 75ms;
+        }
+        return false;
+    }, 1500ms));
+    EXPECT_GT(attempts, 2u);
+    EXPECT_EQ(server->stats().timeouts, 1u);
+    EXPECT_EQ(server->stats().invalidPackets, 0u);
+    EXPECT_EQ(server->stats().rateLimited, 0u);
+}
+
 TEST_F(NetworkTest, RetainsOlderPingSamplesAcrossSubsequentHeartbeats) {
     start();
     auto connection = raw();
@@ -1558,10 +1584,14 @@ TEST_F(NetworkTest, RetriesAnInterruptedPublicSessionAndCanCancelTheNextRetry) {
                    server->connection_count() == 0;
         }));
     }
+    const auto restoredAt = vimp::Clock::now();
     EXPECT_EQ(server->player_count(), 1);
     ASSERT_TRUE(until([&] {
         return client.state() == vimp::ClientState::Active;
     }));
+    const auto retry = vimp::Clock::now() - restoredAt;
+    RecordProperty("resume_after_loss_us", std::to_string(
+        std::chrono::duration_cast<std::chrono::microseconds>(retry).count()));
     EXPECT_EQ(client.session(), before);
     EXPECT_EQ(server->player_count(), 1);
     ASSERT_TRUE(client.ping());

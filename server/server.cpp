@@ -809,6 +809,8 @@ void Server::handle(HSteamNetConnection connection, const SteamNetworkingMessage
         return;
     }
     if (const auto *ping = std::get_if<p::Ping>(&*decoded); ping && ping->session == peer.session) {
+        if (!peer.pings.accept_request(ping->sequence))
+            return;
         peer.previousResumeToken.reset();
         p::Pong reply{peer.session, ping->sequence};
         if (peer.capabilities & p::clock_sync_capability)

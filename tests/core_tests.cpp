@@ -347,6 +347,28 @@ TEST(Traffic, EnforcesMessageAndByteBudgets) {
     EXPECT_FALSE(limiter.allow(0, now));
     EXPECT_TRUE(limiter.allow(100, now + std::chrono::seconds(1)));
 }
+TEST(PingTracker, FiltersIncomingRequestsIndependentlyOfOutgoingPings) {
+    vimp::PingTracker tracker(2);
+    const auto now = vimp::Clock::now();
+    const auto sequence = tracker.issue(now);
+    EXPECT_FALSE(tracker.accept_request(0));
+    ASSERT_TRUE(tracker.accept_request(sequence));
+    EXPECT_FALSE(tracker.accept_request(sequence));
+    EXPECT_TRUE(tracker.acknowledge(sequence, now, std::chrono::milliseconds(50)));
+    ASSERT_TRUE(tracker.accept_request(100));
+    EXPECT_TRUE(tracker.accept_request(99));
+    EXPECT_FALSE(tracker.accept_request(99));
+    EXPECT_TRUE(tracker.accept_request(37));
+    EXPECT_FALSE(tracker.accept_request(36));
+    constexpr auto last = std::numeric_limits<std::uint64_t>::max();
+    EXPECT_TRUE(tracker.accept_request(last));
+    EXPECT_FALSE(tracker.accept_request(last));
+    EXPECT_FALSE(tracker.accept_request(100));
+    EXPECT_TRUE(tracker.accept_request(last - 1));
+    tracker.reset();
+    EXPECT_TRUE(tracker.accept_request(1));
+}
+
 TEST(PingTracker, AcceptsDelayedAndReorderedRepliesExactlyOnce) {
     vimp::PingTracker tracker;
     const auto now = vimp::Clock::now();

@@ -668,7 +668,7 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
     }
     if (const auto *ping = std::get_if<p::Ping>(&*packet); ping && ping->session == session_) {
         // A heartbeat may still be queued after the server accepts our close request.
-        if (state_ == ClientState::Disconnecting)
+        if (state_ == ClientState::Disconnecting || !pings_.accept_request(ping->sequence))
             return;
         if (network_.send_heartbeat(connection_, p::Pong{session_, ping->sequence}) ==
             HeartbeatSend::Failed) {
