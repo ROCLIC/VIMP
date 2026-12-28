@@ -562,7 +562,9 @@ void initialize_controls(Launcher &launcher) {
         return field;
     };
     const auto button = [&](const wchar_t *text, int x, int y, int width, int id) {
-        return add_control(launcher, L"BUTTON", text, WS_TABSTOP | BS_OWNERDRAW, x, y, width, 31, id);
+        return add_control(launcher, L"BUTTON", text, WS_TABSTOP | BS_OWNERDRAW |
+                               ((id == 127 || id == 128 || id == 120) ? WS_DISABLED : 0U),
+                           x, y, width, 31, id);
     };
     const auto section = [&](const wchar_t *text, int x, int width) {
         auto control = add_control(launcher, L"STATIC", text, 0, x, 116, width, 32);

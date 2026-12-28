@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Launcher de Windows · interfaz y acceso
+
+Al repetir las cuatro pruebas del launcher en 1c9affe se reprodujo una carrera de inicialización. La ventana exponía el botón de entrada local habilitado antes de comprobar la sesión. Se crean deshabilitados los accesos con cuenta y la conexión rápida hasta confirmar sus requisitos. Las comprobaciones de sesión al procesar las acciones se conservan.
+
 ## Primer incremento de distribución del launcher para Windows
 
 **Auditoría y reutilización.** El launcher Win32 en C++23 ya permite buscar servidores, usar favoritos, historial, conexión directa, invitaciones locales y la demo. El cliente negocia la sesión con el dedicado mediante el protocolo existente. Los servicios de identidad y directorio, el panel, el SDK y Lua siguen separados del instalador. La ventana de la demo ya usa .NET Framework y WebView2. Se reutiliza el compilador de .NET Framework para el asistente sin añadir dependencias al núcleo ni recompilar el cliente. La Alpha pública de partida es la revisión 514c99c. Se conserva su ZIP íntegro.
