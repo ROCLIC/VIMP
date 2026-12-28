@@ -1,5 +1,50 @@
 # Banco local de sesiones de VIMP
 
+## Evolución 1 · carga local de 56b8372
+
+[Resultados estructurados](validation/evolution-01.json) · [condiciones de red y compatibilidad](VALIDATION.md#resultados-locales-de-56b8372).
+
+Windows x64 Release LLVM-MinGW, un mundo en movimiento por proceso, Lua activo y cinco snapshots por segundo. Tres rondas de ocho segundos por combinación, alternando el orden de las frecuencias. Las columnas de tiempo son medianas de los percentiles 95 de cada ronda. La memoria corresponde a la mediana del pico residente del proceso conjunto. La métrica de CPU usa tiempo de proceso dividido por tiempo transcurrido y está limitada por la resolución del contador. El JSON incluye las tasas de datagramas y bytes.
+
+| Clientes locales | Hz solicitados | Hz medidos | Trabajo por tick p95 (ms) | RTT p95 (ms) | Pico RSS (MiB) | Bajada agregada (B/s) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 30 | 29,991 | 0,729 | 30,415 | 16,07 | 244098 |
+| 64 | 60 | 59,983 | 0,644 | 17,388 | 16,03 | 255786 |
+| 128 | 30 | 29,992 | 1,567 | 32,602 | 22,60 | 506544 |
+| 128 | 60 | 59,988 | 1,341 | 18,068 | 22,75 | 521990 |
+| 256 | 30 | 29,995 | 2,614 | 33,281 | 35,02 | 738868 |
+| 256 | 60 | 59,985 | 2,177 | 20,278 | 35,11 | 746891 |
+
+En las 18 ejecuciones se cerraron 2688 sesiones, con 70 672 movimientos y 547 736 fragmentos de aplicación recibidos de otros tantos enviados. Se registraron 6480 ticks sin retrasos según el banco. El error final fue cero tras estabilizar el estado. Durante el movimiento alcanzó 250 mm. El RTT fue menor con 60 Hz y aumentó el tráfico de bajada. Se mantiene la frecuencia de configuración. El ensayo no cubre equipos distintos por Internet.
+
+### Ciclos de conexión del dedicado
+
+El proceso del servidor se midió por separado con recursos Harbor, mundo vacío, 30 Hz, snapshots a 10 Hz y cierre escalonado. Con dos tandas de 500 bots de 12 s se completaron 1000 cierres, con RTT p95 de 33,202 y 32,759 ms. El trabajo p95 fue 1,701 ms en 1120 ticks. El RSS tras vaciar la segunda tanda superó al de la primera en 552 960 bytes. Con cuatro tandas de 128 bots de 30 s se completaron 512 cierres. El trabajo p95 fue 0,120 ms en 4096 ticks y la diferencia de RSS fue 909 312 bytes. No hubo incumplimientos de plazo en estas ventanas. Dos muestras de memoria no permiten diagnosticar una fuga. Falta repetir con más oleadas y recursos representativos.
+
+### Sesiones con cortes repetidos
+
+Con [el perfil de diez minutos](PRODUCTION_OPERATIONS.md) hubo cuatro clientes en movimiento, retardo de 35 ms por dirección y diez cortes de 150 ms. Cada cliente completó una única sesión y recibió 596 Pong. El RTT p95 de las muestras periódicas de aplicación osciló entre 119,0 y 119,9 ms según cliente. El intermediario registró 51 251 datagramas de subida y 68 340 de bajada en su ventana de 597,75 s. Descartó 125 y 112 respectivamente. En todos los cortes volvió a observar tráfico en ambos sentidos para los cuatro clientes. El máximo hasta el primer datagrama observado después de un corte fue 48,512 ms. La sesión permaneció activa, por lo que este intervalo no mide el tiempo de reconexión.
+
+El dedicado pasó de 8 265 728 a 9 691 136 bytes residentes. El contador de tiempo de CPU no avanzó pese a contabilizar 8 901 364 896 ciclos. El tiempo de CPU y la utilización en porcentaje quedan sin determinar. Mantener este dato separado del consumo de los procesos conjuntos y repetir en un equipo de pruebas con contadores de mayor resolución.
+
+### Coste de protocolo
+
+Ocho pares alternos del ejecutable de entrada y el nuevo en el mismo equipo. Cada medición procesa 200 000 repeticiones por mensaje y dirección. Las medianas de codificación y decodificación de Ping fueron 137,71 y 29,34 ns en la entrada y 137,37 y 27,16 ns tras el cambio. El paquete permaneció en 28 bytes. El control de correspondencia de tipos se evalúa en compilación. Las diferencias pequeñas no acreditan una mejora sostenida.
+
+### Reproducción
+
+Usar directorios de salida nuevos. Ejecutar cada ensayo por separado y conservar el commit de los binarios.
+
+```powershell
+$bin = "build/windows-mingw/bin"
+python tests/capacity.py --tool "$bin/vimp-load-bots.exe" --rounds 3 --duration 8 --out build/capacity-01.json
+python tests/dedicated_soak.py --bin $bin --bots 500 --waves 2 --seconds 12 --out build/waves-500.json
+python tests/dedicated_soak.py --bin $bin --bots 128 --waves 4 --seconds 30 --out build/waves-128.json
+& "$bin/vimp-protocol-bench.exe"
+```
+
+## Método del banco local
+
 `vimp-load-bots` crea su propio dedicado en `127.0.0.1` y conecta clientes UDP en
 el mismo proceso. Cada cliente completa el saludo, mantiene su sesión durante la
 medición y confirma el cierre. El dedicado verifica sesiones distintas y el

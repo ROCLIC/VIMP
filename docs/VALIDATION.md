@@ -8,6 +8,8 @@ Entrada `e315801` con Windows x64, LLVM-MinGW Release, CMake 4.5.1, Python 3.13,
 
 Para repetir, usar el [entorno de desarrollo](DEVELOPMENT.md), compilar con `cmake --build --preset windows-mingw --parallel 4` y ejecutar `ctest --preset windows-mingw -j 3 --output-on-failure` con `VIMP_PANEL_BROWSER_TEST=ON`. Revisar el total y las opciones de CMake. Ejecutar las pruebas dirigidas antes de la suite completa. Contrastar binarios históricos con `python tests/compatibility.py build/windows-mingw/bin --reference dist/windows-x64` y verificar primero la versión de BUILD-INFO.json. Los ensayos WAN requieren un servidor controlado y autorizado. Linux y MSVC se validan por separado en CI.
 
+La [comparación de frecuencias y sesiones](BENCHMARK_RESULTS.md#evolución-1--carga-local-de-56b8372) incluye la medición de diez minutos y los [datos de prueba](validation/evolution-01.json). Los SHA-256 de los ejecutables corresponden a las parejas probadas.
+
 ### Resultados locales de 56b8372
 
 La recompilación completó 110 pasos y CTest pasó 57/57 en 179,71 s. Los tres ejecutables GoogleTest informaron 342, 69 y 16 casos, todos superados. Las 11 pruebas de control de bloques también pasaron. El cruce de la candidata 0.1.11 con la distribución Windows 0.1.10 de e91b158 produjo dos snapshots y cierre limpio por pareja en cuatro combinaciones. El caso de pérdida total registró 514,316 ms desde el fin del corte hasta el estado activo de la misma sesión. Se obtuvieron 514,686 ms en la repetición dirigida. Estas muestras no establecen un percentil.

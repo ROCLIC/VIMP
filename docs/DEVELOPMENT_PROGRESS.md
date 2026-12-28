@@ -8,6 +8,12 @@ Los dos casos de cierre y reentrada y el de repetición de Ping fallaron en la b
 
 La [primera ejecución de CI](https://github.com/ROCLIC/VIMP/actions/runs/52304254961) se detuvo en ambos sistemas antes de compilar porque G11 aún apuntaba al código anterior. Se reabre G11 para una nueva revisión independiente. Permanecen pendientes WAN autorizada, firma definitiva e integración del juego.
 
+### Validación de la fase 1
+
+La [ejecución de e42d014](https://github.com/ROCLIC/VIMP/actions/runs/52304829222) terminó con éxito en Windows Server 2022 MSVC y Ubuntu 24.04. Ambos ejecutaron compilación, verificación de ScriptGuard, CTest y tráfico sostenido. Linux añadió red aislada, instalación del paquete, AddressSanitizer y UndefinedBehaviorSanitizer en los objetivos nativos seleccionados. También pasaron [almacenamiento](https://github.com/ROCLIC/VIMP/actions/runs/52304829161), [recuperación del directorio](https://github.com/ROCLIC/VIMP/actions/runs/52304829171) y los [diagnósticos nativos de 56b8372](https://github.com/ROCLIC/VIMP/actions/runs/52304254963).
+
+Se conservan [mediciones y limitaciones](BENCHMARK_RESULTS.md#evolución-1--carga-local-de-56b8372) y [evidencia en JSON](validation/evolution-01.json). La prueba local de 600 s completó los diez cortes con cuatro clientes. El contador de tiempo de CPU sin avance impide estimar la utilización del dedicado en esa prueba. La entrega mantiene la configuración de frecuencia y la versión de protocolo. G11 queda pendiente y no se declara aptitud para producción.
+
 ## Escala y tiempo de arranque del launcher
 
 Una compilación de laboratorio forzó la escala del contenido a 64, 80, 96, 120, 144 y 192 sobre el mismo escritorio Windows. Con la escala compacta el cálculo anterior restaba demasiado poco para el marco y recortaba el pie. Se usa ahora el marco del sistema para determinar el área disponible y se centra la ventana. Se revisaron 30 vistas y 702 controles visibles contando repeticiones, sin recortes exteriores ni solapes superiores a un píxel entre controles hermanos tras el cambio. La prueba de acceso comprueba también los límites del pie. Quedan por medir pantallas físicas de distinta densidad, cambios de monitor y áreas menores que el mínimo admitido.
