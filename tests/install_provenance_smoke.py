@@ -18,6 +18,7 @@ PROVENANCE_FILES = (
     "docs/RESOURCE_SYSTEM.md",
     "docs/SCRIPTING.md",
     "docs/LUA_API.md",
+    "sdk/roleplay_demo.py",
     "sdk/nui_preview.py",
     "sdk/nui/Window.cs",
     "sdk/nui/build_window.py",

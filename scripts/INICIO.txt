@@ -5,6 +5,8 @@ VIMP 0.1.11 Alpha · Windows x64 · ROCLIC
 3. Pulsa Probar Roleplay. El servidor y la cuenta de prueba se crean en este
    equipo. No necesitas contraseña ni una instalación de Python. Cierra la
    ventana para salir. Los datos de esta prueba son temporales.
+   Pulsa Ver mis personajes y elige la ranura 1 para ver el perfil de Luna.
+   El comercio entre jugadores requiere dos sesiones vinculadas en un servidor.
 
 Para probar el puerto, abre Start-Puerto.cmd, deja la consola abierta y usa
 Conectar en el launcher con 127.0.0.1 y el puerto 30120. Cierra con Ctrl+C.

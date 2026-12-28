@@ -293,7 +293,7 @@ ctest --preset windows-msvc -R "^vimp-nui-native-window$"
 
 ### Roleplay local en el launcher
 
-El [ZIP portátil de Windows](LAUNCHER.md#primera-partida-en-la-alpha-0111) ya incluye el anfitrión y su intérprete. En ese paquete basta con extraer todo y abrir el launcher. La preparación manual siguiente corresponde al árbol de desarrollo.
+El [ZIP portátil de Windows](https://vimp-roclic.pages.dev/descargas/#roleplay) ya incluye el anfitrión y su intérprete. En ese paquete basta con extraer todo y abrir el launcher. La preparación manual siguiente corresponde al árbol de desarrollo.
 
 Prepara una instalación de desarrollo completa y de confianza para Windows x64. Usa el runtime, el compilador y el paquete indicados arriba, junto con Python 3.10 o posterior. Elige un directorio nuevo bajo control del operador. Desde su raíz ejecuta este comando con la ruta del paquete ya definida en $package.
 

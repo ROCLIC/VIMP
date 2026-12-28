@@ -1,6 +1,8 @@
 # ROCLIC
 """Exercise the actual user ZIP on a private Windows desktop without development tools."""
 import argparse
+from contextlib import closing
+import sqlite3
 import json
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import zipfile
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / folder) for folder in ("services", "sdk")]
 import launcher_roleplay
+from roleplay_smoke import launch
 from nui_native_window import check_connected
 from launcher_desktop import isolated, launcher_desktop, wait_for_exit
 from launcher_roleplay import roleplay_form, text
@@ -41,7 +44,13 @@ def drive(base, desktop, temp):
             form = eventually(lambda: roleplay_form() or user32.IsWindowEnabled(demo), timeout=30)
             assert not user32.IsWindowEnabled(demo), text(control(105))
             eventually(lambda: "ms" in text(control(121)), timeout=10)
-            assert len(list(temp.glob("vimp-demo-*"))) == 1
+            session, = temp.glob("vimp-demo-*")
+            if not close_launcher:
+                copy = temp / "profile-check"
+                copy.mkdir()
+                with closing(sqlite3.connect((session / "demo.sqlite").as_uri() + "?mode=ro", uri=True)) as db:
+                    with closing(sqlite3.connect(copy / "profiles.sqlite")) as snapshot:
+                        db.backup(snapshot)
             assert user32.PostMessageW(window if close_launcher else form, 0x0010, 0, 0)
             if close_launcher:
                 wait_for_exit(launcher, 25)
@@ -49,6 +58,9 @@ def drive(base, desktop, temp):
                 eventually(lambda: user32.IsWindowEnabled(demo), timeout=23)
                 assert "Sesión cerrada" in text(control(105)), text(control(105))
             assert not roleplay_form()
+            if not close_launcher:
+                launch(base / "bin/vimp-server.exe", copy, "characters 20 profile 1",
+                       "[RESOURCE:rp] rp read 58 Luna 1 0 0 0", base / "examples/roleplay/resources")
             assert not list(temp.glob("vimp-demo-*")) and not list(temp.glob("vimp-webview-*"))
 
 

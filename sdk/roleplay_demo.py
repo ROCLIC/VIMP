@@ -36,15 +36,18 @@ def demo(folder, metrics, connected):
     bins = ROOT / "bin"
     if not connected():
         return
-    server = subprocess.Popen([bins / "vimp-server.exe", "--config", config, "--world", "empty",
-                               "--resources", example / "resources", "--resource-db", folder / "demo.sqlite",
-                               "--join-key", key_path, "--status-file", status, "--supervisor-lease", lease],
-                              cwd=folder, creationflags=subprocess.CREATE_NO_WINDOW,
-                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # ROCLIC
+    log = folder / "startup.log"
+    with log.open("wb") as output:
+        server = subprocess.Popen([bins / "vimp-server.exe", "--config", config, "--world", "empty",
+                                   "--resources", example / "resources", "--resource-db", folder / "demo.sqlite",
+                                   "--command", "rp:run", "--command-arg", "characters 20 create 1 Luna",
+                                   "--join-key", key_path, "--status-file", status, "--supervisor-lease", lease],
+                                  cwd=folder, creationflags=subprocess.CREATE_NO_WINDOW,
+                                  stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL)
+        # ROCLIC
     try:
         deadline = time.monotonic() + 10
-        while not status.exists():
+        while not status.exists() or b"[RESOURCE:rp] rp stored 0 Luna - -" not in log.read_bytes():
             if not connected():
                 return
             if server.poll() is not None or time.monotonic() >= deadline:
