@@ -10,6 +10,8 @@ La rama de desarrollo incluye la nueva interfaz. La descarga pública 0.1.11 con
 - **Ajustes** comprueba la presencia de archivos, muestra la ruta y abre las guías, novedades, descargas y registro. El diagnóstico de presencia no sustituye la comprobación de integridad del instalador. El botón de operador abre el panel local predeterminado si la URL elegida es http://127.0.0.1:30201. El operador debe haber iniciado el servicio con el panel habilitado. Para otro origen HTTPS canónico con nombre DNS o IPv4, copia la dirección de panel mostrada. El operador se autentica en el navegador. La sesión del jugador permanece en el launcher.
 - **Consola** se abre y se cierra con F8. Admite ayuda, estado, ping, listas, cuenta y limpiar. El comando cuenta exige sesión. Los mensajes se mantienen en memoria, con un límite de tamaño. La entrada de comandos no se copia al registro. La consola no ejecuta programas ni órdenes del sistema.
 
+En Servidores, F3 enfoca el buscador y selecciona el texto para reemplazarlo. Esc en el buscador borra solo ese texto. Se conservan la dirección y el puerto manuales.
+
 Usa Tab y Mayús+Tab para recorrer cada vista. La barra superior también es accesible con teclado. El indicador de ping se alimenta de las muestras del cliente. Abrir un proceso no confirma que el servidor haya aceptado una conexión.
 
 ## Sesión del cliente en desarrollo

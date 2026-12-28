@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Launcher · búsqueda con teclado
+
+La prueba de foco falló en ff4e39a antes de añadir F3. En 3f4d885 comprueba foco, selección completa y borrado con Esc sin cambiar el destino manual. Windows LLVM-MinGW Release pasó las cuatro pruebas del launcher en 19,76 s. Se descartó una variante con ayuda emergente tras observar una mediana de carga del catálogo de 41,679 ms frente a 28,778 ms en diez pares. La etiqueta final muestra F3 directamente.
+
+Con tests/launcher_profile.py se hicieron cuatro tandas de cinco pares alternando el orden entre tandas, catálogo local de 500 entradas y perfiles temporales. Medianas de ff4e39a y del candidato en ms, respectivamente. Arranque hasta respuesta del control 82,031 y 81,612. Catálogo 30,291 y 30,971. Mediana de los p95 de filtrado 3,575 y 3,533. Las diferencias pequeñas no prueban una mejora de rendimiento. Pendientes la revisión del instalador, firma y equipo limpio. La nota sigue en 4/10.
+
 ## Seguimiento de la medición completa
 
 La [CI de 8d5b63e](VALIDATION.md#segundo-ciclo-de-ci) pasó en Windows MSVC y Ubuntu. El [ensayo del puerto](BENCHMARK_RESULTS.md#evolución-2--seis-rondas-en-el-puerto) mostró que faltaban contadores fuera de la ventana de 8.192 muestras. En `02897e2` se añaden totales y máximos en memoria constante al perfil opcional del servidor. Los modos fijo y adaptativo pasaron 2/2 y la suite Windows LLVM-MinGW pasó 57/57 en 181,23 s. El [informe](validation/evolution-02.json) distingue cada compilación por revisión y huellas. Se repitieron las doce sesiones contra binarios externos, con dos snapshots distintos y cierre normal en cada una.
