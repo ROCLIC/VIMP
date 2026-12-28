@@ -88,6 +88,46 @@ TEST(Protocol, RejectsInvalidStringsAndSemanticValues) {
     bytes[28] = 255;
     EXPECT_FALSE(p::decode(bytes));
 }
+TEST(Protocol, SingleBitMutationsOfValidFramesRejectOrRoundTrip) {
+    const p::WorldFragment world{1, 2, 1, 0, {{{7, 0, 0, 0}, vimp::EntityKind::Vehicle}}};
+    const std::vector<p::Packet> seeds{
+        p::ClientHello{42, "Probe", p::world_capabilities, p::base_capabilities},
+        p::ServerWelcome{7, 42, 1000, 10000}, p::Ping{7, 1},
+        p::Pong{7, 42, p::PongStamps{100, 102}},
+        p::ResourceEvent{7, "harbor", "test", std::string("a\0b", 3)},
+        p::WorldDelta{7, 3, 2, {{11, std::nullopt}}}, world};
+    std::vector<std::vector<std::uint8_t>> corpus;
+    for (const auto &seed : seeds)
+        corpus.push_back(p::encode(seed));
+    p::PreparedWorldFragment prepared(world);
+    const auto compressed = prepared.for_session(1, true);
+    ASSERT_LT(compressed.size(), corpus.back().size());
+    corpus.emplace_back(compressed.begin(), compressed.end());
+
+    const auto caps = p::view_capabilities(p::supported_capabilities, p::supported_extensions);
+    for (auto &wire : corpus) {
+        SCOPED_TRACE(static_cast<int>(wire[6]));
+        ASSERT_TRUE(p::decode(wire, true, caps));
+        for (std::size_t i = 0; i < wire.size(); ++i) {
+            for (unsigned bit = 0; bit < 8; ++bit) {
+                const auto mask = static_cast<std::uint8_t>(1u << bit);
+                wire[i] ^= mask;
+                const auto result = p::decode(wire, true, caps);
+                wire[i] ^= mask;
+                if (i < 6 || (i >= 8 && i < p::header_size))
+                    ASSERT_FALSE(result);
+                if (!result)
+                    continue;
+                const auto canonical = p::encode(*result);
+                ASSERT_LE(canonical.size(), p::max_packet_size);
+                const auto again = p::decode(canonical, false, caps);
+                ASSERT_TRUE(again);
+                EXPECT_EQ(*again, *result);
+            }
+        }
+    }
+}
+
 TEST(Protocol, RandomInputsStayBounded) {
     std::mt19937 random(0x56494d50);
     for (int trial = 0; trial < 10000; ++trial) {

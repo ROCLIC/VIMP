@@ -1,5 +1,11 @@
 # Protocolo VIMP, versión 2
 
+## Evolución compatible de v2
+
+Los identificadores del 1 al 26 están asignados explícitamente en [Type](../engine/protocol/protocol.hpp). La compilación comprueba cada posición de Packet. Conservar los números publicados aun cuando deje de emitirse un mensaje. Añadir tipos al final, actualizar el control de correspondencia y negociar la capacidad antes de enviarlos. Para cambiar el significado de campos obligatorios se requiere otra versión y rechazo explícito de la versión incompatible. Mantener vectores binarios, mutaciones con cabecera válida y ensayos de cliente y servidor en ambos sentidos.
+
+Cada conexión acepta una sola vez los Ping de las 64 secuencias más recientes. La respuesta Pong sigue vinculada al historial de envíos. No cambian el tamaño, la versión ni los campos de estos mensajes.
+
 GameNetworkingSockets delimita los mensajes sobre UDP. La [voz](#extensión-de-voz-de-vimp) usa tramas propias en el canal 2. En los canales de control y mundo cada mensaje de aplicación contiene
 exactamente un paquete VIMP; no se concatenan paquetes ni se transmiten estructuras C++.
 Los enteros se codifican en **big endian** sin alineación ni padding. Las coordenadas

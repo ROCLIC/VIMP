@@ -362,6 +362,39 @@ void write_event_value(Writer &writer, const ResourceSetting &value) {
     }
 }
 } // namespace
+// Keep the O(1) dispatch and reject drift between the variant and the wire IDs at build time.
+template <Type Id, typename Message>
+constexpr bool matches_wire_id =
+    std::is_same_v<std::variant_alternative_t<static_cast<std::size_t>(Id) - 1, Packet>, Message>;
+
+static_assert(std::variant_size_v<Packet> == 26);
+static_assert(matches_wire_id<Type::ClientHello, ClientHello>);
+static_assert(matches_wire_id<Type::ServerWelcome, ServerWelcome>);
+static_assert(matches_wire_id<Type::ClientDisconnect, ClientDisconnect>);
+static_assert(matches_wire_id<Type::Ping, Ping>);
+static_assert(matches_wire_id<Type::Pong, Pong>);
+static_assert(matches_wire_id<Type::Error, Error>);
+static_assert(matches_wire_id<Type::PositionSnapshot, PositionSnapshot>);
+static_assert(matches_wire_id<Type::MoveInput, MoveInput>);
+static_assert(matches_wire_id<Type::PlayerAssigned, PlayerAssigned>);
+static_assert(matches_wire_id<Type::PlayerState, PlayerState>);
+static_assert(matches_wire_id<Type::WorldCatalog, WorldCatalog>);
+static_assert(matches_wire_id<Type::WorldFragment, WorldFragment>);
+static_assert(matches_wire_id<Type::ResourceEvent, ResourceEvent>);
+static_assert(matches_wire_id<Type::VehicleAction, VehicleAction>);
+static_assert(matches_wire_id<Type::VehicleActionResult, VehicleActionResult>);
+static_assert(matches_wire_id<Type::ClientResume, ClientResume>);
+static_assert(matches_wire_id<Type::WorldDelta, WorldDelta>);
+static_assert(matches_wire_id<Type::ActionRequest, ActionRequest>);
+static_assert(matches_wire_id<Type::ActorAction, ActorAction>);
+static_assert(matches_wire_id<Type::EnvironmentUpdate, EnvironmentUpdate>);
+static_assert(matches_wire_id<Type::WorldClock, WorldClock>);
+static_assert(matches_wire_id<Type::WeatherUpdate, WeatherUpdate>);
+static_assert(matches_wire_id<Type::PropRequest, PropRequest>);
+static_assert(matches_wire_id<Type::PropInteraction, PropInteraction>);
+static_assert(matches_wire_id<Type::Extensions, Extensions>);
+static_assert(matches_wire_id<Type::WorldEvent, WorldEvent>);
+
 Type type(const Packet &packet) { return static_cast<Type>(packet.index() + 1); }
 bool reliable(Type value) {
     return value != Type::Ping && value != Type::Pong && value != Type::PositionSnapshot &&
