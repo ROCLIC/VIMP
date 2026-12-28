@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `6d4231d9abaf22559d4ffc4737976436c5711875`
+
+La revisión estática del instalador de vista previa comprobó la selección de paquete, las dos sumas fijadas, las carpetas y los accesos separados y el modo portátil obligatorio. El ensayo protege testigos de la Alpha y no prueba dos instalaciones completas simultáneas. El perfil de preferencias sigue compartido. El dictamen no acredita publicación, firma de producción ni la CI. S36-05 y G12 continúan pendientes.
+
+## Auditoría del control de sesión del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `51f9ad228a87430748fa8509937abfa3363593f1`
 
 La revisión estática de 51f9ad2 conserva el primer campo de RTT, verifica el cierre normal del cliente y limita el selector de reintentos a conexiones de consola sin invitación. La prueba automatizada comprueba fase activa, cierre observado por el dedicado y limpieza de indicadores. Las versiones mixtas y los cortes de transporte se evalúan por separado. No constituye validación de la CI, de la distribución ni de redes externas. S36-05 y G12 continúan pendientes.
