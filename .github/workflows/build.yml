@@ -93,6 +93,9 @@ jobs:
           python -B tests/scriptguard_integration.py --bin-dir build/${{ matrix.preset }}/bin
       - name: Test
         run: ctest --preset ${{ matrix.preset }} --output-junit "${{ github.workspace }}/build/${{ matrix.preset }}/suite.xml"
+      - name: Verify both directions against pinned 0.1.10 sources
+        timeout-minutes: 15
+        run: python -B tests/compatibility.py build/${{ matrix.preset }}/bin --rebuild-reference ${{ matrix.preset }} --out build/${{ matrix.preset }}/compatibility.json
       - name: Check sustained traffic and bidirectional drops
         timeout-minutes: 3
         shell: python
@@ -143,6 +146,7 @@ jobs:
             build/${{ matrix.preset }}/storage-test-results.xml
             build/${{ matrix.preset }}/cli-smoke.json
             build/${{ matrix.preset }}/suite.xml
+            build/${{ matrix.preset }}/compatibility.json
             build/${{ matrix.preset }}/state-failures.txt
             build/${{ matrix.preset }}/scenario.json
             build/${{ matrix.preset }}/Testing/Temporary/LastTest.log

@@ -13,6 +13,31 @@ import tempfile
 import time
 
 
+ROOT = Path(__file__).resolve().parents[1]
+BASELINE = "e91b158c0b8d02afa7b14f9bc4c880f4646dc701"
+
+
+def rebuild_reference(folder, preset):
+    """Build the pinned source with the candidate's installed dependencies in a separate tree."""
+    archive = folder / "baseline.tar"
+    subprocess.run(["git", "archive", "--format=tar", "--output", archive, BASELINE],
+                   cwd=ROOT, check=True)
+    subprocess.run(["tar", "-xf", archive], cwd=folder, check=True)
+    version = (folder / "VERSION.txt").read_text().strip()
+    if version != "0.1.10":
+        raise ValueError("Unexpected historical baseline")
+    subprocess.run(["cmake", "--preset", preset, "-DCMAKE_BUILD_TYPE=Release",
+                    "-DVCPKG_MANIFEST_INSTALL=OFF",
+                    f"-DVCPKG_INSTALLED_DIR={(ROOT / 'vcpkg_installed').as_posix()}"],
+                   cwd=folder, check=True)
+    subprocess.run(["cmake", "--build", "--preset", preset, "--parallel", "4",
+                    "--target", "vimp-server", "vimp-client"], cwd=folder, check=True)
+    build = folder / "build" / preset
+    (build / "BUILD-INFO.json").write_text(json.dumps(dict(version=version, code_commit=BASELINE)),
+                                           encoding="utf8")
+    return build
+
+
 def binary(folder, name, version):
     exe = folder / ("vimp-" + name + (".exe" if sys.platform == "win32" else ""))
     declared = subprocess.check_output([exe, "--version"], text=True, timeout=8).strip()
@@ -62,13 +87,17 @@ def pair(server, client):
 
 # ROCLIC
 def matrix(current, reference, require_extensions=False):
-    root = Path(__file__).resolve().parents[1]
-    version = (root / "VERSION.txt").read_text().strip()
+    if require_extensions and not reference:
+        raise ValueError("Cross-build extension checks need a reference")
+    version = (ROOT / "VERSION.txt").read_text().strip()
     builds = {"candidate": (current, version)}
     if reference:
         info = json.loads((reference / "BUILD-INFO.json").read_text(encoding="utf-8-sig"))
         builds["release"] = (reference / "bin", info["version"])
-    report = {"binaries": {}, "sessions": []}
+    scope = "candidate-only"
+    if reference:
+        scope = "cross-version" if info["version"] != version else "cross-build"
+    report = {"scope": scope, "binaries": {}, "sessions": []}
     files = {}
     for label, (folder, declared) in builds.items():
         report["binaries"][label] = {"version": declared}
@@ -102,12 +131,26 @@ def matrix(current, reference, require_extensions=False):
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("bin", type=Path)
-    args.add_argument("--reference", type=Path)
+    source = args.add_mutually_exclusive_group()
+    source.add_argument("--reference", type=Path)
+    source.add_argument("--rebuild-reference", choices=["windows-msvc", "windows-mingw", "linux"])
     args.add_argument("--out", type=Path)
     args.add_argument("--require-extensions", action="store_true")
     options = args.parse_args()
-    data = matrix(options.bin.resolve(), options.reference.resolve() if options.reference else None,
-                  options.require_extensions)
+    if options.require_extensions and not options.reference and not options.rebuild_reference:
+        args.error("--require-extensions requires a reference")
+    if options.rebuild_reference:
+        with tempfile.TemporaryDirectory(prefix="vimp-ref-") as tmp:
+            baseline = rebuild_reference(Path(tmp).resolve(), options.rebuild_reference)
+            data = matrix(options.bin.resolve(), baseline, options.require_extensions)
+            if data["scope"] != "cross-version":
+                raise ValueError("Expected a different release version")
+            data["reference_source"] = "rebuilt"
+    else:
+        data = matrix(options.bin.resolve(), options.reference.resolve() if options.reference else None,
+                      options.require_extensions)
+        if options.reference:
+            data["reference_source"] = "external"
     print(json.dumps(data["sessions"]))
     if options.out:
         with options.out.open("x", encoding="utf8", newline="\n") as stream:

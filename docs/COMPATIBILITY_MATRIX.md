@@ -2,6 +2,24 @@
 
 En Windows se probaron las cuatro combinaciones de cliente y servidor de 0.1.10 y 0.1.11 con el recorrido de movimiento de tests/compatibility.py. Cada sesión recibió dos instantáneas distintas y cerró la conexión correctamente. El ensayo no cubre el intercambio de funciones exclusivas de 0.1.11.
 
+## Evidencia reproducible por tipo de cruce
+
+En una compilación Release con historial completo y dependencias de vcpkg ya instaladas, usa el mismo preset en los dos argumentos. Ejemplo para Windows con LLVM-MinGW.
+
+```powershell
+python -B tests/compatibility.py build/windows-mingw/bin --rebuild-reference windows-mingw --out build/windows-mingw/pairing.json
+```
+
+La opción extrae `e91b158c0b8d02afa7b14f9bc4c880f4646dc701` en un directorio temporal, compila servidor y cliente con las dependencias de la revisión candidata y verifica la versión 0.1.10. El trabajo de CI aplica el mismo cruce en `windows-msvc` y `linux` y conserva `compatibility.json`. Se comprueba que ambos ejecutables difieren de los candidatos. La prueba reconstruye una revisión histórica. Para comprobar el binario distribuido, usa `--reference RUTA` con una copia de confianza que contenga `BUILD-INFO.json` y `bin/`. Usa una ruta nueva para cada informe.
+
+| Campo scope | Prueba |
+|---|---|
+| candidate-only | CTest ordinario. Una sesión de la compilación actual, sin evidencia histórica |
+| cross-version | Versiones declaradas diferentes. Cuatro combinaciones, incluidas ambas direcciones |
+| cross-build | Igual versión declarada con binarios distintos. Cuatro combinaciones |
+
+El campo `reference_source` identifica una referencia compilada para el ensayo (`rebuilt`) o indicada por el operador (`external`). `--require-extensions` exige referencia y negociación observada con compresión permitida donde interviene el candidato. Úsalo para dos compilaciones con soporte de extensiones. Una observación ausente en binarios antiguos se registra como dato desconocido. La prueba valida snapshots distintos y cierre normal. No certifica cada capacidad ni autentica la procedencia de un ejecutable externo.
+
 ## Referencia histórica
 
 A identifica la [Alpha 0.1.10 de Windows](https://github.com/ROCLIC/VIMP/releases/tag/v0.1.10-alpha), código e91b158 y etiqueta 579b94f. B identifica el desarrollo del bloque 6, instalado desde a3e0ba9. Ambos anuncian 0.1.10 Alpha. Los hashes de los artefactos y la revisión distinguen las compilaciones.
