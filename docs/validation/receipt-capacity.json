@@ -1,0 +1,45 @@
+{
+  "revision": "cc736e1718edbb9ea7faf1b1e41d3c1806ba6b54",
+  "platform": "Windows x64",
+  "command": "python -B tests/receipt_capacity.py --bin-dir build/windows-mingw/bin",
+  "scope": "Synthetic SQLite rows and temporary wallets. No production archive.",
+  "result": {
+    "first_failed_batch_target": 65536,
+    "page_bytes": 4096,
+    "restored_rows": 32768,
+    "samples": [
+      {
+        "pages": 4,
+        "rows": 0,
+        "total_bytes": 16384
+      },
+      {
+        "pages": 16,
+        "rows": 512,
+        "total_bytes": 65536
+      },
+      {
+        "pages": 43,
+        "rows": 2048,
+        "total_bytes": 176128
+      },
+      {
+        "pages": 150,
+        "rows": 8192,
+        "total_bytes": 614400
+      },
+      {
+        "pages": 294,
+        "rows": 16384,
+        "total_bytes": 1204224
+      },
+      {
+        "pages": 584,
+        "rows": 32768,
+        "total_bytes": 2392064
+      }
+    ],
+    "sha256": "a8759a5763d0f1197fabd797e5f7096023cdbaa5ea962cb86228e9a9e08bbdd3",
+    "sqlite": "3.50.4"
+  }
+}

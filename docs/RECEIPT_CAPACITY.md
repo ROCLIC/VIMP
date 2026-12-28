@@ -16,7 +16,7 @@ El dedicado prepara dos carteras con el recurso de referencia. El ensayo abre es
 
 ## Resultados locales
 
-En Windows x64 con SQLite 3.50.4 y páginas de 4096 bytes, el límite del archivo principal fue de 4 MiB. Las cifras incluyen las dos carteras, las tablas de prueba y sus índices. El punto de partida corresponde a la base antes de crear esas tablas.
+En el [ensayo de cc736e1](validation/receipt-capacity.json) en Windows x64 con SQLite 3.50.4 y páginas de 4096 bytes, el límite del archivo principal fue de 4 MiB. Las cifras incluyen las dos carteras, las tablas de prueba y sus índices. El punto de partida corresponde a la base antes de crear esas tablas.
 
 | Recibos sintéticos | Páginas | Bytes del archivo principal |
 |---:|---:|---:|

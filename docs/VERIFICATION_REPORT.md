@@ -6,6 +6,12 @@
 
 ## Auditoría independiente del bloque 08
 
+**Auditoría independiente bloque 08** `APPROVED` `cc736e1718edbb9ea7faf1b1e41d3c1806ba6b54`
+
+La revisión desde d8d0202 aprobó el [ensayo de capacidad de los recibos](RECEIPT_CAPACITY.md) de cc736e1. Se verificaron el aislamiento de la base temporal, las cuotas de dos comunidades, la reversión ante errores y los controles de recuperación. La [muestra local](validation/receipt-capacity.json) incluye tablas de cuotas y contadores. El dictamen se limita al ensayo y no acredita un archivo de producción. S36-05 y G12 siguen pendientes.
+
+## Auditoría de la ventana del SDK del bloque 08
+
 **Auditoría independiente bloque 08** `APPROVED` `46c9243a2d6a350df3ee73c026c9bfc93da9c400`
 
 La revisión de lectura desde a2105bf aprobó la ventana opcional del SDK en 46c9243. Cubrió la entrega por tubería de la dirección efímera, las restricciones de navegación, el entorno del proceso, la supervisión de su propietario y la retirada del perfil temporal. El ensayo de WebView2 usa una ventana oculta en Windows. La presentación visible, el rendimiento gráfico y la integración del juego requieren validación aparte. El dictamen es independiente de la integración continua. S36-05 y G12 siguen pendientes.
