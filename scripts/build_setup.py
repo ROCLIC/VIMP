@@ -1,5 +1,5 @@
 # ROCLIC
-"""Build the offline installer only from the already verified public Windows ZIP."""
+"""Build the offline installer from the pinned Alpha or an isolated preview ZIP."""
 import argparse
 from hashlib import sha256
 import os
@@ -8,26 +8,29 @@ import subprocess
 import tempfile
 
 DIGEST = "8c96466146da73e02c59508d56d92b379e7943fc46829c97d95bbd2d3d1b87af"
+PREVIEW_DIGEST = "3d7369d4cb7fde143ddc537c61d4ff1677b38509db2411ed80f2f4dd875a2a2b"
 SOURCE = Path(__file__).resolve().parents[1] / "launcher/setup"
 
 
-def build(package, target):
+def build(package, target, *, preview=False):
     compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     if target.exists() or not compiler.is_file():
         raise ValueError("Expected a new output directory and the .NET Framework compiler")
     with package.open("rb") as stream:
         payload = stream.read(25 * 1024 * 1024 + 1)
-    if sha256(payload).hexdigest() != DIGEST:
-        raise ValueError("Expected VIMP 0.1.11 Alpha Windows x64")
+    digest = PREVIEW_DIGEST if preview else DIGEST
+    if sha256(payload).hexdigest() != digest:
+        raise ValueError("Unexpected Windows x64 ZIP for the selected channel")
     target.mkdir(parents=True)
-    exe = target / "VIMP-Setup.exe"
+    exe = target / ("VIMP-Preview-Setup.exe" if preview else "VIMP-Setup.exe")
     # ROCLIC
     with tempfile.TemporaryDirectory(prefix="vimp-installer-") as temp:
         root = Path(temp)
         (root / "VIMP.zip").write_bytes(payload)
         (root / "Release.cs").write_text(
             'namespace Vimp.Setup { static class Release { internal const string Sha256 = "' +
-            DIGEST + '"; } }', encoding="ascii")
+            digest + '"; internal static readonly bool Preview = ' +
+            ("true" if preview else "false") + '; } }', encoding="ascii")
         subprocess.run([compiler, "/nologo", "/platform:x64", "/target:winexe", "/optimize+",
                         "/warnaserror+", "/codepage:65001", "/resource:VIMP.zip,VIMP.zip",
                         "/reference:System.IO.Compression.dll", "/reference:Microsoft.CSharp.dll",
@@ -37,7 +40,7 @@ def build(package, target):
         raise ValueError("Installer exceeds website size limit")
     subprocess.run([exe, "--verify"], timeout=30, check=True)
     checksum = sha256(exe.read_bytes()).hexdigest() + "  " + exe.name + "\n"
-    (target / "VIMP-Setup-SHA256.txt").write_text(checksum, encoding="ascii", newline="\n")
+    (target / (exe.stem + "-SHA256.txt")).write_text(checksum, encoding="ascii", newline="\n")
     print(checksum.strip())
 
 
@@ -45,6 +48,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--preview", action="store_true", help="Build the portable-only 51f9ad2 preview")
     options = parser.parse_args()
-    build(options.package.resolve(strict=True), options.output.resolve())
+    build(options.package.resolve(strict=True), options.output.resolve(), preview=options.preview)
 # ROCLIC

@@ -12,19 +12,21 @@ namespace Vimp.Setup {
         internal const string Version = "0.1.11";
         const string Prefix = "VIMP-" + Version + "-windows-x64/";
         const string Marker = ".vimp-install";
-        const string LinkName = "VIMP Launcher " + Version + ".lnk";
+        static readonly string LinkName = Release.Preview ? "VIMP Preview 51f9ad2.lnk" : "VIMP Launcher " + Version + ".lnk";
         const string Entry = @"bin\vimp-launcher.exe";
         internal readonly string Folder;
         readonly string root, shortcuts;
         readonly Dictionary<string, string> files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         internal Installation(bool portable) {
+            portable = portable || Release.Preview;
             string home = portable ? AppDomain.CurrentDomain.BaseDirectory :
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             shortcuts = portable ? home : Environment.GetFolderPath(Environment.SpecialFolder.Programs);
             if (!Path.IsPathRooted(home) || !Path.IsPathRooted(shortcuts))
                 throw new IOException("No se encontró la carpeta personal.");
-            root = portable ? Path.Combine(home, "VIMP-portable") : Path.Combine(home, "Programs", "VIMP");
+            root = portable ? Path.Combine(home, Release.Preview ? "VIMP-preview-51f9ad2" : "VIMP-portable")
+                            : Path.Combine(home, "Programs", "VIMP");
             Folder = Path.Combine(root, "Alpha-" + Version);
         }
 
@@ -57,7 +59,7 @@ namespace Vimp.Setup {
             files.Clear();
             using (Stream payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("VIMP.zip")) {
                 if (payload == null || Hash(payload) != Release.Sha256)
-                    throw new InvalidDataException("El paquete no coincide con la Alpha oficial. Descárgalo de nuevo.");
+                    throw new InvalidDataException("El paquete no coincide con la versión esperada. Descárgalo de nuevo.");
                 payload.Position = 0;
                 using (var archive = new ZipArchive(payload, ZipArchiveMode.Read)) {
                     foreach (var file in archive.Entries) {

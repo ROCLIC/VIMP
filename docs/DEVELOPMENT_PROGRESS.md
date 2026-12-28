@@ -1,5 +1,18 @@
 # Progreso de ingeniería de VIMP
 
+## Instalador portátil para la vista previa 51f9ad2
+
+El generador conserva la huella del ZIP público por defecto. El modo explícito de vista previa admite únicamente el ZIP de prueba con la huella fijada en scripts/build_setup.py. Un paquete recompilado puede tener otra huella y requiere una revisión separada. Los ensayos cruzados de los dos paquetes y dos ensayos con un byte alterado fallaron antes de crear el destino, como se esperaba. La comprobación de suma no sustituye una firma del editor.
+
+Para repetir la prueba con el ZIP verificado desde la raíz en Windows, asigna a $zip la ruta del archivo VIMP-0.1.11-windows-x64.zip de la vista previa y usa una carpeta de salida nueva.
+
+~~~powershell
+python -B scripts/build_setup.py $zip build/preview-51f9ad2 --preview
+python -B tests/setup_windows.py build/preview-51f9ad2/VIMP-Preview-Setup.exe $zip --preview
+~~~
+
+El ensayo de vista previa abre el asistente sin argumentos y verifica la carpeta antes de iniciar la instalación. Comprueba los 210 archivos y el acceso, la apertura, la recuperación ante un conflicto, la conservación de cambios y el rechazo de carpetas ajenas. Mantiene testigos del acceso y el marcador de la Alpha portátil en el mismo directorio temporal. Se repite el ensayo de la Alpha con --portable. Las pruebas utilizan un escritorio aislado, sin cambiar el instalador de la web ni acreditar instalación por usuario en una máquina limpia.
+
 ## Control de conexión en el launcher
 
 Se extendió el intercambio local de telemetría manteniendo el RTT en la primera palabra. Las fases provienen del estado real del cliente. La solicitud local de desconexión sigue el cierre normal del cliente o la supervisión de la ventana de Roleplay. Las conexiones de consola sin invitación admiten el selector de reintentos del protocolo. El directorio de prueba y los procesos se ejecutaron en la interfaz local. El ensayo de conexión verificó el estado activo, la desconexión registrada por el dedicado antes de detenerlo y la limpieza de los indicadores. Una ejecución que mezcló la prueba del selector nuevo con el binario previo falló al localizarlo. Tras recompilar ambos ejecutables se repitió la prueba sin aumentar tiempos de espera.

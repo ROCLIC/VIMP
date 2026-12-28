@@ -35,7 +35,8 @@ namespace Vimp.Setup {
             ForeColor = Color.White;
             DoubleBuffered = true;
             LabelAt("VIMP", 36, 19, 138, 58, 28, Color.White, true);
-            LabelAt("LAUNCHER    /    ALPHA " + Installation.Version, 170, 34, 315, 30, 11,
+            LabelAt(Release.Preview ? "VISTA PREVIA   /   51f9ad2" : "LAUNCHER    /    ALPHA " + Installation.Version,
+                    170, 34, 315, 30, 11,
                     Color.FromArgb(95, 225, 213), true);
             LabelAt("ROCLIC", 527, 34, 100, 30, 11, Color.Silver, true);
             title = LabelAt("", 36, 109, 572, 49, 20, Color.White, true);
@@ -77,6 +78,11 @@ namespace Vimp.Setup {
                 "Incluye el launcher, el servidor y una partida de Roleplay de prueba. " +
                 "La ventana necesita WebView2 Runtime. Instala solo si verificaste la descarga. " +
                 "Esta Alpha aún no tiene firma de producción.";
+            if (Release.Preview)
+                detail.Text = installed ?
+                    "Cierra VIMP. La reparación conserva una copia de la vista previa anterior." :
+                    "Prueba portátil sin firma de producción. Se instala junto al asistente en una carpeta propia. " +
+                    "Usa una carpeta privada con permisos de escritura. Roleplay requiere WebView2 Runtime.";
             primary.Text = installed ? "Reparar" : "Instalar";
             secondary.Text = "Cerrar";
             remove.Text = "Desinstalar";
@@ -102,7 +108,7 @@ namespace Vimp.Setup {
                     remove.Visible = false;
                     ready = !confirm;
                     confirm = false;
-                    path.Text = ready ? "Conserva VIMP-Setup.exe para reparar o desinstalar esta versión." : "";
+                    path.Text = ready ? "Conserva este instalador para reparar o desinstalar esta versión." : "";
                 }
             } catch (Exception error) {
                 exit = false;

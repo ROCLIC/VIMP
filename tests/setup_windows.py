@@ -51,8 +51,9 @@ def controls(window):
 
 
 @contextmanager
-def wizard(desktop, exe, opener):
-    with isolated(desktop, exe.parent, exe, "--portable") as process:
+def wizard(desktop, exe, opener, *, preview=False):
+    args = () if preview else ("--portable",)
+    with isolated(desktop, exe.parent, exe, *args) as process:
         hwnd = eventually(lambda: locate(process.pid))
 
         def action(label, click=True):
@@ -62,20 +63,30 @@ def wizard(desktop, exe, opener):
                 raise AssertionError((label, list(controls(hwnd)))) from None
             if click:
                 send(button, 0x00F5)
+        if preview:
+            action("VISTA PREVIA   /   51f9ad2", False)
+        folder = "VIMP-preview-51f9ad2" if preview else "VIMP-portable"
+        action(str(exe.parent / folder / "Alpha-0.1.11"), False)
         action(opener)
         yield action
         wait_for_exit(process, 12)
 
 
-def check(exe, archive, root):
+def check(exe, archive, root, *, preview=False):
     assert subprocess.run([exe, "--verify"], timeout=15).returncode == 0
-    setup = root / "VIMP-Setup.exe"
+    setup = root / exe.name
     shutil.copyfile(exe, setup)
     with zipfile.ZipFile(archive) as bundle:
         files = {Path(n).relative_to(archive.stem): sha256(bundle.read(n)).digest() for n in bundle.namelist()}
     assert len(files) == 210
-    target = root / "VIMP-portable" / "Alpha-0.1.11"
-    link = root / "VIMP Launcher 0.1.11.lnk"
+    target = root / ("VIMP-preview-51f9ad2" if preview else "VIMP-portable") / "Alpha-0.1.11"
+    link = root / ("VIMP Preview 51f9ad2.lnk" if preview else "VIMP Launcher 0.1.11.lnk")
+    if preview:
+        public = root / "VIMP-portable" / "Alpha-0.1.11"
+        public.mkdir(parents=True)
+        public_link = root / "VIMP Launcher 0.1.11.lnk"
+        public_link.write_bytes(b"existing shortcut")
+        (public / ".vimp-install").write_bytes(b"existing marker")
 
     def verify():
         assert link.is_file()
@@ -84,12 +95,12 @@ def check(exe, archive, root):
     # ROCLIC
     with launcher_desktop() as desktop, patch.dict(os.environ, LOCALAPPDATA=str(root)):
         link.mkdir()
-        with wizard(desktop, setup, "Instalar") as action:
+        with wizard(desktop, setup, "Instalar", preview=preview) as action:
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert link.is_dir() and not target.exists() and not list(target.parent.glob("Nueva-*"))
         link.rmdir()
-        with wizard(desktop, setup, "Instalar") as action:
+        with wizard(desktop, setup, "Instalar", preview=preview) as action:
             action("VIMP está listo", False)
             verify()
             action("Abrir VIMP")
@@ -101,13 +112,13 @@ def check(exe, archive, root):
         old_link = root / "original.lnk"
         link.rename(old_link)
         link.mkdir()
-        with wizard(desktop, setup, "Reparar") as action:
+        with wizard(desktop, setup, "Reparar", preview=preview) as action:
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert (target / script).read_bytes() == b"fixture" and link.is_dir()
         link.rmdir()
         old_link.rename(link)
-        with wizard(desktop, setup, "Reparar") as action:
+        with wizard(desktop, setup, "Reparar", preview=preview) as action:
             action("VIMP está listo", False)
             verify()
             action("Cerrar")
@@ -115,7 +126,7 @@ def check(exe, archive, root):
         assert (prior / script).read_bytes() == b"fixture"
         (target / script).chmod(stat.S_IREAD)
         try:
-            with wizard(desktop, setup, "Desinstalar") as action:
+            with wizard(desktop, setup, "Desinstalar", preview=preview) as action:
                 action("Sí, desinstalar")
                 action("No se pudo completar la operación", False)
                 action("Cerrar")
@@ -126,16 +137,20 @@ def check(exe, archive, root):
         extra = target / "personal.txt"
         extra.write_text("personal")
         (target / script).write_bytes(b"custom")
-        with wizard(desktop, setup, "Desinstalar") as action:
+        with wizard(desktop, setup, "Desinstalar", preview=preview) as action:
             action("Sí, desinstalar")
             action("Desinstalación finalizada", False)
             action("Cerrar")
         assert extra.read_text() == "personal" and (target / script).read_bytes() == b"custom"
         assert not link.exists() and not (target / "bin/vimp-launcher.exe").exists()
-        with wizard(desktop, setup, "Reparar") as action:
+        with wizard(desktop, setup, "Reparar", preview=preview) as action:
             action("No se pudo completar la operación", False)
             action("Cerrar")
         assert extra.read_text() == "personal" and (target / script).read_bytes() == b"custom"
+    if preview:
+        assert public_link.read_bytes() == b"existing shortcut"
+        assert (public / ".vimp-install").read_bytes() == b"existing marker"
+        assert list(public.iterdir()) == [public / ".vimp-install"]
     print("Setup passed: install, rollback, 210 hashes, shortcut, launch, repair, read-only refusal, retained edits, uninstall and ownership refusal")
 
 
@@ -145,7 +160,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("exe", type=Path)
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--preview", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="VIMP instalación ") as tmp:
-        check(args.exe.resolve(strict=True), args.archive.resolve(strict=True), Path(tmp))
+        check(args.exe.resolve(strict=True), args.archive.resolve(strict=True), Path(tmp), preview=args.preview)
 # ROCLIC
