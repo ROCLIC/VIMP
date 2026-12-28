@@ -38,7 +38,20 @@ def write_graph(root):
     for name, deps, source in [
         ("base", [], provider),
         ("leaf", ["base"], "-- ROCLIC\n-- ROCLIC\nfunction on_start() console.info('leaf ready') end\n-- ROCLIC"),
-        ("other", [], "-- ROCLIC\n-- ROCLIC\nfunction on_start() commands.listen('probe') console.info('other ready') end\nfunction on_command(name) if name == 'probe' then console.info('probe handled') end end\n-- ROCLIC")
+        ("other", [], """-- ROCLIC
+function on_start()
+    commands.listen('probe')
+    events.add('verified', function() console.info('event handled') end)
+    console.info('other ready')
+end
+-- ROCLIC
+function on_command(name)
+    if name == 'probe' then
+        console.info('probe handled')
+        if events.trigger('verified', true) then console.info('event queued') end
+    end
+end
+-- ROCLIC""")
     ]:
         resource = root / name
         resource.mkdir()
@@ -148,7 +161,11 @@ def run(bins, folder):
             observe(stopped)
             command(107,"command","other:probe")
             deadline = time.monotonic() + 5
-            while "ticks advanced while four writes were blocked" not in log.read_text(errors="replace"):
+            while True:
+                trace = log.read_text(errors="replace")
+                if ("ticks advanced while four writes were blocked" in trace
+                        and trace.count("[RESOURCE:other] event handled") == 2):
+                    break
                 os.utime(lease)
                 assert proc.poll() is None and time.monotonic() < deadline, log.read_text(errors="replace")
                 time.sleep(.02)
@@ -163,6 +180,8 @@ def run(bins, folder):
         assert trace.count("[RESOURCE:leaf] leaf ready")==102, trace
         assert trace.count("[RESOURCE:other] other ready")==1, trace
         assert trace.count("[RESOURCE:other] probe handled")==2, trace
+        assert trace.count("[RESOURCE:other] event queued")==2, trace
+        assert trace.count("[RESOURCE:other] event handled")==2, trace
         assert trace.count("execution budget")==2 and trace.count("Dependency stopped")==2, trace
         assert trace.count("ticks advanced while four writes were blocked")==1, trace
         assert writer.in_transaction
