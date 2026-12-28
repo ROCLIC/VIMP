@@ -12,6 +12,14 @@ La rama de desarrollo incluye la nueva interfaz. La descarga pública 0.1.11 con
 
 Usa Tab y Mayús+Tab para recorrer cada vista. La barra superior también es accesible con teclado. El indicador de ping se alimenta de las muestras del cliente. Abrir un proceso no confirma que el servidor haya aceptado una conexión.
 
+## Sesión del cliente en desarrollo
+
+El pie de la ventana muestra la última fase comunicada por el cliente de Windows. Iniciando indica que se abrió el proceso. Conectando y Negociando preceden a Sesión activa, que corresponde al estado Active del cliente. Algunas transiciones pueden completarse entre dos lecturas. El valor de ping se mantiene separado. El estado y el ping se restablecen al terminar el proceso.
+
+En **Ajustes**, elige entre cero y cinco reintentos para las próximas conexiones públicas por consola. El valor se conserva durante la ejecución del launcher y empieza desactivado. Se utiliza la [recuperación del protocolo](PROTOCOL.md). El servidor debe aceptar la capacidad correspondiente. Una pérdida recuperable tras la conexión puede reintentarse. Una invitación manual o de cuenta nunca se reutiliza desde este selector.
+
+**Desconectar** solicita al cliente que cierre su sesión. Durante una prueba de Roleplay se cierra además el entorno supervisado. Para clientes antiguos que solo envían el ping, sal desde el propio cliente. El control no envía comandos de administración al servidor.
+
 ## Instalar en Windows x64
 
 1. Pulsa **Descargar para Windows** en la [portada](https://vimp-roclic.pages.dev/). Elige VIMP-Setup.exe en el verificador de [Descargas](https://vimp-roclic.pages.dev/descargas/) y selecciona el archivo guardado. Si la suma difiere, descártalo. Esta Alpha carece de firma Authenticode. La suma permite comparar archivos y no certifica al editor.

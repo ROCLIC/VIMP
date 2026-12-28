@@ -87,6 +87,9 @@ struct Launcher {
     HWND ping{};
     vimp::WindowsLatency latency{};
     LONG lastSample = 0;
+    HWND phase{}, leave{}, retries{};
+    bool leaving = false;
+    vimp::WindowsLatency::Phase lastPhase = vimp::WindowsLatency::Phase::unknown;
     vimp::Desktop desktop{};
     HWND command{}, logs{}, details{}, diagnostics{};
     UINT dpi = 96;
@@ -180,6 +183,15 @@ class JoinEnvironment {
 void update_join_controls(Launcher &launcher) {
     const bool ready = !launcher.client && !launcher.requestingTicket.valid();
     EnableWindow(launcher.connect, ready);
+    if (!launcher.client) {
+        launcher.leaving = false;
+        launcher.lastPhase = vimp::WindowsLatency::Phase::unknown;
+        SetWindowTextW(launcher.phase,L"");
+        EnableWindow(launcher.leave,FALSE);
+    } else if (launcher.lastPhase == vimp::WindowsLatency::Phase::unknown) {
+        SetWindowTextW(launcher.phase,L"Iniciando…");
+        EnableWindow(launcher.leave,launcher.roleplay.active() && !launcher.leaving);
+    }
     EnableWindow(launcher.quick, ready && launcher.bookmarks.quick().has_value());
     EnableWindow(launcher.localJoin, ready && !launcher.session.token.empty());
     if (launcher.demo)
@@ -219,6 +231,9 @@ HANDLE launch_console(Launcher &launcher, const std::filesystem::path &executabl
         protectedRoot.resize(size);
         command += L" --resources " + quote(protectedRoot);
     }
+    const auto retries = SendMessageW(launcher.retries,CB_GETCURSEL,0,0);
+    if (invitation.empty() && retries > 0 && retries <= 5)
+        command += L" --reconnect-attempts " + std::to_wstring(retries);
     command += L" --launcher-rtt " + launcher.latency.create();
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
@@ -612,7 +627,7 @@ void console_command(Launcher &app) {
     CharLowerBuffW(cmd.data(),static_cast<DWORD>(cmd.size()));
     if (cmd == L"ayuda") append_log(app,help_text);
     else if (cmd == L"estado") {
-        append_log(app,app.client ? L"Cliente abierto" : L"Cliente cerrado");
+        append_log(app,app.client ? field_text(app.phase).c_str() : L"Cliente cerrado");
         append_log(app,app.loadedOrigin.empty() ? L"Sin directorio cargado" : L"Directorio cargado");
     } else if (cmd == L"ping") append_log(app,field_text(app.ping).c_str());
     else if (cmd == L"listas")
@@ -680,6 +695,15 @@ bool desktop_action(Launcher &app, int id) {
         if (vimp::operator_panel(field_text(app.directory)) != L"http://127.0.0.1:30201/panel") return true;
         url = L"http://127.0.0.1:30201/panel";
         break;
+    case 333:
+        if (!app.client || app.leaving || !IsWindowEnabled(app.leave)) return true;
+        app.leaving = true;
+        EnableWindow(app.leave,FALSE);
+        SetWindowTextW(app.phase,L"Desconectando…");
+        if (app.roleplay.active()) app.roleplay.stop();
+        else app.latency.request_disconnect();
+        SetWindowTextW(app.status,L"Cierre de sesión solicitado al cliente.");
+        return true;
     case 331: console_command(app); return true;
     default: return false;
     }
@@ -735,7 +759,10 @@ void initialize_controls(Launcher &launcher) {
     button(L"Ajustes", 575, 2, 94, 304, 71);
     ui.tooltip(button(L"Consola   F8", 711, 2, 126, 305, 71), L"F8 abre y cierra la consola local.");
     launcher.ping = label(L"Ping sin muestra", 873, 26, 175, 121);
-    launcher.status = label(L"Elige una opción para empezar.", 51, 642, 965, 105, 38);
+    launcher.status = label(L"Elige una opción para empezar.",51,636,631,105,44);
+    launcher.phase = label(L"",699,642,177,334);
+    launcher.leave = button(L"Desconectar",882,634,144,333,37);
+    EnableWindow(launcher.leave,FALSE);
     const auto bin = sibling_client().parent_path();
     const bool sdk = vimp::RoleplayWindow::configured(bin);
     std::error_code error;
@@ -815,7 +842,11 @@ void initialize_controls(Launcher &launcher) {
 
     screen = Screen::settings;
     launcher.diagnostics = add(L"EDIT",L"",ES_MULTILINE | ES_READONLY | WS_VSCROLL | WS_TABSTOP,
-                               54,184,484,304,321);
+                               54,178,484,237,321);
+    label(L"Reintentos de conexión pública",54,446,300);
+    launcher.retries = choice(361,442,176,335,{L"Desactivados",L"1 intento",L"2 intentos",L"3 intentos",L"4 intentos",L"5 intentos"});
+    launcher.accessibility.name(launcher.retries,L"Reintentos de conexión pública");
+    ui.tooltip(launcher.retries,L"Tras perder una sesión de consola activa. No se reutilizan invitaciones privadas.");
     button(L"Revisar instalación",54,518,226,320,44);
     button(L"Ver registro",295,518,243,322,44);
     button(L"Descargas y reparación",610,250,390,323,38);
@@ -1063,7 +1094,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         if (launcher->desktop.page == Screen::account) return MAKELRESULT(115, DC_HASDEFID);
         return 0;
     case WM_COMMAND:
-        if (HIWORD(wparam) == BN_CLICKED && LOWORD(wparam) >= 301 && LOWORD(wparam) <= 331) {
+        if (HIWORD(wparam) == BN_CLICKED && LOWORD(wparam) >= 301 && LOWORD(wparam) <= 333) {
             try {
                 if (desktop_action(*launcher,LOWORD(wparam))) return 0;
             } catch (const std::exception &) {
@@ -1283,6 +1314,23 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             }
         }
         if (wparam == client_timer && launcher->client) {
+            using Phase = vimp::WindowsLatency::Phase;
+            const auto phase = launcher->latency.phase();
+            if (!launcher->leaving && phase != launcher->lastPhase) {
+                launcher->lastPhase = phase;
+                const wchar_t *label = L"Sin confirmación";
+                switch (phase) {
+                case Phase::connecting: label = L"Conectando…"; break;
+                case Phase::negotiating: label = L"Negociando…"; break;
+                case Phase::active: label = L"Sesión activa"; break;
+                case Phase::reconnecting: label = L"Reconectando…"; break;
+                case Phase::closing: label = L"Desconectando…"; break;
+                default: break;
+                }
+                SetWindowTextW(launcher->phase,label);
+                EnableWindow(launcher->leave,phase != Phase::unknown && phase != Phase::closing);
+                append_log(*launcher,label);
+            }
             const LONG sample = launcher->latency.sample();
             if (sample != launcher->lastSample) {
                 launcher->lastSample = sample;

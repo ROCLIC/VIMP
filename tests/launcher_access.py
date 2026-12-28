@@ -83,7 +83,7 @@ def traverse(window, desktop, root):
     key(320, 13)
     eventually(lambda: "Se revisó" in content(105))
     assert user32.IsWindowEnabled(field(1))
-    cycle([320, 322, 323, 324, 325, 326, 327, 329, 328] + nav + [321])
+    cycle([320, 322, 323, 324, 325, 326, 327, 329, 328] + nav + [321, 335])
     assert "vimp-client.exe" in content(321)
     assert content(329) == "http://127.0.0.1:30201/panel" and user32.IsWindowEnabled(field(328))
     key(322, 0x77)
@@ -119,7 +119,7 @@ def traverse(window, desktop, root):
     set_text(field(107), "https://community.example:30100/")
     click(304)
     assert content(329) == "https://community.example:30100/panel" and not user32.IsWindowEnabled(field(328))
-    fields.extend(nav + home + [315, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332])
+    fields.extend(nav + home + [315, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 335])
     # ROCLIC
     handles = ",".join(str(field(item)) for item in fields)
     command = """

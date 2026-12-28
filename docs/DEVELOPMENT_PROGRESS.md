@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Control de conexión en el launcher
+
+Se extendió el intercambio local de telemetría manteniendo el RTT en la primera palabra. Las fases provienen del estado real del cliente. La solicitud local de desconexión sigue el cierre normal del cliente o la supervisión de la ventana de Roleplay. Las conexiones de consola sin invitación admiten el selector de reintentos del protocolo. El directorio de prueba y los procesos se ejecutaron en la interfaz local. El ensayo de conexión verificó el estado activo, la desconexión registrada por el dedicado antes de detenerlo y la limpieza de los indicadores. Una ejecución que mezcló la prueba del selector nuevo con el binario previo falló al localizarlo. Tras recompilar ambos ejecutables se repitió la prueba sin aumentar tiempos de espera.
+
 ## Compatibilidad con el SDK de Windows
 
 La compilación MSVC de la primera interfaz en 3846cf7 falló por el identificador small en la declaración de fuentes. Los encabezados de Windows lo expandían como char. La fuente secundaria ahora usa captionFont.

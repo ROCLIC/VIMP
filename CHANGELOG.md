@@ -2,6 +2,8 @@
 
 ## En desarrollo
 
+- Indicador de sesión alimentado por el cliente, cierre desde el launcher y selector de reintentos de conexión pública para Windows.
+
 - Panel de operador con visibilidad inicial y ficha de región, idioma, categoría y etiquetas. Las modificaciones por CLI de estos campos incrementan la revisión del servidor.
 
 - Interfaz de Windows con portada, servidores, cuenta, ajustes y consola local F8. Búsqueda por etiquetas y sugerencias por ocupación. Accesos privados desactivados desde su creación hasta que se valida la sesión.

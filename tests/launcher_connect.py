@@ -80,15 +80,26 @@ def run(binary, quick):
                                           creationflags=subprocess.CREATE_NO_WINDOW)
             eventually(lambda: "Waiting for connections" in log.read_text(encoding="utf-8"))
             assert text(field(121)) == "Ping sin muestra"
+            assert not user32.IsWindowEnabled(field(333)) and not text(field(334))
+            if not quick:
+                assert send(field(335), 0x014E, 2) == 2
             click(120 if quick else 1)
             assert text(field(102)) == str(port)
             assert not user32.IsWindowEnabled(field(1))
             eventually(lambda: "[PLAYER] Client 1 connected" in log.read_text(encoding="utf-8"))
             eventually(lambda: text(field(121)).endswith(" ms"), timeout=3)
             print(text(field(121)))
+            assert text(field(334)) == "Sesión activa" and user32.IsWindowEnabled(field(333))
+            if not quick:
+                click(333)
+                assert not user32.IsWindowEnabled(field(333))
+                eventually(lambda: "[PLAYER] Client 1 disconnected" in log.read_text(encoding="utf-8"))
+                eventually(lambda: text(field(105)) == "Sesión cerrada.")
+                assert server.poll() is None and not text(field(334))
             assert server.wait(timeout=6) == 0
             eventually(lambda: user32.IsWindowEnabled(field(1)))
             assert text(field(121)) == "Ping sin muestra"
+            assert not user32.IsWindowEnabled(field(333)) and not text(field(334))
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             assert launcher.wait(timeout=5) == 0
         finally:

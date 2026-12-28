@@ -250,7 +250,7 @@ void Desktop::draw(const DRAWITEMSTRUCT &item) const {
                                    (item.itemState & ODS_FOCUS));
     const bool pressed = (item.itemState & ODS_SELECTED) != 0;
     const bool shortcut = id >= 311 && id <= 313;
-    const bool top = nav || shortcut || id == 129 || id == 310 || id == 314;
+    const bool top = id == 333 || nav || shortcut || id == 129 || id == 310 || id == 314;
     const auto bg = disabled ? input : pressed ? coral : primary ? (hot ? RGB(255,136,140) : RGB(255,95,132))
                     : hot ? RGB(46,46,68) : shortcut ? surface : input;
     wchar_t caption[128]{};
@@ -283,9 +283,9 @@ void Desktop::draw(const DRAWITEMSTRUCT &item) const {
 
 LRESULT Desktop::color(HWND control, HDC dc, bool edit) const {
     const int id = GetDlgCtrlID(control);
-    const bool common = id == 105 || id == 121 || id == 202 || id == 201;
+    const bool common = id == 334 || id == 105 || id == 121 || id == 202 || id == 201;
     const bool isField = edit || (GetWindowLongPtrW(control,GWL_EXSTYLE) & WS_EX_CLIENTEDGE) != 0;
-    const auto color = id == 121 || id == 202 || id == 211 || id == 216 ? aqua
+    const auto color = id == 334 || id == 121 || id == 202 || id == 211 || id == 216 ? aqua
                        : edit || id == 105 || id == 215 ? bright : muted;
     SetTextColor(dc,color);
     SetBkColor(dc,isField ? input : common ? base : surface);

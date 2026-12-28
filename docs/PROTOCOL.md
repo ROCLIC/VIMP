@@ -573,6 +573,8 @@ mientras hay una conexión o un reintento activo produce un error de lógica.
 
 ### Reanudación de una sesión
 
+El launcher de desarrollo permite configurar el número de reintentos de la consola pública. En Windows la memoria local de telemetría mantiene el RTT original en la primera palabra de 32 bits. Las tres palabras adicionales son la marca de versión 0x56494d02, la fase observada y una petición de cierre. Un cliente compatible con el formato anterior puede seguir publicando solo RTT. Esta señalización es local a la sesión de Windows y no es un mecanismo de autenticación. No contiene invitaciones ni credenciales y no modifica el protocolo de red.
+
 La consola acepta `--reconnect-attempts 0..5`, con cero como valor inicial. Si
 se habilita, el cliente solicita el bit 12 y espera 500 ms antes de reintentar un
 corte recuperable. La desconexión solicitada cancela el reintento. Un cierre

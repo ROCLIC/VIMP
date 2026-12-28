@@ -18,6 +18,20 @@
 // ROCLIC
 
 namespace {
+#ifdef _WIN32
+vimp::WindowsLatency::Phase launcher_phase(vimp::ClientState state) {
+    using Phase = vimp::WindowsLatency::Phase;
+    switch (state) {
+    case vimp::ClientState::Connecting: return Phase::connecting;
+    case vimp::ClientState::Handshaking: return Phase::negotiating;
+    case vimp::ClientState::Active: return Phase::active;
+    case vimp::ClientState::WaitingToReconnect: return Phase::reconnecting;
+    case vimp::ClientState::Disconnecting: return Phase::closing;
+    default: return Phase::unknown;
+    }
+}
+#endif
+
 constinit std::atomic_flag stopRequested{};
 extern "C" void handle_signal(int) { stopRequested.test_and_set(std::memory_order_relaxed); }
 vimp::MoveDirection parse_direction(const std::string &direction) {
@@ -260,6 +274,9 @@ int main(int argc, char **argv) {
                 }
 #ifdef _WIN32
                 latency.publish(active ? client.rtt_ms() : std::nullopt);
+                latency.publish_phase(launcher_phase(client.state()));
+                if (latency.disconnect_requested())
+                    stopRequested.test_and_set(std::memory_order_relaxed);
 #endif
                 wasActive = active;
                 if (active && networkStatsMs && now >= nextNetworkStats) {
