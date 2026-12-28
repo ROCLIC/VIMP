@@ -1,5 +1,22 @@
 # Progreso de ingeniería de VIMP
 
+## Segunda revisión de los quince sistemas
+
+Base `0d1b73f`, revisión funcional `f8482cd`. Windows x64, Release LLVM-MinGW, Python 3.13 y navegador activado. [Criterios](QUALITY_SCORECARD.md) · [Matriz reproducible](COMPATIBILITY_MATRIX.md#evidencia-reproducible-por-tipo-de-cruce). Las selecciones de CTest se solapan. El total de la suite se registra por separado.
+
+| Fase | Cambios y resultados dirigidos | Alcance pendiente |
+|---|---|---|
+| 1 · `ff224cf` | 4/4. Core conserva el conteo si falla el log al inicializar. Cliente y servidor aplican las mismas dependencias entre extensiones. Prueba de subconjuntos y sesiones en ambas direcciones. | Congestión y latencia por Internet con servidor autorizado. El permiso de compresión no prueba que una trama se comprimiera. |
+| 2 · `40ee95c` | 6/6. Tras restaurar y reemplazar un objeto, la referencia anterior no puede moverlo ni retirarlo. El receptor pierde un fragmento, acepta la nueva vista en orden inverso e ignora el retrasado. Mundos de 16, 64 y 256 entidades, hasta 64 por vista. Proveedor mínimo con arranque, rechazo de rotación sin movimiento parcial y cierre. | Validación dinámica con muchos clientes, índices tras cambios de posición y conformidad de terceros. |
+| 3 · `4fde5ee` y `5295ed6` | 7/7. Cien reinicios del proveedor y su dependiente, 70 475 bytes conjuntos de heap Lua en cada muestra local. Dos agotamientos aislados y dos órdenes con sus eventos locales atendidos por otro recurso. Fallo de sustitución de active.json, verificación de la versión anterior y reintento. El SDK instalado creó una plantilla externa, ejecutó 90 ticks por lado y coincidió con el editor en el diagnóstico de lado incorrecto. | El heap medido excluye memoria nativa. La sustitución fallida cubre un error de E/S, no una pérdida de alimentación. |
+| 4 · `c10335d` | 13/13. La actualización interrumpida conserva el archivo de favoritos e historial de un perfil temporal. El cambio de destino exige token nuevo y otro latido. Un fallo del registro de auditoría devuelve 503 sin ordenar el reinicio. | Equipo Windows limpio, revisión del instalador, firma definitiva y verificación externa de identidad. |
+| 5 · `d939e79` | 6/6. Dos sesiones pierden acceso al recuperar la cuenta y una tercera de otro titular conserva acceso. En el [archivo experimental](RECEIPT_CAPACITY.md#recuperación-del-lote-experimental), salida abrupta, reintento, conflicto y restauración sin doble cargo. | Faltan el mapeo de los recibos breves a un formato duradero y su validación en los otros proveedores. |
+| 6 · `f8482cd` | 4/4 al repetir la selección de Lua, recibos, procedencia y compatibilidad. 12 sesiones en tres matrices de cuatro parejas, con dos snapshots distintos por sesión y cierre correcto. | El ensayo histórico cubre dos versiones y dos compilaciones de la actual. Falta generalizar a otras distribuciones y ensayos largos. |
+
+La primera ampliación de la prueba de eventos falló porque el script de prueba llamó a `assert`, ausente en el entorno Lua restringido. Se comprobó el error en el registro, se mantuvo el aislamiento y se exigieron dos confirmaciones de encolado y dos entregas en el controlador Python. La ejecución del editor instalado necesitó la ruta de Chromium configurada para CTest.
+
+La referencia 0.1.10 se obtuvo tanto de los binarios locales de `e91b158` como de una compilación independiente de esas fuentes con las dependencias actuales. La vista previa `c51638a` anunció la misma versión 0.1.11. El extremo candidato observó máscara 47 y compresión permitida en ambos sentidos con esa vista previa. El SDK instalado tardó 31,030 ms de mediana con tres comandos y 12,329 ms con quickstart en nueve pares. Son mediciones locales de este equipo.
+
 ## Evolución de ingeniería · fase 1
 
 Entrada e315801 y revisión de código 56b8372. [Auditoría](MASTER_AUDIT.md#revisión-de-evolución) · [plan](ROADMAP.md#evolución-de-los-quince-sistemas) · [notas](QUALITY_SCORECARD.md) · [mediciones](VALIDATION.md#evolución-de-ingeniería).

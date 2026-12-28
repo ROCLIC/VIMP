@@ -2,6 +2,10 @@
 
 ## En desarrollo
 
+- Core conserva ticks completados si falla el registro al reiniciar. Se validan las dependencias de las extensiones en ambos extremos y la vigencia de las vistas espaciales.
+- El [contrato de adaptación](docs/ADAPTER.md) rechaza giros no admitidos. El editor avisa al usar una API del lado equivocado y la activación de recursos limpia su temporal si falla.
+- Al cambiar host o puerto de un servidor, sustituye la credencial del agente según la [guía del directorio](docs/DIRECTORY.md). Se amplían las [pruebas de recuperación y compatibilidad](docs/DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas).
+
 - Core detiene el bucle al cerrar desde un callback y protege el ciclo de ejecución ante reentrada y excepciones.
 - Cliente y servidor filtran Ping repetidos y conservan el reordenamiento reciente. El banco local separa caudal observado y variación de RTT.
 - Se fijan los 26 identificadores de protocolo v2 y se prueban mutaciones de paquetes válidos.

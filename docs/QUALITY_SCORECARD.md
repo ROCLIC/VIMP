@@ -19,26 +19,28 @@ Cada letra vale un punto acreditado. Sin prueba suficiente se conserva el punto 
 
 ## Registro
 
-Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se refieren a esta carpeta. Los números corresponden a la entrada hasta que se registre otra revisión.
+Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se refieren a esta carpeta. La tabla incluye la [segunda revisión](DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas) sobre `f8482cd`.
 
 | Sistema | Nota actual | Nota objetivo | Evidencia | Pendiente |
 |---|---:|---:|---|---|
 | 1 Core | 6 | 10 | ITNDMR · tests, InvalidTickRate, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
-| 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench | Cruzar extensiones y compresión, ampliar el corpus de fuzzing |
-| 4 Entidades | 5 | 10 | ITNDM · tests, identificadores caducados, ARCHITECTURE, entity-bench | Reuso tras restaurar y referencias huérfanas |
-| 5 Sincronización | 5 | 10 | ITNDM · state-properties, duplicados de fragmentos, NETWORKING, view-jobs | Convergencia bajo carga variable y pérdida |
-| 6 Adaptadores | 3 | 10 | ITD · tests, scenario-smoke, ADAPTER, proveedor simulado | Conformidad independiente y proveedor autorizado |
-| 7 Lua | 4 | 10 | ITND · lua-matrix, límites de ejecución, LUA_API | Medir deriva de memoria y coste por recurso |
-| 8 Recursos | 4 | 10 | ITND · resource-lab, resource-failure-smoke, RESOURCE_SYSTEM | Recuperación tras interrumpir una actualización |
-| 9 SDK | 5 | 10 | ITNDM · sdk-smoke, repository-smoke, SDK, sdk-quickstart | Proyecto externo y contrato de diagnóstico |
-| 10 Launcher | 4 | 10 | ITND · launcher-connect, launcher-update, LAUNCHER, verificación de firma de prueba | Firma de distribución, revisión del instalador y equipo limpio |
-| 11 Directorio | 4 | 10 | ITND · directory-contract, directory-smoke, DIRECTORY, control de publicación | Identidad del extremo y recuperación distribuida |
-| 12 Panel | 4 | 10 | ITND · panel-browser, panel-rejection, PANEL | Fallo de auditoría durante una operación sensible |
-| 13 Cuentas | 4 | 10 | ITND · launcher-account, roleplay-accounts, DIRECTORY, acceso denegado | Revocación entre dispositivos y recuperación pública |
-| 14 Persistencia | 5 | 10 | ITNDM · storage-tests, contención, RECEIPT_CAPACITY, receipt-capacity | Migración de recibos y restauración bajo fallos |
-| 15 QA y documentación | 4 | 10 | ITND · install-provenance-smoke, version-matrix, VALIDATION, versión incorrecta | Matriz histórica explícita, ensayos largos y documentación de canales |
+| 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Verificar tramas comprimidas entre versiones y ampliar el corpus |
+| 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
+| 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | Pérdida sostenida con clientes en movimiento y migración de línea base |
+| 6 Adaptadores | 5 | 10 | ITNDR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y medición por adaptador |
+| 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga prolongada y versiones anteriores |
+| 8 Recursos | 5 | 10 | ITNDR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Coste bajo carga y recuperación tras pérdida de alimentación |
+| 9 SDK | 6 | 10 | ITNDMR · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Versionado de diagnósticos y proyectos de terceros |
+| 10 Launcher | 4 | 10 | ITND · launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
+| 11 Directorio | 5 | 10 | ITNDR · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
+| 12 Panel | 5 | 10 | ITNDR · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación ante caída después del despacho y carga concurrente |
+| 13 Cuentas | 5 | 10 | ITNDR · directory-contract, dos sesiones revocadas y una ajena preservada, DIRECTORY | Pruebas multidispositivo en red y recuperación pública |
+| 14 Persistencia | 5 | 10 | ITNDM · storage-tests, lote SQLite interrumpido y restaurado, RECEIPT_CAPACITY | Migración de datos reales y equivalencia de archivo entre proveedores |
+| 15 QA y documentación | 5 | 10 | ITNDV · version-matrix, rechazo sin referencia, COMPATIBILITY_MATRIX, cruces 0.1.10 y 0.1.11 | Confirmar CI de la revisión, ampliar versiones y ensayos prolongados |
 
 En [56b8372](DEVELOPMENT_PROGRESS.md#evolución-de-ingeniería--fase-1), Core pasa de 5 a 6 por R. UDP y protocolo pasan de 5 a 7 por R y V. El alcance V es conexión, movimiento, snapshots y cierre con 0.1.10 en ambos sentidos. No acredita reanudación ni todas las extensiones entre versiones. La puntuación de los otros doce sistemas se mantiene. G11 queda pendiente.
+
+En `f8482cd` entidades y sincronización pasan de 5 a 6 por R. Adaptadores pasa de 3 a 5 por N y R. Lua pasa de 4 a 6 por M y R. Recursos, directorio, panel y cuentas pasan de 4 a 5 por R. SDK pasa de 5 a 6 por R. QA pasa de 4 a 5 por V, acotado a la matriz bidireccional. El resto conserva su nota. El perfil temporal del launcher y el lote sintético de SQLite cubren solo una parte de sus condiciones R. Ningún sistema acredita S, L o P.
 
 Se conservan las [actas anteriores](BLOCK_STATUS.md). Sus totales corresponden a alcances distintos. Ninguna nota acredita rendimiento por Internet ni integración con un juego.
