@@ -575,7 +575,9 @@ get("server-form").onsubmit = async (event) => {
     const edited = Boolean(editing);
     const { token } = await request(edited ? "edit" : "enroll", data);
     get("server-dialog").close();
-    if (token) showSecret("Token del agente", "Cópialo para publicar el estado de este servidor.", token);
+    if (token) showSecret("Token del agente", edited
+      ? "La dirección cambió. Sustituye el token del agente para volver a publicar su estado."
+      : "Cópialo para publicar el estado de este servidor.", token);
     message(edited ? "Cambios guardados." : "Servidor registrado.");
     await refresh(true).catch((error) => message(error.message, true));
   } catch (error) {

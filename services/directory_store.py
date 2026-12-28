@@ -331,7 +331,8 @@ class DirectoryStore:
         token = None
         with closing(self.connect()) as database, database:
             database.execute("BEGIN IMMEDIATE")
-            existing = database.execute("SELECT revision FROM servers WHERE id = ?", (server_id,)).fetchone()
+            existing = database.execute("SELECT revision, host, port FROM servers WHERE id = ?",
+                                        (server_id,)).fetchone()
             if not existing:
                 raise KeyError(server_id)
             if revision != existing["revision"]:
@@ -346,6 +347,12 @@ class DirectoryStore:
                            WHERE id = ?""",
                         (name, host, port, listed, server_id),
                     )
+                    if (host, port) != (existing["host"], existing["port"]):
+                        # A heartbeat for the old endpoint cannot attest to the new one.
+                        token = secrets.token_urlsafe(32)
+                        database.execute("""UPDATE servers SET token_digest=?, expires=0, players=0,
+                                            capacity=0, last_seen=0 WHERE id=?""",
+                                         (self.digest(token), server_id))
                     if catalog is not None:
                         database.execute("UPDATE servers SET language=?, category=?, region=?, tags=? WHERE id=?",
                                          (*self.validate_catalog(catalog), server_id))

@@ -285,6 +285,15 @@ def run(store, api):
         agent.change("north", revision, operator="cli", action="edit", name="Norte",
                      host="127.0.0.1", port=30120, listed=False)
         assert not api.public()
+        assert agent.heartbeat(token, 1, 8, True)
+        renewed = agent.change("north", revision + 1, operator="cli", action="edit", name="Norte",
+                               host="127.0.0.1", port=30222, listed=True)
+        assert renewed and renewed != token and not agent.heartbeat(token, 3, 8, True)
+        assert not api.public()
+        moved = next(r for r in agent.overview()["servers"] if r["id"] == "north")
+        assert not moved["online"] and not moved["last_seen"] and not moved["players"]
+        assert agent.heartbeat(renewed, 1, 8, True)
+        assert api.public()[0]["port"] == 30222
 
 
     health = api.call("/v1/health")

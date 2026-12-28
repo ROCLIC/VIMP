@@ -89,6 +89,11 @@ def main():
                     headers["X-VIMP-CSRF"] = login["csrf"]
                     action("start")
                     initial = until(lambda: (value := state())["state"] == "running" and value)
+                    with patch.object(store, "begin_audit", side_effect=OSError("audit unavailable")):
+                        with patch.object(managed, "action", wraps=managed.action) as dispatch:
+                            request("managed/action", {"action": "restart"}, status=503)
+                            dispatch.assert_not_called()
+                    assert state()["generation"] == initial["generation"]
                     with patch.object(managed, "control", side_effect=PermissionError("Reader busy")):
                         request("managed/command", {"generation": initial["generation"], "name": "harbor:echo",
                                                     "argument": "hello"}, status=503)

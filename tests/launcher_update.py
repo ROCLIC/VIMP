@@ -84,6 +84,11 @@ def exercise(binary, temp, server):
     seed = temp / "seed"
     seed.write_bytes(os.urandom(32))
     cache = root / ".vimp-updates"
+    profile = temp / "profile" / "VIMP" / "launcher-servers.json"
+    profile.parent.mkdir(parents=True)
+    saved = json.dumps({"favorites": ["127.0.0.1:30120"], "history": ["127.0.0.1:30120"]}).encode()
+    profile.write_bytes(saved)
+    environment = dict(os.environ, LOCALAPPDATA=str(profile.parent.parent))
     origin = f"http://127.0.0.1:{server.server_port}"
     server.requests = []
     server.interrupt = ""
@@ -100,7 +105,8 @@ def exercise(binary, temp, server):
 
     def check(expected=0, flag="--update-only"):
         server.requests.clear()
-        result = subprocess.run([program, flag], timeout=20)
+        result = subprocess.run([program, flag], timeout=20, env=environment)
+        assert profile.read_bytes() == saved, "Update modified user profile"
         assert result.returncode == expected, (flag, result.returncode, expected, server.requests)
         return [row for row in server.requests if row[0] != "release.vimp"]
 
