@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Launcher · cliente en segundo plano y reparación
+
+Sobre 24cdc03 se reprodujo la recomendación de un instalador retirado en una copia parcial aislada. Ajustes distingue cliente ausente, archivo vacío y presencia tras copiar el cliente. Se corrigieron las indicaciones de reparación. Observar usa CREATE_NO_WINDOW. Caminar y Conducir solicitan el inicio minimizado sin activar la consola. El cierre del launcher en Observar solicita la salida mediante el canal existente. La prueba verifica la desconexión antes de que termine el servidor y conserva los casos de desconexión manual y conexión rápida. Windows LLVM-MinGW Release pasó 4/4 en 24,18 s. La presentación de consolas interactivas depende del anfitrión de terminal de Windows.
+
 ## Inicio del launcher y preferencias de reconexión
 
 Base 66e2487. La prueba de Inicio falló al recibir solo Favoritos como nombre del botón. Se añadieron indicadores a las tarjetas de Favoritos y Recientes y se validaron los nombres con Windows UI Automation. El contador se actualiza tras guardar, quitar y reiniciar. No se muestran direcciones en Inicio. En Ajustes, el selector de reintentos públicos conserva el valor entre sesiones. El ensayo local cubre perfil anterior, valores fuera de rango, booleanos, decimales y archivo bloqueado. Se conserva el formato de choices y el valor predeterminado cero. Las cuatro pruebas del launcher pasaron en 17,86 s en Windows LLVM-MinGW Release. Quedan pendientes la distribución firmada y la validación en equipo limpio.

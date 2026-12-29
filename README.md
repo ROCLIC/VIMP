@@ -50,9 +50,9 @@ Consulta el [informe de verificación](docs/VERIFICATION_REPORT.md) antes de pla
 
 ## Probar los ejecutables ya compilados
 
-**[Descargar VIMP-Setup.exe para Windows x64](https://vimp-roclic.pages.dev/archivos/VIMP-Setup.exe)** · [SHA-256](https://vimp-roclic.pages.dev/archivos/VIMP-Setup-SHA256.txt)
+**[Descargas oficiales para Windows x64](https://vimp-roclic.pages.dev/descargas/)** · [SHA-256 de la vista previa](https://vimp-roclic.pages.dev/archivos/VIMP-Preview-Setup-SHA256.txt)
 
-La Alpha aún no tiene firma de producción. Comprueba la descarga antes de ejecutarla. Pulsa **Instalar → Abrir VIMP → Probar Roleplay**. Conserva el instalador para reparar o desinstalar. [Guía del instalador](docs/LAUNCHER.md).
+El instalador de vista previa se llama VIMP-Preview-Setup.exe. La Alpha aún no tiene firma de producción. Verifica el archivo antes de ejecutarlo. No uses el instalador retirado. [Guía del instalador](docs/LAUNCHER.md#instalar-en-windows-x64).
 
 Si prefieres la opción portátil, descarga el [ZIP de Windows x64](https://vimp-roclic.pages.dev/descargas/) y extráelo completo en una carpeta nueva. Abre `bin/vimp-launcher.exe` y pulsa **Probar Roleplay** en modo **Observar**. Se inicia una partida local temporal, sin registro ni compilación. El ZIP incluye el intérprete y el anfitrión de la ventana. Se necesitan .NET Framework 4.8 y WebView2 Runtime. [Requisitos y límites](docs/LAUNCHER.md).
 

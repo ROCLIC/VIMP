@@ -2,6 +2,7 @@
 """Check names exposed by Windows UI Automation and native focus traversal."""
 from ctypes import Structure, byref, sizeof, wintypes
 import os
+import shutil
 from pathlib import Path
 from unittest.mock import patch
 from launcher_smoke import eventually, find_window, send, set_text, user32
@@ -20,6 +21,34 @@ def check_access(binary, root):
         with isolated(desktop, root, binary / "vimp-launcher.exe", "--vimp-status-4") as child:
             window = eventually(lambda: find_window(child.pid))
             traverse(window, desktop, root)
+            assert user32.PostMessageW(window, 0x0010, 0, 0)
+            wait_for_exit(child, 5)
+
+        # Exercise a partial installation without touching the build or a real profile.
+        partial = root / "partial"
+        partial.mkdir()
+        program = partial / "vimp-launcher.exe"
+        shutil.copyfile(binary / program.name, program)
+        with isolated(desktop, partial, program) as child:
+            from ctypes import create_unicode_buffer, addressof
+            window = eventually(lambda: find_window(child.pid))
+            settings = eventually(lambda: user32.GetDlgItem(window, 304))
+            send(window, 0x0111, 304, settings)
+
+            def diagnostics():
+                buf = create_unicode_buffer(2048)
+                send(user32.GetDlgItem(window, 321), 0x000D, len(buf), addressof(buf))
+                return buf.value
+
+            assert "Falta el cliente" in diagnostics(), diagnostics()
+            (partial / "vimp-client.exe").touch()
+            send(window, 0x0111, 320, user32.GetDlgItem(window, 320))
+            assert "archivo vacío" in diagnostics()
+            shutil.copyfile(binary / "vimp-client.exe", partial / "vimp-client.exe")
+            send(window, 0x0111, 320, user32.GetDlgItem(window, 320))
+            report = diagnostics()
+            assert "Cliente detectado" in report and "opcional" in report
+            assert "VIMP-Setup.exe" not in report and "Descargas y reparación" in report
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             wait_for_exit(child, 5)
 

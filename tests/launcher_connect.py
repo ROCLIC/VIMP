@@ -13,7 +13,7 @@ from launcher_account import text
 from launcher_access import check_access
 
 
-def run(binary, quick):
+def run(binary, quick, close_active=False):
     with tempfile.TemporaryDirectory(prefix="vimp-quick-") as folder:
         root = Path(folder)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -90,6 +90,13 @@ def run(binary, quick):
             eventually(lambda: text(field(121)).endswith(" ms"), timeout=3)
             print(text(field(121)))
             assert text(field(334)) == "Sesión activa" and user32.IsWindowEnabled(field(333))
+            if close_active:
+                assert user32.PostMessageW(window, 0x0010, 0, 0)
+                assert launcher.wait(timeout=5) == 0
+                eventually(lambda: "[PLAYER] Client 1 disconnected" in log.read_text(encoding="utf-8"))
+                assert server.poll() is None
+                assert server.wait(timeout=6) == 0
+                return
             if not quick:
                 click(333)
                 assert not user32.IsWindowEnabled(field(333))
@@ -116,4 +123,5 @@ if __name__ == "__main__":
     run(args.bin_dir.resolve(), True)
     if not args.quick_only:
         run(args.bin_dir.resolve(), False)
+        run(args.bin_dir.resolve(), False, close_active=True)
 # ROCLIC

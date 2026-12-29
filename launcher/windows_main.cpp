@@ -88,7 +88,7 @@ struct Launcher {
     vimp::WindowsLatency latency{};
     LONG lastSample = 0;
     HWND phase{}, leave{}, retries{};
-    bool leaving = false;
+    bool leaving = false, backgroundClient = false;
     vimp::WindowsLatency::Phase lastPhase = vimp::WindowsLatency::Phase::unknown;
     vimp::Desktop desktop{};
     HWND command{}, logs{}, details{}, diagnostics{};
@@ -237,6 +237,11 @@ HANDLE launch_console(Launcher &launcher, const std::filesystem::path &executabl
     command += L" --launcher-rtt " + launcher.latency.create();
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
+    const bool interactive = mode == 1 || mode == 2;
+    if (interactive) {
+        startup.dwFlags = STARTF_USESHOWWINDOW;
+        startup.wShowWindow = SW_SHOWMINNOACTIVE;
+    }
     PROCESS_INFORMATION process{};
     const auto directory = executable.parent_path();
     DWORD errorCode = 0;
@@ -244,7 +249,8 @@ HANDLE launch_console(Launcher &launcher, const std::filesystem::path &executabl
         JoinEnvironment environment(invitation);
         SecureZeroMemory(invitation.data(), invitation.size() * sizeof(wchar_t));
         if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE,
-                            CREATE_NEW_CONSOLE, nullptr, directory.c_str(), &startup, &process))
+                            interactive ? CREATE_NEW_CONSOLE : CREATE_NO_WINDOW,
+                            nullptr, directory.c_str(), &startup, &process))
             errorCode = GetLastError();
     }
     if (errorCode) {
@@ -254,6 +260,7 @@ HANDLE launch_console(Launcher &launcher, const std::filesystem::path &executabl
         return nullptr;
     }
     CloseHandle(process.hThread);
+    launcher.backgroundClient = !interactive;
     return process.hProcess;
 }
 
@@ -342,7 +349,8 @@ void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket =
     SetWindowTextW(launcher.invitation, L"");
     update_join_controls(launcher);
     SetWindowTextW(launcher.status, window ? L"Roleplay local. Cierra la ventana de VIMP para salir."
-                                          : L"Cliente abierto. La consola muestra el estado de conexión.");
+        : launcher.backgroundClient ? L"Cliente en segundo plano. Usa Desconectar para salir."
+                                    : L"Abre la consola minimizada para usar los controles.");
     try {
         if (const auto entry = vimp::bookmark_entry(host, port)) {
             launcher.bookmarks.remember(*entry);
@@ -606,15 +614,32 @@ LRESULT CALLBACK log_status(HWND control, UINT message, WPARAM wp, LPARAM lp, UI
 
 void diagnose(const Launcher &app) {
     const auto bin = sibling_client().parent_path();
-    std::wstring report = L"  VIMP  /  Windows x64\r\n\r\n";
+    const auto version = vimp::version;
+    std::wstring report = L"  VIMP " + std::wstring(version.begin(), version.end()) + L"  /  Windows x64\r\n";
     for (const auto *file : {L"vimp-client.exe", L"vimp-server.exe", L"vimp-resource.exe", L"updates.json"}) {
+        const bool client = std::wstring_view(file) == L"vimp-client.exe";
+        const auto path = bin / file;
         std::error_code error;
-        report += L"  " + std::wstring(file) +
-                  (std::filesystem::is_regular_file(bin / file,error) ? L"    ·    presente\r\n" : L"    ·    ausente\r\n");
+        const bool regular = std::filesystem::is_regular_file(path, error);
+        const auto size = regular ? std::filesystem::file_size(path, error) : 0;
+        const bool inaccessible = error && error != std::errc::no_such_file_or_directory;
+        if (client) {
+            if (inaccessible) report += L"  No se pudo consultar el cliente.";
+            else if (!regular) report += L"  Falta el cliente para conectar.";
+            else if (!size) report += L"  Cliente incompleto: archivo vacío.";
+            else report += L"  Cliente detectado. Integridad sin comprobar.";
+            report += L"\r\n\r\n";
+        }
+        report += L"  " + std::wstring(file) + L"    ·    ";
+        if (inaccessible) report += L"sin acceso";
+        else if (!regular) report += client ? L"ausente" : L"ausente (opcional)";
+        else if (!size) report += L"archivo vacío";
+        else report += std::to_wstring(1 + (size - 1) / 1024) + L" KiB";
+        report += L"\r\n";
     }
     report += app.desktop.portable ? L"  Roleplay de prueba disponible" : L"  Sin paquete de prueba integrado";
+    report += L"\r\n\r\n  Abre Descargas y reparación para elegir el paquete correspondiente.";
     report += L"\r\n\r\n  Carpeta del launcher\r\n  " + bin.wstring();
-    report += L"\r\n\r\n  Para reparar la Alpha instalada, cierra VIMP y vuelve a abrir VIMP-Setup.exe.";
     const auto panel = vimp::operator_panel(field_text(app.directory));
     SetDlgItemTextW(app.window,329,panel.empty() ? L"Revisa la URL en Servidores." : panel.c_str());
     EnableWindow(GetDlgItem(app.window,328),panel == L"http://127.0.0.1:30201/panel");
@@ -1327,6 +1352,13 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
         }
         break;
     case WM_CLOSE:
+        if (launcher->client && launcher->backgroundClient) {
+            launcher->closing = true;
+            launcher->latency.request_disconnect();
+            EnableWindow(window, FALSE);
+            SetWindowTextW(launcher->status, L"Cerrando la sesión en segundo plano…");
+            return 0;
+        }
         if (launcher->roleplay.active()) {
             launcher->closing = true;
             launcher->roleplay.stop();
@@ -1383,6 +1415,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             GetExitCodeProcess(launcher->client, &code);
             CloseHandle(launcher->client);
             launcher->client = nullptr;
+            launcher->backgroundClient = false;
             const bool roleplay = launcher->roleplay.active();
             launcher->roleplay.reset();
             if (launcher->closing) {

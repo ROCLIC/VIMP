@@ -26,17 +26,17 @@ En **Ajustes**, elige entre cero y cinco reintentos para las próximas conexione
 
 ## Instalador de prueba de la interfaz
 
-El instalador privado VIMP-Preview-Setup.exe se genera para una compilación concreta, como c51638a o 51f9ad2. Comprueba su suma con VIMP-Preview-Setup-SHA256.txt. Guarda el asistente en una carpeta local privada con permisos de escritura. La cabecera debe indicar **VISTA PREVIA** y la revisión que vas a instalar. No tiene firma de producción.
+El instalador de prueba VIMP-Preview-Setup.exe se genera para una compilación concreta, como c51638a o 51f9ad2. Comprueba su suma con VIMP-Preview-Setup-SHA256.txt. Guarda el asistente en una carpeta local privada con permisos de escritura. La cabecera debe indicar **VISTA PREVIA** y la revisión que vas a instalar. No tiene firma de producción.
 
 Al pulsar **Instalar**, crea una carpeta y un acceso para esa revisión, por ejemplo VIMP-preview-c51638a y VIMP Preview c51638a.lnk, junto al asistente, incluso al abrirlo sin argumentos. Usa **Abrir VIMP** para verificar y abrir la aplicación. Cierra VIMP y vuelve a ejecutar el asistente desde la misma carpeta para reparar o desinstalar. La Alpha pública conserva sus archivos y su acceso. El perfil de Windows sigue compartiendo las preferencias del launcher. No ejecutes ambas versiones a la vez.
 
 ## Instalar en Windows x64
 
-1. Pulsa **Descargar para Windows** en la [portada](https://vimp-roclic.pages.dev/). Elige VIMP-Setup.exe en el verificador de [Descargas](https://vimp-roclic.pages.dev/descargas/) y selecciona el archivo guardado. Si la suma difiere, descártalo. Esta Alpha carece de firma Authenticode. La suma permite comparar archivos y no certifica al editor.
-2. En un equipo con .NET Framework 4.8 y WebView2 Runtime, abre el instalador y pulsa **Instalar**. El destino es %LOCALAPPDATA%\Programs\VIMP\Alpha-0.1.11. No se solicita elevación. El instalador incluye los ejecutables y funciona sin descargar dependencias.
-3. Pulsa **Abrir VIMP**, mantén **Observar** y pulsa **Probar Roleplay**. Para volver, busca **VIMP Launcher 0.1.11** en Inicio.
+1. Desde [Descargas](https://vimp-roclic.pages.dev/descargas/), elige VIMP-Preview-Setup.exe y comprueba su suma en el verificador. Si difiere o el antivirus lo bloquea, no lo ejecutes. Esta vista previa carece de firma de producción.
+2. Para la vista previa, sigue los pasos de la sección anterior. Para el ZIP portátil, sigue la sección siguiente. Conserva una copia de tus datos antes de reparar.
+3. Si usas una instalación antigua, conserva sus archivos y cualquier carpeta Anterior-… por separado. El instalador original fue retirado. Evita mezclar archivos de distintas revisiones.
 
-Conserva VIMP-Setup.exe. Cierra VIMP y vuelve a ejecutar el instalador para **Reparar** o **Desinstalar**. La reparación repone toda la versión y deja la instalación anterior en una carpeta Anterior-… junto al destino. Recupera tus datos de esa copia si los necesitas. La desinstalación requiere confirmación y conserva preferencias, copias, archivos añadidos y archivos modificados. Si quedan archivos en el destino tras desinstalar, guárdalos en otro lugar antes de reinstalar. El asistente rechaza una carpeta sin su marcador. No hay entrada en Aplicaciones instaladas de Windows.
+En la rama de desarrollo, **Ajustes → Revisar instalación** distingue un cliente ausente, vacío o detectado y muestra tamaños en KiB. El servidor, la herramienta de recursos y updates.json son opcionales para la conexión básica. El tamaño no valida la firma. **Descargas y reparación** abre la página oficial.
 
 ## Primera partida en la Alpha 0.1.11
 
@@ -72,15 +72,13 @@ Los favoritos y el historial se guardan por usuario en
 El campo de invitación se utiliza solo para iniciar la conexión.
 
 **Observar** sigue el estado del mundo. **Caminar** controla un personaje y
-**Conducir** solicita un vehículo disponible al conectar. El cliente se abre en una consola
-con los controles descritos en la [partida de prueba](ALPHA.md).
+**Conducir** solicita un vehículo disponible al conectar. En la rama de desarrollo, Observar se inicia en segundo plano sin ventana de consola. Caminar y Conducir solicitan una consola minimizada para conservar los [controles de teclado](ALPHA.md). Ábrela desde la barra de tareas para mover al personaje.
 Con los binarios de `main`, en **Caminar** o **Conducir** puedes pulsar **E** para
 sentarte al volante, **P** para viajar como pasajero y **F** para salir del coche.
 [Prueba con dos clientes](ADAPTER.md#flota-de-prueba-y-recuperación).
 
 El launcher busca `vimp-client.exe` junto a su propio ejecutable. Conserva ambos
-archivos en la carpeta `bin`. Puedes cerrar el launcher mientras el cliente
-está abierto. Si el cliente se cierra, el botón permite abrir una nueva sesión.
+archivos en la carpeta `bin`. Al cerrar el launcher en Observar se solicita la desconexión y se espera la salida del cliente. Los modos interactivos pueden seguir abiertos en su propia consola. Si el cliente se cierra, el botón permite abrir una nueva sesión.
 
 La prueba de Windows abre la ventana, comprueba que el puerto cero se rechaza,
 filtra un directorio real, verifica la selección al volver a consultarlo y conecta mediante el
