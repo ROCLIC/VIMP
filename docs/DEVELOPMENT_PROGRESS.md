@@ -2,7 +2,8 @@
 
 ## Launcher portable f6d5885
 
-Windows x64, sin firma de producción. SHA-256 del asistente 92501ccad6b09defc9b1d38f7ea645d9cac690168251434b8b716389c18a35ac.
+Windows x64, sin firma de producción. SHA-256 del asistente 852126b449d27ea2b691c328adb44744cc38d75186b650bd36fc05bec6ce944d.
+El primer asistente (92501cca) conservaba tres huellas antiguas y bloqueaba Probar Roleplay. Volver a descargar en una carpeta nueva. Ahora build_setup comprueba cada entrada del manifiesto antes de generar el asistente. La prueba negativa reproduce el rechazo. El paquete corregido abre una partida local con el runtime incluido, muestra ping y permite desconectar y desinstalar.
 El ensayo de instalación verificó 210 archivos, acceso directo, apertura, rollback, reparación y desinstalación.
 Ejecutar tests/launcher_connect.py --bin-dir en ambas carpetas bin. En el paquete, Inicio enfoca Probar Roleplay y se vuelve al directorio desde Favoritos mediante el selector. En desarrollo se conserva Buscar servidores. Ambos recorridos pasaron con servidor local, incluida la salida al cerrar en Observar.
 

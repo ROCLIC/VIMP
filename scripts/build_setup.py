@@ -1,6 +1,9 @@
 # ROCLIC
 """Build the offline installer from the pinned Alpha or an isolated preview ZIP."""
 import argparse
+import io
+import json
+import zipfile
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -9,7 +12,7 @@ import tempfile
 
 DIGEST = "8c96466146da73e02c59508d56d92b379e7943fc46829c97d95bbd2d3d1b87af"
 PREVIEWS = {
-    "ac14dd2b7e6b2e5b0536e75b5ac75cba269a4b3ebc46d4ad06ca0879a8b10de6": "f6d5885",
+    "3ea256ada22d3e79779839435984c8b846488945dafedc8e6bfe350318bd5893": "f6d5885",
     "3d7369d4cb7fde143ddc537c61d4ff1677b38509db2411ed80f2f4dd875a2a2b": "51f9ad2",
     "dc1cdfe880090b93a16899d825de0dc1b735140b72a9bc47df7ad2970b80e659": "c51638a",
 }
@@ -26,6 +29,14 @@ def build(package, target, *, preview=False):
     revision = PREVIEWS.get(digest, "") if preview else ""
     if (preview and not revision) or (not preview and digest != DIGEST):
         raise ValueError("Unexpected Windows x64 ZIP for the selected channel")
+    if preview:
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            prefix = "VIMP-0.1.11-windows-x64/"
+            manifest = json.loads(archive.read(prefix + "sdk/nui/windows-x64/launcher.json"))
+            for name, expected in manifest["files"].items():
+                member = manifest["python"] if name == "python" else name
+                if sha256(archive.read(prefix + member)).hexdigest() != expected:
+                    raise ValueError(f"Stale launcher manifest entry: {member}")
     target.mkdir(parents=True)
     exe = target / ("VIMP-Preview-Setup.exe" if preview else "VIMP-Setup.exe")
     # ROCLIC
