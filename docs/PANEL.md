@@ -197,3 +197,7 @@ En **Acceso al servidor privado** añade los nombres de las invitaciones y pulsa
 The existing `moderate` permission controls reading and writing the list. `POST /v1/admin/managed/moderate` accepts exactly `{"action":"restrict"}` or `{"action":"unrestrict"}` for policy changes and `{"action":"allow","name":"Harbor"}` or `{"action":"disallow","name":"Harbor"}` for membership. The service resolves the scope from the managed instance. Duplicate operations return 409. Writes use the existing CSRF checks and transactional audit trail. The private managed snapshot includes `allowlist.enabled` and sorted `allowlist.players` for moderators. Access reads share the existing moderation audit event `managed/bans/read`.
 
 Open the directory database with the current service before starting the dedicated reader. The migration adds two tables and keeps existing entries unrestricted. A scope accepts up to 1024 distinct names, trimmed and case-folded in printable ASCII.
+
+## Acuse de comandos
+
+El servidor avisa al hilo de archivos en cuanto tiene una muestra para publicar. Si no hay una muestra nueva, el hilo sigue comprobando el archivo de solicitudes en intervalos de 50 ms. El supervisor conserva el identificador de secuencia, el plazo y la comprobación de generación. Para un comando de Lua, la aceptación significa que el recurso recibió el evento en su cola. El efecto del comando se debe comprobar por separado. Ver [mediciones locales](BENCHMARK_RESULTS.md#servicios-locales-y-launcher).

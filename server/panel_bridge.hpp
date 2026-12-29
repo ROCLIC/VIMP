@@ -4,6 +4,7 @@
 #include "engine/core/process_usage.hpp"
 #include "engine/resources/resource_manager.hpp"
 #include <chrono>
+#include <condition_variable>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -27,6 +28,7 @@ class PanelBridge {
     };
     std::filesystem::path directory_;
     std::mutex lock_;
+    std::condition_variable frameReady_;
     std::optional<Json> request_;
     std::optional<Frame> frame_;
     Time::time_point next_{};
@@ -115,7 +117,9 @@ class PanelBridge {
             } catch (const std::exception &) {
                 // The supervisor may be replacing its bounded request file.
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            // Poll the request file on idle intervals, but publish a pending acknowledgement immediately.
+            std::unique_lock guard(lock_);
+            frameReady_.wait_for(guard, std::chrono::milliseconds(50), [this] { return frame_.has_value(); });
         }
     }
 
@@ -172,8 +176,11 @@ class PanelBridge {
         received_ = stats.receivedMessages;
         sentBytes_ = stats.worldFragmentBytes;
         previous_ = now;
-        const std::lock_guard guard(lock_);
-        frame_ = std::move(sample);
+        {
+            const std::lock_guard guard(lock_);
+            frame_ = std::move(sample);
+        }
+        frameReady_.notify_one();
     }
 };
 } // namespace vimp

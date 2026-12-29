@@ -7,6 +7,7 @@ from pathlib import Path
 import socket
 import sys
 import tempfile
+from time import perf_counter_ns
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services"))
@@ -21,8 +22,19 @@ def write_harbor(assets):
     (resource / "resource.json").write_text(json.dumps({"name": "harbor", "script": "main.lua"}))
     (resource / "main.lua").write_text("""
 function on_start() commands.listen("echo") console.info("harbor ready") end
+-- A burst may exceed the resource log quota. Preserve every command in dispatch order.
+local pending, head, tail = {}, 1, 0
 function on_command(name, value)
-    if name == "echo" then console.info("received " .. value) end
+    if name == "echo" then
+        tail = tail + 1
+        pending[tail] = value
+    end
+end
+function on_tick()
+    while head <= tail and console.info("received " .. pending[head]) do
+        pending[head] = nil
+        head = head + 1
+    end
 end
 """)
 
@@ -81,11 +93,15 @@ def contention(server, generation):
 def concurrent(server, generation):
     def send(index):
         argument = f"message-{index}"
-        return echo(server, generation, argument), argument
+        start = perf_counter_ns()
+        sequence = echo(server, generation, argument)
+        return sequence, argument, perf_counter_ns() - start
     with ThreadPoolExecutor(max_workers=4) as workers:
         received = sorted(workers.map(send, range(12)))
-    assert [seq for seq, _ in received] == list(range(1, 13))
-    check_output(server, [argument for _, argument in received])
+    assert [seq for seq, _, _ in received] == list(range(1, 13))
+    check_output(server, [argument for _, argument, _ in received])
+    print(json.dumps({"commands": len(received), "workers": 4,
+                      "control_ns": [elapsed for _, _, elapsed in received]}))
 
 
 def rejection(server, generation):
