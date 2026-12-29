@@ -940,7 +940,7 @@ void initialize_controls(Launcher &launcher) {
     EnableWindow(launcher.quick, FALSE);
     try {
         launcher.bookmarks.load();
-        SendMessageW(launcher.retries, CB_SETCURSEL, launcher.bookmarks.public_retries(), 0);
+        SendMessageW(launcher.retries, CB_SETCURSEL, static_cast<WPARAM>(launcher.bookmarks.public_retries()), 0);
         update_home_counts(launcher);
         std::size_t index = 0;
         for (auto control : {launcher.mode, launcher.occupancy, launcher.language, launcher.category}) {
@@ -1216,7 +1216,7 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
                 launcher->bookmarks.save_public_retries(static_cast<int>(count));
                 SetWindowTextW(launcher->status, L"Preferencia de reintentos guardada.");
             } catch (const std::exception &) {
-                SendMessageW(launcher->retries, CB_SETCURSEL, launcher->bookmarks.public_retries(), 0);
+                SendMessageW(launcher->retries, CB_SETCURSEL, static_cast<WPARAM>(launcher->bookmarks.public_retries()), 0);
                 SetWindowTextW(launcher->status, L"No se pudo guardar. Se mantiene el ajuste anterior.");
             }
             return 0;
