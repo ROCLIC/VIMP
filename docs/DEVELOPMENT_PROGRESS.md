@@ -4,6 +4,8 @@
 
 La revisión e07fa91 pasó los cuatro flujos de CI. Se repitió Harbor con los perfiles activados. Se añadieron [mediciones locales](BENCHMARK_RESULTS.md#servicios-locales-y-launcher) de filtros del launcher, directorio, sesiones y comandos del panel. La publicación del acuse despierta al hilo de archivos. El ensayo de concurrencia conserva el límite de ocho mensajes de registro por segundo y comprueba el orden de todos los comandos. El contrato de persistencia verifica el saldo y el destinatario desde una tercera conexión tras cerrar las dos escritoras. Se repitió 30 veces con SQLite en Windows. La misma prueba se exige en los contratos de PostgreSQL, MySQL y MariaDB en CI.
 
+Los tres trabajos de almacenamiento de 5a3e521 aprobaron 17 pruebas por proveedor, pero el recuento posterior seguía esperando solo los 129 valores originales. La comprobación conserva ese recuento fuera de trade y exige 131 en total, incluidos saldo de origen y un solo destinatario. El archivo restaurado se compara byte a byte con el original.
+
 ## Estabilidad y compatibilidad del transporte
 
 La referencia 1907f1e superó el [presupuesto de Harbor](BENCHMARK_RESULTS.md#harbor-y-memoria-en-seis-rondas). El motor ahora distingue compresión negociada, puesta en cola y recepción efectiva. Se verificaron ocho sesiones en [dos matrices](COMPATIBILITY_MATRIX.md#contadores-de-fragmentos) y dos [ensayos con interrupciones](NETWORKING.md#recepción-bajo-interrupción). El trabajo de CI exige recepción comprimida por cliente en la prueba sostenida. Se ampliaron los ensayos del adaptador simulado y de los recursos Lua. Los datos se encuentran en [resultados](BENCHMARK_RESULTS.md#coste-del-adaptador-simulado).
