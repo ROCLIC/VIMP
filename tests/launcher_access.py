@@ -161,6 +161,8 @@ foreach ($id in @(""" + handles + """)) {
     names = (root / "names.txt").read_bytes().splitlines()
     print(names)
     assert names[1:4] == [b"Puerto", b"Nombre del jugador", b"Modo de juego"]
+    assert names[fields.index(311)] == b"Favoritos (0)"
+    assert names[fields.index(312)] == b"Recientes (0)"
     assert b"missing" not in names
     assert len(names) == len(set(names)) == len(fields)
 # ROCLIC

@@ -5,6 +5,7 @@
 #include <shlwapi.h>
 #include <gdiplus.h>
 #include <algorithm>
+#include <cwchar>
 #include <stdexcept>
 
 namespace vimp {
@@ -272,7 +273,20 @@ void Desktop::draw(const DRAWITEMSTRUCT &item) const {
             constexpr const wchar_t *symbols[]{L"\uE734",L"\uE81C",L"\uE968"};
             constexpr COLORREF colors[]{pink,aqua,coral};
             text(dc,icon,{scale(20),0,scale(54),r.bottom},symbols[k],colors[k],DT_CENTER);
-            text(dc,strong,{scale(68),scale(19),r.right-scale(34),scale(51)},caption,bright);
+            // Keep the native name intact for assistive technology. Split only the paint buffer.
+            auto titleRight = r.right - scale(34);
+            if (k < 2) {
+                auto *open = std::wcschr(caption, L'(');
+                auto *close = std::wcschr(caption, L')');
+                if (open && close && open < close) {
+                    *open = *close = 0;
+                    const RECT badge{r.right-scale(86),scale(22),r.right-scale(42),scale(48)};
+                    tile(dc,badge,base,colors[k],scale(18));
+                    text(dc,strong,badge,open+1,colors[k],DT_CENTER);
+                    titleRight = badge.left - scale(6);
+                }
+            }
+            text(dc,strong,{scale(68),scale(19),titleRight,scale(51)},caption,bright);
             text(dc,captionFont,{scale(68),scale(47),r.right-scale(32),scale(76)},descriptions[k],muted);
             text(dc,strong,{r.right-scale(32),0,r.right,r.bottom},k == 2 ? L"↗" : L"→",muted);
         } else {

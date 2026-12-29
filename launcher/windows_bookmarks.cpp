@@ -15,6 +15,7 @@ constexpr std::size_t max_entries = 20;
 struct Bookmarks {
     std::vector<DirectoryEntry> favorites, history, quick;
     WindowsBookmarks::Preferences choices{};
+    int publicRetries{};
 };
 
 bool same_endpoint(const DirectoryEntry &left, const DirectoryEntry &right) {
@@ -95,6 +96,9 @@ Bookmarks read_settings(const std::filesystem::path &file) {
     if (quick.size() > 1)
         throw std::runtime_error("Invalid Quick Join target");
     Bookmarks result{read_entries(parsed.at("favorites")), read_entries(parsed.at("history")), std::move(quick)};
+    if (const auto value = parsed.find("publicRetries"); value != parsed.end() &&
+        value->is_number_unsigned() && value->get<std::uint64_t>() <= 5)
+        result.publicRetries = value->get<int>();
     if (parsed.contains("choices")) {
         const auto &values = parsed.at("choices");
         constexpr std::array maxima{2, 3, 5, 3};
@@ -121,6 +125,7 @@ nlohmann::json write_entries(const std::vector<DirectoryEntry> &entries) {
 void write_settings(const std::filesystem::path &file, const Bookmarks &settings) {
     std::filesystem::create_directories(file.parent_path());
     const nlohmann::json data{{"version", 1}, {"choices", settings.choices}, {"quick", write_entries(settings.quick)},
+                              {"publicRetries", settings.publicRetries},
                               {"favorites", write_entries(settings.favorites)},
                               {"history", write_entries(settings.history)}};
     const auto bytes = data.dump(2) + '\n';
@@ -174,9 +179,21 @@ std::optional<DirectoryEntry> bookmark_entry(std::wstring_view host, std::wstrin
 void WindowsBookmarks::load() {
     auto saved = read_settings(settings_file());
     preferences_ = saved.choices;
+    publicRetries_ = saved.publicRetries;
     favorites_ = std::move(saved.favorites);
     history_ = std::move(saved.history);
     quick_ = saved.quick.empty() ? std::optional<DirectoryEntry>{} : saved.quick.front();
+}
+
+void WindowsBookmarks::save_public_retries(int retries) {
+    if (retries < 0 || retries > 5)
+        throw std::invalid_argument("Invalid public retry count");
+    const SaveLock lock;
+    const auto file = settings_file();
+    auto saved = read_settings(file);
+    saved.publicRetries = retries;
+    write_settings(file, saved);
+    publicRetries_ = retries;
 }
 
 void WindowsBookmarks::save_preferences(const Preferences &choices) {

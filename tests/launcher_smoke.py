@@ -214,6 +214,18 @@ def main():
             launcher = subprocess.Popen(launcher_command, startupinfo=start, cwd=folder, env=launcher_env)
             window = eventually(lambda: find_window(launcher.pid))
             button = eventually(lambda: user32.GetDlgItem(window, 1))
+            def check_cards(favorites, recent):
+                for item, title, count in ((311, "Favoritos", favorites), (312, "Recientes", recent)):
+                    buf = create_unicode_buffer(64)
+                    send(user32.GetDlgItem(window, item), 0x000D, len(buf), cast(buf, c_void_p).value)
+                    assert buf.value == f"{title} ({count})", buf.value
+
+            check_cards(0, 0)
+            retries = user32.GetDlgItem(window, 335)
+            assert send(retries, 0x0147) == 0
+            assert send(retries, 0x014E, 3) == 3
+            send(window, 0x0111, (1 << 16) | 335, retries)
+            assert json.loads(settings_file.read_bytes())["publicRetries"] == 3
             port_field = user32.GetDlgItem(window, 102)
             name_field = user32.GetDlgItem(window, 103)
             status = user32.GetDlgItem(window, 105)
@@ -249,6 +261,7 @@ def main():
             endpoint = {"host": "127.0.0.1", "port": str(port)}
             set_text(search_field, "")
             send(window, 0x0111, 112, user32.GetDlgItem(window, 112))
+            check_cards(1, 0)
             assert json.loads(settings_file.read_text(encoding="utf-8"))["favorites"] == [endpoint]
             select_view(window, 1)
             assert send(server_list, 0x0146) == 1
@@ -271,6 +284,7 @@ def main():
             saved = json.loads(settings_file.read_text(encoding="utf-8"))
             assert invitation not in json.dumps(saved)
             assert send(user32.GetDlgItem(window, 109), 0x000E) == 0
+            check_cards(1, 1)
             assert saved["history"] == saved["favorites"] == [endpoint], saved
             eventually(lambda: f"[AUTH] Session 1 verified for {name}" in log.read_text(encoding="utf-8"))
             assert server.wait(timeout=6) == 0
@@ -286,12 +300,19 @@ def main():
             assert send(server_list, 0x0146) == 1
             assert send(server_list, 0x014E, 0) == 0
             send(window, 0x0111, (1 << 16) | 108, server_list)
+            retries = user32.GetDlgItem(window, 335)
+            assert send(retries, 0x0147) == 3
             # A previous interrupted save may have left a file under a recycled process ID.
             stale = settings_file.with_name(f"{settings_file.name}.{launcher.pid}.tmp")
+            check_cards(1, 1)
             stale.write_bytes(b"previous-save")
             original = settings_file.read_bytes()
             with settings_file.open("rb") as locked:
+                assert send(retries, 0x014E, 5) == 5
+                send(window, 0x0111, (1 << 16) | 335, retries)
+                assert send(retries, 0x0147) == 3
                 send(window, 0x0111, 112, user32.GetDlgItem(window, 112))
+                check_cards(1, 1)
                 assert locked.read() == original and settings_file.read_bytes() == original
                 assert send(server_list, 0x0146) == 1
                 assert stale.read_bytes() == b"previous-save"
@@ -301,10 +322,24 @@ def main():
             assert stale.read_bytes() == b"previous-save"
             assert list(settings_file.parent.glob("launcher-servers.json.*.tmp")) == [stale]
             saved = json.loads(settings_file.read_text(encoding="utf-8"))
+            check_cards(0, 1)
+            assert saved["publicRetries"] == 3 and len(saved["choices"]) == 4
             assert saved["favorites"] == [] and saved["history"] == [endpoint], saved
             check_directory_validation(window)
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             assert launcher.wait(timeout=5) == 0
+            legacy = {k: v for k, v in saved.items() if k != "publicRetries"}
+            for extra in ({}, {"publicRetries": 6}, {"publicRetries": True}, {"publicRetries": 2.5}):
+                stored = json.dumps({**legacy, **extra}).encode()
+                settings_file.write_bytes(stored)
+                launcher = subprocess.Popen(launcher_command, startupinfo=start, cwd=folder, env=launcher_env)
+                window = eventually(lambda: find_window(launcher.pid))
+                retries = eventually(lambda: user32.GetDlgItem(window, 335))
+                check_cards(0, 1)
+                assert send(retries, 0x0147) == 0
+                assert user32.PostMessageW(window, 0x0010, 0, 0)
+                assert launcher.wait(timeout=5) == 0
+                assert settings_file.read_bytes() == stored
         finally:
             stop(server)
             if launcher is not None:

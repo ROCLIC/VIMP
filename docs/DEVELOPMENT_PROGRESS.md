@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Inicio del launcher y preferencias de reconexión
+
+Base 66e2487. La prueba de Inicio falló al recibir solo Favoritos como nombre del botón. Se añadieron indicadores a las tarjetas de Favoritos y Recientes y se validaron los nombres con Windows UI Automation. El contador se actualiza tras guardar, quitar y reiniciar. No se muestran direcciones en Inicio. En Ajustes, el selector de reintentos públicos conserva el valor entre sesiones. El ensayo local cubre perfil anterior, valores fuera de rango, booleanos, decimales y archivo bloqueado. Se conserva el formato de choices y el valor predeterminado cero. Las cuatro pruebas del launcher pasaron en 17,86 s en Windows LLVM-MinGW Release. Quedan pendientes la distribución firmada y la validación en equipo limpio.
+
 ## Laboratorio de escenarios · captura reproducible
 
 En 2497e35 la suite Windows LLVM-MinGW dio 56/57. El primer fotograma de la órbita alternaba entre 3000 mm y 2978 mm en X. Se reprodujo la divergencia al retrasar 8 ms el recurso de fallo mediante una sonda de líneas. Al consumir el turno de 5 ms, el planificador aplazaba la órbita hasta el siguiente turno. El laboratorio consultaba el mundo antes de completar ese trabajo.

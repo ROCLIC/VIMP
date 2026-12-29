@@ -257,6 +257,15 @@ HANDLE launch_console(Launcher &launcher, const std::filesystem::path &executabl
     return process.hProcess;
 }
 
+void update_home_counts(const Launcher &launcher) {
+    const auto update = [&](int id, const wchar_t *title, std::size_t count) {
+        const auto caption = std::wstring(title) + L" (" + std::to_wstring(count) + L")";
+        SetDlgItemTextW(launcher.window, id, caption.c_str());
+    };
+    update(311, L"Favoritos", launcher.bookmarks.favorites().size());
+    update(312, L"Recientes", launcher.bookmarks.history().size());
+}
+
 void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket = std::nullopt,
                    bool window = false) {
     if (launcher.client || launcher.requestingTicket.valid())
@@ -337,6 +346,7 @@ void launch_client(Launcher &launcher, std::optional<std::wstring> localTicket =
     try {
         if (const auto entry = vimp::bookmark_entry(host, port)) {
             launcher.bookmarks.remember(*entry);
+            update_home_counts(launcher);
             if (server_view(launcher) == history_view)
                 filter_servers(launcher, &*entry);
         }
@@ -564,6 +574,7 @@ void toggle_favorite(Launcher &launcher) {
         return;
     }
     launcher.bookmarks.toggle_favorite(*entry);
+    update_home_counts(launcher);
     if (server_view(launcher) == favorites_view)
         filter_servers(launcher, &*entry);
     const auto &favorites = launcher.bookmarks.favorites();
@@ -904,6 +915,8 @@ void initialize_controls(Launcher &launcher) {
     EnableWindow(launcher.quick, FALSE);
     try {
         launcher.bookmarks.load();
+        SendMessageW(launcher.retries, CB_SETCURSEL, launcher.bookmarks.public_retries(), 0);
+        update_home_counts(launcher);
         std::size_t index = 0;
         for (auto control : {launcher.mode, launcher.occupancy, launcher.language, launcher.category}) {
             const auto value = launcher.bookmarks.preferences()[index++];
@@ -1170,6 +1183,17 @@ LRESULT CALLBACK handle_window(HWND window, UINT message, WPARAM wparam, LPARAM 
             GetWindowTextLengthW(launcher->invitation)) {
             SetWindowTextW(launcher->invitation, L"");
             SetWindowTextW(launcher->status, L"Destino o jugador cambiado. Introduce de nuevo la invitación.");
+            return 0;
+        }
+        if (HIWORD(wparam) == CBN_SELCHANGE && LOWORD(wparam) == 335) {
+            try {
+                const auto count = SendMessageW(launcher->retries, CB_GETCURSEL, 0, 0);
+                launcher->bookmarks.save_public_retries(static_cast<int>(count));
+                SetWindowTextW(launcher->status, L"Preferencia de reintentos guardada.");
+            } catch (const std::exception &) {
+                SendMessageW(launcher->retries, CB_SETCURSEL, launcher->bookmarks.public_retries(), 0);
+                SetWindowTextW(launcher->status, L"No se pudo guardar. Se mantiene el ajuste anterior.");
+            }
             return 0;
         }
         if (HIWORD(wparam) == CBN_SELCHANGE && (LOWORD(wparam) == 104 || LOWORD(wparam) == 118 ||
