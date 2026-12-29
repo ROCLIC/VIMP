@@ -8,6 +8,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 DIGEST = "8c96466146da73e02c59508d56d92b379e7943fc46829c97d95bbd2d3d1b87af"
@@ -17,6 +18,42 @@ PREVIEWS = {
     "dc1cdfe880090b93a16899d825de0dc1b735140b72a9bc47df7ad2970b80e659": "c51638a",
 }
 SOURCE = Path(__file__).resolve().parents[1] / "launcher/setup"
+
+
+# Required by the portable Windows launcher, including files outside the two scanned trees.
+REQUIRED = frozenset({
+    "python", "bin/vimp-server.exe", "bin/vimp-client.exe", "bin/vimp-resource.exe",
+    "sdk/roleplay_demo.py", "services/game_invite.py", "services/status_file.py",
+    "services/private_file.py", "sdk/nui_preview.py", "sdk/nui/bridge.js", "sdk/nui/windows.js",
+    *("sdk/nui/windows-x64/" + name for name in ("vimp-window.exe", "WebView2Loader.dll",
+       "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll")),
+    *("examples/roleplay/client/rp/" + name for name in
+      ("resource.json", "client.lua", "index.html", "app.js", "theme.css")),
+})
+
+
+def verify_preview(payload):
+    prefix = "VIMP-0.1.11-windows-x64/"
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        members = [item.filename for item in archive.infolist() if not item.is_dir()]
+        if len({name.casefold() for name in members}) != len(members):
+            raise ValueError("Duplicate Windows archive member")
+        paths = {name.removeprefix(prefix) for name in members if name.startswith(prefix)}
+        manifest = json.loads(archive.read(prefix + "sdk/nui/windows-x64/launcher.json"))
+        files = manifest["files"]
+        if manifest["python"] != "runtime/python.exe" or not REQUIRED.issubset(files):
+            raise ValueError("Incomplete portable launcher manifest")
+        for folder in ("runtime/", "examples/roleplay/resources/"):
+            actual = {name for name in paths if name.startswith(folder)}
+            if not actual or actual != {name for name in files if name.startswith(folder)}:
+                raise ValueError(f"Incomplete portable tree: {folder}")
+        if any(name.startswith("examples/roleplay/client/") and
+               not name.startswith("examples/roleplay/client/rp/") for name in paths):
+            raise ValueError("Unexpected client resource")
+        for name, expected in files.items():
+            member = manifest["python"] if name == "python" else name
+            if member not in paths or sha256(archive.read(prefix + member)).hexdigest() != expected:
+                raise ValueError(f"Stale launcher manifest entry: {member}")
 
 
 def build(package, target, *, preview=False):
@@ -30,13 +67,7 @@ def build(package, target, *, preview=False):
     if (preview and not revision) or (not preview and digest != DIGEST):
         raise ValueError("Unexpected Windows x64 ZIP for the selected channel")
     if preview:
-        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-            prefix = "VIMP-0.1.11-windows-x64/"
-            manifest = json.loads(archive.read(prefix + "sdk/nui/windows-x64/launcher.json"))
-            for name, expected in manifest["files"].items():
-                member = manifest["python"] if name == "python" else name
-                if sha256(archive.read(prefix + member)).hexdigest() != expected:
-                    raise ValueError(f"Stale launcher manifest entry: {member}")
+        verify_preview(payload)
     target.mkdir(parents=True)
     exe = target / ("VIMP-Preview-Setup.exe" if preview else "VIMP-Setup.exe")
     # ROCLIC
@@ -60,11 +91,40 @@ def build(package, target, *, preview=False):
     print(checksum.strip())
 
 
+def validate_preview(package, target):
+    """Keep the executable and checksum private until both Windows suites succeed."""
+    if os.name != "nt" or target.exists():
+        raise ValueError("Use Windows and a new output directory")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tests = SOURCE.parents[1] / "tests"
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix="preview-check-") as work:
+        stage = Path(work) / "output"
+        # Run the suites against the exact input checked by build, even if the source moves.
+        snapshot = Path(work) / "VIMP-0.1.11-windows-x64.zip"
+        with package.open("rb") as stream:
+            snapshot.write_bytes(stream.read(25 * 1024 * 1024 + 1))
+        build(snapshot, stage, preview=True)
+        setup = stage / "VIMP-Preview-Setup.exe"
+        subprocess.run([sys.executable, "-B", tests / "portable_launcher.py", snapshot],
+                       check=True, timeout=300)
+        subprocess.run([sys.executable, "-B", tests / "setup_windows.py", "--preview", setup, snapshot],
+                       check=True, timeout=300)
+        stage.rename(target)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--preview", action="store_true", help="Build a pinned portable-only preview")
+    channel = parser.add_mutually_exclusive_group()
+    channel.add_argument("--validate-preview", action="store_true",
+                         help="Test the portable ZIP and installer before exporting a preview")
+    channel.add_argument("--preview", action="store_true", help="Build a pinned portable-only preview")
     options = parser.parse_args()
-    build(options.package.resolve(strict=True), options.output.resolve(), preview=options.preview)
+    package = options.package.resolve(strict=True)
+    output = options.output.resolve()
+    if options.validate_preview:
+        validate_preview(package, output)
+    else:
+        build(package, output, preview=options.preview)
 # ROCLIC

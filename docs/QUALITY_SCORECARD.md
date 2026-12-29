@@ -32,7 +32,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga prolongada y versiones anteriores |
 | 8 Recursos | 5 | 10 | ITNDR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Coste bajo carga y recuperación tras pérdida de alimentación |
 | 9 SDK | 6 | 10 | ITNDMR · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Versionado de diagnósticos y proyectos de terceros |
-| 10 Launcher | 4 | 10 | ITND · launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
+| 10 Launcher | 5 | 10 | ITNDR · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
 | 11 Directorio | 5 | 10 | ITNDR · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
 | 12 Panel | 5 | 10 | ITNDR · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación ante caída después del despacho y carga concurrente |
 | 13 Cuentas | 5 | 10 | ITNDR · directory-contract, dos sesiones revocadas y una ajena preservada, DIRECTORY | Pruebas multidispositivo en red y recuperación pública |
@@ -46,3 +46,5 @@ En `f8482cd` entidades y sincronización pasan de 5 a 6 por R. Adaptadores pasa 
 En `8d5b63e`, QA pasa de 5 a 6 por R. La [CI, recuperación y documentación](VALIDATION.md#segundo-ciclo-de-ci) coinciden en la misma revisión. El [ensayo local de seis rondas](BENCHMARK_RESULTS.md#evolución-2--seis-rondas-en-el-puerto) satisface sus límites internos. La muestra inicial de ticks y la carga local uniforme limitan su alcance. Se conserva L pendiente.
 
 Se conservan las [actas anteriores](BLOCK_STATUS.md). Sus totales corresponden a alcances distintos. Ninguna nota acredita rendimiento por Internet ni integración con un juego.
+
+Launcher pasa de 4 a 5 por R. La prueba de [empaquetado](DEVELOPMENT_PROGRESS.md#control-de-empaquetado-portable) cubre el fallo de manifiesto de f6d5885 y el rechazo de una salida incompleta. Falta probar en un equipo limpio y obtener firma de producción. Core conserva 6, pues ya tenía R.

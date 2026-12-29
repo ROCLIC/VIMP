@@ -163,3 +163,13 @@ El alta es por invitación del administrador del directorio. Para recuperar la c
 3. Inicia sesión con tu contraseña. El código caduca a los diez minutos. Emitir otro reemplaza el anterior. La recuperación conserva los perfiles y cierra las sesiones anteriores del directorio.
 
 **Región** filtra los servidores del directorio por código de dos letras, por ejemplo CO o ES. Puedes combinarlo con búsqueda, ocupación, idioma y categoría. Borra el código para incluir las entradas sin región. Se mantiene fuera de las preferencias guardadas y se ignora en favoritos e historial.
+
+## Validar una vista previa antes de distribuirla
+
+En Windows x64 con WebView2, .NET Framework y el entorno de pruebas del proyecto, usa una carpeta de salida nueva y el ZIP de una vista previa registrada en `scripts/build_setup.py`.
+
+~~~powershell
+python -B scripts/build_setup.py --validate-preview $zip build/preview-verificada
+~~~
+
+El proceso comprueba la huella del ZIP, el manifiesto y los archivos de Roleplay. Trabaja sobre una copia temporal del mismo ZIP. Ejecuta `portable_launcher.py` y `setup_windows.py --preview` en escritorios aislados. Solo al terminar ambas pruebas mueve el asistente y su suma al destino. Si falla una prueba, revisa la salida y conserva la descarga vigente. El modo anterior `--preview` sigue disponible para compilar sin ejecutar las dos baterías. La validación local no firma ni publica el archivo.

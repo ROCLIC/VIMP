@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Control de empaquetado portable
+
+Windows LLVM-MinGW Release, Core 65a6687. La tanda completa previa al registro de preview-contract pasó 57/57 en 630,32 s. Tras registrar la nueva prueba se repitieron las seis de instalación y launcher, 6/6 en 40,87 s. La prueba reproduce huellas de ejecutables ausentes o antiguas, archivos inesperados, colisiones de nombre y fallos simulados de cada etapa sin exportar el asistente. Las tres vistas previas registradas pasaron la lectura de manifiesto. Se ejecutaron dos validaciones completas con el ZIP corregido f6d5885, incluidas sesiones locales, cuentas vinculadas, cierre, 210 archivos y reparación. Ver [procedimiento](LAUNCHER.md#validar-una-vista-previa-antes-de-distribuirla). La descarga existente sigue intacta y no incorpora los cambios posteriores del motor.
+
 ## Core y recuperación del registro
 
 Sobre 8613432 se reprodujeron dos fallos por separado. Un callback de registro podía reiniciar el motor dentro de una transición. Un error en la escritura final impedía el vaciado. LifecycleLoggingCannotReenterInitialization comprueba el cierre desde un tick y el cierre directo. RepeatedSinkFailuresStillFlushAndRecover verifica 1.000 ciclos de fallo, rechazo de arranque y recuperación con un destino de prueba en memoria. Core pasó 10/10 pruebas locales en Windows LLVM-MinGW. No acredita durabilidad en disco ni disponibilidad prolongada.
