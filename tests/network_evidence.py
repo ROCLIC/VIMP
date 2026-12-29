@@ -8,6 +8,47 @@ from compatibility import fragment_counts
 from dedicated_soak import check_harbor_budget, resource_cost
 
 
+# ROCLIC
+class UdpHourEvidence(unittest.TestCase):
+    def setUp(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/udp-hour-14f9445.json"
+        self.report = json.loads(source.read_bytes())
+
+    def test_hourly_sessions(self):
+        report = self.report
+        self.assertEqual(report["scope"], "moving_loopback_clients")
+        self.assertEqual((report["clients"], report["duration_s"], report["tick_hz"]), (4, 3600, 30))
+        self.assertEqual((report["delay_ms"], report["periodic_outage_ms"], report["outage_period_s"]),
+                         (35, 150, 60))
+        self.assertGreaterEqual(report["dedicated"]["elapsed_s"], 3600)
+        self.assertEqual(len(report["sessions"]), 4)
+        for session in report["sessions"]:
+            self.assertGreaterEqual(session["samples"], 3240)
+            self.assertTrue(3240 <= session["rtt_samples"] <= session["samples"])
+            self.assertTrue(0 < session["rtt_ms"]["p95"] <= session["rtt_ms"]["max"])
+            self.assertGreater(min(session["pongs"], session["snapshot_advance"]), 0)
+            fragments = session["fragments"]
+            self.assertTrue(0 < fragments["compressed"] <= fragments["total"])
+            self.assertGreater(fragments["saved_bytes"], 0)
+
+    def test_each_cut_and_direction(self):
+        cuts = self.report["interruptions"]
+        self.assertEqual(len(cuts), 60)
+        for way in ("up", "down"):
+            flow = self.report[way]
+            self.assertEqual(sum(cut[way] for cut in cuts), flow["dropped"])
+            self.assertLess(flow["dropped"], flow["datagrams"])
+            for minute, cut in enumerate(cuts):
+                start = cut["start_s"]
+                self.assertTrue(2.75 + minute * 60 <= start < (minute + 1) * 60)
+                end = cuts[minute + 1]["start_s"] if minute < 59 else 3599
+                self.assertGreater(cut[way], 0)
+                times = cut["first_after_ms"][way]
+                self.assertEqual(len(times), 4)
+                for delay in times:
+                    self.assertTrue(0 <= delay < (end - start) * 1000 - 150)
+
+
 class Evidence(unittest.TestCase):
     def setUp(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-soak-1907f1e.json"

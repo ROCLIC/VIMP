@@ -1,5 +1,13 @@
 # Banco local de sesiones de VIMP
 
+## Una hora de UDP local
+
+Windows x64 LLVM-MinGW Release, 14f9445. Cuatro clientes en movimiento con 35 ms adicionales por sentido y 60 cortes de 150 ms. Los cuatro completaron la hora con 3.590 muestras cada uno. RTT p95 por cliente en ms: 120,1 / 119,2 / 120,0 / 120,0. El relé descartó 759 de 307.417 datagramas ascendentes y 924 de 417.048 descendentes. El mayor tiempo desde el fin de un corte hasta observar tráfico fue 53,763 ms de subida y 67,032 ms de bajada. Este intervalo mide actividad en el relé, no reconexión ni convergencia del mundo.
+
+Se decodificaron 215.017 fragmentos comprimidos con 9.247.655 bytes ahorrados según los contadores del cliente. El RSS del dedicado pasó de 9.826.304 a 10.358.784 bytes. El contador de CPU de Windows solo avanzó 62,5 ms pese a registrar 74.703.409.632 ciclos, por lo que no estimamos utilización a partir de ese dato. Se compartió equipo con Harbor. No mide WAN.
+
+[Informe original normalizado](validation/udp-hour-14f9445.json). Para comprobarlo sin repetir la carga ejecuta `python tests/network_evidence.py`. Para una medición nueva el comando es `python tests/profile_udp.py --bin-dir build/windows-mingw/bin --sustained-seconds 3600 --require-compression`.
+
 ## Evolución 2 · seis rondas en el puerto
 
 En Windows x64 LLVM-MinGW Release, revisión `8d5b63e`, se mantuvo el mismo dedicado local con 128 sesiones por ronda durante seis rondas de 150 s. Se usaron 30 Hz de simulación y 10 Hz de snapshots. [Datos y presupuestos](validation/evolution-02.json) · [Procedimiento](PRODUCTION_OPERATIONS.md#detectar-crecimiento-de-memoria).
