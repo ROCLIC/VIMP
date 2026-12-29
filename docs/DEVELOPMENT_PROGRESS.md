@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Actualizador de Windows · estado local
+
+En 13762e4, --verify-only aceptó 2.75 como serie activa 2. Se exige el tipo entero sin signo antes de convertir y se descarta una versión anterior idéntica a la activa. Se probaron seis estados inválidos en ambos modos, sin peticiones al canal ni modificaciones del archivo. La verificación vuelve a funcionar al restituir el estado original del ensayo. Windows LLVM-MinGW Release pasó 4/4 pruebas del launcher en 19,41 s con claves locales de prueba. La distribución pública y la nota del launcher permanecen sin cambios.
+
 ## ScriptGuard · ventana móvil
 
 En la [CI de 0a0fc2f](https://github.com/ROCLIC/VIMP/actions/runs/52360459143) falló el límite de activaciones en Windows. Se reprodujo localmente con una petición a 59,75 s y otra a 60,00 s del reloj monotónico. El contador por minuto fijo admitía ambas con cuota uno. La ventana móvil rechaza la segunda y el intento a 119,50 s y admite a 119,75 s. Solo se controla el reloj del contador. Las solicitudes, el servidor HTTP y la validación de licencias usan la ruta de integración local con claves efímeras. Pasó la integración de ScriptGuard en Windows LLVM-MinGW. La comprobación local de saturación verificó los límites de direcciones e intentos y la liberación a los 60 s.

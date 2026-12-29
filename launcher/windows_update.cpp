@@ -264,9 +264,11 @@ Startup update(const fs::path &root, std::string_view args) {
         safe(file);
         if (fs::exists(file)) {
             auto current = Json::parse(read(file, 512));
+            for (const auto *field : {"active", "previous", "highest"})
+                require(current.at(field).is_number_unsigned(), "state");
             state = {current.at("active").get<std::uint64_t>(), current.at("previous").get<std::uint64_t>(),
                      current.at("highest").get<std::uint64_t>()};
-            require(state.active <= state.highest && state.previous <= state.active, "state");
+            require(state.active <= state.highest && (!state.previous || state.previous < state.active), "state");
         }
         int code = 0;
         int issue = 3;

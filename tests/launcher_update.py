@@ -129,6 +129,17 @@ def exercise(binary, temp, server):
     second = publish(2)
     check()
     assert state() == {"previous": 1, "active": 2, "highest": 2}
+    state_file = cache / "state.json"
+    original = state_file.read_bytes()
+    for changes in ({"active": 2.75}, {"previous": 2}, {"highest": -1}, {"highest": True},
+                    {"previous": 0.25}, {"highest": 18446744073709551616}):
+        malformed = json.dumps({**json.loads(original), **changes}).encode()
+        state_file.write_bytes(malformed)
+        for flag in ("--verify-only", "--update-only"):
+            check(8, flag)
+            assert not server.requests and state_file.read_bytes() == malformed
+    state_file.write_bytes(original)
+    check(flag="--verify-only")
     (cache / "2" / client).rename(cache / "2" / "missing")
     check(31, "--verify-only")
     (cache / "2" / "missing").rename(cache / "2" / client)

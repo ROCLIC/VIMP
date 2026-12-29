@@ -124,6 +124,8 @@ En el directorio usa `python services/directory_server.py --database directory.s
 
 ## Canal de actualización para Windows x64
 
+El actualizador exige números de serie enteros sin signo en state.json. Si existe una versión anterior, debe ser menor que la activa. El máximo registrado nunca puede ser menor que la activa. Ante valores inválidos, la verificación y la actualización devuelven el código 8 sin descargar ni reescribir el estado. Conserva el archivo para diagnóstico. Evita modificar manualmente el máximo registrado.
+
 Para ensayar la custodia de una clave sin guardarla en texto plano, usa la [guía del firmador con DPAPI](PRODUCTION_OPERATIONS.md#custodiar-una-clave-de-prueba-en-windows). Los modos `--init-protected`, `--sign-protected` y `--verify` comparten el formato de actualización del launcher. Sigue disponible el método de semilla privada para los flujos existentes.
 
 El binario instalado actúa como punto de entrada estable. Por defecto no consulta ningún canal. Para operar uno, compila el objetivo `vimp-release` y usa `vimp-release 1 bin semilla.bin canal-1` en un entorno de publicación privado. La semilla Ed25519 de 32 bytes aleatorios debe estar protegida y fuera del proyecto y del directorio servido. Usa un número de serie creciente, una carpeta nueva y binarios estáticos de confianza. El comando copia los dos ejecutables y produce una clave pública y un manifiesto firmado.
