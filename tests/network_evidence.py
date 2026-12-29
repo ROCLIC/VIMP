@@ -1,0 +1,62 @@
+# ROCLIC
+"""Check reporting rules independently of the live transport and timing tests."""
+import json
+from pathlib import Path
+import unittest
+
+from compatibility import fragment_counts
+from dedicated_soak import check_harbor_budget, resource_cost
+
+
+class Evidence(unittest.TestCase):
+    def setUp(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-soak-1907f1e.json"
+        self.report = json.loads(source.read_bytes())
+
+    def test_recorded_budget(self):
+        check_harbor_budget(self.report)
+
+    def test_missing_sessions(self):
+        self.report["graceful_disconnects"] -= 1
+        with self.assertRaises(ValueError):
+            check_harbor_budget(self.report)
+
+    def test_latency_limit(self):
+        self.report["waves"][2]["rtt_ms"]["p95"] = 100
+        with self.assertRaises(ValueError):
+            check_harbor_budget(self.report)
+
+    # ROCLIC
+    def test_memory_limit(self):
+        rows = self.report["waves"]
+        limit = 32 * 1024 * 1024
+        rows[-1]["drained_rss_bytes"] = rows[0]["drained_rss_bytes"] + limit
+        self.report["after_warmup_delta_bytes"] = limit
+        with self.assertRaises(ValueError):
+            check_harbor_budget(self.report)
+
+    def test_resource_samples_must_progress(self):
+        log = "".join(
+            f"[LUA-PROFILE] name=harbor-{name} active=true ticks={tick} tick_wall_ns={tick * 20} "
+            "max_tick_wall_ns=25 lua_heap_bytes=40 lua_peak_heap_bytes=60\n"
+            for name in ("layout", "beacon") for tick in (30, 60))
+        self.assertEqual(resource_cost(log)["harbor-layout"]["mean_tick_ns"], 20)
+        for broken in (log.replace("ticks=60", "ticks=30"), log.replace("harbor-beacon", "other"),
+                       log + "[RESOURCE] Disabled harbor-layout: error"):
+            with self.assertRaises((ValueError, RuntimeError)):
+                resource_cost(broken)
+
+    def test_negotiation_is_not_receipt(self):
+        self.assertIsNone(fragment_counts("[NET] Negotiated extensions=47 compression=true", "Received"))
+        line = "[WORLD] Received fragments=2 compressed=1 saved_bytes=32"
+        self.assertEqual(fragment_counts(line, "Received"), dict(total=2, compressed=1, saved_bytes=32))
+        self.assertIsNone(fragment_counts(line, "Queued"))
+        for invalid in (line + "\n" + line, line.replace("compressed=1", "compressed=3"),
+                        line.replace("compressed=1", "compressed=0"), line.replace("32", "0")):
+            with self.assertRaises(ValueError):
+                fragment_counts(invalid, "Received")
+
+
+if __name__ == "__main__":
+    unittest.main()
+# ROCLIC

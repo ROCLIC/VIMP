@@ -873,3 +873,48 @@ Resident memory grew during the run. The harness retains measurement history. Fi
 ```text
 python -B tests/scale.py --tool build/windows-mingw/bin/vimp-load-bots.exe --stages 500 --duration 300 --out stress.json
 ```
+
+## Harbor y memoria en seis rondas
+
+[Datos del proceso 1907f1e](validation/harbor-soak-1907f1e.json). Windows x64 LLVM-MinGW Release, un servidor dedicado local a 30 Hz, 10 snapshots/s, 128 bots por ronda, 150 s de permanencia, cierre escalonado. Los límites se fijaron antes de medir. El verificador se ejecutó sobre el informe al terminar.
+
+| Indicador | Criterio | Resultado |
+|---|---:|---:|
+| Cierres limpios | 768 | 768 |
+| Mayor RTT p95 de las seis rondas | <100 ms | 35,070 ms |
+| Crecimiento residente tras desconectar entre primera y sexta ronda | <32 MiB | 1,770 MiB |
+
+Los clientes recibieron 114.472 respuestas de ping. El servidor completó 27.776 ticks sin incumplir el plazo de 30 Hz. Tiempo transcurrido hasta la sexta lectura de memoria 925,724 s. Cada p95 resume una lectura final por cliente. La memoria de trabajo de Windows se midió tras cada ronda y no equivale al total de asignaciones vivas. Estas sesiones locales no bastan para excluir fugas lentas ni predecir el comportamiento de Internet. El perfil de tick incluido corresponde a la ventana inicial.
+
+~~~powershell
+python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --harbor-budget --out build/harbor-new.json
+~~~
+
+Usar una ruta nueva. Si el informe se completa pero incumple los límites, queda guardado para diagnosticarlo y el comando falla.
+
+## Coste del adaptador simulado
+
+[Mediciones](validation/adapter-windows.json) de tres ejecuciones de vimp-entity-bench sin argumentos, Windows x64 LLVM-MinGW Release. Mediana de tres tiempos medios en microsegundos por lote, 2.000 rondas por ejecución. Se usan objetos con coordenadas deterministas y se contrastan las posiciones finales y las sumas de control. La copia incluye el recorrido del resultado.
+
+| Objetos | Actualizar todos | Consultar todos | Copiar y recorrer |
+|---:|---:|---:|---:|
+| 64 | 0,971 | 0,634 | 0,998 |
+| 500 | 8,052 | 5,024 | 7,427 |
+| 1.024 | 16,939 | 11,958 | 17,191 |
+
+El ensayo usa MockGameAdapter, sin red, renderizado ni juego externo. La creación de los objetos se realiza fuera del intervalo. No se deduce un coste por jugador ni un límite de capacidad del servidor. Otras pruebas de CTest estaban en curso, por lo que las cifras son orientativas.
+
+## Recursos Lua por ronda de carga
+
+[Informe Windows x64 Release](validation/harbor-resource-profile.json). Dos rondas de 128 clientes locales en el mismo servidor. 30 segundos activos por ronda, 256 cierres limpios, muestreo solicitado cada segundo, 67 muestras y 2.043 ticks acumulados por recurso en el último corte. El intervalo incluye arranque, conexiones y drenaje. Las medias son tiempo de pared acumulado dividido por ticks, no CPU. Hubo otras pruebas locales en paralelo.
+
+| Recurso | Media por tick | Mayor tick observado | Pico del heap Lua |
+|---|---:|---:|---:|
+| harbor-layout | 5,322 µs | 31,3 µs | 34.141 bytes |
+| harbor-beacon | 10,690 µs | 101,2 µs | 79.837 bytes |
+
+~~~powershell
+python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --profile-resources --bots 128 --waves 2 --seconds 30 --out build/harbor-profile-new.json
+~~~
+
+El ensayo falla si un recurso se deshabilita, si faltan muestras o si deja de avanzar el contador de ticks. Los picos de Lua excluyen asignaciones nativas. Estos dos recursos no representan código de terceros.

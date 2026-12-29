@@ -1,0 +1,145 @@
+{
+  "platform": "win32",
+  "scope": "dedicated_harbor_loopback",
+  "tick_hz": 30,
+  "snapshot_hz": 10,
+  "wave_seconds": 30,
+  "baseline_rss_bytes": 10502144,
+  "graceful_disconnects": 256,
+  "after_warmup_delta_bytes": 577536,
+  "waves": [
+    {
+      "wave": 1,
+      "sessions": 128,
+      "pongs": 3808,
+      "median_rss_bytes": 13312000.0,
+      "peak_sampled_bytes": 13381632,
+      "drained_rss_bytes": 13365248,
+      "cpu_s": 0.078,
+      "cpu_time_advanced": true,
+      "windows_cycles": 1480568216,
+      "elapsed_s": 34.198,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 25.008,
+        "p95": 35.02,
+        "p99": 35.027,
+        "max": 35.028
+      }
+    },
+    {
+      "wave": 2,
+      "sessions": 128,
+      "pongs": 3824,
+      "median_rss_bytes": 14184448.0,
+      "peak_sampled_bytes": 14815232,
+      "drained_rss_bytes": 13942784,
+      "cpu_s": 0.219,
+      "cpu_time_advanced": true,
+      "windows_cycles": 2980944186,
+      "elapsed_s": 68.262,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 24.834,
+        "p95": 35.016,
+        "p99": 35.021,
+        "max": 35.028
+      }
+    }
+  ],
+  "initial_tick_window": {
+    "tick_rate_hz": 30,
+    "period_ns": 33333333,
+    "total_ticks": 2048,
+    "lifetime": {
+      "observed_ticks": 2048,
+      "deadline_misses": 0,
+      "work_overruns": 0,
+      "max_work_ns": 4192800,
+      "max_finish_delay_ns": 0
+    },
+    "sample_ticks": 2048,
+    "deadline_misses": 0,
+    "work_overruns": 0,
+    "status_writes": 67,
+    "idle_tick_rate_hz": 0,
+    "idle_ticks": 0,
+    "rate_changes": 0,
+    "first_rate_hz": 30,
+    "last_rate_hz": 30,
+    "mean_idle_interval_ns": 0,
+    "mean_active_interval_ns": 33334236,
+    "work_ns": {
+      "p50": 67000,
+      "p95": 216300,
+      "p99": 1799000,
+      "max": 4192800
+    },
+    "start_delay_ns": {
+      "p50": 1283782,
+      "p95": 1881695,
+      "p99": 1952810,
+      "max": 2679946
+    },
+    "finish_delay_ns": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "simulation_ns": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "lua_ns": {
+      "p50": 16200,
+      "p95": 29600,
+      "p99": 48400,
+      "max": 114200
+    },
+    "receive_ns": {
+      "p50": 5600,
+      "p95": 67300,
+      "p99": 1757500,
+      "max": 4120500
+    },
+    "sessions_ns": {
+      "p50": 12200,
+      "p95": 76800,
+      "p99": 127700,
+      "max": 255400
+    },
+    "replication_ns": {
+      "p50": 1200,
+      "p95": 2200,
+      "p99": 3200,
+      "max": 14900
+    },
+    "status_write_ns": {
+      "p50": 1122900,
+      "p95": 1389300,
+      "p99": 1999300,
+      "max": 1999300
+    }
+  },
+  "resources": {
+    "harbor-layout": {
+      "samples": 67,
+      "ticks": 2043,
+      "mean_tick_ns": 5321.68,
+      "max_tick_ns": 31300,
+      "heap_bytes": 34141,
+      "peak_heap_bytes": 34141
+    },
+    "harbor-beacon": {
+      "samples": 67,
+      "ticks": 2043,
+      "mean_tick_ns": 10690.31,
+      "max_tick_ns": 101200,
+      "heap_bytes": 79837,
+      "peak_heap_bytes": 79837
+    }
+  }
+}

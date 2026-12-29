@@ -1,0 +1,203 @@
+{
+  "platform": "win32",
+  "scope": "dedicated_harbor_loopback",
+  "tick_hz": 30,
+  "snapshot_hz": 10,
+  "wave_seconds": 150,
+  "baseline_rss_bytes": 9506816,
+  "graceful_disconnects": 768,
+  "after_warmup_delta_bytes": 1855488,
+  "waves": [
+    {
+      "wave": 1,
+      "sessions": 128,
+      "pongs": 19088,
+      "median_rss_bytes": 12517376.0,
+      "peak_sampled_bytes": 12750848,
+      "drained_rss_bytes": 12759040,
+      "cpu_s": 0.172,
+      "cpu_time_advanced": true,
+      "windows_cycles": 4941807297,
+      "elapsed_s": 154.357,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 25.019,
+        "p95": 35.026,
+        "p99": 35.031,
+        "max": 35.036
+      }
+    },
+    {
+      "wave": 2,
+      "sessions": 128,
+      "pongs": 19080,
+      "median_rss_bytes": 13651968.0,
+      "peak_sampled_bytes": 14090240,
+      "drained_rss_bytes": 13500416,
+      "cpu_s": 0.531,
+      "cpu_time_advanced": true,
+      "windows_cycles": 10407996497,
+      "elapsed_s": 308.621,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 18.212,
+        "p95": 34.377,
+        "p99": 34.383,
+        "max": 34.387
+      }
+    },
+    {
+      "wave": 3,
+      "sessions": 128,
+      "pongs": 19072,
+      "median_rss_bytes": 13885440.0,
+      "peak_sampled_bytes": 14630912,
+      "drained_rss_bytes": 13578240,
+      "cpu_s": 0.797,
+      "cpu_time_advanced": true,
+      "windows_cycles": 16120246345,
+      "elapsed_s": 462.893,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 14.983,
+        "p95": 35.013,
+        "p99": 35.017,
+        "max": 35.025
+      }
+    },
+    {
+      "wave": 4,
+      "sessions": 128,
+      "pongs": 19088,
+      "median_rss_bytes": 13840384.0,
+      "peak_sampled_bytes": 14606336,
+      "drained_rss_bytes": 13873152,
+      "cpu_s": 1.0,
+      "cpu_time_advanced": true,
+      "windows_cycles": 21853439556,
+      "elapsed_s": 617.164,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 23.979,
+        "p95": 35.07,
+        "p99": 35.071,
+        "max": 35.071
+      }
+    },
+    {
+      "wave": 5,
+      "sessions": 128,
+      "pongs": 19072,
+      "median_rss_bytes": 14290944.0,
+      "peak_sampled_bytes": 14688256,
+      "drained_rss_bytes": 13955072,
+      "cpu_s": 1.266,
+      "cpu_time_advanced": true,
+      "windows_cycles": 27187052096,
+      "elapsed_s": 771.443,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 10.0,
+        "p95": 25.002,
+        "p99": 25.013,
+        "max": 25.017
+      }
+    },
+    {
+      "wave": 6,
+      "sessions": 128,
+      "pongs": 19072,
+      "median_rss_bytes": 14602240.0,
+      "peak_sampled_bytes": 14614528,
+      "drained_rss_bytes": 14614528,
+      "cpu_s": 1.641,
+      "cpu_time_advanced": true,
+      "windows_cycles": 32877326716,
+      "elapsed_s": 925.724,
+      "rtt_ms": {
+        "samples": 128,
+        "median": 20.011,
+        "p95": 35.048,
+        "p99": 35.051,
+        "max": 35.054
+      }
+    }
+  ],
+  "initial_tick_window": {
+    "tick_rate_hz": 30,
+    "period_ns": 33333333,
+    "total_ticks": 27776,
+    "lifetime": {
+      "observed_ticks": 27776,
+      "deadline_misses": 0,
+      "work_overruns": 0,
+      "max_work_ns": 4207700,
+      "max_finish_delay_ns": 0
+    },
+    "sample_ticks": 8192,
+    "deadline_misses": 0,
+    "work_overruns": 0,
+    "status_writes": 267,
+    "idle_tick_rate_hz": 0,
+    "idle_ticks": 0,
+    "rate_changes": 0,
+    "first_rate_hz": 30,
+    "last_rate_hz": 30,
+    "mean_idle_interval_ns": 0,
+    "mean_active_interval_ns": 33333439,
+    "work_ns": {
+      "p50": 48300,
+      "p95": 161000,
+      "p99": 239900,
+      "max": 3574400
+    },
+    "start_delay_ns": {
+      "p50": 1204977,
+      "p95": 1869655,
+      "p99": 1959444,
+      "max": 4189437
+    },
+    "finish_delay_ns": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "simulation_ns": {
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "lua_ns": {
+      "p50": 13600,
+      "p95": 18800,
+      "p99": 27000,
+      "max": 112300
+    },
+    "receive_ns": {
+      "p50": 5100,
+      "p95": 58200,
+      "p99": 88700,
+      "max": 3494900
+    },
+    "sessions_ns": {
+      "p50": 10300,
+      "p95": 65300,
+      "p99": 175200,
+      "max": 318800
+    },
+    "replication_ns": {
+      "p50": 1100,
+      "p95": 1600,
+      "p99": 2100,
+      "max": 6200
+    },
+    "status_write_ns": {
+      "p50": 982800,
+      "p95": 1371300,
+      "p99": 1621700,
+      "max": 24551900
+    }
+  }
+}

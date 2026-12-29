@@ -170,7 +170,7 @@ if(VIMP_BUILD_TESTS)
   set_tests_properties(vimp-wire-bench PROPERTIES TIMEOUT 30)
 
   add_executable(vimp-entity-bench tests/entity_bench.cpp)
-  target_link_libraries(vimp-entity-bench PRIVATE vimp_entities vimp_protocol)
+  target_link_libraries(vimp-entity-bench PRIVATE vimp_entities vimp_protocol vimp_mock_adapter)
   add_test(NAME vimp-entity-bench COMMAND vimp-entity-bench --check)
 
   add_executable(vimp-view-jobs tests/view_jobs.cpp)
@@ -203,6 +203,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-version-matrix COMMAND "${Python3_EXECUTABLE}" -B
     "${PROJECT_SOURCE_DIR}/tests/compatibility.py" "$<TARGET_FILE_DIR:vimp-server>")
   set_tests_properties(vimp-version-matrix PROPERTIES TIMEOUT 30)
+  add_test(NAME vimp-network-evidence COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/network_evidence.py")
+  set_tests_properties(vimp-network-evidence PROPERTIES TIMEOUT 15)
   add_test(NAME vimp-preview-contract COMMAND "${Python3_EXECUTABLE}" -B
     "${PROJECT_SOURCE_DIR}/tests/preview_contract.py")
   set_tests_properties(vimp-preview-contract PROPERTIES TIMEOUT 15)

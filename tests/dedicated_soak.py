@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 
+from resource_profile_smoke import active_samples
 from load_dedicated import read_output, read_tick_profile, stop_process
 
 
@@ -62,7 +63,26 @@ def cpu_delta(start, end, precision):
     return counters
 
 
-def run(binary, folder, waves, count, seconds):
+def resource_cost(text):
+    samples = active_samples(text)
+    report = {}
+    if "[RESOURCE] Disabled " in text:
+        raise RuntimeError("Resource disabled during load")
+    for name in ("harbor-layout", "harbor-beacon"):
+        rows = [tuple(map(int, values)) for key, *values in samples if key == name]
+        if len(rows) < 2:
+            raise ValueError(f"Missing samples for {name}")
+        previous = 0
+        for ticks, elapsed, maximum, heap, peak in rows:
+            if not (ticks > previous and 0 < maximum <= elapsed and 0 < heap <= peak):
+                raise ValueError(f"Invalid profile for {name}")
+            previous = ticks
+        report[name] = dict(samples=len(rows), ticks=ticks, mean_tick_ns=round(elapsed / ticks, 2),
+                            max_tick_ns=maximum, heap_bytes=heap, peak_heap_bytes=peak)
+    return report
+
+
+def run(binary, folder, waves, count, seconds, profile_resources=False):
     suffix = ".exe" if sys.platform == "win32" else ""
     harbor = Path(__file__).resolve().parents[1] / "examples/scenarios/harbor"
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -71,6 +91,8 @@ def run(binary, folder, waves, count, seconds):
     config = json.loads((harbor / "server.json").read_text(encoding="utf8"))
     config.update(host="127.0.0.1", port=port, maxPlayers=count, logLevel="info", tickRate=30,
                   snapshotRateHz=10)
+    if profile_resources:
+        config["resourceProfileIntervalMs"] = 1000
     settings = folder / "server.json"
     settings.write_text(json.dumps(config), encoding="utf8")
     log, lease, status = (folder / name for name in ("server.log", "lease", "status.json"))
@@ -141,10 +163,33 @@ def run(binary, folder, waves, count, seconds):
     state = json.loads(read_output(status))
     if result or closed != count * waves or state["players"] != 0 or state["online"] is not False:
         raise RuntimeError("Incomplete dedicated shutdown or session drain")
-    return dict(platform=sys.platform, scope="dedicated_harbor_loopback", tick_hz=30, snapshot_hz=10,
-                wave_seconds=seconds, baseline_rss_bytes=initial[0], graceful_disconnects=closed,
-                after_warmup_delta_bytes=rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"],
-                waves=rows, initial_tick_window=read_tick_profile(text, 30, True))
+    report = dict(platform=sys.platform, scope="dedicated_harbor_loopback", tick_hz=30, snapshot_hz=10,
+                  wave_seconds=seconds, baseline_rss_bytes=initial[0], graceful_disconnects=closed,
+                  after_warmup_delta_bytes=rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"],
+                  waves=rows, initial_tick_window=read_tick_profile(text, 30, True))
+    if profile_resources:
+        report["resources"] = resource_cost(text)
+    return report
+
+
+def check_harbor_budget(report):
+    """Fixed reference workload, not a WAN or production capacity guarantee."""
+    rows = report["waves"]
+    if (report["scope"] != "dedicated_harbor_loopback" or report["tick_hz"] != 30
+            or report["snapshot_hz"] != 10 or report["wave_seconds"] != 150
+            or len(rows) != 6 or report["graceful_disconnects"] != 768):
+        raise ValueError("Incomplete Harbor reference workload")
+    previous = 0
+    for number, row in enumerate(rows, 1):
+        rtt = row["rtt_ms"]
+        if (row["wave"] != number or row["sessions"] != 128 or row["pongs"] < 128
+                or rtt["samples"] != 128 or not 0 <= rtt["p95"] < 100
+                or not row["elapsed_s"] - previous >= 150 or not row["drained_rss_bytes"] > 0):
+            raise ValueError(f"Harbor wave {number} incomplete or over latency budget")
+        previous = row["elapsed_s"]
+    delta = rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"]
+    if delta != report["after_warmup_delta_bytes"] or not delta < 32 * 1024 * 1024:
+        raise ValueError("Harbor memory budget exceeded or inconsistent")
 
 
 if __name__ == "__main__":
@@ -154,14 +199,22 @@ if __name__ == "__main__":
     parser.add_argument("--waves", type=int, default=6)
     parser.add_argument("--seconds", type=int, default=150)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--harbor-budget", action="store_true",
+                        help="Enforce six 150 s waves of 128 clients, p95 < 100 ms and growth < 32 MiB")
+    parser.add_argument("--profile-resources", action="store_true",
+                        help="Collect per-resource Lua heap and tick wall time at one-second intervals")
     args = parser.parse_args()
+    if args.harbor_budget and (args.bots, args.waves, args.seconds) != (128, 6, 150):
+        parser.error("--harbor-budget requires 128 bots, 6 waves and 150 seconds")
     if not 4 <= args.bots <= 500 or not 2 <= args.waves <= 60 or not 4 <= args.seconds <= 600:
         parser.error("Expected 4..500 bots, 2..60 waves and 4..600 seconds")
     if args.out.exists():
         parser.error("Use a new output file")
     with tempfile.TemporaryDirectory() as work:
-        report = run(args.bin.resolve(), Path(work), args.waves, args.bots, args.seconds)
+        report = run(args.bin.resolve(), Path(work), args.waves, args.bots, args.seconds, args.profile_resources)
     with args.out.open("x", encoding="utf8", newline="\n") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write("\n")
+    if args.harbor_budget:
+        check_harbor_budget(report)
 # ROCLIC

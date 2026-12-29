@@ -25,12 +25,12 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 |---|---:|---:|---|---|
 | 1 Core | 6 | 10 | ITNDMR · tests, InvalidTickRate, RepeatedSinkFailuresStillFlushAndRecover, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
-| 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Verificar tramas comprimidas entre versiones y ampliar el corpus |
+| 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Cruzar dos versiones distintas que soporten compresión y ampliar el corpus |
 | 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
 | 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | Pérdida sostenida con clientes en movimiento y migración de línea base |
-| 6 Adaptadores | 5 | 10 | ITNDR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y medición por adaptador |
+| 6 Adaptadores | 6 | 10 | ITNDMR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y comparación con proveedores autorizados |
 | 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga prolongada y versiones anteriores |
-| 8 Recursos | 5 | 10 | ITNDR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Coste bajo carga y recuperación tras pérdida de alimentación |
+| 8 Recursos | 6 | 10 | ITNDMR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
 | 9 SDK | 6 | 10 | ITNDMR · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Versionado de diagnósticos y proyectos de terceros |
 | 10 Launcher | 5 | 10 | ITNDR · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
 | 11 Directorio | 5 | 10 | ITNDR · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
@@ -48,3 +48,5 @@ En `8d5b63e`, QA pasa de 5 a 6 por R. La [CI, recuperación y documentación](VA
 Se conservan las [actas anteriores](BLOCK_STATUS.md). Sus totales corresponden a alcances distintos. Ninguna nota acredita rendimiento por Internet ni integración con un juego.
 
 Launcher pasa de 4 a 5 por R. La prueba de [empaquetado](DEVELOPMENT_PROGRESS.md#control-de-empaquetado-portable) cubre el fallo de manifiesto de f6d5885 y el rechazo de una salida incompleta. Falta probar en un equipo limpio y obtener firma de producción. Core conserva 6, pues ya tenía R.
+
+Adaptadores y Recursos pasan de 5 a 6 por M. Se midieron [lotes de entidades](validation/adapter-windows.json) y [tiempo y memoria por recurso](validation/harbor-resource-profile.json). Las [sesiones bajo carga](validation/harbor-soak-1907f1e.json) cumplen el presupuesto local. No se asigna L sin un ensayo representativo de actividad sostenida de una comunidad. Los [cruces](validation/fragment-traffic.json) refuerzan V sin duplicar el punto.

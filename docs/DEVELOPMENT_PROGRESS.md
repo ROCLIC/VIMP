@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Estabilidad y compatibilidad del transporte
+
+La referencia 1907f1e superó el [presupuesto de Harbor](BENCHMARK_RESULTS.md#harbor-y-memoria-en-seis-rondas). El motor ahora distingue compresión negociada, puesta en cola y recepción efectiva. Se verificaron ocho sesiones en [dos matrices](COMPATIBILITY_MATRIX.md#contadores-de-fragmentos) y dos [ensayos con interrupciones](NETWORKING.md#recepción-bajo-interrupción). El trabajo de CI exige recepción comprimida por cliente en la prueba sostenida. Se ampliaron los ensayos del adaptador simulado y de los recursos Lua. Los datos se encuentran en [resultados](BENCHMARK_RESULTS.md#coste-del-adaptador-simulado).
+
+Windows LLVM-MinGW Release completó 59/59 pruebas locales en 549,53 s. Se repitieron los casos específicos de mediciones del adaptador, perfiles Lua y errores de recursos tras ampliarlos. El launcher de Windows convierte de forma explícita al tipo WPARAM el selector de reintentos, validado entre cero y cinco. No se modifica la descarga vigente.
+
 ## Control de empaquetado portable
 
 Windows LLVM-MinGW Release, Core 65a6687. La tanda completa previa al registro de preview-contract pasó 57/57 en 630,32 s. Tras registrar la nueva prueba se repitieron las seis de instalación y launcher, 6/6 en 40,87 s. La prueba reproduce huellas de ejecutables ausentes o antiguas, archivos inesperados, colisiones de nombre y fallos simulados de cada etapa sin exportar el asistente. Las tres vistas previas registradas pasaron la lectura de manifiesto. Se ejecutaron dos validaciones completas con el ZIP corregido f6d5885, incluidas sesiones locales, cuentas vinculadas, cierre, 210 archivos y reparación. Ver [procedimiento](LAUNCHER.md#validar-una-vista-previa-antes-de-distribuirla). La descarga existente sigue intacta y no incorpora los cambios posteriores del motor.

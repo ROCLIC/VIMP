@@ -12,6 +12,13 @@ import tempfile
 import time
 
 
+def active_samples(server_output):
+    return re.findall(
+        r"\[LUA-PROFILE\] name=(\S+) active=true ticks=(\d+) tick_wall_ns=(\d+) "
+        r"max_tick_wall_ns=(\d+) lua_heap_bytes=(\d+) lua_peak_heap_bytes=(\d+)", server_output,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
@@ -88,10 +95,7 @@ def main():
             assert re.search(r"name=runaway active=false ticks=1 .* lua_heap_bytes=0 ", server_output)
             loaded = loaded[:-1]
         assert loaded == ["harbor-layout", "harbor-beacon"], loaded
-        samples = re.findall(
-            r"\[LUA-PROFILE\] name=(\S+) active=true ticks=(\d+) tick_wall_ns=(\d+) "
-            r"max_tick_wall_ns=(\d+) lua_heap_bytes=(\d+) lua_peak_heap_bytes=(\d+)", server_output,
-        )
+        samples = active_samples(server_output)
         assert {name for name, *_ in samples} == set(loaded), server_output
         for name in loaded:
             counts = [int(ticks) for resource, ticks, *_ in samples if resource == name]

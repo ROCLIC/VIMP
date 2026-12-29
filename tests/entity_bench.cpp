@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <fstream>
 #endif
+#include "adapters/mock/mock_game_adapter.hpp"
 #include "engine/entities/entity_store.hpp"
 #include "engine/protocol/protocol.hpp"
 #include <algorithm>
@@ -181,6 +182,31 @@ void components(std::size_t count, int rounds) {
         }
         return sum;
     });
+    MockGameAdapter adapter(false, count);
+    adapter.initialize();
+    std::vector<EntityId> ids;
+    ids.reserve(count);
+    for (std::size_t i = 0; i < count; ++i)
+        ids.push_back(adapter.spawn_entity({static_cast<double>(i), 0, 0}).value());
+    check(!adapter.spawn_entity({}));
+    check(flat == measure("mock_update", count, rounds, [&](int r) {
+        double sum = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            Position point{static_cast<double>(i), static_cast<double>(r), 1};
+            check(adapter.update_entity(ids[i], point));
+            sum += point.x;
+        }
+        return sum;
+    }));
+    check(read == measure("mock_lookup", count, rounds, [&](int r) {
+        double sum = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto point = adapter.position(ids[i]).value();
+            check(point == dense[i].position);
+            sum += point.x + r;
+        }
+        return sum;
+    }));
     const auto snapshot = store.entities();
     check(snapshot.size() == count);
     for (std::size_t i = 0; i < count; ++i)
@@ -192,6 +218,12 @@ void components(std::size_t count, int rounds) {
         return sum;
     };
     check(read == measure("store_snapshot", count, rounds, [&](int r) { return scan(store.entities(), r); }));
+    check(read == measure("mock_snapshot", count, rounds, [&](int r) {
+        auto copy = adapter.entities();
+        check(copy.size() == count);
+        return scan(copy, r);
+    }));
+    adapter.shutdown();
     check(read == measure("dense_snapshot", count, rounds, [&](int r) {
         auto copy = dense;
         return scan(copy, r);
