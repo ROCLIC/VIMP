@@ -330,6 +330,9 @@ if(VIMP_BUILD_TESTS)
   add_test(NAME vimp-directory-contract COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/directory_contract.py"
     --services "${PROJECT_SOURCE_DIR}/services")
   set_tests_properties(vimp-directory-contract PROPERTIES TIMEOUT 25)
+  add_test(NAME vimp-directory-capacity COMMAND "${Python3_EXECUTABLE}" -B
+    "${PROJECT_SOURCE_DIR}/tests/directory_capacity.py" --services "${PROJECT_SOURCE_DIR}/services")
+  set_tests_properties(vimp-directory-capacity PROPERTIES TIMEOUT 60)
   add_test(NAME vimp-directory-smoke COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/directory_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --services "${PROJECT_SOURCE_DIR}/services"
     --config "${PROJECT_SOURCE_DIR}/configs/server.json")

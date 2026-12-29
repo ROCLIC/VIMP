@@ -31,6 +31,30 @@ def measure(operation, samples, clients):
             "requests_per_second": round(samples / elapsed, 2)}
 
 
+def account_profile(api):
+    # Provision test accounts outside the timed session-validation window.
+    players = api.service.players
+    sessions = []
+    for index in range(4):
+        name = f"capacity_{index}"
+        password = secrets.token_urlsafe(22)
+        players.set_password(name, password)
+        login = api.call("/v1/player/login", body=dict(name=name, password=password))
+        sessions.append((name, login["token"]))
+
+    def read(index):
+        name, token = sessions[index % len(sessions)]
+        if api.call("/v1/player/session", body={}, token=token)["name"] != name:
+            raise AssertionError("Unexpected session owner")
+
+    timing = measure(read, 80, 4)
+    players.set_password(sessions[0][0], secrets.token_urlsafe(22))
+    api.call("/v1/player/session", 401, {}, sessions[0][1])
+    for index in range(1, len(sessions)):
+        read(index)
+    return timing
+
+
 def profile(store, api):
     from directory_store import MAX_SERVERS, PRESENCE_TTL
     tokens = [secrets.token_urlsafe(32) for _ in range(MAX_SERVERS)]
@@ -60,10 +84,13 @@ def profile(store, api):
                "http_80_pages_20_heartbeats": measure(mixed, 100, 4)}
     results["health"] = api.call("/v1/health")["metrics"]
     assert not results["health"]["errors"] and not results["health"]["saturated"]
+    results["session_checks"] = account_profile(api)
     return results
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Directory checks require assertions")
     parser = argparse.ArgumentParser()
     parser.add_argument("--services", type=Path, required=True)
     parser.add_argument("--output", type=Path)
