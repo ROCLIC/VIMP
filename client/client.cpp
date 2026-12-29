@@ -116,7 +116,7 @@ void Client::open_connection(ConnectOptions options) {
     weather_.reset();
     worldClock_.reset();
     receivedMessages_ = receivedBytes_ = 0;
-    fragmentsReceived_ = 0;
+    fragmentsReceived_ = compressedFragments_ = fragmentSavings_ = 0;
     worldAssembly_ = {};
     interpolation_.reset();
     catalog_.clear();
@@ -443,6 +443,12 @@ void Client::handle(const SteamNetworkingMessage_t &message) {
         }
         if (state_ == ClientState::Active) {
             ++fragmentsReceived_;
+            // The decoder only accepts compressed frames strictly smaller than the raw packet.
+            const auto wire = static_cast<std::size_t>(message.m_cbSize);
+            if (const auto raw = fragment->uncompressed_size(); wire < raw) {
+                ++compressedFragments_;
+                fragmentSavings_ += raw - wire;
+            }
             receive_world(worldAssembly_.accept(*fragment,
                                                 (capabilities_ & p::world_delta_capability) != 0));
         }

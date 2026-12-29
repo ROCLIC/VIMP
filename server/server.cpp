@@ -1362,7 +1362,12 @@ bool Server::send_world_view(HSteamNetConnection connection, Peer &peer,
             return false;
         }
         ++stats_.worldFragmentsSent;
-        stats_.worldFragmentBytes += fragment.size(compress);
+        const auto wire = fragment.size(compress);
+        stats_.worldFragmentBytes += wire;
+        if (wire < fragment.size()) {
+            ++stats_.worldCompressedFragments;
+            stats_.worldFragmentSavings += fragment.size() - wire;
+        }
     }
     if (peer.capabilities & p::world_delta_capability) {
         if (!peer.worldBaseline)

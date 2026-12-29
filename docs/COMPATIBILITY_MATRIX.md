@@ -58,3 +58,16 @@ En un segundo ensayo se llamó a pair del mismo módulo para cada combinación d
 | Servicios | HTTP v1 en B | [Directorio](DIRECTORY.md) y [panel](PANEL.md) con autenticación y permisos distintos. |
 | Distribución | Windows y Linux x64 | Núcleo, cliente, servidor y SDK multiplataforma. Launcher y actualizador nativo de Windows. La vista previa y el editor necesitan navegador. [Pruebas por plataforma](VERIFICATION_REPORT.md#s28-18). |
 | Adaptador | Simulado en A y B | Contrato propio sin verificación con el juego. [Invariantes](ADAPTER.md). |
+
+## Contadores de fragmentos
+
+[Resultados Windows x64 Release](validation/fragment-traffic.json). El campo compression indica negociación. Los campos queued y received describen fragmentos puestos en cola y decodificados respectivamente. Un extremo anterior sin contador aparece como null. No se presupone entrega por haber aceptado el transporte un mensaje.
+
+Con 0.1.10 se observaron 14 fragmentos sin comprimir en la cola del servidor candidato y, en la sesión inversa, 13 recibidos sin comprimir por el cliente candidato. Con la vista previa 0.1.11 f6d5885 se observaron 13 comprimidos en la cola y 12 comprimidos recibidos en la sesión inversa. Son sesiones diferentes. Cada una mostró dos instantáneas distintas y terminó limpiamente. Las dos compilaciones que admiten compresión comparten versión declarada.
+
+~~~powershell
+python -B tests/compatibility.py build/windows-mingw/bin --reference $release010
+python -B tests/compatibility.py build/windows-mingw/bin --reference $preview011 --require-extensions
+~~~
+
+Cada referencia apunta a la carpeta que contiene BUILD-INFO.json y bin. Con --require-extensions también se exige observar al menos un fragmento comprimido por extremo candidato. El cruce con 0.1.10 exige cero fragmentos comprimidos.

@@ -1,0 +1,490 @@
+{
+  "legacy-fragments": {
+    "scope": "cross-version",
+    "binaries": {
+      "candidate": {
+        "version": "0.1.11",
+        "server": "142c110b2281e30a5785afe5ad1a6cbecddcc6c802f69c5b8a4977c3788b199e",
+        "client": "b17d0c6bcbcd2bfbbe7dce3f2b12574e565570bddc983eed1756c28271c3a84a"
+      },
+      "release": {
+        "version": "0.1.10",
+        "server": "1b4af570797500303a94ba06f2323c1dec539c94a99d4417cd94442b4008d64e",
+        "client": "ea125c0939e6024ab2c9aaa14f9f69a083bd45022295523f24886b21d50f6848",
+        "code_commit": "e91b158c0b8d02afa7b14f9bc4c880f4646dc701"
+      }
+    },
+    "sessions": [
+      {
+        "server": "candidate",
+        "client": "candidate",
+        "snapshots": 2,
+        "observations": 2,
+        "queued": {
+          "total": 13,
+          "compressed": 13,
+          "saved_bytes": 381
+        },
+        "received": {
+          "total": 13,
+          "compressed": 13,
+          "saved_bytes": 381
+        },
+        "extension_mask": 47,
+        "compression": true
+      },
+      {
+        "server": "candidate",
+        "client": "release",
+        "snapshots": 2,
+        "observations": 0,
+        "queued": {
+          "total": 14,
+          "compressed": 0,
+          "saved_bytes": 0
+        },
+        "received": null,
+        "extension_mask": null,
+        "compression": null
+      },
+      {
+        "server": "release",
+        "client": "candidate",
+        "snapshots": 2,
+        "observations": 0,
+        "queued": null,
+        "received": {
+          "total": 13,
+          "compressed": 0,
+          "saved_bytes": 0
+        },
+        "extension_mask": null,
+        "compression": null
+      },
+      {
+        "server": "release",
+        "client": "release",
+        "snapshots": 2,
+        "observations": 0,
+        "queued": null,
+        "received": null,
+        "extension_mask": null,
+        "compression": null
+      }
+    ],
+    "reference_source": "external"
+  },
+  "modern-fragments": {
+    "scope": "cross-build",
+    "binaries": {
+      "candidate": {
+        "version": "0.1.11",
+        "server": "142c110b2281e30a5785afe5ad1a6cbecddcc6c802f69c5b8a4977c3788b199e",
+        "client": "b17d0c6bcbcd2bfbbe7dce3f2b12574e565570bddc983eed1756c28271c3a84a"
+      },
+      "release": {
+        "version": "0.1.11",
+        "server": "2691e756b06f47e8d1f74b6e230159f69139ba11797a64b3307de604522dbc24",
+        "client": "64fbfed22960283bd6ce93ab422e46c1ba207200e5ae9f932b87d76ef9b47e96",
+        "code_commit": "f6d5885bcf5e37814de55df8dc50b4f40684b83f"
+      }
+    },
+    "sessions": [
+      {
+        "server": "candidate",
+        "client": "candidate",
+        "snapshots": 2,
+        "observations": 2,
+        "queued": {
+          "total": 13,
+          "compressed": 13,
+          "saved_bytes": 381
+        },
+        "received": {
+          "total": 13,
+          "compressed": 13,
+          "saved_bytes": 381
+        },
+        "extension_mask": 47,
+        "compression": true
+      },
+      {
+        "server": "candidate",
+        "client": "release",
+        "snapshots": 2,
+        "observations": 2,
+        "queued": {
+          "total": 13,
+          "compressed": 13,
+          "saved_bytes": 381
+        },
+        "received": null,
+        "extension_mask": 47,
+        "compression": true
+      },
+      {
+        "server": "release",
+        "client": "candidate",
+        "snapshots": 2,
+        "observations": 2,
+        "queued": null,
+        "received": {
+          "total": 12,
+          "compressed": 12,
+          "saved_bytes": 352
+        },
+        "extension_mask": 47,
+        "compression": true
+      },
+      {
+        "server": "release",
+        "client": "release",
+        "snapshots": 2,
+        "observations": 2,
+        "queued": null,
+        "received": null,
+        "extension_mask": 47,
+        "compression": true
+      }
+    ],
+    "reference_source": "external"
+  },
+  "udp-moving": {
+    "scope": "moving_loopback_clients",
+    "clients": 4,
+    "delay_ms": 35,
+    "periodic_outage_ms": 150,
+    "outage_period_s": 60,
+    "tick_hz": 30,
+    "duration_s": 60,
+    "sample_seconds": 57.75,
+    "up": {
+      "datagrams": 5016,
+      "bytes": 335556,
+      "dropped": 12,
+      "datagrams_per_s": 86.857,
+      "bytes_per_s": 5810.494,
+      "dropped_percent": 0.2392
+    },
+    "down": {
+      "datagrams": 6505,
+      "bytes": 637935,
+      "dropped": 10,
+      "datagrams_per_s": 112.641,
+      "bytes_per_s": 11046.494,
+      "dropped_percent": 0.1537
+    },
+    "interruptions": [
+      {
+        "start_s": 2.7518,
+        "up": 12,
+        "down": 10,
+        "first_after_ms": {
+          "up": [
+            3.179,
+            7.099,
+            10.117,
+            0.129
+          ],
+          "down": [
+            4.172,
+            4.153,
+            4.163,
+            4.133
+          ]
+        }
+      }
+    ],
+    "dedicated": {
+      "cpu_s": 0.0,
+      "cpu_time_advanced": false,
+      "windows_cycles": 1649309292,
+      "elapsed_s": 61.1107,
+      "rss_start_bytes": 8302592,
+      "rss_end_bytes": 9625600
+    },
+    "sessions": [
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 99.295,
+          "p95": 115.1,
+          "max": 120.1
+        },
+        "pongs": 59,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 1366.186,
+          "p95": 1620,
+          "max": 1620
+        },
+        "received_bytes_per_s": {
+          "mean": 2465.254,
+          "p95": 2727,
+          "max": 2727
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 897,
+          "compressed": 897,
+          "saved_bytes": 39265
+        }
+      },
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 100.58,
+          "p95": 125.1,
+          "max": 125.1
+        },
+        "pongs": 59,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 1365.271,
+          "p95": 1615,
+          "max": 1615
+        },
+        "received_bytes_per_s": {
+          "mean": 2675.373,
+          "p95": 2964,
+          "max": 2964
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 897,
+          "compressed": 897,
+          "saved_bytes": 39265
+        }
+      },
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 102.883,
+          "p95": 125.1,
+          "max": 130.1
+        },
+        "pongs": 59,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 1365.847,
+          "p95": 1615,
+          "max": 1615
+        },
+        "received_bytes_per_s": {
+          "mean": 2425.254,
+          "p95": 2674,
+          "max": 2674
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 897,
+          "compressed": 897,
+          "saved_bytes": 39265
+        }
+      },
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 101.731,
+          "p95": 120.2,
+          "max": 125.1
+        },
+        "pongs": 59,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 1366.864,
+          "p95": 1626,
+          "max": 1626
+        },
+        "received_bytes_per_s": {
+          "mean": 2730.203,
+          "p95": 3013,
+          "max": 3013
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 896,
+          "compressed": 896,
+          "saved_bytes": 39216
+        }
+      }
+    ]
+  },
+  "udp-stationary": {
+    "scope": "loopback_clients",
+    "clients": 4,
+    "delay_ms": 35,
+    "periodic_outage_ms": 150,
+    "outage_period_s": 60,
+    "tick_hz": 30,
+    "duration_s": 60,
+    "sample_seconds": 57.75,
+    "up": {
+      "datagrams": 475,
+      "bytes": 29470,
+      "dropped": 4,
+      "datagrams_per_s": 8.225,
+      "bytes_per_s": 510.303,
+      "dropped_percent": 0.8421
+    },
+    "down": {
+      "datagrams": 3919,
+      "bytes": 317085,
+      "dropped": 18,
+      "datagrams_per_s": 67.861,
+      "bytes_per_s": 5490.649,
+      "dropped_percent": 0.4593
+    },
+    "interruptions": [
+      {
+        "start_s": 3.3276,
+        "up": 4,
+        "down": 18,
+        "first_after_ms": {
+          "up": [
+            174.146,
+            172.26,
+            174.167,
+            178.191
+          ],
+          "down": [
+            61.193,
+            61.184,
+            61.199,
+            61.145
+          ]
+        }
+      }
+    ],
+    "dedicated": {
+      "cpu_s": 0.0,
+      "cpu_time_advanced": false,
+      "windows_cycles": 912753252,
+      "elapsed_s": 61.109,
+      "rss_start_bytes": 8302592,
+      "rss_end_bytes": 9609216
+    },
+    "sessions": [
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 104.056,
+          "p95": 125.1,
+          "max": 125.1
+        },
+        "pongs": 58,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 131.729,
+          "p95": 303,
+          "max": 303
+        },
+        "received_bytes_per_s": {
+          "mean": 1262.373,
+          "p95": 1402,
+          "max": 1402
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 112,
+          "compressed": 112,
+          "saved_bytes": 7087
+        }
+      },
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 105.895,
+          "p95": 130.1,
+          "max": 130.1
+        },
+        "pongs": 58,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 131.508,
+          "p95": 304,
+          "max": 304
+        },
+        "received_bytes_per_s": {
+          "mean": 1258.881,
+          "p95": 1411,
+          "max": 1411
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 112,
+          "compressed": 112,
+          "saved_bytes": 7087
+        }
+      },
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 105.658,
+          "p95": 130.1,
+          "max": 130.1
+        },
+        "pongs": 58,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 131.814,
+          "p95": 304,
+          "max": 304
+        },
+        "received_bytes_per_s": {
+          "mean": 1244.763,
+          "p95": 1389,
+          "max": 1389
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 112,
+          "compressed": 112,
+          "saved_bytes": 7087
+        }
+      },
+      {
+        "samples": 59,
+        "rtt_samples": 59,
+        "rtt_ms": {
+          "mean": 104.212,
+          "p95": 130.1,
+          "max": 130.1
+        },
+        "pongs": 58,
+        "snapshot_advance": 872,
+        "sent_bytes_per_s": {
+          "mean": 131.729,
+          "p95": 303,
+          "max": 303
+        },
+        "received_bytes_per_s": {
+          "mean": 1274.814,
+          "p95": 1434,
+          "max": 1434
+        },
+        "peak_pending_reliable": 0,
+        "peak_pending_unreliable": 28,
+        "fragments": {
+          "total": 112,
+          "compressed": 112,
+          "saved_bytes": 7087
+        }
+      }
+    ]
+  }
+}

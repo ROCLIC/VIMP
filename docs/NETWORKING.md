@@ -29,3 +29,7 @@ Run `python tests/transport_conditions.py build/windows-mingw/bin` to measure lo
 [Defaults](../engine/core/config.hpp) are 30 simulation ticks and 10 snapshot opportunities per second, with a 1 s heartbeat, 5 s handshake timeout and 10 s client timeout. The idle strategy can reduce the actual rate. A world bandwidth setting of zero disables the per-view byte budget. A nonzero budget starts at 2048 bytes/s. Neither setting reserves bandwidth on the network.
 
 See [paired measurements](BENCHMARK_RESULTS.md#paired-simulation-rates) for the separate 5 Hz experiment. Use [transport tests](../tests/network_tests.cpp), the [assembly suite](../tests/world_assembly_tests.cpp) and the [development commands](DEVELOPMENT.md) to reproduce the functional checks. Loopback clients establish no WAN service capacity.
+
+## Recepción bajo interrupción
+
+Ejecutar `python -B tests/profile_udp.py --bin-dir build/windows-mingw/bin --sustained-seconds 60 --require-compression` y repetir con `--stationary`. Cuatro clientes locales, 35 ms de retardo por sentido y un corte bidireccional de 150 ms por ensayo. Se exige avance de snapshots, cierre limpio, descarte en ambos sentidos y recepción comprimida por cada cliente. En [Windows](validation/fragment-traffic.json) se decodificaron 3.587 fragmentos comprimidos con movimiento y 448 en reposo. El ahorro agregado frente al formato sin comprimir fue de 157.011 y 28.348 bytes respectivamente. El mayor p95 individual de RTT fue 125,1 y 130,1 ms. El presupuesto de Harbor sin retardo no aplica a estos dos ensayos. No son mediciones WAN.

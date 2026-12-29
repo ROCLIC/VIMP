@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 
+from compatibility import fragment_counts
 from dedicated_soak import cpu_delta, usage
 from load_dedicated import read_output
 from load_smoke import stop
@@ -105,7 +106,7 @@ def capture(selector, server, delay, sustained=0):
 
 
 # ROCLIC
-def run_profile(bin_dir, delay, folder, sustained=0, stationary=False):
+def run_profile(bin_dir, delay, folder, sustained=0, stationary=False, require_compression=False):
     server_path = folder / "server.log"
     client_paths = [folder / f"client-{index}.log" for index in range(CLIENTS)]
     with bind_udp() as reservation:
@@ -170,6 +171,12 @@ def run_profile(bin_dir, delay, folder, sustained=0, stationary=False):
                 raise RuntimeError("Dedicated server did not confirm all disconnects")
             if sustained:
                 counters["sessions"] = [summarize(path, int(sustained * .9)) for path in client_paths]
+                if require_compression:
+                    for session, path in zip(counters["sessions"], client_paths, strict=True):
+                        fragments = fragment_counts(read_output(path), "Received")
+                        if not fragments or not fragments["compressed"]:
+                            raise RuntimeError(f"No compressed fragment decoded by {path.name}")
+                        session["fragments"] = fragments
                 if not all(counters[key]["dropped"] > 0 for key in ("up", "down")):
                     raise RuntimeError("Expected a bidirectional outage")
     except Exception:
@@ -186,7 +193,11 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--sustained-seconds", type=int, help="One delayed trial, 60..3600 seconds")
     parser.add_argument("--stationary", action="store_true", help="Keep the sustained clients stationary")
+    parser.add_argument("--require-compression", action="store_true",
+                        help="Require each sustained client to decode a compressed world fragment")
     args = parser.parse_args()
+    if args.require_compression and args.sustained_seconds is None:
+        parser.error("--require-compression requires --sustained-seconds")
     if args.stationary and args.sustained_seconds is None:
         parser.error("--stationary requires --sustained-seconds")
     if args.sustained_seconds is not None:
@@ -194,7 +205,8 @@ if __name__ == "__main__":
         if not 60 <= duration <= 3600:
             parser.error("Expected 60..3600 seconds")
         with tempfile.TemporaryDirectory(prefix="vimp-udp-long-") as directory:
-            result = run_profile(args.bin_dir.resolve(), .035, Path(directory), duration, args.stationary)
+            result = run_profile(args.bin_dir.resolve(), .035, Path(directory), duration, args.stationary,
+                                 args.require_compression)
         scope = "loopback_clients" if args.stationary else "moving_loopback_clients"
         print(json.dumps(dict(scope=scope, clients=CLIENTS, delay_ms=35,
                               periodic_outage_ms=150, outage_period_s=60, tick_hz=30,

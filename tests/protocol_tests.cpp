@@ -361,6 +361,7 @@ TEST(Protocol, WorldCompressionRequiresNegotiationAndSmallerWireData) {
     EXPECT_THROW(p::encode(p::ClientHello{1, "Incomplete", incomplete, p::base_capabilities}),
                  std::invalid_argument);
     const p::WorldFragment compressible{4, 2, 1, 0, {{{1, 0, 0, 0}, vimp::EntityKind::Object}}};
+    EXPECT_EQ(compressible.uncompressed_size(), p::encode(compressible).size());
     p::PreparedWorldFragment prepared(compressible);
     const auto compressed = prepared.for_session(4, true);
     EXPECT_LT(compressed.size(), p::encode(compressible).size());
@@ -375,6 +376,7 @@ TEST(Protocol, WorldCompressionRequiresNegotiationAndSmallerWireData) {
                                {{{0x1111111111111111ULL, 0x11111111, 0x22222222, 0x33333333},
                                  vimp::EntityKind::Vehicle}}};
     const auto canonical = p::encode(dense);
+    EXPECT_EQ(dense.uncompressed_size(), canonical.size());
     p::PreparedWorldFragment fallback(dense);
     const auto selected = fallback.for_session(dense.session, true);
     EXPECT_EQ((std::vector<std::uint8_t>{selected.begin(), selected.end()}), canonical);

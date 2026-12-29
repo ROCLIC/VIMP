@@ -335,6 +335,9 @@ struct WorldFragment {
     std::uint8_t start;
     std::vector<WorldEntity> entities;
     std::uint8_t fields = 0;
+    std::size_t uncompressed_size() const {
+        return header_size + world_fragment_header_size + entities.size() * (world_entity_size + field_bytes(fields));
+    }
     bool operator==(const WorldFragment &) const = default;
 };
 bool valid_world_fragment_shape(std::size_t total, std::size_t start, std::size_t count,

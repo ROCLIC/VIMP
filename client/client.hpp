@@ -107,6 +107,8 @@ class Client {
     std::uint64_t received_messages() const { return receivedMessages_; }
     std::uint64_t received_bytes() const { return receivedBytes_; }
     std::uint64_t fragments_received() const { return fragmentsReceived_; }
+    std::uint64_t compressed_fragments() const { return compressedFragments_; }
+    std::uint64_t fragment_savings() const { return fragmentSavings_; }
     std::uint64_t pong_count() const { return pongs_; }
     std::optional<double> rtt_ms() const { return rttMs_; }
     std::optional<ClockOffsetEstimate> clock_offset() const { return clockOffset_.estimate(); }
@@ -164,6 +166,7 @@ class Client {
     std::optional<protocol::ResumeToken> resumeToken_;
     Clock::time_point nextReconnect_{};
     std::uint64_t fragmentsReceived_ = 0;
+    std::uint64_t compressedFragments_ = 0, fragmentSavings_ = 0;
     std::uint64_t nonce_ = 0, session_ = 0, pongs_ = 0;
     ConnectOptions options_;
     std::uint32_t capabilities_ = 0;

@@ -486,6 +486,8 @@ int main(int argc, char **argv) {
         logger->debug("[WORLD] Encoded {} fragments, queued {} fragments ({} VIMP bytes)",
                       stats.worldFragmentsEncoded, stats.worldFragmentsSent,
                       stats.worldFragmentBytes);
+        logger->debug("[WORLD] Queued fragments={} compressed={} saved_bytes={}",
+                      stats.worldFragmentsSent, stats.worldCompressedFragments, stats.worldFragmentSavings);
         if (config.worldBytesPerSecond)
             logger->debug("[WORLD] Reserved {} VIMP bytes and deferred {} views under the world budget",
                           stats.worldBudgetReservedBytes, stats.worldBudgetDeferred);

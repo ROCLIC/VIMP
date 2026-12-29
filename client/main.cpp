@@ -395,6 +395,8 @@ int main(int argc, char **argv) {
                 return client.state() == vimp::ClientState::Closed ||
                        client.state() == vimp::ClientState::Failed;
             });
+        logger->info("[WORLD] Received fragments={} compressed={} saved_bytes={}",
+                     client.fragments_received(), client.compressed_fragments(), client.fragment_savings());
         return client.state() == vimp::ClientState::Closed ? 0 : 1;
     } catch (const std::exception &error) {
         std::cerr << "[FATAL] " << error.what() << '\n';

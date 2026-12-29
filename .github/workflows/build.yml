@@ -107,7 +107,7 @@ jobs:
           binary = Path("build/${{ matrix.preset }}/bin")
           stationary = ["--stationary"] if os.name == "nt" else []
           subprocess.run([sys.executable, "-B", "tests/profile_udp.py", "--bin-dir", binary,
-                          "--sustained-seconds", "60", *stationary], check=True)
+                          "--sustained-seconds", "60", "--require-compression", *stationary], check=True)
       - name: Check UDP across isolated Linux network stacks
         if: runner.os == 'Linux'
         timeout-minutes: 3

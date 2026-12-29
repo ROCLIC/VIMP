@@ -48,6 +48,18 @@ def binary(folder, name, version):
     return exe
 
 
+def fragment_counts(output, action):
+    rows = re.findall(r"\[WORLD\] " + action + r" fragments=(\d+) compressed=(\d+) saved_bytes=(\d+)", output)
+    if not rows:
+        return None
+    if len(rows) != 1:
+        raise ValueError("Ambiguous fragment counters")
+    total, compressed, saved = map(int, rows[0])
+    if compressed > total or saved < compressed or (not compressed and saved):
+        raise ValueError("Inconsistent fragment counters")
+    return dict(total=total, compressed=compressed, saved_bytes=saved)
+
+
 def pair(server, client):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -55,7 +67,7 @@ def pair(server, client):
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         config = root / "server.json"
-        config.write_text(json.dumps(dict(host="127.0.0.1", port=port, maxPlayers=1)))
+        config.write_text(json.dumps(dict(host="127.0.0.1", port=port, maxPlayers=1, logLevel="debug")))
         log = root / "log.txt"
         with log.open("wb") as out, subprocess.Popen(
                 [server, "--config", config, "--run-for-ms", "3000"],
@@ -78,6 +90,8 @@ def pair(server, client):
                 if len(set(offers)) > 1:
                     raise ValueError("Endpoints disagree on extensions")
                 return dict(snapshots=len(snapshots), observations=len(offers),
+                            queued=fragment_counts(log.read_text(encoding="utf8"), "Queued"),
+                            received=fragment_counts(result.stdout, "Received"),
                             extension_mask=int(offers[0][0]) if offers else None,
                             compression=offers[0][1] == "true" if offers else None)
             finally:
@@ -124,6 +138,18 @@ def matrix(current, reference, require_extensions=False):
             if (evidence["observations"] < observers or not evidence["compression"]
                     or not evidence["extension_mask"]):
                 raise ValueError("Missing negotiated extensions or compression")
+        # Only the new endpoint is required to expose counters in a mixed pair.
+        legacy = reference and info["version"] == "0.1.10" and observers == 1
+        for label, key in ((host, "queued"), (guest, "received")):
+            if label != "candidate":
+                continue
+            counters = evidence[key]
+            if not counters or not counters["total"]:
+                raise ValueError(f"Missing {key} fragment evidence for {host}/{guest}")
+            if legacy and counters["compressed"]:
+                raise ValueError("Unexpected compression with 0.1.10")
+            if (observers == 2 or require_extensions) and not counters["compressed"]:
+                raise ValueError(f"No compressed fragments {key} for {host}/{guest}")
         report["sessions"].append(dict(server=host, client=guest, **evidence))
     return report
 
