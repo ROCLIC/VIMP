@@ -23,7 +23,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 
 | Sistema | Nota actual | Nota objetivo | Evidencia | Pendiente |
 |---|---:|---:|---|---|
-| 1 Core | 6 | 10 | ITNDMR · tests, InvalidTickRate, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
+| 1 Core | 6 | 10 | ITNDMR · tests, InvalidTickRate, RepeatedSinkFailuresStillFlushAndRecover, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
 | 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Verificar tramas comprimidas entre versiones y ampliar el corpus |
 | 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |

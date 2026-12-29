@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Core y recuperación del registro
+
+Sobre 8613432 se reprodujeron dos fallos por separado. Un callback de registro podía reiniciar el motor dentro de una transición. Un error en la escritura final impedía el vaciado. LifecycleLoggingCannotReenterInitialization comprueba el cierre desde un tick y el cierre directo. RepeatedSinkFailuresStillFlushAndRecover verifica 1.000 ciclos de fallo, rechazo de arranque y recuperación con un destino de prueba en memoria. Core pasó 10/10 pruebas locales en Windows LLVM-MinGW. No acredita durabilidad en disco ni disponibilidad prolongada.
+
 ## Launcher portable f6d5885
 
 Windows x64, sin firma de producción. SHA-256 del asistente 852126b449d27ea2b691c328adb44744cc38d75186b650bd36fc05bec6ce944d.

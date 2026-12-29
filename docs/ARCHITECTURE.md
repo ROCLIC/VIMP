@@ -2,6 +2,8 @@
 
 ## Ciclo de ejecución del Core
 
+Durante los mensajes de inicio y cierre, una llamada recursiva a `initialize()` desde el destino de registro se rechaza con `std::logic_error`. Al cerrar se intenta vaciar el registro incluso si falla el mensaje final. Si el destino sigue fuera de servicio, la entrega no se garantiza. El contrato se limita al hilo de la aplicación.
+
 `Engine::run` se llama desde el hilo de aplicación, requiere tick y condición de salida y rechaza bucles anidados. Cualquiera de los callbacks puede pedir `shutdown()`. Se completa la función que se está ejecutando y se omiten los callbacks posteriores y la espera. Un tick que devuelve el control normalmente se contabiliza incluso si pidió el cierre. Un tick que lanza una excepción no se contabiliza. La excepción se propaga, el bucle libera su estado y el registro de cierre conserva el recuento final. Tras cerrar se puede inicializar de nuevo una vez que haya salido el bucle. Este contrato no habilita acceso concurrente desde otros hilos.
 
 The dedicated binary now selects its world implementation through a [provider contract](ADAPTER.md#dedicated-provider-lifecycle). The [entry audit](MASTER_AUDIT.md) describes the earlier revision and the remaining deployment limits.

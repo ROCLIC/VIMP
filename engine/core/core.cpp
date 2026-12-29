@@ -7,6 +7,15 @@
 // ROCLIC
 
 namespace vimp {
+namespace {
+// Synchronous sinks can call back into the same engine before a transition completes.
+struct LifecycleLogGuard {
+    bool &active;
+    explicit LifecycleLogGuard(bool &flag) : active(flag) { active = true; }
+    ~LifecycleLogGuard() { active = false; }
+};
+} // namespace
+
 std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_view level) {
     const auto parsed = spdlog::level::from_str(std::string(level));
     if (parsed == spdlog::level::off && level != "off")
@@ -24,9 +33,10 @@ Engine::Engine(std::shared_ptr<spdlog::logger> logger) : logger_(std::move(logge
 }
 Engine::~Engine() { shutdown(); }
 void Engine::initialize() {
-    if (initialized_ || running_)
+    if (initialized_ || running_ || loggingLifecycle_)
         throw std::logic_error("Engine already initialized or stopping");
     // Preserve the last completed run if a custom logging backend rejects startup.
+    LifecycleLogGuard guard(loggingLifecycle_);
     logger_->info("[CORE] Engine initialized");
     started_ = Clock::now();
     ticks_ = 0;
@@ -94,8 +104,13 @@ void Engine::shutdown() noexcept {
         log_shutdown();
 }
 void Engine::log_shutdown() noexcept {
+    LifecycleLogGuard guard(loggingLifecycle_);
     try {
         logger_->info("[CORE] Engine stopped after {} ticks", ticks_);
+    } catch (...) {
+        // A failed final message must not prevent draining earlier buffered records.
+    }
+    try {
         logger_->flush();
     } catch (...) { /* Destruction must not propagate sink failures. */
     }

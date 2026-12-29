@@ -45,6 +45,7 @@ class Engine {
     std::shared_ptr<spdlog::logger> logger_;
     bool initialized_ = false;
     bool running_ = false;
+    bool loggingLifecycle_ = false;
     void log_shutdown() noexcept;
     Clock::time_point started_{};
     std::uint64_t ticks_ = 0;

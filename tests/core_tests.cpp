@@ -7,6 +7,7 @@
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
+#include <spdlog/sinks/base_sink.h>
 #include <spdlog/sinks/callback_sink.h>
 #include <limits>
 #include <random>
@@ -105,6 +106,61 @@ TEST(Core, FailedLoggerPreservesLastRunAndAllowsCleanRestart) {
     reject = false;
     engine.initialize();
     EXPECT_EQ(engine.ticks(), 0u);
+}
+
+TEST(Core, LifecycleLoggingCannotReenterInitialization) {
+    vimp::Engine *target = nullptr;
+    unsigned attempts = 0;
+    bool nested = false;
+    // A non-locking sink makes accidental recursion observable without hanging the test.
+    auto sink = std::make_shared<spdlog::sinks::callback_sink_st>([&](const auto &) {
+        if (nested)
+            return;
+        nested = true;
+        ++attempts;
+        EXPECT_THROW(target->initialize(), std::logic_error);
+        nested = false;
+    });
+    vimp::Engine engine(std::make_shared<spdlog::logger>("lifecycle", sink));
+    target = &engine;
+    engine.initialize();
+    engine.run(240, [&] { engine.shutdown(); }, [] { return false; });
+    EXPECT_FALSE(engine.initialized());
+    EXPECT_EQ(engine.ticks(), 1u);
+    if (!engine.initialized()) {
+        engine.initialize();
+        engine.shutdown();
+    }
+    EXPECT_FALSE(engine.initialized());
+    EXPECT_EQ(attempts, 4u);
+}
+
+TEST(Core, RepeatedSinkFailuresStillFlushAndRecover) {
+    struct UnavailableSink final : spdlog::sinks::base_sink<std::mutex> {
+        unsigned flushes = 0;
+        bool offline = false;
+        void sink_it_(const spdlog::details::log_msg &) override {
+            if (offline)
+                throw std::runtime_error("offline");
+        }
+        void flush_() override { ++flushes; }
+    };
+    auto sink = std::make_shared<UnavailableSink>();
+    auto logger = std::make_shared<spdlog::logger>("recover", sink);
+    logger->set_error_handler([](const auto &) { throw std::runtime_error("delivery failed"); });
+    vimp::Engine engine(logger);
+    for (unsigned i = 0; i < 1000; ++i) {
+        engine.initialize();
+        sink->offline = true;
+        engine.shutdown();
+        ASSERT_EQ(sink->flushes, i + 1);
+        EXPECT_THROW(engine.initialize(), std::runtime_error);
+        ASSERT_FALSE(engine.initialized());
+        sink->offline = false;
+    }
+    engine.initialize();
+    engine.shutdown();
+    EXPECT_EQ(sink->flushes, 1001u);
 }
 
 TEST(Core, InvalidTickRate) {
