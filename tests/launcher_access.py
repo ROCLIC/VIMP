@@ -20,7 +20,7 @@ def check_access(binary, root):
     with launcher_desktop() as desktop, patch.dict(os.environ, LOCALAPPDATA=str(root)):
         with isolated(desktop, root, binary / "vimp-launcher.exe", "--vimp-status-4") as child:
             window = eventually(lambda: find_window(child.pid))
-            traverse(window, desktop, root)
+            traverse(window, desktop, root, portable=(binary.parent / "runtime/python.exe").is_file())
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             wait_for_exit(child, 5)
 
@@ -67,7 +67,7 @@ def check_footer(window):
         assert 0 <= box.top < box.bottom <= area.bottom, item
 
 
-def traverse(window, desktop, root):
+def traverse(window, desktop, root, *, portable):
     def field(item):
         return eventually(lambda: user32.GetDlgItem(window, item))
 
@@ -106,7 +106,7 @@ def traverse(window, desktop, root):
         return value.value
 
     nav = [301, 302, 303, 304, 305]
-    home = [310, 314, 311, 312, 313]
+    home = [129 if portable else 310, 314, 311, 312, 313]
     servers = [110, 124, 118, 122, 123, 111, 112, 101, 102, 103, 104, 109, 1, 119]
     account = [113, 114, 115, 125, 126]
     assert set(fields) == set(servers + [107, 106] + account)
@@ -118,7 +118,13 @@ def traverse(window, desktop, root):
     eventually(lambda: focus() == field(110))
     assert send(field(111), 0x0147) == 1 and user32.IsWindowEnabled(field(1))
     click(301)
-    click(310)
+    if portable:
+        # Servers keeps the last filter. Return from Favorites to the directory.
+        click(302)
+        assert send(field(111), 0x014E, 0, 0) == 0
+        send(window, 0x0111, (1 << 16) | 111, field(111))
+    else:
+        click(310)
     cycle(servers + nav + [107, 106])
     endpoint = content(101), content(102)
     set_text(field(110), "harbor")

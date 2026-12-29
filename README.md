@@ -8,7 +8,7 @@
 
 [Calidad de los 15 sistemas](docs/QUALITY_SCORECARD.md) · [Resultados por fase](docs/DEVELOPMENT_PROGRESS.md#segunda-revisión-de-los-quince-sistemas) · [Plan de ingeniería](docs/ROADMAP.md#evolución-de-los-quince-sistemas) · [Validación](docs/VALIDATION.md#evolución-de-ingeniería)
 
-**Launcher de Windows en desarrollo** · [Interfaz, servidor y consola F8](docs/LAUNCHER.md#interfaz-en-desarrollo) · [Directorio y panel de operador](docs/DIRECTORY.md). El ZIP 0.1.11 mantiene su interfaz original. El instalador de la [web oficial](https://vimp-roclic.pages.dev/descargas/) ofrece la vista previa c51638a, aún sin firma de producción.
+**Launcher de Windows en desarrollo** · [Interfaz, servidor y consola F8](docs/LAUNCHER.md#interfaz-en-desarrollo) · [Directorio y panel de operador](docs/DIRECTORY.md). El ZIP 0.1.11 mantiene su interfaz original. El instalador de la [web oficial](https://vimp-roclic.pages.dev/descargas/) ofrece la vista previa f6d5885, aún sin firma de producción.
 
 Prototipo **0.1.11 Alpha** de una plataforma multijugador independiente, escrito en C++23.
 Incluye servidor dedicado, cliente de consola, transporte UDP real con GameNetworkingSockets,

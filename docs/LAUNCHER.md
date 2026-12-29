@@ -26,9 +26,9 @@ En **Ajustes**, elige entre cero y cinco reintentos para las próximas conexione
 
 ## Instalador de prueba de la interfaz
 
-El instalador de prueba VIMP-Preview-Setup.exe se genera para una compilación concreta, como c51638a o 51f9ad2. Comprueba su suma con VIMP-Preview-Setup-SHA256.txt. Guarda el asistente en una carpeta local privada con permisos de escritura. La cabecera debe indicar **VISTA PREVIA** y la revisión que vas a instalar. No tiene firma de producción.
+El instalador de prueba VIMP-Preview-Setup.exe se genera para una compilación concreta, como f6d5885 o 51f9ad2. Comprueba su suma con VIMP-Preview-Setup-SHA256.txt. Guarda el asistente en una carpeta local privada con permisos de escritura. La cabecera debe indicar **VISTA PREVIA** y la revisión que vas a instalar. No tiene firma de producción.
 
-Al pulsar **Instalar**, crea una carpeta y un acceso para esa revisión, por ejemplo VIMP-preview-c51638a y VIMP Preview c51638a.lnk, junto al asistente, incluso al abrirlo sin argumentos. Usa **Abrir VIMP** para verificar y abrir la aplicación. Cierra VIMP y vuelve a ejecutar el asistente desde la misma carpeta para reparar o desinstalar. La Alpha pública conserva sus archivos y su acceso. El perfil de Windows sigue compartiendo las preferencias del launcher. No ejecutes ambas versiones a la vez.
+Al pulsar **Instalar**, crea una carpeta y un acceso para esa revisión, por ejemplo VIMP-preview-f6d5885 y VIMP Preview f6d5885.lnk, junto al asistente, incluso al abrirlo sin argumentos. Usa **Abrir VIMP** para verificar y abrir la aplicación. Cierra VIMP y vuelve a ejecutar el asistente desde la misma carpeta para reparar o desinstalar. La Alpha pública conserva sus archivos y su acceso. El perfil de Windows sigue compartiendo las preferencias del launcher. No ejecutes ambas versiones a la vez.
 
 ## Instalar en Windows x64
 

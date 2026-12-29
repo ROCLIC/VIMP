@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Launcher portable f6d5885
+
+Windows x64, sin firma de producción. SHA-256 del asistente 92501ccad6b09defc9b1d38f7ea645d9cac690168251434b8b716389c18a35ac.
+El ensayo de instalación verificó 210 archivos, acceso directo, apertura, rollback, reparación y desinstalación.
+Ejecutar tests/launcher_connect.py --bin-dir en ambas carpetas bin. En el paquete, Inicio enfoca Probar Roleplay y se vuelve al directorio desde Favoritos mediante el selector. En desarrollo se conserva Buscar servidores. Ambos recorridos pasaron con servidor local, incluida la salida al cerrar en Observar.
+
 ## Launcher · cliente en segundo plano y reparación
 
 Sobre 24cdc03 se reprodujo la recomendación de un instalador retirado en una copia parcial aislada. Ajustes distingue cliente ausente, archivo vacío y presencia tras copiar el cliente. Se corrigieron las indicaciones de reparación. Observar usa CREATE_NO_WINDOW. Caminar y Conducir solicitan el inicio minimizado sin activar la consola. El cierre del launcher en Observar solicita la salida mediante el canal existente. La prueba verifica la desconexión antes de que termine el servidor y conserva los casos de desconexión manual y conexión rápida. Windows LLVM-MinGW Release pasó 4/4 en 24,18 s. La presentación de consolas interactivas depende del anfitrión de terminal de Windows.
