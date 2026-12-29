@@ -44,6 +44,11 @@ def main(tool):
         # ROCLIC
         assert first["messages"] > slow["messages"]
         subprocess.run([*cli, "replay", trace, "--tool", tool], check=True)
+        delayed = scenario.execute(tool, dict(first["plan"], delay_fault=True))
+        assert delayed["failures"] == first["failures"]
+        diff = scenario.difference(first["frames"], delayed["frames"])
+        assert diff is None, diff
+        assert first["frames"][0]["positions"][1]["mm"] == [2978, 359, 2000]
         changed = copy.deepcopy(first)
         changed["frames"][3]["positions"][0]["mm"][1] += 1
         assert not list(scenario.diagnose(first))

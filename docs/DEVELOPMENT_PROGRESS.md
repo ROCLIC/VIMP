@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Laboratorio de escenarios · captura reproducible
+
+En 2497e35 la suite Windows LLVM-MinGW dio 56/57. El primer fotograma de la órbita alternaba entre 3000 mm y 2978 mm en X. Se reprodujo la divergencia al retrasar 8 ms el recurso de fallo mediante una sonda de líneas. Al consumir el turno de 5 ms, el planificador aplazaba la órbita hasta el siguiente turno. El laboratorio consultaba el mundo antes de completar ese trabajo.
+
+La captura ahora comprueba los contadores de los recursos activos y entrega cero tiempo adicional al procesar trabajo diferido de ese paso. El ensayo compara todos los fotogramas con y sin retraso, conserva la comprobación de fallos y exige [2978, 359, 2000] mm en el primer fotograma de la semilla 42. Se mantienen el planificador del servidor y los límites de Lua. Tras recompilar pasaron cuatro repeticiones consecutivas y la suite completa dio 57/57 en 271,56 s con dos procesos.
+
 ## Actualizador de Windows · estado local
 
 En 13762e4, --verify-only aceptó 2.75 como serie activa 2. Se exige el tipo entero sin signo antes de convertir y se descarta una versión anterior idéntica a la activa. Se probaron seis estados inválidos en ambos modos, sin peticiones al canal ni modificaciones del archivo. La verificación vuelve a funcionar al restituir el estado original del ensayo. Windows LLVM-MinGW Release pasó 4/4 pruebas del launcher en 19,41 s con claves locales de prueba. La distribución pública y la nota del launcher permanecen sin cambios.

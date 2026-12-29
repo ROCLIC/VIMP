@@ -25,8 +25,19 @@ Json run(std::string_view plan, const std::filesystem::path &root) {
     MockGameAdapter world(false, 24);
     world.initialize();
     const auto car = world.spawn_entity({}, EntityKind::Vehicle).value();
+    bool delayFault = false;
     ResourceManager scripts(world);
+    if (request.value("delay_fault", false)) {
+        scripts.set_line_probe("fault", [&](lua_State *, lua_Debug *) {
+            if (delayFault) {
+                delayFault = false;
+                std::this_thread::sleep_for(8ms);
+            }
+        });
+    }
+    scripts.enable_tick_profiling();
     scripts.start(root);
+    delayFault = request.value("delay_fault", false);
     ServerConfig config;
     config.snapshotRateHz = 20;
     config.maxPlayers = 3;
@@ -129,8 +140,23 @@ Json run(std::string_view plan, const std::filesystem::path &root) {
                 throw std::runtime_error("Cannot retire marker");
         } else if (!world.update_entity(marker, {static_cast<double>(frames.size() + 1), 0, 2}))
             throw std::runtime_error("Cannot move marker");
-        for (const auto &error : scripts.tick(delay / 1000.0))
-            issues.push_back({{"step", frames.size()}, {"resource", error.name}, {"reason", error.reason}});
+        // The scheduler may defer orbit when fault exhausts the current slice.
+        // Drain pending work before capturing the frame without advancing virtual time again.
+        const auto resourceDeadline = Clock::now() + 5s;
+        double elapsed = delay / 1000.0;
+        for (;;) {
+            for (const auto &error : scripts.tick(elapsed))
+                issues.push_back({{"step", frames.size()}, {"resource", error.name}, {"reason", error.reason}});
+            bool pending = false;
+            for (const auto &resource : scripts.resource_metrics())
+                if (resource.active && resource.ticks.count <= frames.size())
+                    pending = true;
+            if (!pending)
+                break;
+            if (Clock::now() >= resourceDeadline)
+                throw std::runtime_error("Scenario resource slice did not complete");
+            elapsed = 0.0;
+        }
         until([&] {
             for (std::size_t i = 0; i < bots.size(); ++i)
                 if (moves[i] && (!bots[i]->prediction() || bots[i]->prediction()->acknowledged() < moves[i]))
