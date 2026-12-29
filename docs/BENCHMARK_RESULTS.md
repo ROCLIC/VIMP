@@ -1,5 +1,21 @@
 # Banco local de sesiones de VIMP
 
+## Dos horas de Harbor
+
+[48 rondas originales y perfil](validation/harbor-endurance-14f9445.json). Windows x64 LLVM-MinGW Release, 14f9445, dedicado local a 30 Hz y snapshots a 10 Hz. Se cotejaron las 48 filas con el registro incremental. Un mismo proceso completó 48 rondas de 150 segundos con 128 sesiones simultáneas por ronda, 6.144 cierres limpios y 916.488 pongs. Hasta el cierre de la ronda final transcurrieron 7.405,042 segundos contando transiciones. Parte del tiempo coincidió con el ensayo UDP y otras comprobaciones locales.
+
+| Control | Umbral | Observado |
+|---|---:|---:|
+| RTT p95 de cada ronda (128 muestras finales) | < 100 ms | máximo 39,027 ms |
+| Diferencia RSS entre primer y último vaciado | < 32 MiB | +1,902 MiB |
+| Ticks observados | al menos 216.000 | 222.093 |
+| Fuera de plazo | < 0,1 % | 12 (0,0054 %) |
+| Ticks por recurso | al menos 216.000 | harbor-layout 222.083, harbor-beacon 222.082 |
+
+El trabajo excedió el periodo en seis ticks. El peor duró 1.273,985 ms y terminó 1.242,273 ms tarde. Los primeros 8.192 solo alcanzaron 79,588 ms de trabajo. El informe original no permite atribuir la pausa posterior a una fase. Superar el presupuesto de frecuencia no descarta pausas visibles ni fugas a largo plazo.
+
+Para verificar ambos informes sin abrir conexiones usa `python tests/network_evidence.py`. En compilaciones posteriores, `--tick-profile 1` conserva una muestra adicional fija, `lifetime.peak`, con el primer tick de trabajo máximo (numerado desde 1) y sus costes simultáneos de simulación, Lua, recepción, sesiones y replicación. El resto puede incluir otras tareas y esperas del sistema. Los percentiles siguen limitados a 8.192 ticks. `tests/load_dedicated.py --require-peak` exige el desglose. `--require-lifetime` sigue admitiendo el formato anterior. El ensayo de dos horas es anterior a este cambio.
+
 ## Una hora de UDP local
 
 Windows x64 LLVM-MinGW Release, 14f9445. Cuatro clientes en movimiento con 35 ms adicionales por sentido y 60 cortes de 150 ms. Los cuatro completaron la hora con 3.590 muestras cada uno. RTT p95 por cliente en ms: 120,1 / 119,2 / 120,0 / 120,0. El relé descartó 759 de 307.417 datagramas ascendentes y 924 de 417.048 descendentes. El mayor tiempo desde el fin de un corte hasta observar tráfico fue 53,763 ms de subida y 67,032 ms de bajada. Este intervalo mide actividad en el relé, no reconexión ni convergencia del mundo.

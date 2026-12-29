@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Estabilidad local y diagnóstico del peor tick
+
+[Resultados y límites](BENCHMARK_RESULTS.md#dos-horas-de-harbor). Los dos ensayos originales finalizaron. Se mantienen las 48 rondas y los 60 cortes para regresión sin repetir la carga. El perfilador conserva ahora las fases del pico de trabajo de toda la ejecución. Falta capturar una nueva incidencia para investigar el pico fuera de ventana.
+
 ## Exportación de recursos desde SQLite
 
 La prueba del adaptador genera 131 valores para importar y volver a exportar en bases desechables de tres motores en CI. La validación local de Windows pasó almacenamiento, copia y capacidad de recibos (3/3). El procedimiento y sus límites se documentan en [Recursos](RESOURCES.md).

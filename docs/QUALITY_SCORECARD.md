@@ -27,9 +27,9 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
 | 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Cruzar dos versiones distintas que soporten compresión y ampliar el corpus |
 | 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
-| 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | Pérdida sostenida con clientes en movimiento y migración de línea base |
+| 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | Verificar convergencia tras cortes y migración de línea base |
 | 6 Adaptadores | 6 | 10 | ITNDMR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y comparación con proveedores autorizados |
-| 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga prolongada y versiones anteriores |
+| 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga con scripts externos y versiones anteriores |
 | 8 Recursos | 6 | 10 | ITNDMR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
 | 9 SDK | 7 | 10 | ITNDMRV · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Cruces con proyectos externos y API de cliente |
 | 10 Launcher | 6 | 10 | ITNDMR · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
@@ -56,3 +56,5 @@ Launcher, Directorio, Panel y Cuentas pasan de 5 a 6 por M con los [ensayos loca
 SDK pasa de 6 a 7 por V. El [cruce de diagnósticos](SDK.md#comprobación-cruzada) con la vista previa f6d5885 pasó en ambos sentidos para tres casos del servidor. Son dos distribuciones 0.1.11. La 0.1.10 carece del comando profile utilizado.
 
 Persistencia pasa de 6 a 7 por V. [Recuperación con dos distribuciones anteriores de 0.1.11](RESOURCES.md#recuperación-entre-distribuciones) en Windows. Por separado, [CI de 24682c9](https://github.com/ROCLIC/VIMP/actions/runs/52501002724) recuperó 131 valores de SQLite en PostgreSQL, MySQL y MariaDB con igualdad exacta de la copia portable. No se puntúa dos veces.
+
+La [prueba de dos horas](BENCHMARK_RESULTS.md#dos-horas-de-harbor) acredita los umbrales locales del dedicado. Queda abierto el pico de 1,274 s. La prueba UDP confirma el retorno del tráfico, sin comparar el estado final de las entidades. Conservamos las notas de Core, UDP, sincronización, Lua, recursos y QA hasta verificar actividad representativa de comunidad.

@@ -24,7 +24,7 @@ def stop_process(process, grace_seconds=0):
         return process.wait(timeout=3)
 
 
-def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_lifetime=False):
+def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_lifetime=False, require_peak=False):
     prefix = "VIMP_TICK_PROFILE "
     reports = [line[len(prefix):] for line in output.splitlines() if line.startswith(prefix)]
     if len(reports) != 1:
@@ -37,7 +37,7 @@ def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_life
     for key in ("deadline_misses", "work_overruns", "status_writes"):
         if not 0 <= profile[key] <= profile["sample_ticks"]:
             raise RuntimeError(f"Tick profile has an invalid {key} count")
-    if require_lifetime or "lifetime" in profile:
+    if require_lifetime or require_peak or "lifetime" in profile:
         summary = profile.get("lifetime", {})
         if summary.get("observed_ticks") != profile["total_ticks"]:
             raise RuntimeError("Tick profile did not observe the entire run")
@@ -53,6 +53,17 @@ def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_life
     if bool(profile["status_writes"]) != publish_status:
         raise RuntimeError("Tick profile disagrees with the status publication mode")
     phases = ("simulation_ns", "lua_ns", "receive_ns", "sessions_ns", "replication_ns")
+    peak = profile.get("lifetime", {}).get("peak")
+    if require_peak or peak is not None:
+        if not peak or not 1 <= peak["tick"] <= profile["total_ticks"]:
+            raise RuntimeError("Missing or invalid lifetime peak tick")
+        if peak["work_ns"] != summary["max_work_ns"]:
+            raise RuntimeError("Lifetime peak disagrees with maximum work")
+        costs = [peak[key] for key in phases]
+        if min(costs) < 0 or sum(costs) > peak["work_ns"]:
+            raise RuntimeError("Invalid lifetime peak phase costs")
+        if peak["tick"] <= profile["sample_ticks"] and peak["work_ns"] != profile["work_ns"]["max"]:
+            raise RuntimeError("Lifetime peak contradicts the initial window")
     for key in ("work_ns", "start_delay_ns", "finish_delay_ns", "status_write_ns", *phases):
         p50, p95, p99, maximum = (profile[key][rank] for rank in ("p50", "p95", "p99", "max"))
         if not 0 <= p50 <= p95 <= p99 <= maximum:
@@ -210,7 +221,7 @@ end
     if args.tick_profile:
         result["server_tick_profile"] = read_tick_profile(
             server_output, config.get("tickRate", 30), args.publish_status, idle_rate,
-            require_lifetime=args.require_lifetime)
+            require_lifetime=args.require_lifetime, require_peak=args.require_peak)
         if args.world == "demo" and result["server_tick_profile"]["simulation_ns"]["max"] <= 0:
             raise RuntimeError("Tick profile did not measure the demo simulation")
         result["server_published_status"] = args.publish_status
@@ -237,6 +248,7 @@ def main():
     parser.add_argument("--hold-ms", type=int, default=3000, help="2000..30000 ms (default: 3000)")
     parser.add_argument("--disconnect", choices=("burst", "paced"), default="burst")
     parser.add_argument("--tick-profile", action="store_true", help="Measure the complete dedicated tick")
+    parser.add_argument("--require-peak", action="store_true", help="Require lifetime peak phase costs")
     parser.add_argument("--require-lifetime", action="store_true", help="Require counters for all ticks")
     parser.add_argument("--idle-tick-rate", type=int, help="Override idleTickRate for the dedicated server")
     parser.add_argument("--publish-status", action="store_true", help="Publish status during the benchmark")
@@ -244,7 +256,7 @@ def main():
     parser.add_argument("--world", choices=("empty", "demo"), default="empty")
     parser.add_argument("--storage-load", action="store_true", help="Profile four SQLite writers")
     args = parser.parse_args()
-    if args.require_lifetime:
+    if args.require_lifetime or args.require_peak:
         args.tick_profile = True
     if args.storage_load:
         if args.resources:

@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 
 from compatibility import fragment_counts
+from load_dedicated import read_tick_profile
 from dedicated_soak import check_harbor_budget, resource_cost
 
 
@@ -53,6 +54,32 @@ class Evidence(unittest.TestCase):
     def setUp(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-soak-1907f1e.json"
         self.report = json.loads(source.read_bytes())
+
+    def test_recorded_endurance_and_peak_compatibility(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-endurance-14f9445.json"
+        report = json.loads(source.read_bytes())
+        check_harbor_budget(report, endurance=True)
+        profile = report["initial_tick_window"]
+
+        def read(strict=True):
+            return read_tick_profile("VIMP_TICK_PROFILE " + json.dumps(profile), 30, True,
+                                     require_lifetime=True, require_peak=strict)
+
+        read(False)
+        with self.assertRaisesRegex(RuntimeError, "peak tick"):
+            read()
+        # Synthetic phase breakdown for parser checks only. Original data predates peak capture.
+        lifetime = profile["lifetime"]
+        peak = lifetime["peak"] = dict(tick=profile["total_ticks"], work_ns=lifetime["max_work_ns"],
+                                       simulation_ns=0, lua_ns=1, receive_ns=2, sessions_ns=3, replication_ns=4)
+        read()
+        for key, invalid in (("tick", 1), ("tick", profile["total_ticks"] + 1),
+                             ("lua_ns", -1), ("sessions_ns", peak["work_ns"]), ("work_ns", 0)):
+            original = peak[key]
+            peak[key] = invalid
+            with self.assertRaisesRegex(RuntimeError, "peak"):
+                read()
+            peak[key] = original
 
     def test_recorded_budget(self):
         check_harbor_budget(self.report)

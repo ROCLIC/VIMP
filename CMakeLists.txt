@@ -320,12 +320,12 @@ if(VIMP_BUILD_TESTS)
     "${PROJECT_SOURCE_DIR}/tests/load_dedicated.py" --server "$<TARGET_FILE:vimp-server>"
     --bots-tool "$<TARGET_FILE:vimp-load-bots>" --config "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor/server.json"
     --resources "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor/resources"
-    --tick-profile --require-lifetime --publish-status --disconnect paced --world demo)
+    --tick-profile --require-lifetime --require-peak --publish-status --disconnect paced --world demo)
   set_tests_properties(vimp-dedicated-tick-profile PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-dedicated-adaptive-tick COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/load_dedicated.py" --server "$<TARGET_FILE:vimp-server>"
     --bots-tool "$<TARGET_FILE:vimp-load-bots>" --config "${PROJECT_SOURCE_DIR}/configs/server.json"
-    --tick-profile --require-lifetime --idle-tick-rate 10 --disconnect paced)
+    --tick-profile --require-lifetime --require-peak --idle-tick-rate 10 --disconnect paced)
   set_tests_properties(vimp-dedicated-adaptive-tick PROPERTIES TIMEOUT 35)
   add_test(NAME vimp-directory-contract COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tests/directory_contract.py"
     --services "${PROJECT_SOURCE_DIR}/services")
