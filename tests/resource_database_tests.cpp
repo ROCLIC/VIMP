@@ -280,6 +280,17 @@ TEST_F(ResourceDatabaseTest, MariaDBStorageContract) {
 
 TEST_F(ResourceDatabaseTest, SqliteStorageContract) {
     check_contract(vimp::sqlite_storage(path));
+    if (const auto *fixture = std::getenv("VIMP_TEST_SQLITE_EXPORT")) {
+        auto adapter = vimp::sqlite_storage(path)();
+        for (const auto *name : {"empty", "binary"}) {
+            StorageResult value{1, 1, "portable", "error", {}};
+            const auto payload = std::string_view(name) == "empty" ? std::string{} : std::string{"a\0'b", 4};
+            adapter->execute(StorageOperation::Put, name, ResourceSetting{payload}, value);
+            ASSERT_EQ(value.status, "stored");
+        }
+        adapter.reset();
+        ASSERT_TRUE(std::filesystem::copy_file(path, fixture));
+    }
 }
 
 TEST_F(ResourceDatabaseTest, CanSubmitWhileAConsumerIsRunning) {

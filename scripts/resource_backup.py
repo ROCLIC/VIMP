@@ -109,11 +109,37 @@ def remote_snapshot(engine, destination):
             raise ValueError("Snapshot too large")
         output.seek(0)
         records = [line.decode("ascii").rstrip("\r\n").split("\t") for line in output]
+    return write_snapshot(records, destination)
+
+
+def write_snapshot(records, destination):
     validate_remote(records)
-    body = json.dumps(records, separators=(",", ":")).encode("ascii")
+    # A database collation must not affect the bytes of a portable archive.
+    body = json.dumps(sorted(records), separators=(",", ":")).encode("ascii")
+    if len(body) > 32 * 1024 * 1024:
+        raise ValueError("Snapshot too large")
     with destination.open("xb") as stream:
         stream.write(b"VIMP1 " + hashlib.sha256(body).hexdigest().encode() + b"\n" + body)
     return len(records)
+
+
+def sqlite_export(source, destination):
+    # Snapshot the live database with the same integrity and page limits as native backups.
+    copy = destination.with_name("export.sqlite")
+    sqlite_copy(source, copy)
+    with closing(sqlite3.connect(copy.resolve(strict=True).as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        records = []
+        for name, key, value in db.execute("SELECT resource,key,value FROM resource_values"):
+            check_record(name, key, value)
+            if type(value) is int:
+                payload = "b" + str(value)
+            elif isinstance(value, float):
+                payload = "d" + struct.pack(">d", value).hex()
+            else:
+                payload = "s" + value.hex()
+            records.append([name, key, payload])
+    return write_snapshot(records, destination)
 
 
 def load_snapshot(source):
@@ -178,14 +204,18 @@ def publish(destination, generate):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["backup", "restore"])
+    parser.add_argument("action", choices=["backup", "restore", "export"])
     parser.add_argument("engine", choices=["sqlite", "postgresql", "mysql", "mariadb"])
     parser.add_argument("path", type=Path)
     parser.add_argument("--database", type=Path)
     args = parser.parse_args()
     if bool(args.database) != (args.engine == "sqlite"):
         parser.error("Use --database only for SQLite, where it is required")
-    if args.engine == "sqlite":
+    if args.action == "export":
+        if args.engine != "sqlite":
+            parser.error("export converts SQLite resource values to a portable VIMP1 snapshot")
+        count = publish(args.path, lambda output: sqlite_export(args.database, output))
+    elif args.engine == "sqlite":
         src, dst = (args.database, args.path) if args.action == "backup" else (args.path, args.database)
         count = publish(dst, lambda output: sqlite_copy(src, output))
     elif args.action == "restore":

@@ -30,6 +30,7 @@ jobs:
           VIMP_DISPOSABLE_DATABASE: postgresql
         run: |
           psql -X -c 'select version()'
+          export VIMP_TEST_SQLITE_EXPORT="$RUNNER_TEMP/contract.sqlite"
           PGOPTIONS="-c idle_session_timeout=1000" VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract"
           # Retain the original 129 rows and include the two durable transfer records.
           test "$(psql -XAtc "SELECT count(*) FROM public.vimp_resource_values WHERE resource <> 'trade'")" = 129
@@ -47,6 +48,12 @@ jobs:
           if python3 scripts/resource_backup.py restore postgresql "$RUNNER_TEMP/data.vimp" 2>/dev/null; then exit 1; fi
           python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/again.vimp"
           cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/again.vimp"
+          python3 scripts/resource_backup.py export sqlite "$RUNNER_TEMP/export.vimp" --database "$VIMP_TEST_SQLITE_EXPORT" | grep -Fx "VIMP export: 131 values"
+          sudo -u postgres createdb -O "$USER" vimp_portable
+          export PGDATABASE=vimp_portable
+          python3 scripts/resource_backup.py restore postgresql "$RUNNER_TEMP/export.vimp" | grep -Fx "VIMP restore: 131 values"
+          python3 scripts/resource_backup.py backup postgresql "$RUNNER_TEMP/imported.vimp"
+          cmp "$RUNNER_TEMP/export.vimp" "$RUNNER_TEMP/imported.vimp"
   mysql:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -68,9 +75,11 @@ jobs:
           SELECT VERSION();
           CREATE DATABASE vimp_test;
           CREATE DATABASE vimp_restored;
+          CREATE DATABASE vimp_portable;
           CREATE USER 'vimp'@'localhost' IDENTIFIED BY '$password';
           GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_test.* TO 'vimp'@'localhost';
           GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_restored.* TO 'vimp'@'localhost';
+          GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_portable.* TO 'vimp'@'localhost';
           SQL
           printf '[client]\nhost=localhost\nuser=vimp\npassword=%s\ndatabase=vimp_test\n' "$password" > "$RUNNER_TEMP/client.cnf"
           echo "VIMP_MYSQL_FILE=$RUNNER_TEMP/client.cnf" >> "$GITHUB_ENV"
@@ -80,6 +89,7 @@ jobs:
             tests/resource_database_tests.cpp engine/resources/{resource_database,mysql_storage}.cpp \
             -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
           printf 'init-command=SET SESSION wait_timeout=1\n' >> "$VIMP_MYSQL_FILE"
+          export VIMP_TEST_SQLITE_EXPORT="$RUNNER_TEMP/contract.sqlite"
           VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MariaDBStorageContract
           # Retain the original 129 rows and include the two durable transfer records.
           test "$(mysql --defaults-file="$VIMP_MYSQL_FILE" -Nse "SELECT count(*) FROM vimp_resource_values WHERE resource <> 'trade'")" = 129
@@ -98,6 +108,12 @@ jobs:
           if python3 scripts/resource_backup.py restore mysql "$RUNNER_TEMP/data.vimp" 2>/dev/null; then exit 1; fi
           python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/again.vimp"
           cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/again.vimp"
+          python3 scripts/resource_backup.py export sqlite "$RUNNER_TEMP/export.vimp" --database "$VIMP_TEST_SQLITE_EXPORT" | grep -Fx "VIMP export: 131 values"
+          sed 's/^database=vimp_test$/database=vimp_portable/' "$RUNNER_TEMP/client.cnf" > "$RUNNER_TEMP/portable.cnf"
+          export VIMP_MYSQL_FILE="$RUNNER_TEMP/portable.cnf"
+          python3 scripts/resource_backup.py restore mysql "$RUNNER_TEMP/export.vimp" | grep -Fx "VIMP restore: 131 values"
+          python3 scripts/resource_backup.py backup mysql "$RUNNER_TEMP/imported.vimp"
+          cmp "$RUNNER_TEMP/export.vimp" "$RUNNER_TEMP/imported.vimp"
   mariadb:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -128,6 +144,7 @@ jobs:
             -o "$RUNNER_TEMP/contract" -pthread -lsqlite3 -lmariadb -lgtest_main -lgtest
           mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse 'SELECT VERSION()'
           printf 'init-command=SET SESSION wait_timeout=1\n' >> "$VIMP_MARIADB_FILE"
+          export VIMP_TEST_SQLITE_EXPORT="$RUNNER_TEMP/contract.sqlite"
           VIMP_TEST_IDLE_CLOSE=1 "$RUNNER_TEMP/contract" --gtest_filter=-ResourceDatabaseTest.MysqlStorageContract
           # Retain the original 129 rows and include the two durable transfer records.
           test "$(mysql --defaults-file="$VIMP_MARIADB_FILE" -Nse "SELECT count(*) FROM vimp_resource_values WHERE resource <> 'trade'")" = 129
@@ -141,7 +158,9 @@ jobs:
           cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/post-rejection.vimp"
           docker exec -i vimp-maria sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot' <<SQL
           CREATE DATABASE vimp_restored;
+          CREATE DATABASE vimp_portable;
           GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_restored.* TO 'vimp'@'%';
+          GRANT CREATE, SELECT, INSERT, UPDATE, DELETE ON vimp_portable.* TO 'vimp'@'%';
           SQL
           umask 077
           sed 's/^database=vimp_test$/database=vimp_restored/' "$RUNNER_TEMP/client.cnf" > "$RUNNER_TEMP/restored.cnf"
@@ -150,4 +169,10 @@ jobs:
           if python3 scripts/resource_backup.py restore mariadb "$RUNNER_TEMP/data.vimp" 2>/dev/null; then exit 1; fi
           python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/again.vimp"
           cmp "$RUNNER_TEMP/data.vimp" "$RUNNER_TEMP/again.vimp"
+          python3 scripts/resource_backup.py export sqlite "$RUNNER_TEMP/export.vimp" --database "$VIMP_TEST_SQLITE_EXPORT" | grep -Fx "VIMP export: 131 values"
+          sed 's/^database=vimp_test$/database=vimp_portable/' "$RUNNER_TEMP/client.cnf" > "$RUNNER_TEMP/portable.cnf"
+          export VIMP_MARIADB_FILE="$RUNNER_TEMP/portable.cnf"
+          python3 scripts/resource_backup.py restore mariadb "$RUNNER_TEMP/export.vimp" | grep -Fx "VIMP restore: 131 values"
+          python3 scripts/resource_backup.py backup mariadb "$RUNNER_TEMP/imported.vimp"
+          cmp "$RUNNER_TEMP/export.vimp" "$RUNNER_TEMP/imported.vimp"
 # ROCLIC

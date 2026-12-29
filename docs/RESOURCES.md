@@ -238,6 +238,8 @@ La clave primaria compuesta se usa para el acceso por recurso y clave. Cada cone
 
 Ejecuta en un directorio protegido `python scripts/resource_backup.py backup sqlite copia.sqlite --database datos.sqlite`. La API de copia en línea obtiene los cambios confirmados. Se comprueban integridad, esquema, disparadores, tipos y revisiones antes de publicar el archivo. El destino debe ser nuevo y el sistema de archivos debe permitir enlaces duros. El límite local es de 1.024 páginas y el presupuesto para la copia incremental es de 30 segundos.
 
+Para migrar los valores de SQLite ejecuta `python scripts/resource_backup.py export sqlite copia.vimp --database datos.sqlite`. Restaura con `python scripts/resource_backup.py restore postgresql copia.vimp` en una base vacía (o indica `mysql` o `mariadb`). Detén las escrituras antes de la migración definitiva. Comprueba que una nueva copia del destino coincide byte a byte con el archivo exportado antes de cambiar de proveedor. Se conservan claves y valores tipados, incluidos bytes nulos. Las revisiones internas no se transfieren. Conserva la copia nativa para volver a SQLite.
+
 Para PostgreSQL, MySQL o MariaDB usa `python scripts/resource_backup.py backup postgresql copia.vimp` cambiando el motor y usando las variables de conexión indicadas arriba. Se requiere el cliente de consola del motor. Una única consulta ordenada de valores en PostgreSQL o InnoDB obtiene el estado confirmado. Se valida cada registro, se limita la exportación tabular a 16 MiB y se incluye una suma SHA-256 contra corrupción accidental. Solo se guardan los datos de recursos. Protege los archivos de copia como los originales.
 
 ### Restaurar en una base nueva

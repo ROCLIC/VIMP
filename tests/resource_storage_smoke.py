@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import struct
 import sqlite3
 import subprocess
 import sys
@@ -149,18 +150,30 @@ def main():
         run([f"[RESOURCE:{name}] recovered" for name in ("ledger", "warehouse")])
 
         tool = Path(__file__).resolve().parents[1] / "scripts" / "resource_backup.py"
+        portable = folder / "migration.vimp"
+        export = [sys.executable, tool, "export", "sqlite", portable, "--database", database]
         snapshot = folder / "online.sqlite"
         backup = [sys.executable, tool, "backup", "sqlite", snapshot, "--database", database]
         with closing(sqlite3.connect(database)) as writer:
             writer.execute("BEGIN IMMEDIATE")
             writer.execute("UPDATE resource_values SET value=0.0 WHERE resource='ledger'")
             subprocess.run(backup, check=True, timeout=8)
+            subprocess.run(export, check=True, timeout=8)
+            from runpy import run_path
+            load_snapshot = run_path(str(tool))["load_snapshot"]
+            assert load_snapshot(portable) == [
+                ["ledger", "balance", "d" + struct.pack(">d", 14.25).hex()],
+                ["warehouse", "balance", "s" + b"stock\x00data".hex()],
+            ]
             assert writer.in_transaction
             with closing(sqlite3.connect(snapshot)) as saved:
                 assert saved.execute("SELECT resource,key,value FROM resource_values "
                                      "ORDER BY resource,key").fetchall() == rows
                 assert saved.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
             writer.rollback()
+        before = portable.read_bytes()
+        assert subprocess.run(export, capture_output=True, timeout=8).returncode != 0
+        assert portable.read_bytes() == before
         original = snapshot.read_bytes()
         assert subprocess.run(backup, capture_output=True, timeout=8).returncode != 0
         assert snapshot.read_bytes() == original
@@ -174,6 +187,9 @@ def main():
         denied = folder / "denied.sqlite"
         assert subprocess.run([sys.executable, tool, "restore", "sqlite", damaged,
                                "--database", denied], capture_output=True, timeout=8).returncode != 0
+        assert not denied.exists()
+        assert subprocess.run([sys.executable, tool, "export", "sqlite", denied,
+                               "--database", damaged], capture_output=True, timeout=8).returncode != 0
         assert not denied.exists()
         live = database
         database = restored

@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Exportación de recursos desde SQLite
+
+La prueba del adaptador genera 131 valores para importar y volver a exportar en bases desechables de tres motores en CI. La validación local de Windows pasó almacenamiento, copia y capacidad de recibos (3/3). El procedimiento y sus límites se documentan en [Recursos](RESOURCES.md).
+
 ## Diagnósticos del SDK y estabilidad
 
 Se añadió el esquema 1 al informe del laboratorio de recursos sin cambiar los campos existentes. El controlador se probó en ambos sentidos con f6d5885 para tres casos del servidor. La [prueba de dos horas](VALIDATION.md#harbor-durante-dos-horas) usa el mismo servidor durante toda la ejecución. Se comprobaron el rechazo del informe corto y los límites con datos sintéticos, separados de las mediciones. Siete pruebas de SDK, instalación y validación pasaron en Windows.
