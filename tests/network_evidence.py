@@ -16,6 +16,31 @@ class Evidence(unittest.TestCase):
     def test_recorded_budget(self):
         check_harbor_budget(self.report)
 
+    def test_short_run_cannot_pass_endurance(self):
+        with self.assertRaisesRegex(ValueError, "Incomplete Harbor"):
+            check_harbor_budget(self.report, endurance=True)
+
+    def test_endurance_rejects_boundary_and_missing_data(self):
+        # Boundary fixture only. Measurements come from dedicated_soak.py.
+        report = self.report
+        rows = report["waves"]
+        report["waves"] = [dict(rows[i % 6], wave=i + 1, elapsed_s=150 * (i + 1))
+                           for i in range(48)]
+        report["graceful_disconnects"] = 6144
+        profile = report["initial_tick_window"]
+        profile.update(total_ticks=216000, lifetime=dict(observed_ticks=216000, deadline_misses=215))
+        report["resources"] = {name: dict(samples=7200, ticks=216000, heap_bytes=16, peak_heap_bytes=32)
+                               for name in ("harbor-layout", "harbor-beacon")}
+        check_harbor_budget(report, endurance=True)
+        for obj, key, value in ((profile["lifetime"], "deadline_misses", 216),
+                                (profile["lifetime"], "observed_ticks", 8192),
+                                (report, "resources", {}), (report["waves"][-1], "elapsed_s", float("inf"))):
+            with self.subTest(key=key):
+                old, obj[key] = obj[key], value
+                with self.assertRaises(ValueError):
+                    check_harbor_budget(report, endurance=True)
+                obj[key] = old
+
     def test_missing_sessions(self):
         self.report["graceful_disconnects"] -= 1
         with self.assertRaises(ValueError):

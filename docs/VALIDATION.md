@@ -280,3 +280,13 @@ python tests/launcher_profile.py "ruta/al/launcher-6d352f2.exe" "$bin/vimp-launc
 | Cinco pares del launcher | La mediana de disponibilidad del catálogo pasó de 206,18 a 27,83 ms. El arranque pasó de 29,58 a 39,18 ms, la mediana del p95 del filtro de 1,57 a 3,39 ms y la memoria residente mediana de 10,67 a 12,26 MiB. Se contabiliza el coste de las funciones incorporadas desde la referencia. |
 
 Las pruebas acotan comportamiento y coste de estas versiones. No predicen la capacidad con latencia de Internet, sesiones de larga duración ni integración con un juego comercial.
+
+## Harbor durante dos horas
+
+~~~powershell
+python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --endurance --out build/harbor-2h.json
+~~~
+
+Un proceso dedicado en loopback, 48 rondas, 128 clientes, 150 segundos por ronda, 30 Hz y 10 snapshots/s. Se exigen 6.144 cierres limpios, 128 muestras finales por ronda, p95 inferior a 100 ms en cada ronda, crecimiento residente tras desconectar inferior a 32 MiB entre primera y última, cobertura de al menos 216.000 ticks y menos del 0,1 % fuera de plazo. Los dos recursos de Harbor deben seguir activos y alcanzar al menos 216.000 ticks. Las esperas entre rondas se suman a los 7.200 segundos de actividad.
+
+La salida estándar contiene una línea JSON por ronda completada. Se puede redirigir a un archivo nuevo para conservar el avance. No encadenar procesos ni interpretar esas líneas como un informe final. El presupuesto se evalúa después de guardar el informe completo y el comando falla si no se cumple. El modo breve --harbor-budget conserva sus seis rondas.

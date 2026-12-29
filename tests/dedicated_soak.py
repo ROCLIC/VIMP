@@ -4,6 +4,7 @@ import argparse
 from contextlib import suppress
 import ctypes as c
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -172,38 +173,61 @@ def run(binary, folder, waves, count, seconds, profile_resources=False):
     return report
 
 
-def check_harbor_budget(report):
+def check_harbor_budget(report, *, endurance=False):
     """Fixed reference workload, not a WAN or production capacity guarantee."""
+    expected = 48 if endurance else 6
     rows = report["waves"]
     if (report["scope"] != "dedicated_harbor_loopback" or report["tick_hz"] != 30
             or report["snapshot_hz"] != 10 or report["wave_seconds"] != 150
-            or len(rows) != 6 or report["graceful_disconnects"] != 768):
+            or len(rows) != expected or report["graceful_disconnects"] != expected * 128):
         raise ValueError("Incomplete Harbor reference workload")
     previous = 0
     for number, row in enumerate(rows, 1):
         rtt = row["rtt_ms"]
         if (row["wave"] != number or row["sessions"] != 128 or row["pongs"] < 128
                 or rtt["samples"] != 128 or not 0 <= rtt["p95"] < 100
-                or not row["elapsed_s"] - previous >= 150 or not row["drained_rss_bytes"] > 0):
+                or not math.isfinite(row["elapsed_s"]) or row["elapsed_s"] - previous < 150
+                or not 0 < row["drained_rss_bytes"]):
             raise ValueError(f"Harbor wave {number} incomplete or over latency budget")
         previous = row["elapsed_s"]
     delta = rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"]
     if delta != report["after_warmup_delta_bytes"] or not delta < 32 * 1024 * 1024:
         raise ValueError("Harbor memory budget exceeded or inconsistent")
+    if endurance:
+        profile = report["initial_tick_window"]
+        lifetime = profile.get("lifetime", {})
+        ticks = lifetime.get("observed_ticks", 0)
+        if (ticks != profile["total_ticks"] or ticks < 216000 or profile["tick_rate_hz"] != 30
+                or not 0 <= lifetime["deadline_misses"] * 1000 < ticks):
+            raise ValueError("Missing full tick coverage or missed deadline budget")
+        for name in ("harbor-layout", "harbor-beacon"):
+            resource = report.get("resources", {}).get(name, {})
+            if (resource.get("samples", 0) < 2 or not 216000 <= resource.get("ticks", 0) <= ticks
+                    or not 0 < resource["heap_bytes"] <= resource["peak_heap_bytes"]):
+                raise ValueError(f"Missing sustained Lua profile for {name}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", type=Path, required=True)
     parser.add_argument("--bots", type=int, default=128)
-    parser.add_argument("--waves", type=int, default=6)
+    parser.add_argument("--waves", type=int)
     parser.add_argument("--seconds", type=int, default=150)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--harbor-budget", action="store_true",
+    budget = parser.add_mutually_exclusive_group()
+    budget.add_argument("--endurance", action="store_true",
+                        help="Require 48 waves of 128 clients for 150 s each and profile Lua")
+    budget.add_argument("--harbor-budget", action="store_true",
                         help="Enforce six 150 s waves of 128 clients, p95 < 100 ms and growth < 32 MiB")
     parser.add_argument("--profile-resources", action="store_true",
                         help="Collect per-resource Lua heap and tick wall time at one-second intervals")
     args = parser.parse_args()
+    if args.waves is None:
+        args.waves = 48 if args.endurance else 6
+    if args.endurance:
+        args.profile_resources = True
+        if (args.bots, args.waves, args.seconds) != (128, 48, 150):
+            parser.error("--endurance requires 128 bots, 48 waves and 150 seconds")
     if args.harbor_budget and (args.bots, args.waves, args.seconds) != (128, 6, 150):
         parser.error("--harbor-budget requires 128 bots, 6 waves and 150 seconds")
     if not 4 <= args.bots <= 500 or not 2 <= args.waves <= 60 or not 4 <= args.seconds <= 600:
@@ -215,6 +239,6 @@ if __name__ == "__main__":
     with args.out.open("x", encoding="utf8", newline="\n") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write("\n")
-    if args.harbor_budget:
-        check_harbor_budget(report)
+    if args.harbor_budget or args.endurance:
+        check_harbor_budget(report, endurance=args.endurance)
 # ROCLIC
