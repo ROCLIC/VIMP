@@ -918,3 +918,21 @@ python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --profile-resour
 ~~~
 
 El ensayo falla si un recurso se deshabilita, si faltan muestras o si deja de avanzar el contador de ticks. Los picos de Lua excluyen asignaciones nativas. Estos dos recursos no representan código de terceros.
+
+## Repetición de Harbor con perfiles por recurso
+
+[Informe e07fa91](validation/harbor-soak-e07fa91.json). Se repitió el presupuesto en Windows con `--harbor-budget --profile-resources`. Tiempo hasta la sexta lectura 925,592 s. Se registraron 768 cierres limpios y 114.489 respuestas de ping. El mayor p95 de las seis rondas fue 35,006 ms. El crecimiento de memoria residente tras desconectar entre la primera y la sexta ronda fue 1,383 MiB. Los 27.768 ticks observados cumplieron el plazo a 30 Hz. Cada recurso aportó 906 muestras. Cambiaron la compilación y el perfilado, de modo que la diferencia con 1907f1e no permite atribuir una mejora a la instrumentación.
+
+## Servicios locales y launcher
+
+[Mediciones](validation/local-services-windows.json) en Windows x64 LLVM-MinGW Release. El launcher corresponde a e07fa91. Cada una de cinco ejecuciones consultó un catálogo HTTP de prueba de 500 entradas y comprobó 60 cambios de texto con recuento de resultados. Mediana hasta el control disponible 86,33 ms. Mediana de carga adicional 28,28 ms. Mediana de los cinco p95 del filtro 3,668 ms. La prueba no mide el primer fotograma visible ni un servidor remoto.
+
+Directorio HTTP local con SQLite temporal y 500 registros. Cuatro trabajadores completaron 80 consultas paginadas y 20 latidos. P95 conjunto 64,321 ms, 85,29 solicitudes/s, sin errores ni saturación. El ensayo posterior creó cuatro cuentas de prueba y validó la identidad en 80 consultas de sesión con cuatro trabajadores. P95 18,636 ms. Se excluyen el alta y el inicio de sesión. Tras cambiar una clave se rechazó su sesión y las otras tres siguieron activas.
+
+El panel ejecutó cinco series independientes de doce comandos con cuatro trabajadores en cada variante. Se mide desde la entrada en control hasta el acuse, incluida la espera del bloqueo. Se verificaron por separado las doce salidas recibidas en orden. La mediana de 60 comandos pasó de 411,10 a 260,32 ms y el p95 de 412,91 a 310,35 ms. La segunda serie también adapta el recurso de prueba para conservar mensajes pendientes bajo la cuota del registro. No se atribuye toda la diferencia a un solo cambio ni se garantiza esa latencia en otros equipos.
+
+~~~powershell
+python -B tests/launcher_profile.py build/windows-mingw/bin/vimp-launcher.exe
+python -B tests/directory_capacity.py --services services
+1..5 | ForEach-Object { python -B tests/panel_commands.py build/windows-mingw/bin concurrent }
+~~~
