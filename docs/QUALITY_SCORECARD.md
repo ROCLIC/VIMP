@@ -36,7 +36,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 11 Directorio | 6 | 10 | ITNDMR · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
 | 12 Panel | 6 | 10 | ITNDMR · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación tras caída y sesiones concurrentes de operadores remotos |
 | 13 Cuentas | 6 | 10 | ITNDMR · directory-contract, dos sesiones revocadas y una ajena preservada, DIRECTORY | Pruebas multidispositivo en red y recuperación pública |
-| 14 Persistencia | 6 | 10 | ITNDMR · storage-tests, lote SQLite interrumpido y restaurado, RECEIPT_CAPACITY | Migración de datos reales y equivalencia de archivo entre proveedores |
+| 14 Persistencia | 7 | 10 | ITNDMRV · storage-tests, lote SQLite interrumpido y restaurado, RECEIPT_CAPACITY | Validar volúmenes de producción y recuperación tras fallos de infraestructura |
 | 15 QA y documentación | 6 | 10 | ITNDRV · version-matrix, rechazo sin referencia, COMPATIBILITY_MATRIX, cruces 0.1.9 a 0.1.11, CI de 8d5b63e | Ampliar versiones y ensayos prolongados con escenarios de comunidad |
 
 En [56b8372](DEVELOPMENT_PROGRESS.md#evolución-de-ingeniería--fase-1), Core pasa de 5 a 6 por R. UDP y protocolo pasan de 5 a 7 por R y V. El alcance V es conexión, movimiento, snapshots y cierre con 0.1.10 en ambos sentidos. No acredita reanudación ni todas las extensiones entre versiones. La puntuación de los otros doce sistemas se mantiene. G11 queda pendiente.
@@ -54,3 +54,5 @@ Adaptadores y Recursos pasan de 5 a 6 por M. Se midieron [lotes de entidades](va
 Launcher, Directorio, Panel y Cuentas pasan de 5 a 6 por M con los [ensayos locales](BENCHMARK_RESULTS.md#servicios-locales-y-launcher). Persistencia pasa de 5 a 6 por R al comprobar desde otra conexión que dos transferencias simultáneas no gastan dos veces un mismo saldo en SQLite. No acredita la equivalencia de copias de seguridad entre motores.
 
 SDK pasa de 6 a 7 por V. El [cruce de diagnósticos](SDK.md#comprobación-cruzada) con la vista previa f6d5885 pasó en ambos sentidos para tres casos del servidor. Son dos distribuciones 0.1.11. La 0.1.10 carece del comando profile utilizado.
+
+Persistencia pasa de 6 a 7 por V. [Recuperación con dos distribuciones anteriores de 0.1.11](RESOURCES.md#recuperación-entre-distribuciones) en Windows. Por separado, [CI de 24682c9](https://github.com/ROCLIC/VIMP/actions/runs/52501002724) recuperó 131 valores de SQLite en PostgreSQL, MySQL y MariaDB con igualdad exacta de la copia portable. No se puntúa dos veces.

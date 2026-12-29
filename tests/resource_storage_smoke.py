@@ -92,8 +92,15 @@ end
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
+    parser.add_argument("--reference-bin-dir", type=Path,
+                        help="Write with an earlier distribution and reopen the restored copy with both builds")
     args = parser.parse_args()
     server = args.bin_dir / ("vimp-server.exe" if os.name == "nt" else "vimp-server")
+    writer_server = server
+    if args.reference_bin_dir:
+        writer_server = args.reference_bin_dir / server.name
+        if writer_server.samefile(server) or writer_server.read_bytes() == server.read_bytes():
+            parser.error("Use a distinct reference server binary")
     with tempfile.TemporaryDirectory(prefix="vimp-store-") as directory:
         folder = Path(directory)
         resources = folder / "resources"
@@ -103,14 +110,14 @@ def main():
         config = folder / "server.json"
         database = folder / "resource data.sqlite"
 
-        def run(markers, resources_path=resources, *, profile=False, visit=None):
+        def run(markers, resources_path=resources, *, profile=False, visit=None, executable=server):
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
                 probe.bind(("127.0.0.1", 0))
                 port = probe.getsockname()[1]
             config.write_text(json.dumps({"port": port, "logLevel": "info"}), encoding="utf-8")
             lease, log = folder / "supervisor.lease", folder / "server.log"
             lease.touch()
-            command = [server, "--config", config, "--world", "empty", "--resources",
+            command = [executable, "--config", config, "--world", "empty", "--resources",
                        resources_path, "--resource-db", database, "--supervisor-lease", lease]
             if profile:
                 command += ["--tick-profile", "1"]
@@ -140,7 +147,7 @@ def main():
                 lease.unlink(missing_ok=True)
 
         run([f"[RESOURCE:{name}] {event}"
-             for name in ("ledger", "warehouse") for event in ("stored", "removed")])
+             for name in ("ledger", "warehouse") for event in ("stored", "removed")], executable=writer_server)
         with closing(sqlite3.connect(database)) as connection:
             rows = connection.execute(
                 "SELECT resource, key, value FROM resource_values ORDER BY resource, key"
@@ -194,6 +201,9 @@ def main():
         live = database
         database = restored
         run([f"[RESOURCE:{name}] recovered" for name in ("ledger", "warehouse")])
+        if args.reference_bin_dir:
+            run([f"[RESOURCE:{name}] recovered" for name in ("ledger", "warehouse")],
+                executable=writer_server)
         with closing(sqlite3.connect(restored)) as checked:
             assert checked.execute("PRAGMA integrity_check").fetchone() == ("ok",)
             assert checked.execute("SELECT resource,key,value FROM resource_values "
