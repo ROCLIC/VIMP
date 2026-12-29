@@ -8,6 +8,7 @@ import platform
 import subprocess
 import sys
 
+REPORT_SCHEMA = 1
 DEFAULT = Path(__file__).resolve().parents[1] / "bin" / ("vimp-resource.exe" if sys.platform == "win32" else "vimp-resource")
 
 
@@ -40,6 +41,34 @@ def budget_digest(path):
     return hashlib.sha256(data).hexdigest()
 
 
+def read_profile(output, ticks, code):
+    """Validate the native profile before marking a resource case as passed."""
+    data = json.loads(output)
+    if (not isinstance(data, dict) or type(data.get("ticks")) is not int or data["ticks"] != ticks
+            or not isinstance(data.get("resources"), list) or not isinstance(data.get("failures"), list)
+            or bool(data["failures"]) != bool(code)):
+        raise ValueError("Invalid profile envelope")
+    seen = set()
+    for item in data["resources"]:
+        if (not isinstance(item, dict) or not isinstance(item.get("name"), str)
+                or not item["name"] or item["name"] in seen or type(item.get("active")) is not bool
+                or type(item.get("ticks")) is not int or not 0 <= item["ticks"] <= ticks
+                or (code == 0 and not item["active"])):
+            raise ValueError("Invalid resource sample")
+        for field in ("tick_wall_ns", "max_tick_wall_ns", "lua_heap_bytes", "lua_peak_heap_bytes"):
+            if type(item.get(field)) is not int or item[field] < 0:
+                raise ValueError("Invalid profile measurement")
+        if (item["max_tick_wall_ns"] > item["tick_wall_ns"]
+                or item["lua_heap_bytes"] > item["lua_peak_heap_bytes"]):
+            raise ValueError("Inconsistent profile measurement")
+        seen.add(item["name"])
+    for error in data["failures"]:
+        if (not isinstance(error, dict) or not isinstance(error.get("name"), str)
+                or error["name"] not in seen or not isinstance(error.get("reason"), str)):
+            raise ValueError("Invalid failure record")
+    return data
+
+
 def diagnose(tool, root, side, ticks, budgets=None):
     mode = "profile-client" if side == "client" else "profile"
     if not root.is_dir() or type(ticks) is not int or not 1 <= ticks <= 300 or side not in ("server", "client"):
@@ -54,7 +83,7 @@ def diagnose(tool, root, side, ticks, budgets=None):
                             encoding="utf8", errors="replace")
     if files != fingerprint(root):
         raise ValueError("Inputs changed while profiling")
-    report = {"version": version, "platform": platform.system(), "args": args,
+    report = {"schema_version": REPORT_SCHEMA, "version": version, "platform": platform.system(), "args": args,
               "files": files, "code": result.returncode, "side": side}
     if budgets is not None:
         if digest != budget_digest(budgets):
@@ -63,7 +92,11 @@ def diagnose(tool, root, side, ticks, budgets=None):
     if result.returncode == 1 and "[FATAL]" in result.stderr:
         report.update(status="load_error", diagnostic=result.stderr[:2048])
     elif result.returncode in (0, 1):
-        profile = json.loads(result.stdout)
+        try:
+            profile = read_profile(result.stdout, ticks, result.returncode)
+        except (ValueError, RecursionError):
+            report.update(status="tool_error", diagnostic="Invalid native resource profile")
+            return report
         if not profile["resources"]:
             report.update(status="load_error", diagnostic="No scripts on selected side")
         else:
@@ -101,7 +134,7 @@ def suite(tool, path):
                 raise ValueError("Budget configuration outside suite")
         reports[case["name"]] = diagnose(tool, root, case.get("side", "server"),
                                          case.get("ticks", 10), budgets)
-    print(json.dumps({"cases": reports}, sort_keys=True))
+    print(json.dumps({"schema_version": REPORT_SCHEMA, "cases": reports}, sort_keys=True))
     return int(any(result["status"] != "passed" for result in reports.values()))
 
 

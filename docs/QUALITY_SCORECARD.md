@@ -31,7 +31,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 6 Adaptadores | 6 | 10 | ITNDMR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y comparación con proveedores autorizados |
 | 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga prolongada y versiones anteriores |
 | 8 Recursos | 6 | 10 | ITNDMR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
-| 9 SDK | 6 | 10 | ITNDMR · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Versionado de diagnósticos y proyectos de terceros |
+| 9 SDK | 7 | 10 | ITNDMRV · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Cruces con proyectos externos y API de cliente |
 | 10 Launcher | 6 | 10 | ITNDMR · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
 | 11 Directorio | 6 | 10 | ITNDMR · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
 | 12 Panel | 6 | 10 | ITNDMR · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación tras caída y sesiones concurrentes de operadores remotos |
@@ -52,3 +52,5 @@ Launcher pasa de 4 a 5 por R. La prueba de [empaquetado](DEVELOPMENT_PROGRESS.md
 Adaptadores y Recursos pasan de 5 a 6 por M. Se midieron [lotes de entidades](validation/adapter-windows.json) y [tiempo y memoria por recurso](validation/harbor-resource-profile.json). Las [sesiones bajo carga](validation/harbor-soak-1907f1e.json) cumplen el presupuesto local. No se asigna L sin un ensayo representativo de actividad sostenida de una comunidad. Los [cruces](validation/fragment-traffic.json) refuerzan V sin duplicar el punto.
 
 Launcher, Directorio, Panel y Cuentas pasan de 5 a 6 por M con los [ensayos locales](BENCHMARK_RESULTS.md#servicios-locales-y-launcher). Persistencia pasa de 5 a 6 por R al comprobar desde otra conexión que dos transferencias simultáneas no gastan dos veces un mismo saldo en SQLite. No acredita la equivalencia de copias de seguridad entre motores.
+
+SDK pasa de 6 a 7 por V. El [cruce de diagnósticos](SDK.md#comprobación-cruzada) con la vista previa f6d5885 pasó en ambos sentidos para tres casos del servidor. Son dos distribuciones 0.1.11. La 0.1.10 carece del comando profile utilizado.

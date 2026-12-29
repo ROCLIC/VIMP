@@ -4,16 +4,20 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import runpy
 import sys
 import tempfile
+from unittest.mock import patch
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, help="Trusted extracted preview containing sdk and bin")
     args = parser.parse_args()
     lab = Path(__file__).resolve().parents[1] / "sdk/resource_lab.py"
     command = [sys.executable, lab, "--tool", args.tool]
+    diagnose = runpy.run_path(str(lab))["diagnose"]
     with tempfile.TemporaryDirectory() as workspace:
         root = Path(workspace)
         for status, text in (("passed", "function on_tick(dt) if dt <= 0 then error('time') end end"),
@@ -27,6 +31,7 @@ def main():
             result = subprocess.run([*command, "diagnose", folder, "--ticks", "12"],
                                     capture_output=True, text=True, timeout=10)
             report = json.loads(result.stdout)
+            assert report["schema_version"] == 1
             assert report["status"] == status and result.returncode == int(status != "passed")
             assert report["files"]["pilot/main.lua"] == hashlib.sha256(path.read_bytes()).hexdigest()
             assert report["version"].startswith("VIMP ") and report["side"] == "server"
@@ -37,6 +42,41 @@ def main():
             else:
                 assert report["profile"]["failures"] == json.loads(repeated.stdout)["failures"]
                 assert report["profile"]["ticks"] == 12
+
+        if args.reference:
+            previous = args.reference.resolve(strict=True)
+            binary = previous / "bin" / args.tool.name
+            scripts = previous / "sdk/resource_lab.py"
+            if binary.samefile(args.tool) or scripts.samefile(lab):
+                raise ValueError("Expected a separate reference distribution")
+            for driver, tool in ((lab, binary), (scripts, args.tool)):
+                for status in ("passed", "failed", "load_error"):
+                    result = subprocess.run([sys.executable, "-B", driver, "--tool", tool,
+                                             "diagnose", root / status, "--ticks", "12"],
+                                            capture_output=True, text=True, timeout=30)
+                    data = json.loads(result.stdout)
+                    assert result.returncode == int(status != "passed") and data["status"] == status
+                    assert data["files"]["pilot/main.lua"] == hashlib.sha256(
+                        (root / status / "pilot/main.lua").read_bytes()).hexdigest()
+                    if driver == lab:
+                        assert data["schema_version"] == 1
+                    if status != "load_error":
+                        assert data["profile"]["ticks"] == 12
+            print("SDK cross-check passed in both directions for three server cases")
+
+        sample = {"name": "pilot", "active": True, "ticks": 12, "tick_wall_ns": 300,
+                  "max_tick_wall_ns": 100, "lua_heap_bytes": 200, "lua_peak_heap_bytes": 250}
+        envelope = {"ticks": 12, "resources": [sample], "failures": []}
+        for invalid in (None, {}, dict(envelope, ticks=11), dict(envelope, resources=[sample, sample]),
+                        dict(envelope, failures=[{"name": "pilot", "reason": "unexpected"}]),
+                        dict(envelope, resources=[dict(sample, active=False)]),
+                        dict(envelope, resources=[dict(sample, lua_heap_bytes=251)]),
+                        dict(envelope, resources=[dict(sample, max_tick_wall_ns=301)])):
+            result = subprocess.CompletedProcess([], 0, json.dumps(invalid), "")
+            with patch.object(subprocess, "check_output", return_value="VIMP test"), patch.object(
+                    subprocess, "run", return_value=result):
+                report = diagnose(args.tool, root / "passed", "server", 12)
+            assert report["status"] == "tool_error" and "profile" not in report
 
         config = root / "limits.json"
         config.write_text(json.dumps({"resourceBudgets": {"pilot": {"heapKiB": 768}}}))
@@ -60,7 +100,10 @@ def main():
             suite.write_text(json.dumps([{"name": name, "root": name} for name in names]))
             result = subprocess.run([*command, "test", suite], capture_output=True, text=True, timeout=15)
             assert result.returncode == int(len(names) > 1)
-            reports = json.loads(result.stdout)["cases"]
+            document = json.loads(result.stdout)
+            assert document["schema_version"] == 1
+            reports = document["cases"]
+            assert all(item["schema_version"] == 1 for item in reports.values())
             assert set(reports) == set(names) and all(reports[name]["status"] == name for name in names)
 
 

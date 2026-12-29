@@ -434,3 +434,19 @@ Para compartir el catálogo de prueba usa `python sdk/distribute.py serve catalo
 ## Runtime compatibility
 
 The [runtime contract](RESOURCE_SYSTEM.md#runtime-contract) defines what the host supplies to a resource. The SDK currently accepts Lua scripts. See the [API](LUA_API.md), [editor types](../sdk/types/vimp.lua) and [manifest schema](../sdk/resource.schema.json).
+
+## Formato de los diagnósticos
+
+Los informes de resource_lab.py llevan `schema_version: 1` tanto en el documento de la suite como en los casos. El campo `version` sigue indicando la versión del ejecutable. Si falta schema_version, el informe es anterior al contrato. Los lectores deben aceptar campos adicionales y rechazar versiones de esquema que desconozcan.
+
+Se conservan los estados passed, failed, load_error y tool_error. Un perfil nativo que no sea JSON válido, omita las mediciones obligatorias, duplique nombres, contradiga el total de ticks solicitado o indique un pico menor que el valor actual se clasifica como tool_error. El campo code pertenece al proceso hijo y puede valer cero en ese caso. El comando de diagnóstico devuelve 1 si el caso no pasa. Los errores de argumentos o de entrada siguen devolviendo 2.
+
+### Comprobación cruzada
+
+Con una vista previa local de confianza extraída y verificada, ejecutar desde la raíz del proyecto en Windows.
+
+~~~powershell
+python -B tests/resource_lab.py --tool build/windows-mingw/bin/vimp-resource.exe --reference $preview
+~~~
+
+El ensayo cruza el controlador actual y la herramienta anterior, y a la inversa. Verifica un script correcto, un fallo de ejecución y un error de carga del servidor, junto con las huellas de los scripts. No cubre toda la API de cliente.
