@@ -243,12 +243,15 @@ TEST(StorageCodec, RejectsMalformedValuesAndPreservesTypes) {
         EXPECT_EQ(unpack(pack(value)), value);
 }
 
+void check_concurrent_transfer(const vimp::StorageFactory &factory);
+
 #ifdef VIMP_POSTGRES
 TEST_F(ResourceDatabaseTest, PostgreSQLStorageContract) {
     const char *test = std::getenv("VIMP_DISPOSABLE_DATABASE");
     if (!test || std::string_view(test) != "postgresql")
         GTEST_SKIP() << "Requires a new, empty PostgreSQL test database";
     check_contract(vimp::postgres_storage());
+    check_concurrent_transfer(vimp::postgres_storage());
     if (std::getenv("VIMP_TEST_IDLE_CLOSE"))
         check_idle_disconnect(vimp::postgres_storage());
 }
@@ -260,6 +263,7 @@ TEST_F(ResourceDatabaseTest, MysqlStorageContract) {
     if (!test || std::string_view(test) != "mysql")
         GTEST_SKIP() << "Requires a new, empty MySQL test database";
     check_contract(vimp::mysql_storage());
+    check_concurrent_transfer(vimp::mysql_storage());
     if (std::getenv("VIMP_TEST_IDLE_CLOSE"))
         check_idle_disconnect(vimp::mysql_storage());
 }
@@ -268,6 +272,7 @@ TEST_F(ResourceDatabaseTest, MariaDBStorageContract) {
     if (!test || std::string_view(test) != "mariadb")
         GTEST_SKIP() << "Requires a new, empty MariaDB test database";
     check_contract(vimp::mariadb_storage());
+    check_concurrent_transfer(vimp::mariadb_storage());
     if (std::getenv("VIMP_TEST_IDLE_CLOSE"))
         check_idle_disconnect(vimp::mariadb_storage());
 }
@@ -573,7 +578,10 @@ TEST(StorageIndex, CompositeKeyAvoidsScansForResourceLookups) {
 }
 
 TEST_F(ResourceDatabaseTest, ConcurrentCheckedTransfersSpendOneBalanceOnce) {
-    const auto factory = vimp::sqlite_storage(path);
+    check_concurrent_transfer(vimp::sqlite_storage(path));
+}
+
+void check_concurrent_transfer(const vimp::StorageFactory &factory) {
     auto first = factory();
     auto second = factory();
     StorageResult seed{1, 1, "trade", "error", {}};
@@ -596,9 +604,13 @@ TEST_F(ResourceDatabaseTest, ConcurrentCheckedTransfersSpendOneBalanceOnce) {
     const auto left = a.get(), right = b.get();
     EXPECT_TRUE((left == "committed" && right == "conflict") ||
                 (left == "conflict" && right == "committed"));
+    // Check the durable outcome without either writer's connection or cache.
+    first.reset();
+    second.reset();
+    auto reader = factory();
     for (const auto *key : {"cash", "alice", "bob"}) {
         StorageResult value{3, 1, "trade", "error", {}};
-        first->execute(StorageOperation::Get, key, {}, value);
+        reader->execute(StorageOperation::Get, key, {}, value);
         if (std::string_view(key) == "cash")
             EXPECT_EQ(value.value, ResourceSetting{0.0});
         else if ((std::string_view(key) == "alice" ? left : right) == "committed")
