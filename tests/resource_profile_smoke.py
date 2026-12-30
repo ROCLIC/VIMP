@@ -19,11 +19,56 @@ def active_samples(server_output):
     )
 
 
+def slow_reader(server, folder, port):
+    # Limit the pipe so four bursts fill it even on Linux.
+    root = folder / "resources"
+    names = [f"probe-{i}" for i in range(8)]
+    for name in names:
+        path = root / name
+        path.mkdir(parents=True)
+        (path / "resource.json").write_text(json.dumps(dict(name=name, script="main.lua")))
+        (path / "main.lua").write_text("function on_tick() end")
+    config = folder / "slow.json"
+    config.write_text(json.dumps(dict(port=port, resourceProfileIntervalMs=1000, logLevel="info")))
+    flags = {}
+    if os.name != "nt":
+        import sys
+        if sys.platform == "linux":
+            flags["pipesize"] = 4096
+    with subprocess.Popen([server, "--config", config, "--world", "empty", "--resources", root,
+                           "--run-for-ms", "6200", "--tick-profile", "1"], stdout=subprocess.PIPE,
+                          bufsize=0, **flags) as process:
+        try:
+            for line in process.stdout:
+                if b"[LUA-PROFILE]" in line:
+                    break
+            else:
+                raise AssertionError("No profile burst")
+            time.sleep(4.275)
+            output = (line + process.communicate(timeout=8)[0]).decode()
+        finally:
+            if process.poll() is None:
+                process.kill()
+    assert process.returncode == 0
+    profile = json.loads(next(row.split(" ", 1)[1] for row in output.splitlines()
+                              if row.startswith("VIMP_TICK_PROFILE ")))
+    peak = profile["lifetime"]["max_work_ns"]
+    samples = active_samples(output)
+    print("peak_ns", peak, "ticks", profile["total_ticks"], "records", len(samples))
+    assert peak < 500_000_000, profile["lifetime"]
+    assert {item[0] for item in samples} == set(names)
+    assert profile["total_ticks"] >= 165, profile["lifetime"]
+    for name in names:
+        ticks = [int(item[1]) for item in samples if item[0] == name]
+        assert len(ticks) >= 5 and ticks == sorted(set(ticks)), (name, ticks)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--scenario", type=Path, required=True)
     parser.add_argument("--inject-failure", action="store_true")
+    parser.add_argument("--slow-reader", action="store_true")
     args = parser.parse_args()
     extension = ".exe" if os.name == "nt" else ""
     server = args.bin_dir / ("vimp-server" + extension)
@@ -34,6 +79,8 @@ def main():
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
+        if args.slow_reader:
+            return slow_reader(server, folder, port)
         config.update(port=port, logLevel="info", resourceProfileIntervalMs=1000)
         config["resourceSettings"]["harbor-beacon"].update(height=9, amplitude=0.5, speed=1.3)
         if args.inject_failure:

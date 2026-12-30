@@ -258,6 +258,11 @@ if(VIMP_BUILD_TESTS)
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>"
     --scenario "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor")
   set_tests_properties(vimp-resource-profile-smoke PROPERTIES TIMEOUT 18)
+  add_test(NAME vimp-resource-slow-reader COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/resource_profile_smoke.py"
+    --slow-reader --bin-dir "$<TARGET_FILE_DIR:vimp-server>"
+    --scenario "${PROJECT_SOURCE_DIR}/examples/scenarios/harbor")
+  set_tests_properties(vimp-resource-slow-reader PROPERTIES TIMEOUT 18)
   add_test(NAME vimp-resource-failure-smoke COMMAND "${Python3_EXECUTABLE}"
     "${PROJECT_SOURCE_DIR}/tests/resource_profile_smoke.py"
     --bin-dir "$<TARGET_FILE_DIR:vimp-server>" --inject-failure

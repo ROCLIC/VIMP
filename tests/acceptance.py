@@ -13,7 +13,7 @@ GROUPS = {
     2: "protocol-tests version-matrix transport-conditions cli-smoke",
     3: "state-properties scenario-smoke",
     4: "vehicle-fleet-smoke vehicle-seating-smoke",
-    5: "resource-profile-smoke resource-failure-smoke",
+    5: "resource-profile-smoke resource-slow-reader resource-failure-smoke",
     6: "migrated-resource-smoke resource-lab",
     7: "sdk-smoke sdk-quickstart sdk-reference sdk-editor",
     8: "nui-preview-smoke nui-types-smoke nui-bridge-smoke nui-demo-smoke",

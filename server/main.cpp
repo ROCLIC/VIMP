@@ -13,6 +13,8 @@
 #include "server/vehicle_position_store.hpp"
 #include "server/world_checkpoint.hpp"
 #include <algorithm>
+#include <spdlog/async.h>
+#include <sstream>
 #include <atomic>
 #include <csignal>
 #include <iostream>
@@ -113,7 +115,8 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
             ++activeIntervals;
         }
     }
-    std::cout << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
+    std::ostringstream report;
+    report << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
               << ",\"period_ns\":" << period.count() << ",\"total_ticks\":" << total
               << ",\"lifetime\":{\"observed_ticks\":" << lifetime.observed
               << ",\"deadline_misses\":" << lifetime.deadlineMisses
@@ -142,7 +145,7 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
         const auto percentile = [&](std::size_t rank) {
             return values.empty() ? Nanoseconds::rep{} : values[(values.size() * rank + 99) / 100 - 1];
         };
-        std::cout << ",\"" << name << "\":{\"p50\":" << percentile(50)
+        report << ",\"" << name << "\":{\"p50\":" << percentile(50)
                   << ",\"p95\":" << percentile(95) << ",\"p99\":" << percentile(99)
                   << ",\"max\":" << percentile(100) << '}';
     };
@@ -164,7 +167,8 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
     for (const auto elapsed : statusWrites)
         values.push_back(std::chrono::duration_cast<Nanoseconds>(elapsed).count());
     summarize("status_write_ns");
-    std::cout << "}\n";
+    report << "}\n";
+    std::cout << report.str();
 }
 } // namespace
 int main(int argc, char **argv) {
@@ -245,6 +249,16 @@ int main(int argc, char **argv) {
         if (args.has("--supervisor-lease") && !lease_active(supervisorLease))
             throw std::invalid_argument("The supervisor lease is missing or expired");
         auto logger = vimp::make_logger("server", config.logLevel);
+        // Preserve log order and drain on shutdown. Only profiling runs need the queue.
+        std::shared_ptr<spdlog::details::thread_pool> logWorker;
+        if (config.resourceProfileIntervalMs) {
+            logWorker = std::make_shared<spdlog::details::thread_pool>(1024, 1);
+            auto queued = std::make_shared<spdlog::async_logger>(
+                logger->name(), logger->sinks().begin(), logger->sinks().end(), logWorker,
+                spdlog::async_overflow_policy::block);
+            queued->set_level(logger->level());
+            logger = std::move(queued);
+        }
         std::cout << "========================================\n        VIMP Dedicated Server\n    "
                      "          v"
                   << vimp::version << "\n========================================\n"
