@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Diagnósticos del cliente y perfiles incompletos
+
+La prueba de regresión reprodujo un perfil activo de 11 ticks aceptado cuando se solicitaron 12. El SDK rechaza ahora informes incompletos, recursos activos con fallo y recuentos imposibles de muestras de CPU. El [cruce del SDK](SDK.md#comprobación-cruzada) pasó en Windows con f6d5885 y desarrollo, en ambos sentidos y para los dos lados. Se comprobaron ejecución correcta, agotamiento del presupuesto y error de sintaxis. Pasaron los seis ensayos locales de SDK y matriz Lua. Se mantiene la nota de interoperabilidad ya acreditada.
+
 ## Memoria durante 100 reinicios de Lua
 
 [Mediciones de Windows](validation/lua-restarts-0caf95e.json) de desarrollo 0caf95e y vista previa f6d5885. Ejecuta `python tests/lua_matrix.py --bin-dir RUTA/bin` en cada distribución. Se toma una muestra tras cada reinicio confirmado por el panel. El consumo Lua observado de base (36.330 bytes) y leaf (34.145 bytes) fue constante en las dos series. El RSS del servidor completo varió entre primera y última muestra en +76 KiB y +44 KiB, respectivamente. No mide exclusivamente memoria nativa de Lua ni demuestra ausencia de fugas.

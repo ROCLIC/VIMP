@@ -43,6 +43,33 @@ def main():
                 assert report["profile"]["failures"] == json.loads(repeated.stdout)["failures"]
                 assert report["profile"]["ticks"] == 12
 
+        # Keep the server script valid so testing the wrong side cannot hide client failures.
+        def check_client(driver, tool):
+            for status in ("passed", "failed", "load_error"):
+                folder = root / ("client-" + status)
+                script = folder / "pilot/client.lua"
+                if not folder.exists():
+                    script.parent.mkdir(parents=True)
+                    (script.parent / "resource.json").write_text(json.dumps(
+                        dict(name="pilot", script="main.lua", clientScript="client.lua")))
+                    (script.parent / "main.lua").write_text("function on_start() end")
+                    script.write_bytes((root / status / "pilot/main.lua").read_bytes())
+                result = subprocess.run([sys.executable, "-B", driver, "--tool", tool, "diagnose",
+                                         folder, "--side", "client", "--ticks", "12"],
+                                        capture_output=True, text=True, timeout=15)
+                data = json.loads(result.stdout)
+                assert result.returncode == int(status != "passed") and data["status"] == status, data
+                assert data["side"] == "client" and data["args"][0] == "profile-client"
+                assert data["files"]["pilot/client.lua"] == hashlib.sha256(script.read_bytes()).hexdigest()
+                if driver == lab:
+                    assert data["schema_version"] == 1
+                if status == "load_error":
+                    assert "pilot/client" in data["diagnostic"], data
+                else:
+                    assert data["profile"]["ticks"] == 12
+                    assert bool(data["profile"]["failures"]) == (status == "failed")
+
+        check_client(lab, args.tool)
         if args.reference:
             previous = args.reference.resolve(strict=True)
             binary = previous / "bin" / args.tool.name
@@ -62,7 +89,8 @@ def main():
                         assert data["schema_version"] == 1
                     if status != "load_error":
                         assert data["profile"]["ticks"] == 12
-            print("SDK cross-check passed in both directions for three server cases")
+                check_client(driver, tool)
+            print("SDK cross-check passed in both directions for three server and three client cases")
 
         sample = {"name": "pilot", "active": True, "ticks": 12, "tick_wall_ns": 300,
                   "max_tick_wall_ns": 100, "lua_heap_bytes": 200, "lua_peak_heap_bytes": 250}
@@ -70,6 +98,10 @@ def main():
         for invalid in (None, {}, dict(envelope, ticks=11), dict(envelope, resources=[sample, sample]),
                         dict(envelope, failures=[{"name": "pilot", "reason": "unexpected"}]),
                         dict(envelope, resources=[dict(sample, active=False)]),
+                        dict(envelope, resources=[dict(sample, ticks=11)]),
+                        dict(envelope, resources=[dict(sample, cpu_samples=13)]),
+                        dict(envelope, resources=[dict(sample, cpu_samples=True)]),
+                        dict(envelope, resources=[dict(sample, failure="stopped")]),
                         dict(envelope, resources=[dict(sample, lua_heap_bytes=251)]),
                         dict(envelope, resources=[dict(sample, max_tick_wall_ns=301)])):
             result = subprocess.CompletedProcess([], 0, json.dumps(invalid), "")

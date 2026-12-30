@@ -55,6 +55,11 @@ def read_profile(output, ticks, code):
                 or type(item.get("ticks")) is not int or not 0 <= item["ticks"] <= ticks
                 or (code == 0 and not item["active"])):
             raise ValueError("Invalid resource sample")
+        if item["active"] and (item["ticks"] != ticks or item.get("failure")):
+            raise ValueError("Active resource did not complete the requested profile")
+        if "cpu_samples" in item and (type(item["cpu_samples"]) is not int
+                                     or not 0 <= item["cpu_samples"] <= item["ticks"]):
+            raise ValueError("Invalid CPU sample count")
         for field in ("tick_wall_ns", "max_tick_wall_ns", "lua_heap_bytes", "lua_peak_heap_bytes"):
             if type(item.get(field)) is not int or item[field] < 0:
                 raise ValueError("Invalid profile measurement")

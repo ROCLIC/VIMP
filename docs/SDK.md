@@ -449,4 +449,4 @@ Con una vista previa local de confianza extraída y verificada, ejecutar desde l
 python -B tests/resource_lab.py --tool build/windows-mingw/bin/vimp-resource.exe --reference $preview
 ~~~
 
-El ensayo cruza el controlador actual y la herramienta anterior, y a la inversa. Verifica un script correcto, un fallo de ejecución y un error de carga del servidor, junto con las huellas de los scripts. No cubre toda la API de cliente.
+El ensayo cruza el controlador actual y la herramienta anterior, y a la inversa. Verifica un script correcto, un fallo de ejecución y un error de carga del servidor, junto con las huellas de los scripts. También ejecuta estos tres casos con `--side client`, dejando un script de servidor válido para detectar confusiones de lado. El diagnóstico requiere que un recurso activo complete todos los ticks solicitados sin registrar un fallo. Si se informa del número de muestras de CPU, debe ser un entero entre cero y los ticks ejecutados. Un informe incoherente devuelve `tool_error`. El cruce no cubre toda la API de cliente.
