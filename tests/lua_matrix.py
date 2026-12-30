@@ -12,6 +12,7 @@ import os
 import tempfile
 import time
 
+from dedicated_soak import usage
 from resource_storage_smoke import write_contention_probe
 
 provider = """-- ROCLIC
@@ -60,6 +61,26 @@ end
         for side in ("main.lua", "client.lua"):
             (resource / side).write_text(source, encoding="utf8")
 
+def restart_metrics(samples, budgets):
+    if len(samples) != 100:
+        raise ValueError("Expected 100 completed resource restarts")
+
+    def describe(values):
+        if any(type(value) is not int or value <= 0 for value in values):
+            raise ValueError("Invalid memory observation")
+        return dict(min=min(values), max=max(values), first=values[0], last=values[-1],
+                    samples=len(values), delta=values[-1] - values[0])
+
+    resources = {}
+    for name in ("base", "leaf"):
+        stats = describe([row[name] for row in samples])
+        if stats["max"] > budgets[name]["heapKiB"] * 1024:
+            raise ValueError(f"{name} exceeded its Lua heap budget")
+        resources[name] = stats
+    return dict(restart_resource_heap_bytes=resources,
+                restart_process_rss_bytes=describe([row["rss"] for row in samples]))
+
+
 def run(bins, folder):
     extension = ".exe" if os.name == "nt" else ""
     root = folder / "resources"
@@ -104,7 +125,7 @@ def run(bins, folder):
         with log.open("wb") as out:
             proc = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT)
         frames = []
-        heaps = []
+        samples = []
         def observe(predicate):
             end = time.monotonic() + 7
             while time.monotonic() < end and proc.poll() is None:
@@ -113,11 +134,8 @@ def run(bins, folder):
                     frame = json.loads((folder/"panel.json").read_bytes())
                     states = {r["name"]:r["active"] for r in frame["resources"]}
                     if predicate(frame,states):
-                        if all(states.values()):
-                            heaps.append(sum(row["heap_bytes"] for row in frame["resources"]
-                                             if row["name"] in ("base", "leaf")))
                         frames.append(dict(sequence=frame["sequence"],accepted=frame["accepted"],active=states))
-                        return
+                        return frame
                 except (OSError,json.JSONDecodeError):
                     pass
                 time.sleep(.03)
@@ -139,15 +157,27 @@ def run(bins, folder):
                     if time.monotonic() >= end:
                         raise
                     time.sleep(.02)
-            observe(lambda f,s:f["sequence"]==seq and f["accepted"]==accepted)
+            return observe(lambda f,s:f["sequence"]==seq and f["accepted"]==accepted)
         def stopped(f,s):
             return not s["base"] and not s["leaf"] and s["other"] and s["contention"]
         try:
             observe(lambda f,s:len(s)==4 and all(s.values()))
             for seq in range(1, 101):
-                command(seq,"restart","base")
+                frame = command(seq,"restart","base")
                 assert all(frames[-1]["active"].values())
-            restart_heaps = heaps[-100:]
+                heaps = {row["name"]: row["heap_bytes"] for row in frame["resources"]
+                         if row["name"] in ("base", "leaf")}
+                samples.append(dict(heaps, rss=usage(proc)[0]))
+            result.update(restart_metrics(samples, budgets))
+            # A single resource can exceed its limit while the combined heap still fits.
+            invalid = [*samples[:-1], dict(samples[-1], base=limits["heapKiB"] * 1024 + 1, leaf=1)]
+            try:
+                restart_metrics(invalid, budgets)
+            except ValueError as error:
+                assert "base exceeded" in str(error)
+            else:
+                raise AssertionError("Per-resource heap violation went unnoticed")
+            restart_heaps = [row["base"] + row["leaf"] for row in samples]
             assert len(restart_heaps) == 100 and min(restart_heaps) > 0
             assert max(restart_heaps) <= sum(budgets[name]["heapKiB"] for name in ("base","leaf")) * 1024
             command(101,"command","base:trip")

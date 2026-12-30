@@ -29,7 +29,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
 | 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | [Convergencia local](validation/udp-convergence-9f69e31.json) entre clientes y contraste con el servidor en NetworkTest.MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss. Falta WAN y carga de comunidad |
 | 6 Adaptadores | 6 | 10 | ITNDMR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y comparación con proveedores autorizados |
-| 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga con scripts externos y versiones anteriores |
+| 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | [RSS y memoria Lua](validation/lua-restarts-0caf95e.json) medidos en dos builds. Faltan atribución nativa, recursos externos y migración de estado |
 | 8 Recursos | 6 | 10 | ITNDMR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
 | 9 SDK | 7 | 10 | ITNDMRV · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Cruces con proyectos externos y API de cliente |
 | 10 Launcher | 6 | 10 | ITNDMR · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |

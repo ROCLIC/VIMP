@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Memoria durante 100 reinicios de Lua
+
+[Mediciones de Windows](validation/lua-restarts-0caf95e.json) de desarrollo 0caf95e y vista previa f6d5885. Ejecuta `python tests/lua_matrix.py --bin-dir RUTA/bin` en cada distribución. Se toma una muestra tras cada reinicio confirmado por el panel. El consumo Lua observado de base (36.330 bytes) y leaf (34.145 bytes) fue constante en las dos series. El RSS del servidor completo varió entre primera y última muestra en +76 KiB y +44 KiB, respectivamente. No mide exclusivamente memoria nativa de Lua ni demuestra ausencia de fugas.
+
+Se conserva la suma anterior y se verifica cada límite por separado. Un control negativo excede el presupuesto de base en un byte manteniendo la suma bajo el máximo conjunto. Se mantuvieron las pruebas de aislamiento de fallos, eventos y contención SQLite. Esta comparación usa los mismos recursos en dos distribuciones, sin demostrar migración de estado de una a otra.
+
 ## Recuperación frente al estado del servidor
 
 `NetworkTest.MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss` pasó cinco veces en Windows LLVM-MinGW Release. En un proceso, dos clientes negocian capacidades distintas (deltas y vistas completas) con el mismo servidor. GameNetworkingSockets simula pérdida total durante 180 ms. Se mueve una entidad, se retira otra y se crea su reemplazo. Se exige que ambos clientes conserven la vista previa durante la pérdida, recuperen los 14 identificadores y sus coordenadas en milímetros y reflejen un movimiento adicional. La referencia procede del adaptador de prueba del servidor. Es un ensayo independiente del de cuatro procesos cliente y no valida WAN. Se conserva la nota de sincronización.

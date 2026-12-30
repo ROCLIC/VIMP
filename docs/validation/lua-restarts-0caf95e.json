@@ -1,0 +1,102 @@
+{
+  "dev": {
+    "restart_resource_heap_bytes": {
+      "base": {
+        "min": 36330,
+        "max": 36330,
+        "first": 36330,
+        "last": 36330,
+        "samples": 100,
+        "delta": 0
+      },
+      "leaf": {
+        "min": 34145,
+        "max": 34145,
+        "first": 34145,
+        "last": 34145,
+        "samples": 100,
+        "delta": 0
+      }
+    },
+    "restart_process_rss_bytes": {
+      "min": 10715136,
+      "max": 10870784,
+      "first": 10715136,
+      "last": 10792960,
+      "samples": 100,
+      "delta": 77824
+    },
+    "budget_stops": 2,
+    "dependency_stops": 2,
+    "busy_writes": 4,
+    "integrity": "ok",
+    "budgets": {
+      "base": {
+        "heapKiB": 512,
+        "instructionBlocks": 1,
+        "cpuUnitsPerTick": 0
+      },
+      "leaf": {
+        "heapKiB": 1024
+      },
+      "other": {
+        "heapKiB": 768,
+        "instructionBlocks": 4
+      }
+    },
+    "sha256": {
+      "vimp-server.exe": "92da77d3a6216a193e2d871e22118bd9b2a4d19c9112604fc9ac1007a0010372",
+      "vimp-resource.exe": "43d6efac09bbbf0025ede2ba9776992775ca2940a6150d447a9e44f6be1fa055"
+    }
+  },
+  "preview": {
+    "restart_resource_heap_bytes": {
+      "base": {
+        "min": 36330,
+        "max": 36330,
+        "first": 36330,
+        "last": 36330,
+        "samples": 100,
+        "delta": 0
+      },
+      "leaf": {
+        "min": 34145,
+        "max": 34145,
+        "first": 34145,
+        "last": 34145,
+        "samples": 100,
+        "delta": 0
+      }
+    },
+    "restart_process_rss_bytes": {
+      "min": 10731520,
+      "max": 10809344,
+      "first": 10731520,
+      "last": 10776576,
+      "samples": 100,
+      "delta": 45056
+    },
+    "budget_stops": 2,
+    "dependency_stops": 2,
+    "busy_writes": 4,
+    "integrity": "ok",
+    "budgets": {
+      "base": {
+        "heapKiB": 512,
+        "instructionBlocks": 1,
+        "cpuUnitsPerTick": 0
+      },
+      "leaf": {
+        "heapKiB": 1024
+      },
+      "other": {
+        "heapKiB": 768,
+        "instructionBlocks": 4
+      }
+    },
+    "sha256": {
+      "vimp-server.exe": "2691e756b06f47e8d1f74b6e230159f69139ba11797a64b3307de604522dbc24",
+      "vimp-resource.exe": "0340a502f8834ac5f0de83e21f2ff8b9f6bd80bd89b935ebdeb0aabfcf99ce0d"
+    }
+  }
+}
