@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Convergencia UDP entre procesos
+
+[Resultados de tres repeticiones](validation/udp-convergence-9f69e31.json) con binarios de 9f69e31, Windows LLVM-MinGW Release. Ejecuta `python tests/profile_udp.py --bin-dir build/windows-mingw/bin --convergence`. Un servidor y cuatro clientes independientes se comunican por cuatro relés locales. A los 2 s se ordenan movimientos en cuatro direcciones, se corta el tráfico de 2,75 a 2,90 s y se ordena detenerse a los 3,6 s. Cada sentido añade 35 ms.
+
+En tres sesiones de grupo se perdieron 36 datagramas de subida y 51 de bajada. Cada cliente registró pérdidas en ambos sentidos, un solo handshake y cierre limpio. Las dos últimas vistas completas de cada cliente coincidieron en identificadores, tipos y posiciones a tres decimales. La prueba exige seis vistas completas por cliente y movimiento de las cuatro entidades. Compara clientes entre sí, no el estado interno exacto del servidor ni una red externa. CI incorpora esta prueba junto al ensayo sostenido.
+
 ## Recuperación de vistas y comprobación del perfil
 
 `WorldAssembly.RecoversAfterLostBaselineWithMovingAndReplacedEntities` reproduce 60 ciclos en un mismo receptor. Cada ciclo pierde parte de una vista, descarta un delta sin base, recibe fragmentos tardíos y duplicados y recupera una vista completa. Se comparan posiciones, identificadores y tipos tras mover, retirar e incorporar entidades. Se usa el protocolo real en memoria. Queda pendiente comparar los mundos finales entre procesos bajo cortes de red.

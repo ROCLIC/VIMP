@@ -1,0 +1,176 @@
+[
+  {
+    "scope": "loopback_convergence",
+    "clients": 4,
+    "delay_ms": 35,
+    "outage_ms": 150,
+    "up": {
+      "datagrams": 161,
+      "bytes": 11070,
+      "dropped": 12,
+      "drops_by_client": [
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    "down": {
+      "datagrams": 433,
+      "bytes": 39376,
+      "dropped": 19,
+      "drops_by_client": [
+        4,
+        4,
+        6,
+        5
+      ]
+    },
+    "final_view": [
+      [
+        "1",
+        "0.000",
+        "8.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "2",
+        "8.000",
+        "0.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "3",
+        "0.000",
+        "-8.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "4",
+        "-8.000",
+        "0.000",
+        "0.000",
+        "player"
+      ]
+    ]
+  },
+  {
+    "scope": "loopback_convergence",
+    "clients": 4,
+    "delay_ms": 35,
+    "outage_ms": 150,
+    "up": {
+      "datagrams": 161,
+      "bytes": 11036,
+      "dropped": 12,
+      "drops_by_client": [
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    "down": {
+      "datagrams": 421,
+      "bytes": 38394,
+      "dropped": 14,
+      "drops_by_client": [
+        3,
+        4,
+        3,
+        4
+      ]
+    },
+    "final_view": [
+      [
+        "1",
+        "-8.000",
+        "0.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "2",
+        "8.000",
+        "0.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "3",
+        "0.000",
+        "8.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "4",
+        "0.000",
+        "-8.000",
+        "0.000",
+        "player"
+      ]
+    ]
+  },
+  {
+    "scope": "loopback_convergence",
+    "clients": 4,
+    "delay_ms": 35,
+    "outage_ms": 150,
+    "up": {
+      "datagrams": 156,
+      "bytes": 10865,
+      "dropped": 12,
+      "drops_by_client": [
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    "down": {
+      "datagrams": 435,
+      "bytes": 39283,
+      "dropped": 18,
+      "drops_by_client": [
+        3,
+        5,
+        5,
+        5
+      ]
+    },
+    "final_view": [
+      [
+        "1",
+        "8.000",
+        "0.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "2",
+        "0.000",
+        "-8.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "3",
+        "-8.000",
+        "0.000",
+        "0.000",
+        "player"
+      ],
+      [
+        "4",
+        "0.000",
+        "8.000",
+        "0.000",
+        "player"
+      ]
+    ]
+  }
+]

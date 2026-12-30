@@ -105,6 +105,8 @@ jobs:
           import sys
           from pathlib import Path
           binary = Path("build/${{ matrix.preset }}/bin")
+          subprocess.run([sys.executable, "-B", "tests/profile_udp.py", "--bin-dir", binary,
+                          "--convergence"], check=True)
           stationary = ["--stationary"] if os.name == "nt" else []
           subprocess.run([sys.executable, "-B", "tests/profile_udp.py", "--bin-dir", binary,
                           "--sustained-seconds", "60", "--require-compression", *stationary], check=True)

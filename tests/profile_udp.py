@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import heapq
 import json
 import os
+import re
 from pathlib import Path
 import selectors
 import socket
@@ -30,7 +31,7 @@ def bind_udp():
     return connection
 
 
-def capture(selector, server, delay, sustained=0):
+def capture(selector, server, delay, sustained=0, walkers=()):
     started = time.perf_counter()
     client_addresses = {}
     queued = []
@@ -46,7 +47,16 @@ def capture(selector, server, delay, sustained=0):
     cut_end = 0.0
     cuts = []
     recovery = {}
+    if walkers:
+        for flow in counters.values():
+            flow["drops_by_client"] = [0] * CLIENTS
+    actions = [(2.0, b"DWAS"), (3.6, b"XXXX")] if walkers else []
     while (now := time.perf_counter()) - started < finish:
+        if actions and now - started >= actions[0][0]:
+            _, keys = actions.pop(0)
+            for client, key in zip(walkers, keys, strict=True):
+                client.stdin.write(bytes([key]))
+                client.stdin.flush()
         if len(queued) > 4096:
             raise RuntimeError("Local UDP relay queue exhausted")
         while queued and queued[0][0] <= now:
@@ -93,6 +103,8 @@ def capture(selector, server, delay, sustained=0):
                 counts["datagrams"] += 1
                 counts["bytes"] += len(payload)
                 counts["dropped"] += dropped
+                if walkers and dropped:
+                    counts["drops_by_client"][selected.data] += 1
             if not dropped:
                 serial += 1
                 heapq.heappush(queued, (now + delay, serial, relay, payload, target))
@@ -106,7 +118,32 @@ def capture(selector, server, delay, sustained=0):
 
 
 # ROCLIC
-def run_profile(bin_dir, delay, folder, sustained=0, stationary=False, require_compression=False):
+def check_convergence(outputs):
+    views = []
+    for output in outputs:
+        frames = []
+        for block in output.split("[WORLD] Snapshot ")[1:]:
+            header = re.match(r"(\d+) \((\d+) entities\)", block)
+            rows = re.findall(r"\[WORLD\] Entity (\d+) position ([-\d.]+), ([-\d.]+), ([-\d.]+) \((\w+)\)", block)
+            if header and int(header[2]) == len(rows) == CLIENTS:
+                frames.append((int(header[1]), sorted(rows)))
+        # At most one view per second is logged. Six complete views put the
+        # last pair after the stop command at 3.6 s, before peer teardown.
+        if len(frames) < 6 or frames[-2][0] >= frames[-1][0] or frames[-2][1] != frames[-1][1]:
+            raise RuntimeError("No stable final pair of complete views")
+        first, last = frames[0][1], frames[-1][1]
+        if len({row[0] for row in last}) != CLIENTS or any(
+                a[0] != b[0] or a[1:4] == b[1:4] or b[4] != "player"
+                for a, b in zip(first, last, strict=True)):
+            raise RuntimeError("Expected four distinct moving entities")
+        views.append(last)
+    if len(views) != CLIENTS or any(view != views[0] for view in views):
+        raise RuntimeError("Clients disagree on the final world")
+    return views[0]
+
+
+def run_profile(bin_dir, delay, folder, sustained=0, stationary=False, require_compression=False,
+                convergence=False):
     server_path = folder / "server.log"
     client_paths = [folder / f"client-{index}.log" for index in range(CLIENTS)]
     with bind_udp() as reservation:
@@ -149,7 +186,8 @@ def run_profile(bin_dir, delay, folder, sustained=0, stationary=False, require_c
             if sustained:
                 initial = usage(server)
                 start = time.perf_counter()
-            counters = capture(selector, ("127.0.0.1", port), delay, sustained)
+            counters = capture(selector, ("127.0.0.1", port), delay, sustained,
+                               processes[1:] if convergence else ())
             if sustained:
                 final = usage(server)
                 seconds = sustained - 1 - SAMPLE_START
@@ -167,6 +205,10 @@ def run_profile(bin_dir, delay, folder, sustained=0, stationary=False, require_c
                 if (status != 0 or output.count("Handshake complete; session") != 1
                         or "Disconnected cleanly" not in output):
                     raise RuntimeError(f"Client did not complete its session ({path.name})")
+            if convergence:
+                if not all(all(counters[way]["drops_by_client"]) for way in ("up", "down")):
+                    raise RuntimeError("Expected loss in both directions")
+                counters["final_view"] = check_convergence(read_output(path) for path in client_paths)
             if read_output(server_path).count("Client requested disconnect") != CLIENTS:
                 raise RuntimeError("Dedicated server did not confirm all disconnects")
             if sustained:
@@ -195,7 +237,15 @@ if __name__ == "__main__":
     parser.add_argument("--stationary", action="store_true", help="Keep the sustained clients stationary")
     parser.add_argument("--require-compression", action="store_true",
                         help="Require each sustained client to decode a compressed world fragment")
+    parser.add_argument("--convergence", action="store_true", help="Compare four views after a moving outage")
     args = parser.parse_args()
+    if args.convergence:
+        if args.sustained_seconds is not None or args.stationary or args.require_compression:
+            parser.error("Convergence uses a separate short profile")
+        with tempfile.TemporaryDirectory(prefix="vimp-convergence-") as directory:
+            result = run_profile(args.bin_dir.resolve(), .035, Path(directory), convergence=True)
+        print(json.dumps(dict(scope="loopback_convergence", clients=CLIENTS, delay_ms=35, outage_ms=150, **result)))
+        sys.exit(0)
     if args.require_compression and args.sustained_seconds is None:
         parser.error("--require-compression requires --sustained-seconds")
     if args.stationary and args.sustained_seconds is None:

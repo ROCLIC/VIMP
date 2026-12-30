@@ -5,11 +5,29 @@ from pathlib import Path
 import unittest
 
 from compatibility import fragment_counts
+from profile_udp import check_convergence
 from load_dedicated import read_tick_profile
 from dedicated_soak import check_harbor_budget, resource_cost
 
 
 # ROCLIC
+class ConvergenceEvidence(unittest.TestCase):
+    def test_stable_but_divergent_clients_fail(self):
+        def log(distance):
+            return "".join(
+                f"[WORLD] Snapshot {n} (4 entities)\n" + "".join(
+                    f"[WORLD] Entity {i} position {distance if n > 2 else 0}.000, 0.000, 0.000 (player)\n"
+                    for i in range(1, 5)) for n in range(1, 7))
+
+        self.assertEqual(len(check_convergence([log(1)] * 4)), 4)
+        with self.assertRaisesRegex(RuntimeError, "disagree"):
+            check_convergence([log(1)] * 3 + [log(2)])
+        with self.assertRaisesRegex(RuntimeError, "moving"):
+            check_convergence([log(0)] * 4)
+        with self.assertRaisesRegex(RuntimeError, "stable"):
+            check_convergence([log(1).split("[WORLD] Snapshot 6")[0]] * 4)
+
+
 class UdpHourEvidence(unittest.TestCase):
     def setUp(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/udp-hour-14f9445.json"
