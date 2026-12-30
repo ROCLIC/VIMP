@@ -160,7 +160,10 @@ def main():
     parser.add_argument("--bin-dir", type=pathlib.Path, required=True)
     parser.add_argument("--config", type=pathlib.Path, required=True)
     parser.add_argument("--services", type=pathlib.Path, required=True)
+    parser.add_argument("--reference-bin-dir", type=pathlib.Path, help="Trusted earlier Windows launcher")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("Assertions required")
     with tempfile.TemporaryDirectory(prefix="vimp-launcher-") as temporary:
         folder = pathlib.Path(temporary)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -291,6 +294,20 @@ def main():
             eventually(lambda: user32.IsWindowEnabled(button))
             assert user32.PostMessageW(window, 0x0010, 0, 0)
             assert launcher.wait(timeout=5) == 0
+            if args.reference_bin_dir:
+                prior = args.reference_bin_dir.resolve(strict=True) / "vimp-launcher.exe"
+                if prior.read_bytes() == launcher_command[0].read_bytes():
+                    raise ValueError("Expected a different launcher build")
+                launcher = subprocess.Popen([prior], startupinfo=start, cwd=folder, env=launcher_env)
+                window = eventually(lambda: find_window(launcher.pid))
+                retries = eventually(lambda: user32.GetDlgItem(window, 335))
+                check_cards(1, 1)
+                assert send(retries, 0x0147) == 3
+                assert send(retries, 0x014E, 2) == 2
+                send(window, 0x0111, (1 << 16) | 335, retries)
+                assert user32.PostMessageW(window, 0x0010, 0, 0)
+                assert launcher.wait(timeout=5) == 0
+                assert json.loads(settings_file.read_bytes()) == dict(saved, publicRetries=2)
             launcher = subprocess.Popen(launcher_command, startupinfo=start, cwd=folder, env=launcher_env)
             window = eventually(lambda: find_window(launcher.pid))
             server_list = eventually(lambda: user32.GetDlgItem(window, 108))
@@ -301,6 +318,12 @@ def main():
             assert send(server_list, 0x014E, 0) == 0
             send(window, 0x0111, (1 << 16) | 108, server_list)
             retries = user32.GetDlgItem(window, 335)
+            if args.reference_bin_dir:
+                assert send(retries, 0x0147) == 2
+                assert send(retries, 0x014E, 3) == 3
+                send(window, 0x0111, (1 << 16) | 335, retries)
+                assert json.loads(settings_file.read_bytes()) == saved
+                print("Launcher profile round trip preserved favorites, history and choices")
             assert send(retries, 0x0147) == 3
             # A previous interrupted save may have left a file under a recycled process ID.
             stale = settings_file.with_name(f"{settings_file.name}.{launcher.pid}.tmp")

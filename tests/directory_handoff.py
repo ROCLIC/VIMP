@@ -5,16 +5,29 @@ from contextlib import closing
 import json
 from pathlib import Path
 import secrets
+import subprocess
 import sys
 import tempfile
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services"))
-from directory_backup import require_image, transfer
-from directory_store import DirectoryStore
-from operator_auth import OperatorAuth
-from panel_roles import Access
-from player_auth import PlayerAuth
+SERVICES = Path(__file__).resolve().parents[1] / "services"
+
+
+def cross_reference(reference):
+    if (reference / "directory_store.py").read_bytes() == (SERVICES / "directory_store.py").read_bytes():
+        raise ValueError("Expected a distinct directory implementation")
+    with tempfile.TemporaryDirectory(prefix="vimp-handoff-") as temp:
+        for label, source, target in (("upgrade", reference, SERVICES), ("restore", SERVICES, reference)):
+            image = Path(temp) / (label + ".vimp")
+            command = [sys.executable, "-I", "-B", str(Path(__file__).resolve())]
+            result = subprocess.check_output([*command, "create", image, "--services", source],
+                                             text=True, timeout=60)
+            if not result.startswith("digest="):
+                raise RuntimeError("Missing backup digest")
+            recovered = subprocess.check_output([*command, "recover", image, "--services", target,
+                                                  "--sha256", result.strip().removeprefix("digest=")],
+                                                 text=True, timeout=60)
+            print(json.dumps({"direction": label, **json.loads(recovered)}))
 
 
 def create(folder, image):
@@ -82,10 +95,20 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("This test requires assertions")
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("create", "recover"))
-    parser.add_argument("image", type=Path)
+    parser.add_argument("operation", choices=("create", "recover", "cross"))
+    parser.add_argument("image", type=Path, help="Backup path, or trusted reference services directory for cross")
     parser.add_argument("--sha256")
+    parser.add_argument("--services", type=Path, default=SERVICES)
     args = parser.parse_args()
+    if args.operation == "cross":
+        cross_reference(args.image.resolve(strict=True))
+        sys.exit(0)
+    sys.path.insert(0, str(args.services.resolve(strict=True)))
+    from directory_backup import require_image, transfer
+    from directory_store import DirectoryStore
+    from operator_auth import OperatorAuth
+    from panel_roles import Access
+    from player_auth import PlayerAuth
     with tempfile.TemporaryDirectory() as temp:
         if args.operation == "create":
             create(Path(temp), args.image)

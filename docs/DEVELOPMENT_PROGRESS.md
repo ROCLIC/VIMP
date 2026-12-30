@@ -1,5 +1,35 @@
 # Progreso de ingeniería de VIMP
 
+## Panel entre distribuciones
+
+Chromium en Windows x64. Define `$browser` con la ruta del navegador, `$alpha` con la carpeta instalada de 514c99c y `$bin` con los binarios actuales.
+
+~~~powershell
+python -B tests/panel_browser.py --bin-dir "$alpha/bin" --services services --browser $browser
+python -B tests/panel_browser.py --bin-dir $bin --services "$alpha/services" --browser $browser
+~~~
+
+Ambos recorridos pasaron. El primer intento con el panel antiguo esperaba el campo de región. Solo para la plantilla externa identificada por SHA-256 de 514c99c se comprueba el nombre guardado y la ausencia de los cuatro campos posteriores. El panel actual conserva todas las comprobaciones de metadatos y visibilidad. Los ensayos usan procesos locales y datos temporales.
+
+## Perfiles, directorio y cuentas entre distribuciones
+
+Ensayos en Windows x64 con datos temporales, desarrollo 3166e32, Alpha 0.1.11 (514c99c) y vista previa 0.1.11 (f6d5885). Usa paquetes locales de confianza extraídos y asigna a `$alpha` y `$preview` sus directorios raíz.
+
+~~~powershell
+$bin = (Resolve-Path build/windows-mingw/bin).Path
+python -B tests/launcher_smoke.py --bin-dir $bin --config configs/server.json --services services --reference-bin-dir "$preview/bin"
+python -B tests/directory_handoff.py cross "$alpha/services"
+python -B tests/launcher_account.py --bin-dir $bin --services "$alpha/services"
+python -B tests/launcher_account.py --bin-dir "$alpha/bin" --services services --installed-sdk
+python -B tests/launcher_account.py --bin-dir "$preview/bin" --services services --installed-sdk
+~~~
+
+- Launcher. El actual guarda un favorito, el historial y tres reintentos. La vista previa reconoce los datos, cambia los reintentos a dos y cierra. El actual lee dos y vuelve a guardar tres. Se compara el perfil JSON completo y se comprueba que no persista la invitación.
+- Directorio. En procesos Python aislados, las dos direcciones de recuperación preservaron 64 registros, visibilidad, perfil, rol y bloqueo. Se excluyeron escrituras pendientes. Los 64 quedaron fuera de línea, las sesiones y concesiones anteriores se invalidaron y se reactivó solo un servidor por sentido. Se usa la Alpha porque el código del directorio de la vista previa coincide con el actual.
+- Cuentas. Pasaron las tres combinaciones de servicio y launcher con cuentas sintéticas, credenciales incorrectas, perfiles, acceso privado, cierre de sesión, registro y recuperación. El modo instalado exige que el botón de roleplay local se habilite al iniciar sesión y se deshabilite al salir. El modo sin SDK sigue exigiendo su ausencia.
+
+Son contratos locales entre distribuciones distintas de 0.1.11. No demuestran recuperación de producción ni funcionamiento en dispositivos remotos.
+
 ## Interoperabilidad de recursos y Lua
 
 En Windows x64 se cruzaron los binarios de desarrollo y f6d5885 (ambos 0.1.11) en [dos pruebas reproducibles](RESOURCES.md#compatibilidad-entre-distribuciones). Los dos sentidos pasaron instalación, recreación sin red, actualización y reversión. Las cuatro parejas de ejecución Lua con comandos, eventos y estado replicado pasaron. CTest local superó repository-smoke, migrated-resource-smoke, resource-lab y lua-matrix.

@@ -32,10 +32,10 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 7 Lua | 7 | 10 | ITNDMRV · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | [RSS y memoria Lua](validation/lua-restarts-0caf95e.json) medidos en dos builds. Faltan atribución nativa, recursos externos y migración de estado |
 | 8 Recursos | 7 | 10 | ITNDMRV · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
 | 9 SDK | 7 | 10 | ITNDMRV · sdk-quickstart instalado, sdk-editor, SDK, API en lado incorrecto | Cruces de cliente y servidor con f6d5885 verificados. Faltan proyectos externos y cobertura de API completa |
-| 10 Launcher | 6 | 10 | ITNDMR · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
-| 11 Directorio | 6 | 10 | ITNDMR · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
-| 12 Panel | 6 | 10 | ITNDMR · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación tras caída y sesiones concurrentes de operadores remotos |
-| 13 Cuentas | 6 | 10 | ITNDMR · directory-contract, dos sesiones revocadas y una ajena preservada, DIRECTORY | Pruebas multidispositivo en red y recuperación pública |
+| 10 Launcher | 7 | 10 | ITNDMRV · preview-contract, launcher-update, reanudación y conservación del perfil temporal, LAUNCHER | Firma de distribución, revisión del instalador y equipo limpio |
+| 11 Directorio | 7 | 10 | ITNDMRV · directory-contract, rotación por destino y latido caducado, DIRECTORY | Verificación independiente del destino y recuperación distribuida |
+| 12 Panel | 7 | 10 | ITNDMRV · managed-smoke, reinicio denegado sin auditoría, panel-browser, PANEL | Recuperación tras caída y sesiones concurrentes de operadores remotos |
+| 13 Cuentas | 7 | 10 | ITNDMRV · directory-contract, dos sesiones revocadas y una ajena preservada, DIRECTORY | Pruebas multidispositivo en red y recuperación pública |
 | 14 Persistencia | 7 | 10 | ITNDMRV · storage-tests, lote SQLite interrumpido y restaurado, RECEIPT_CAPACITY | Validar volúmenes de producción y recuperación tras fallos de infraestructura |
 | 15 QA y documentación | 6 | 10 | ITNDRV · version-matrix, rechazo sin referencia, COMPATIBILITY_MATRIX, cruces 0.1.9 a 0.1.11, CI de 8d5b63e | Ampliar versiones y ensayos prolongados con escenarios de comunidad |
 
@@ -60,3 +60,7 @@ Persistencia pasa de 6 a 7 por V. [Recuperación con dos distribuciones anterior
 La [prueba de dos horas](BENCHMARK_RESULTS.md#dos-horas-de-harbor) acredita los umbrales locales del dedicado. Queda abierto el pico de 1,274 s. La prueba UDP confirma el retorno del tráfico, sin comparar el estado final de las entidades. Conservamos las notas de Core, UDP, sincronización, Lua, recursos y QA hasta verificar actividad representativa de comunidad.
 
 Lua y Recursos pasan de 6 a 7 por V en Windows. [Contratos cruzados con f6d5885](RESOURCES.md#compatibilidad-entre-distribuciones). Lua acredita cuatro sesiones entre cliente y servidor de distribuciones distintas con eventos y estado. Recursos acredita paquetes firmados, uso de caché, actualización y reversión en ambos sentidos. No se acredita WAN, migración en caliente ni revisión independiente.
+
+Launcher, Directorio y Cuentas pasan de 6 a 7 por V. [Cruces locales de Windows](DEVELOPMENT_PROGRESS.md#perfiles-directorio-y-cuentas-entre-distribuciones) con f6d5885 para preferencias del launcher y 514c99c para copias del directorio y cuentas. Cada punto cubre un contrato distinto. No se asigna S, L ni P por estos resultados.
+
+Panel pasa de 6 a 7 por V con [ambos cruces en Chromium](DEVELOPMENT_PROGRESS.md#panel-entre-distribuciones) entre servicios y binarios de desarrollo y 514c99c. No acredita operadores remotos concurrentes.

@@ -1,6 +1,7 @@
 # ROCLIC
 """End-to-end operations on a disposable VIMP instance through the web panel."""
 import argparse
+import hashlib
 from contextlib import ExitStack
 import json
 import os
@@ -15,13 +16,7 @@ import threading
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "services"))
-from directory_server import DirectoryHTTPServer, load_instances
-from directory_store import DirectoryStore
-from managed_server import ManagedServer
-from operator_auth import OperatorAuth
-from panel_api import PanelRoutes
-from panel_commands import write_harbor
+DEFAULT_SERVICES = ROOT / "services"
 
 
 def free_port():
@@ -30,7 +25,7 @@ def free_port():
         return sock.getsockname()[1]
 
 
-def journey(page, origin, password, screenshot, binary, port, config):
+def journey(page, origin, password, screenshot, binary, port, config, *, legacy_form=False):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     response = page.goto(origin + "/panel")
@@ -225,23 +220,33 @@ def journey(page, origin, password, screenshot, binary, port, config):
     page.click("#add-server")
     for field, value in {"id": "demo", "name": "Demo", "host": "127.0.0.2", "port": "30121"}.items():
         page.fill(f'#server-form [name="{field}"]', value)
-    page.fill('#server-form [name="region"]', "co")
-    page.select_option('#server-form [name="language"]', "es")
-    page.select_option('#server-form [name="category"]', "rp")
-    page.fill('#server-form [name="tags"]', "Puerto, urbano")
-    page.uncheck('#server-form [name="listed"]')
+    if legacy_form:
+        expect(page.locator('#server-form [name="name"]')).to_have_value("Demo")
+        for field in ("region", "language", "category", "tags"):
+            expect(page.locator(f'#server-form [name="{field}"]')).to_have_count(0)
+    else:
+        page.fill('#server-form [name="region"]', "co")
+        page.select_option('#server-form [name="language"]', "es")
+        page.select_option('#server-form [name="category"]', "rp")
+        page.fill('#server-form [name="tags"]', "Puerto, urbano")
+        page.uncheck('#server-form [name="listed"]')
     page.click("#save-server")
     expect(page.locator("#secret-dialog")).to_be_visible()
     token = page.input_value("#secret-value")
     assert len(token) == 43
     page.keyboard.press("Escape")
     page.click('[aria-label="Editar demo"]')
-    expect(page.locator('#server-form [name="region"]')).to_have_value("CO")
-    expect(page.locator('#server-form [name="language"]')).to_have_value("es")
-    expect(page.locator('#server-form [name="category"]')).to_have_value("rp")
-    expect(page.locator('#server-form [name="tags"]')).to_have_value("puerto, urbano")
-    expect(page.locator('#server-form [name="listed"]')).not_to_be_checked()
-    page.check('#server-form [name="listed"]')
+    if legacy_form:
+        expect(page.locator('#server-form [name="name"]')).to_have_value("Demo")
+        for field in ("region", "language", "category", "tags"):
+            expect(page.locator(f'#server-form [name="{field}"]')).to_have_count(0)
+    else:
+        expect(page.locator('#server-form [name="region"]')).to_have_value("CO")
+        expect(page.locator('#server-form [name="language"]')).to_have_value("es")
+        expect(page.locator('#server-form [name="category"]')).to_have_value("rp")
+        expect(page.locator('#server-form [name="tags"]')).to_have_value("puerto, urbano")
+        expect(page.locator('#server-form [name="listed"]')).not_to_be_checked()
+        page.check('#server-form [name="listed"]')
     page.fill('#server-form [name="name"]', "Laguna")
     page.click("#save-server")
     expect(page.locator("#servers")).to_contain_text("Laguna")
@@ -352,6 +357,9 @@ def journey(page, origin, password, screenshot, binary, port, config):
 
 
 def fleet_journey(page, origin, password, service, config, binary, port):
+    from directory_server import load_instances
+    from panel_api import PanelRoutes
+
     store = service.store
     other = free_port()
     while other == port:
@@ -408,7 +416,29 @@ def main():
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--browser", type=Path)
     parser.add_argument("--screenshot", type=Path)
+    parser.add_argument("--services", type=Path, default=DEFAULT_SERVICES,
+                        help="Panel and directory from a trusted installed distribution")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("Assertions required")
+    services = args.services.resolve(strict=True)
+    # Only the archived 514c99c form may use the original contract.
+    legacy_form = (
+        services != DEFAULT_SERVICES.resolve()
+        and hashlib.sha256((services / "panel/index.html").read_bytes()).hexdigest()
+        == "f998e2d87f6eead2842ce3be004a27bef0cb1c4271b0c7fd2b9d793891f4dbde"
+    )
+    sys.path.insert(0, str(services))
+    from directory_server import DirectoryHTTPServer
+    from directory_store import DirectoryStore
+    from managed_server import ManagedServer
+    from operator_auth import OperatorAuth
+    from panel_api import PanelRoutes
+    from panel_commands import write_harbor
+    sys.path.insert(0, str(services))
+    for module in ("directory_server", "directory_store", "managed_server", "operator_auth", "panel_api"):
+        if Path(sys.modules[module].__file__).resolve().parent != services:
+            raise RuntimeError("Mixed service modules: " + module)
     with tempfile.TemporaryDirectory(prefix="vimp-panel-") as temp, sync_playwright() as runtime:
         root = Path(temp)
         config = root / "server.json"
@@ -422,7 +452,7 @@ def main():
         assets = root / "resources"
         write_harbor(assets)
         key = root / "join.key"
-        subprocess.run([sys.executable, ROOT / "services/game_invite.py", "keygen", key], check=True)
+        subprocess.run([sys.executable, services / "game_invite.py", "keygen", key], check=True)
         with ManagedServer(args.bin_dir, config, assets, key, store=store, entry="puerto") as managed:
             with DirectoryHTTPServer(("127.0.0.1", 0), store) as service:
                 origin = f"http://127.0.0.1:{service.server_port}"
@@ -433,7 +463,7 @@ def main():
                     browser = runtime.chromium.launch(executable_path=args.browser, headless=True)
                     try:
                         page = browser.new_page(viewport={"width": 1360, "height": 900})
-                        journey(page, origin, password, args.screenshot, args.bin_dir.resolve(), port, config)
+                        journey(page, origin, password, args.screenshot, args.bin_dir.resolve(), port, config, legacy_form=legacy_form)
                         fleet_journey(page, origin, password, service, config, args.bin_dir, port)
                     finally:
                         browser.close()

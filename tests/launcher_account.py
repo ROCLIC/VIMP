@@ -123,7 +123,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--services", type=Path, required=True)
+    parser.add_argument("--installed-sdk", action="store_true",
+                        help="Require the local roleplay control of a complete installed distribution")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("Assertions required")
     sys.path.insert(0, str(args.services.resolve()))
     from directory_server import DirectoryHTTPServer
     from directory_store import DirectoryStore
@@ -159,7 +163,10 @@ def main():
                         return db.execute("SELECT count(*) FROM player_sessions").fetchone()[0]
 
                 assert not user32.IsWindowEnabled(control(127))
-                assert not user32.GetDlgItem(window, 128)
+                if args.installed_sdk:
+                    assert not user32.IsWindowEnabled(control(128))
+                else:
+                    assert not user32.GetDlgItem(window, 128)
                 set_text(control(107), origin)
                 set_text(control(113), "visitor")
                 for field, value in ((107, "http://127.0.0.1:1"), (113, "other")):
@@ -174,6 +181,8 @@ def main():
                 set_text(control(114), password)
                 submit()
                 assert sessions() == 1 and text(control(115)) == "Cerrar sesión"
+                if args.installed_sdk:
+                    eventually(lambda: user32.IsWindowEnabled(control(128)))
                 for name, mode in (("Sol", 1), ("Luz", 2), ("Sol", 0)):
                     set_text(control(103), name)
                     send(control(104), 0x014E, mode)
@@ -186,6 +195,8 @@ def main():
                 submit()
                 assert not user32.IsWindowEnabled(control(127))
                 assert sessions() == 0 and text(control(115)) == "Iniciar sesión"
+                if args.installed_sdk:
+                    assert not user32.IsWindowEnabled(control(128))
                 assert user32.IsWindowEnabled(control(107))
                 assert text(control(103)) == "Player"
                 assert send(control(116), 0x0146) == 0
