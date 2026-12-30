@@ -55,14 +55,19 @@ def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_life
     phases = ("simulation_ns", "lua_ns", "receive_ns", "sessions_ns", "replication_ns")
     peak = profile.get("lifetime", {}).get("peak")
     if require_peak or peak is not None:
-        if not peak or not 1 <= peak["tick"] <= profile["total_ticks"]:
+        if not isinstance(peak, dict) or any(type(peak.get(key)) is not int
+                                             for key in ("tick", "work_ns", *phases)):
+            raise RuntimeError("Missing or invalid lifetime peak tick or duration")
+        if not 1 <= peak["tick"] <= profile["total_ticks"]:
             raise RuntimeError("Missing or invalid lifetime peak tick")
         if peak["work_ns"] != summary["max_work_ns"]:
             raise RuntimeError("Lifetime peak disagrees with maximum work")
         costs = [peak[key] for key in phases]
         if min(costs) < 0 or sum(costs) > peak["work_ns"]:
             raise RuntimeError("Invalid lifetime peak phase costs")
-        if peak["tick"] <= profile["sample_ticks"] and peak["work_ns"] != profile["work_ns"]["max"]:
+        # TickTotals retains the first maximum, including when later ticks tie.
+        in_window = peak["tick"] <= profile["sample_ticks"]
+        if in_window != (peak["work_ns"] == profile["work_ns"]["max"]):
             raise RuntimeError("Lifetime peak contradicts the initial window")
     for key in ("work_ns", "start_delay_ns", "finish_delay_ns", "status_write_ns", *phases):
         p50, p95, p99, maximum = (profile[key][rank] for rank in ("p50", "p95", "p99", "max"))

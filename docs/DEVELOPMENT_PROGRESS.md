@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Recuperación de vistas y comprobación del perfil
+
+`WorldAssembly.RecoversAfterLostBaselineWithMovingAndReplacedEntities` reproduce 60 ciclos en un mismo receptor. Cada ciclo pierde parte de una vista, descarta un delta sin base, recibe fragmentos tardíos y duplicados y recupera una vista completa. Se comparan posiciones, identificadores y tipos tras mover, retirar e incorporar entidades. Se usa el protocolo real en memoria. Queda pendiente comparar los mundos finales entre procesos bajo cortes de red.
+
+[Harbor con el perfilador de 2a32e10](validation/harbor-peak-2a32e10.json). Windows x64 Release LLVM-MinGW, 128 clientes locales, dos rondas de 150 s, 256 cierres limpios y 9.264 ticks sin retrasos. El tick 7.963 duró 7,2945 ms, con 7,245 ms en recepción. No se reprodujo la pausa anterior. Para comprobar el informe usa `python tests/network_evidence.py`. El lector verifica que se conserva el primer máximo y rechaza duraciones no enteras. Las cinco pruebas locales de protocolo, propiedades, evidencias y perfiles pasaron. Las notas no cambian.
+
 ## Estabilidad local y diagnóstico del peor tick
 
 [Resultados y límites](BENCHMARK_RESULTS.md#dos-horas-de-harbor). Los dos ensayos originales finalizaron. Se mantienen las 48 rondas y los 60 cortes para regresión sin repetir la carga. El perfilador conserva ahora las fases del pico de trabajo de toda la ejecución. Falta capturar una nueva incidencia para investigar el pico fuera de ventana.

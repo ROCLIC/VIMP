@@ -81,6 +81,26 @@ class Evidence(unittest.TestCase):
                 read()
             peak[key] = original
 
+    def test_measured_peak_matches_first_window(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-peak-2a32e10.json"
+        report = json.loads(source.read_bytes())
+        self.assertEqual(report["graceful_disconnects"], 256)
+        profile = report["initial_tick_window"]
+        peak = profile["lifetime"]["peak"]
+
+        def read():
+            read_tick_profile("VIMP_TICK_PROFILE " + json.dumps(profile), 30, True, require_peak=True)
+
+        read()
+        self.assertGreater(profile["total_ticks"], profile["sample_ticks"])
+        original = peak.copy()
+        for key, invalid in (("tick", profile["total_ticks"]), ("tick", 1.5),
+                             ("receive_ns", float("nan")), ("sessions_ns", True)):
+            peak[key] = invalid
+            with self.assertRaisesRegex(RuntimeError, "peak"):
+                read()
+            peak.update(original)
+
     def test_recorded_budget(self):
         check_harbor_budget(self.report)
 

@@ -201,6 +201,64 @@ TEST(WorldAssembly, MovingEntitiesKeepStateAndTransformTogetherAcrossSkippedDelt
     EXPECT_EQ(receiver.missing_baselines(), 0U);
 }
 
+TEST(WorldAssembly, RecoversAfterLostBaselineWithMovingAndReplacedEntities) {
+    vimp::WorldAssembly receiver;
+    auto deliver = [&](const p::WorldFragment &part) {
+        const auto wire = p::decode(p::encode(part));
+        return receiver.accept(std::get<p::WorldFragment>(wire.value()), true).value();
+    };
+    auto deltaFor = [](const p::WorldFragment &head, const p::WorldFragment &tail) {
+        vimp::WorldBaseline base{head.sequence, head.entities};
+        base.entities.push_back(tail.entities.front());
+        auto next = base.entities;
+        next.erase(next.begin());
+        next.front().position.xMm += 500;
+        next.push_back({{12, 400, 0, 0}, vimp::EntityKind::Object});
+        const auto delta = vimp::make_world_delta(1, head.sequence + 1, base, next).value();
+        const auto wire = p::decode(p::encode(delta), false, p::entity_capabilities);
+        return std::pair{std::get<p::WorldDelta>(wire.value()), next};
+    };
+    ASSERT_FALSE(deliver(first(1)));
+    ASSERT_TRUE(deliver(last(1)));
+    for (std::uint64_t round = 0; round < 60; ++round) {
+        SCOPED_TRACE(round);
+        const auto sequence = 2 + round * 4;
+        auto head = first(sequence);
+        auto tail = last(sequence);
+        head.entities[1].position.xMm = static_cast<int>(sequence * 100);
+        const auto lost = deltaFor(head, tail);
+        ASSERT_FALSE(deliver(head));
+        ASSERT_FALSE(receiver.accept_delta(lost.first).value());
+        EXPECT_EQ(receiver.missing_baselines(), round + 1);
+
+        head.sequence += 2;
+        tail.sequence += 2;
+        head.entities[1].position.xMm += 200;
+        tail.entities.front().position.yMm = static_cast<int>(sequence * 50);
+        ASSERT_FALSE(deliver(tail));
+        ASSERT_FALSE(deliver(last(sequence)));
+        ASSERT_FALSE(deliver(tail));
+        const auto refresh = deliver(head);
+        ASSERT_TRUE(refresh);
+        ASSERT_EQ(refresh->positions.entities.size(), 11U);
+        EXPECT_EQ(refresh->positions.entities.front().id, 1U);
+        EXPECT_EQ(refresh->positions.entities.back(), tail.entities.front().position);
+        const auto [delta, truth] = deltaFor(head, tail);
+        const auto recovered = receiver.accept_delta(delta).value();
+        ASSERT_TRUE(recovered);
+        ASSERT_EQ(recovered->positions.entities.size(), truth.size());
+        ASSERT_EQ(recovered->catalog.size(), truth.size());
+        for (std::size_t i = 0; i < truth.size(); ++i) {
+            EXPECT_EQ(recovered->positions.entities[i], truth[i].position);
+            EXPECT_EQ(recovered->catalog[i].id, truth[i].position.id);
+            EXPECT_EQ(recovered->catalog[i].kind, truth[i].kind);
+        }
+        EXPECT_FALSE(receiver.accept_delta(lost.first).value());
+        EXPECT_FALSE(receiver.accept_delta(delta).value());
+        EXPECT_EQ(receiver.missing_baselines(), round + 1);
+    }
+}
+
 TEST(WorldAssembly, AcceptsReorderingAndPublishesOnlyACompleteFrame) {
     vimp::WorldAssembly assembly;
     EXPECT_EQ(assembly.accept(last(1)).value(), std::nullopt);
