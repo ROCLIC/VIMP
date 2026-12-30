@@ -147,9 +147,16 @@ def main():
     parser = argparse.ArgumentParser(description="Check interactive vehicle seating on loopback.")
     parser.add_argument("--bin-dir", required=True, type=Path)
     parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--client-bin-dir", type=Path, help="Drive with clients from another distribution")
     args = parser.parse_args()
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = args.bin_dir.resolve()
+    client = bin_dir / f"vimp-client{suffix}"
+    if args.client_bin_dir:
+        other = args.client_bin_dir.resolve(strict=True) / client.name
+        if client.read_bytes() == other.read_bytes():
+            parser.error("Seating compatibility requires distinct client binaries")
+        client = other
     env = os.environ.copy()
     env.pop("VIMP_JOIN_TICKET", None)
     with tempfile.TemporaryDirectory(prefix="vimp-vehicle-seating-") as directory:
@@ -158,7 +165,7 @@ def main():
             config = json.loads(args.config.read_text(encoding="utf-8"))
             if not isinstance(config, dict):
                 raise ValueError("The server configuration must be a JSON object")
-            run_dedicated(config, bin_dir / f"vimp-server{suffix}", bin_dir / f"vimp-client{suffix}", folder, env)
+            run_dedicated(config, bin_dir / f"vimp-server{suffix}", client, folder, env)
         except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
             print(f"Vehicle seating smoke test failed: {error}", file=sys.stderr)
             for path in sorted(folder.glob("*.log")):

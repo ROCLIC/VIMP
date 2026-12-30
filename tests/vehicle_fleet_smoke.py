@@ -163,11 +163,17 @@ def main():
     parser = argparse.ArgumentParser(description="Check demo vehicle persistence through a restart.")
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--restart-bin-dir", type=Path, help="Restart with a different distribution")
     args = parser.parse_args()
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = args.bin_dir.resolve()
     server = bin_dir / f"vimp-server{suffix}"
     client = bin_dir / f"vimp-client{suffix}"
+    restart_server = server
+    if args.restart_bin_dir:
+        restart_server = args.restart_bin_dir.resolve(strict=True) / server.name
+        if restart_server.read_bytes() == server.read_bytes():
+            parser.error("Restart compatibility requires distinct server binaries")
     env = os.environ.copy()
     env.pop("VIMP_JOIN_TICKET", None)
 
@@ -188,7 +194,7 @@ def main():
                 db.execute("UPDATE vehicle_state SET paint=1193046,parts=5 WHERE slot=2")
                 db.commit()
             interrupt_fleet_write(database)
-            restored, advanced = run_scenario(folder / "restart", config, server, client, database, env)
+            restored, advanced = run_scenario(folder / "restart", config, restart_server, client, database, env)
             with closing(sqlite3.connect(database)) as db:
                 if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                     raise RuntimeError("Fleet database failed integrity check")

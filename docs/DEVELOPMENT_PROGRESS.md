@@ -1,5 +1,27 @@
 # Progreso de ingeniería de VIMP
 
+## Consola lenta y continuidad de la flota
+
+Windows x64 LLVM-MinGW Release, basado en 15f84c8. El dedicado usa un trabajador de spdlog durante el perfilado de recursos. La cola FIFO de 1.024 entradas conserva los mensajes y espera si se llena. El hilo de simulación mantiene Lua, entidades y red. El informe JSON se ensambla antes de escribirlo. Sin perfilado se mantiene el destino original. Una salida bloqueada indefinidamente puede detener el productor al saturarse la cola o retrasar el cierre.
+
+CTest 61/61 en 193,50 s con tres trabajos. La prueba `vimp-resource-slow-reader` pausa la lectura tras el primer registro de ocho recursos. En Windows, con pausa de 4,275 s y ejecución de 6,2 s, el servidor anterior tuvo un tick de 1.242,8258 ms (150 ticks, 40 registros). Con la cola fueron 0,0814 ms (186 ticks, 48 registros). Se exige un pico inferior a 500 ms, al menos 165 ticks y cinco muestras crecientes por recurso. Es una reproducción de bloqueo por consola. El ensayo de dos horas escribía en archivo y no permite atribuir su pico histórico a este mecanismo.
+
+### Compatibilidad de ciclo de vida y vehículos
+
+Usar una copia local de la Alpha 0.1.11 (514c99c) en `$alpha`. Se probaron las dos direcciones en loopback. Para el ciclo de vida se cruzaron los servicios de supervisión y los binarios del dedicado. Se verificaron juego privado, recuperación y reinicio controlado. En asientos se verificaron las posiciones del pasajero y del vehículo en movimiento, salida y reentrada. En flota se cambió el servidor entre arranques tras interrumpir una escritura SQLite. Se recuperaron las posiciones de dos vehículos y se comprobaron pintura, piezas e integridad. El adaptador sigue siendo simulado.
+
+~~~powershell
+$dev = (Resolve-Path .).Path
+foreach ($src in @($dev, $alpha)) {
+    $dst = if ($src -eq $dev) { $alpha } else { $dev }
+    $a = if ($src -eq $dev) { "$dev/build/windows-mingw/bin" } else { "$alpha/bin" }
+    $b = if ($dst -eq $dev) { "$dev/build/windows-mingw/bin" } else { "$alpha/bin" }
+    python -B tests/managed_smoke.py --services "$src/services" --bin-dir $b --config configs/server.json
+    python -B tests/vehicle_seating_smoke.py --bin-dir $a --client-bin-dir $b --config configs/server.json
+    python -B tests/vehicle_fleet_smoke.py --bin-dir $a --restart-bin-dir $b --config configs/server.json
+}
+~~~
+
 ## Panel entre distribuciones
 
 Chromium en Windows x64. Define `$browser` con la ruta del navegador, `$alpha` con la carpeta instalada de 514c99c y `$bin` con los binarios actuales.

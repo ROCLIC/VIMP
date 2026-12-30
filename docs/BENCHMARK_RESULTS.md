@@ -1,5 +1,9 @@
 # Banco local de sesiones de VIMP
 
+## Harbor con registros en segundo plano
+
+[Mediciones de e140f2e](validation/harbor-logging-e140f2e.json). Windows x64 Release LLVM-MinGW con otras pruebas locales en paralelo. Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --bots 128 --waves 2 --seconds 150 --profile-resources --out nuevo-informe.json`. Dos rondas en loopback, 256 cierres limpios, RTT p95 de 35,025 y 34,006 ms. De 9.264 ticks ninguno excedió el plazo. El máximo fue de 3,7929 ms, con 3,6955 ms en recepción. El registro iba a archivo. La [prueba independiente de consola lenta](DEVELOPMENT_PROGRESS.md#consola-lenta-y-continuidad-de-la-flota) usa una tubería. Dos rondas no sustituyen las 48 del ensayo prolongado.
+
 ## Dos horas de Harbor
 
 [48 rondas originales y perfil](validation/harbor-endurance-14f9445.json). Windows x64 LLVM-MinGW Release, 14f9445, dedicado local a 30 Hz y snapshots a 10 Hz. Se cotejaron las 48 filas con el registro incremental. Un mismo proceso completó 48 rondas de 150 segundos con 128 sesiones simultáneas por ronda, 6.144 cierres limpios y 916.488 pongs. Hasta el cierre de la ronda final transcurrieron 7.405,042 segundos contando transiciones. Parte del tiempo coincidió con el ensayo UDP y otras comprobaciones locales.

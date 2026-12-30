@@ -23,11 +23,11 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 
 | Sistema | Nota actual | Nota objetivo | Evidencia | Pendiente |
 |---|---:|---:|---|---|
-| 1 Core | 6 | 10 | ITNDMR · tests, InvalidTickRate, RepeatedSinkFailuresStillFlushAndRecover, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
+| 1 Core | 7 | 10 | ITNDMRV · tests, InvalidTickRate, RepeatedSinkFailuresStillFlushAndRecover, ARCHITECTURE, dedicated-tick-profile a 30 Hz | Revisión independiente y fallos prolongados de los destinos de log |
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
 | 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Cruzar dos versiones distintas que soporten compresión y ampliar el corpus |
-| 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
-| 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | [Convergencia local](validation/udp-convergence-9f69e31.json) entre clientes y contraste con el servidor en NetworkTest.MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss. Falta WAN y carga de comunidad |
+| 4 Entidades | 7 | 10 | ITNDMRV · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
+| 5 Sincronización | 7 | 10 | ITNDMRV · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | [Convergencia local](validation/udp-convergence-9f69e31.json) entre clientes y contraste con el servidor en NetworkTest.MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss. Falta WAN y carga de comunidad |
 | 6 Adaptadores | 6 | 10 | ITNDMR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y comparación con proveedores autorizados |
 | 7 Lua | 7 | 10 | ITNDMRV · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | [RSS y memoria Lua](validation/lua-restarts-0caf95e.json) medidos en dos builds. Faltan atribución nativa, recursos externos y migración de estado |
 | 8 Recursos | 7 | 10 | ITNDMRV · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
@@ -64,3 +64,5 @@ Lua y Recursos pasan de 6 a 7 por V en Windows. [Contratos cruzados con f6d5885]
 Launcher, Directorio y Cuentas pasan de 6 a 7 por V. [Cruces locales de Windows](DEVELOPMENT_PROGRESS.md#perfiles-directorio-y-cuentas-entre-distribuciones) con f6d5885 para preferencias del launcher y 514c99c para copias del directorio y cuentas. Cada punto cubre un contrato distinto. No se asigna S, L ni P por estos resultados.
 
 Panel pasa de 6 a 7 por V con [ambos cruces en Chromium](DEVELOPMENT_PROGRESS.md#panel-entre-distribuciones) entre servicios y binarios de desarrollo y 514c99c. No acredita operadores remotos concurrentes.
+
+Core, Entidades y Sincronización pasan de 6 a 7 por V en los [cruces con 514c99c](DEVELOPMENT_PROGRESS.md#compatibilidad-de-ciclo-de-vida-y-vehículos). El alcance respectivo es el ciclo de vida supervisado, la recuperación de la flota y las posiciones de ocupantes durante la marcha. El bloqueo reproducible por consola tiene prueba de regresión. El pico original de archivo sigue sin causa confirmada.
