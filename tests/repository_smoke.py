@@ -23,14 +23,14 @@ def rejected(fn, *args, match="", **kwargs):
     raise AssertionError("Unexpected acceptance")
 
 
-def exercise(root, tool):
+def exercise(root, tool, reference=None):
     seed = root / "seed"
     seed.write_bytes(secrets.token_bytes(32))
     key = root / "public"
     store = root / "store"
     target = subprocess.check_output([tool, "--version"], text=True).split()[1]
 
-    def package(name, version, deps=(), code="function on_tick(dt) end", **values):
+    def package(name, version, deps=(), code="function on_tick(dt) end", *, producer=tool, **values):
         work = root / secrets.token_hex(6)
         folder = work / name
         folder.mkdir(parents=True)
@@ -42,11 +42,59 @@ def exercise(root, tool):
         public = work / "pub"
         sig = work / "sig"
         archive = work / "out.vimp"
-        subprocess.run([tool, "sign", folder, seed, public, sig], check=True)
+        subprocess.run([producer, "sign", folder, seed, public, sig], check=True)
         if not key.exists():
             key.write_bytes(public.read_bytes())
-        subprocess.run([tool, "pack", folder, key, sig, archive], check=True)
+        subprocess.run([producer, "pack", folder, key, sig, archive], check=True)
         return archive
+
+    if reference:
+        current = (Path(dist.__file__), tool)
+        previous = (reference / "sdk/distribute.py", reference / "bin" / tool.name)
+        if previous[1].read_bytes() == tool.read_bytes() or previous[0].samefile(current[0]):
+            raise ValueError("Expected a distinct trusted resource distribution")
+
+        def invoke(build, *args):
+            cli, binary = build
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-B", cli, "--tool", binary, *args], timeout=30))
+
+        def inventory_of(report):
+            folder = Path(report["resources"])
+            files = {p.relative_to(folder): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+            assert Path("harbor/main.lua") in files and Path("common/main.lua") in files
+            return files
+
+        for index, (source, destination) in enumerate(((previous, current), (current, previous))):
+            base = root / f"cross-{index}"
+            catalog, live, cache = base / "catalog", base / "live", base / "cache"
+            for name, deps in (("common", []), ("harbor", ["common@1.0.0"])):
+                artifact = package(name, "1.0.0", deps, producer=source[1])
+                invoke(source, "publish", catalog, artifact, key)
+            initial = invoke(destination, "install", live, key, catalog, "--entry", "harbor", "--cache", cache)
+            expected = inventory_of(initial)
+            lock_bytes = Path(initial["lock"]).read_bytes()
+            replay = invoke(source, "install", base / "offline", key, catalog, "--cache", cache,
+                            "--lock", initial["lock"], "--offline")
+            assert replay["downloads"] == 0 and inventory_of(replay) == expected
+            assert Path(replay["lock"]).read_bytes() == lock_bytes
+            patch_file = package("harbor", "1.0.1", ["common@1.0.0"],
+                                 "function on_tick(dt) if dt <= 0 then error('time') end end", producer=destination[1])
+            invoke(destination, "publish", catalog, patch_file, key)
+            updated = invoke(source, "update", live, key, catalog, "--policy", "patch")
+            assert inventory_of(updated)[Path("harbor/main.lua")] != expected[Path("harbor/main.lua")]
+            active_pointer = (live / "active.json").read_bytes()
+            broken = package("harbor", "1.0.2", ["common@1.0.0"],
+                             "function on_tick(dt) while true do end end", producer=source[1])
+            invoke(source, "publish", catalog, broken, key)
+            failure = subprocess.run([sys.executable, "-B", destination[0], "--tool", destination[1],
+                                      "update", live, key, catalog, "--policy", "patch"],
+                                     capture_output=True, timeout=30)
+            assert failure.returncode != 0 and b"Preflight" in failure.stderr, failure.stderr
+            assert (live / "active.json").read_bytes() == active_pointer
+            restored = invoke(destination, "rollback", live, key)
+            assert inventory_of(restored) == expected and Path(restored["lock"]).read_bytes() == lock_bytes
+        print("Signed packages, offline locks, patch updates and rollback crossed both ways")
 
     lib = package("lib", "1.9.0")
     row = repo.publish(tool, key, store, lib)["package"]
@@ -101,6 +149,7 @@ def exercise(root, tool):
             assert releases(install(home, policy="patch"))["port"] == "1.0.1"
             # Fail the final pointer swap after all signed dependencies have been staged.
             before_swap = (home / "active.json").read_bytes()
+            releases_before = set((home / "releases").iterdir())
             previous = home / "releases" / dist.active(home)["current"]
             original = {p.relative_to(previous): p.read_bytes() for p in previous.rglob("*") if p.is_file()}
             replace = repo.os.replace
@@ -111,6 +160,8 @@ def exercise(root, tool):
             with patch.object(repo.os, "replace", interrupt):
                 rejected(install, home, policy="compatible", match="Interrupted activation")
             assert not list(home.glob(".pending-*"))
+            assert not list(home.glob(".stage-*"))
+            assert set((home / "releases").iterdir()) == releases_before, "Uncommitted release left behind"
             assert (home / "active.json").read_bytes() == before_swap
             assert original == {p.relative_to(previous): p.read_bytes() for p in previous.rglob("*") if p.is_file()}
             dist.preflight(tool, previous / "resources", "port")
@@ -166,6 +217,17 @@ def exercise(root, tool):
             cli = Path(dist.__file__)
             listing = json.loads(subprocess.check_output([sys.executable, cli, "search", url, "bridge"]))
             assert [r["name"] for r in listing] == ["bridge"]
+            # An error reported after the atomic swap must not discard the live tree.
+            late_home = root / "late"
+            def late_error(source, target):
+                replace(source, target)
+                if Path(target) == late_home / "active.json":
+                    raise OSError("Late activation error")
+            with patch.object(repo.os, "replace", late_error):
+                rejected(install, late_home, entry="port@1.1.0", match="Late activation error")
+            active_path = late_home / "releases" / dist.active(late_home)["current"]
+            assert inventory({"resources": active_path / "resources"}) == inventory(upgrade)
+            dist.preflight(tool, active_path / "resources", "port")
             local = root / "private"
             proc = subprocess.check_output([sys.executable, cli, "--tool", tool, "install", local,
                                             key, store, "--entry", "port@1.1.0"])
@@ -179,7 +241,10 @@ def exercise(root, tool):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--tool", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, help="Trusted extracted distribution with bin and sdk")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("Assertions required")
     with tempfile.TemporaryDirectory(prefix="vimp-repo-") as temp:
-        exercise(Path(temp), args.tool.resolve())
+        exercise(Path(temp), args.tool.resolve(), args.reference.resolve(strict=True) if args.reference else None)
 # ROCLIC

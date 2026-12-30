@@ -72,15 +72,35 @@ end
 """
 
 
-def main(restricted):
+def main() -> None:
+    if not __debug__:
+        raise RuntimeError("Assertions required")
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--reference-bin-dir", type=Path, help="Trusted earlier VIMP distribution")
     args = parser.parse_args()
     ext = ".exe" if os.name == "nt" else ""
 
+    current = args.bin_dir.resolve(strict=True)
+    pairs = [(current, current)]
+    if args.reference_bin_dir:
+        previous = args.reference_bin_dir.resolve(strict=True)
+        for name in ("server", "client", "resource"):
+            filename = "vimp-" + name + ext
+            if (previous / filename).read_bytes() == (current / filename).read_bytes():
+                raise ValueError(f"Identical reference binary: {name}")
+        pairs = [(current, previous), (previous, current)]
+    for host, guest in pairs:
+        for restricted in (False, True):
+            exercise(host, guest, ext, args.config, restricted)
+            print(f"Passed host={'current' if host == current else 'previous'} "
+                  f"client={'current' if guest == current else 'previous'} restricted={restricted}")
+
+
+def exercise(host, guest, ext, configuration, restricted):
     def binary(name):
-        return args.bin_dir / ("vimp-" + name + ext)
+        return (guest if name == "client" else host) / ("vimp-" + name + ext)
 
     # ROCLIC
     with tempfile.TemporaryDirectory(prefix="vimp-migration-") as temp:
@@ -99,7 +119,7 @@ def main(restricted):
             package = json.loads(native.read_text(encoding="utf-8"))
             package["serverPermissions"] = ["network", "storage"]
             native.write_text(json.dumps(package), encoding="utf-8")
-        config = json.loads(args.config.read_text(encoding="utf-8"))
+        config = json.loads(configuration.read_text(encoding="utf-8"))
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
@@ -139,6 +159,5 @@ def main(restricted):
 
 
 if __name__ == "__main__":
-    main(False)
-    main(True)
+    main()
 # ROCLIC

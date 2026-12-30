@@ -289,3 +289,16 @@ Los siguientes tipos de `profiles` usan un identificador por registro. Los campo
 - `world` reúne revisión, minuto del día (0 a 1439), clima y evento activo (0 o 1) en un solo valor. Los puntos de control del servidor mantienen las entidades seleccionadas por separado.
 
 El [conjunto oficial de roleplay](../examples/roleplay/README.md) se instala en `examples/roleplay`. Usa una entrada y 17 dependencias. El flujo de conformidad SQL instala paquetes con los índices firmados de Ubuntu 24.04 para evitar que fuentes adicionales del ejecutor interrumpan la preparación.
+
+## Compatibilidad entre distribuciones
+
+Usa una distribución anterior de confianza extraída con sus carpetas bin y sdk. En PowerShell desde el repositorio, asigna a `$preview` la ruta de esa distribución.
+
+~~~powershell
+python -B tests/repository_smoke.py --tool build/windows-mingw/bin/vimp-resource.exe --reference $preview
+python -B tests/migrated_resource_smoke.py --bin-dir build/windows-mingw/bin --config configs/server.json --reference-bin-dir "$preview/bin"
+~~~
+
+El primer ensayo crea claves efímeras y un catálogo temporal. Una compilación firma un recurso con dependencia y la otra lo instala. Se reconstruye la instalación sin descargas usando la caché y el archivo de bloqueo, se aplica un parche, se rechaza un bucle infinito y se vuelve al contenido y bloqueo iniciales byte a byte. Se intercambian los papeles.
+
+El segundo ejecuta un servidor y un cliente distintos en loopback. En ambos sentidos se comprueban configuración, comandos, evento local, petición 21 y respuesta 42, precio replicado de 7 a 19 y lectura tras escritura SQLite. Se repite con permisos de servidor limitados a red y almacenamiento. Cada sesión usa su propia base. No se transfiere la memoria de la VM entre versiones.

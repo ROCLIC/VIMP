@@ -148,7 +148,20 @@ def deploy(tool, key, home, source, entry=None, *, policy=None, lockfile=None,
             dest = home / "releases" / identity
             dest.parent.mkdir(exist_ok=True)
             stage.rename(dest)
-        repo.atomic(home / "active.json", repo.encode({"current": identity, "previous": before["current"]}))
+            pointer = home / "active.json"
+            try:
+                repo.atomic(pointer, repo.encode({"current": identity, "previous": before["current"]}))
+            except OSError:
+                # Reclaim only this attempt, never a published or indeterminate release.
+                try:
+                    state = active(home)
+                except FileNotFoundError:
+                    state = {"current": None, "previous": None}
+                except (OSError, ValueError):
+                    state = None
+                if state == before and identity not in before.values():
+                    dest.rename(stage)
+                raise
         return {"entry": name, "resources": str(dest / "resources"), "lock": str(dest / "vimp.lock"),
                 "downloads": downloads, "warnings": warnings}
 

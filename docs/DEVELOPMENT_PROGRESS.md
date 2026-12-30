@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Interoperabilidad de recursos y Lua
+
+En Windows x64 se cruzaron los binarios de desarrollo y f6d5885 (ambos 0.1.11) en [dos pruebas reproducibles](RESOURCES.md#compatibilidad-entre-distribuciones). Los dos sentidos pasaron instalación, recreación sin red, actualización y reversión. Las cuatro parejas de ejecución Lua con comandos, eventos y estado replicado pasaron. CTest local superó repository-smoke, migrated-resource-smoke, resource-lab y lua-matrix.
+
+Se reprodujo una copia de lanzamiento sin activar tras un error al sustituir active.json. El instalador devuelve al directorio temporal solo la copia de este intento si el estado sigue intacto. Un error comunicado tras la sustitución conserva el lanzamiento activo. No se eliminan versiones previas. La recuperación frente a un corte de alimentación queda sin verificar.
+
 ## Diagnósticos del cliente y perfiles incompletos
 
 La prueba de regresión reprodujo un perfil activo de 11 ticks aceptado cuando se solicitaron 12. El SDK rechaza ahora informes incompletos, recursos activos con fallo y recuentos imposibles de muestras de CPU. El [cruce del SDK](SDK.md#comprobación-cruzada) pasó en Windows con f6d5885 y desarrollo, en ambos sentidos y para los dos lados. Se comprobaron ejecución correcta, agotamiento del presupuesto y error de sintaxis. Pasaron los seis ensayos locales de SDK y matriz Lua. Se mantiene la nota de interoperabilidad ya acreditada.
