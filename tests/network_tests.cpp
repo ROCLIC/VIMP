@@ -2185,6 +2185,60 @@ TEST_F(NetworkTest, ClientCannotPublishWorldPositions) {
     EXPECT_EQ(server->player_count(), 0);
 }
 
+TEST_F(NetworkTest, MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss) {
+    config.snapshotRateHz = 20;
+    config.interestRadius = 20;
+    vimp::MockGameAdapter world(false, 24);
+    world.initialize();
+    const ResetServerOnExit cleanup{server};
+    const auto moving = world.spawn_entity({1, 0, 0}, vimp::EntityKind::Object);
+    const auto removed = world.spawn_entity({2, 0, 0}, vimp::EntityKind::Object);
+    ASSERT_TRUE(moving && removed);
+    for (int i = 0; i < 12; ++i)
+        ASSERT_TRUE(world.spawn_entity({3.0 + i, 0, 0}, vimp::EntityKind::Object));
+    start(32, &world);
+    vimp::Client current(network, logger), compatible(network, logger);
+    connect(current, "Current");
+    constexpr auto legacy = p::observation_capabilities | p::compressed_world_capability;
+    connect(compatible, "Compatible", {legacy, legacy});
+    const auto truth = [&] {
+        std::vector<p::EntityPosition> positions;
+        const auto entities = vimp::capture_world(world.entities()).value();
+        for (const auto &entity : entities)
+            positions.push_back(entity.position);
+        return positions;
+    };
+    const auto matches = [&](const auto &expected) {
+        return current.latest_snapshot() && compatible.latest_snapshot() &&
+               current.latest_snapshot()->entities == expected &&
+               compatible.latest_snapshot()->entities == expected;
+    };
+    const auto before = truth();
+    ASSERT_TRUE(until([&] { return matches(before); }));
+    ASSERT_NE(current.capabilities() & p::world_delta_capability, 0U);
+    ASSERT_EQ(compatible.capabilities() & p::world_delta_capability, 0U);
+    const auto sent = server->stats().worldDeltasSent;
+    {
+        NetworkImpairment outage(100, 0);
+        ASSERT_TRUE(world.update_entity(*moving, {-1.25, 2.5, 0}));
+        ASSERT_TRUE(world.despawn_entity(*removed));
+        const auto replacement = world.spawn_entity({-3, 1, 0}, vimp::EntityKind::Object);
+        ASSERT_TRUE(replacement);
+        ASSERT_NE(*removed, *replacement);
+        const auto end = vimp::Clock::now() + 180ms;
+        ASSERT_TRUE(until([&] { return vimp::Clock::now() >= end; }));
+        ASSERT_TRUE(matches(before));
+    }
+    const auto after = truth();
+    ASSERT_NE(before, after);
+    ASSERT_TRUE(until([&] { return matches(after); }));
+    ASSERT_TRUE(world.update_entity(*moving, {-2, 3, 0}));
+    const auto next = truth();
+    ASSERT_TRUE(until([&] { return matches(next); }));
+    EXPECT_GT(server->stats().worldDeltasSent, sent);
+    EXPECT_EQ(server->player_count(), 2U);
+}
+
 TEST_F(NetworkTest, ResolvesSnapshotLossWithTheNextFullUpdate) {
     vimp::MockGameAdapter world;
     world.initialize();

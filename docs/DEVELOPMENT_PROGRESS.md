@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Recuperación frente al estado del servidor
+
+`NetworkTest.MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss` pasó cinco veces en Windows LLVM-MinGW Release. En un proceso, dos clientes negocian capacidades distintas (deltas y vistas completas) con el mismo servidor. GameNetworkingSockets simula pérdida total durante 180 ms. Se mueve una entidad, se retira otra y se crea su reemplazo. Se exige que ambos clientes conserven la vista previa durante la pérdida, recuperen los 14 identificadores y sus coordenadas en milímetros y reflejen un movimiento adicional. La referencia procede del adaptador de prueba del servidor. Es un ensayo independiente del de cuatro procesos cliente y no valida WAN. Se conserva la nota de sincronización.
+
 ## Convergencia UDP entre procesos
 
 [Resultados de tres repeticiones](validation/udp-convergence-9f69e31.json) con binarios de 9f69e31, Windows LLVM-MinGW Release. Ejecuta `python tests/profile_udp.py --bin-dir build/windows-mingw/bin --convergence`. Un servidor y cuatro clientes independientes se comunican por cuatro relés locales. A los 2 s se ordenan movimientos en cuatro direcciones, se corta el tráfico de 2,75 a 2,90 s y se ordena detenerse a los 3,6 s. Cada sentido añade 35 ms.

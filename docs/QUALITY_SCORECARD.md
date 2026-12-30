@@ -27,7 +27,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
 | 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Cruzar dos versiones distintas que soporten compresión y ampliar el corpus |
 | 4 Entidades | 6 | 10 | ITNDMR · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |
-| 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | [Convergencia local](validation/udp-convergence-9f69e31.json) verificada entre clientes. Falta contraste autoritativo y WAN |
+| 5 Sincronización | 6 | 10 | ITNDMR · state-properties, vistas de 16/64/256, NETWORKING, view-jobs | [Convergencia local](validation/udp-convergence-9f69e31.json) entre clientes y contraste con el servidor en NetworkTest.MixedClientsRecoverAuthoritativePositionsAfterReplacementDuringLoss. Falta WAN y carga de comunidad |
 | 6 Adaptadores | 6 | 10 | ITNDMR · AdapterContract, rechazo de giro sin movimiento parcial, ADAPTER, proveedor mínimo | Conformidad externa y comparación con proveedores autorizados |
 | 7 Lua | 6 | 10 | ITNDMR · lua-matrix, 100 reinicios, dos eventos tras fallos, LUA_API | Memoria nativa, carga con scripts externos y versiones anteriores |
 | 8 Recursos | 6 | 10 | ITNDMR · repository-smoke, activación interrumpida, resource-failure-smoke, SDK | Carga con recursos externos y recuperación tras pérdida de alimentación |
