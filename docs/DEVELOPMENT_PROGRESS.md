@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01 exclusivo. Cobertura del tiempo de Core
+
+Base 822308f. Solo se modifica la instrumentación de Core y su consumidor en el dedicado. Se separan el control de parada (`stop_check_ns`, incluida la consulta del supervisor), la decisión de reposo (`idle_check_ns`) y la expiración (`expiry_ns`). La simulación deja de incluir la expiración cuando hay escenario. Se conserva el total de trabajo y se aceptan informes anteriores. Al cambiar el tamaño de TickTiming se deben recompilar los consumidores C++ juntos. No cambia el protocolo de red.
+
+Pruebas iniciales en Windows Release. Core 11/11, consola lenta, perfil fijo, reposo adaptativo y validación de informes correctos. Repetir 48 rondas con el presupuesto publicado de Harbor, calcular el residuo del peor tick y comprobar el cierre. La revisión independiente, la carga de comunidad y la aceptación operativa siguen abiertas. No avanzar al sistema 02.
+
 ## Fases adicionales del peor tick
 
 Tras la [repetición de Harbor](BENCHMARK_RESULTS.md#repetición-de-dos-horas-con-perfilado) se amplió `lifetime.peak` con `admission_ns` (moderación), `maintenance_ns` (panel y persistencia de flota), `reporting_ns` (métricas de recursos) y `status_ns` (recogida y envío al publicador de estado). Los tiempos de pared pueden incluir desalojo del hilo. Se aceptan informes antiguos sin estas cuatro claves. Si se incluye alguna se requieren todas y su suma junto a las fases previas no puede superar el trabajo total.

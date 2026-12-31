@@ -59,7 +59,7 @@ constexpr std::size_t tick_profile_capacity = 8192;
 
 struct DedicatedTickSample {
     vimp::TickTiming tick;
-    vimp::Clock::duration simulation{}, lua{}, admission{}, maintenance{}, reporting{}, status{};
+    vimp::Clock::duration expiry{}, simulation{}, lua{}, admission{}, maintenance{}, reporting{}, status{};
     vimp::ServerPollTiming poll;
 };
 
@@ -134,6 +134,9 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
               << ",\"maintenance_ns\":" << ns(peak.maintenance)
               << ",\"reporting_ns\":" << ns(peak.reporting)
               << ",\"status_ns\":" << ns(peak.status)
+              << ",\"stop_check_ns\":" << ns(peak.tick.stopCheck)
+              << ",\"idle_check_ns\":" << ns(peak.tick.idleCheck)
+              << ",\"expiry_ns\":" << ns(peak.expiry)
               << "}},\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << window.deadlineMisses
               << ",\"work_overruns\":" << window.workOverruns << ",\"status_writes\":" << statusWrites.size()
               << ",\"idle_tick_rate_hz\":" << idleRate << ",\"idle_ticks\":" << idleTicks
@@ -446,11 +449,14 @@ int main(int argc, char **argv) {
                 const bool measure = profileTicks;
                 const auto now = vimp::Clock::now();
                 adapter.expire(now);
+                const auto expired = measure ? vimp::Clock::now() : vimp::Clock::time_point{};
+                if (measure)
+                    phaseSample.expiry = expired - now;
                 if (scenario)
                     scenario->tick(now - started);
                 const auto luaStarted = measure ? vimp::Clock::now() : vimp::Clock::time_point{};
                 if (measure)
-                    phaseSample.simulation = scenario ? luaStarted - now : vimp::Clock::duration{};
+                    phaseSample.simulation = scenario ? luaStarted - expired : vimp::Clock::duration{};
                 const auto tickSeconds = std::chrono::duration<double>(now - lastTick).count();
                 const auto roster = server.player_roster();
                 if (script.active()) {

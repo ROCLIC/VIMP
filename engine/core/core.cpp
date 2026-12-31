@@ -73,10 +73,12 @@ void Engine::run(std::uint32_t tickRate, const std::function<void()> &tick,
         const auto start = observe ? Clock::now() : Clock::time_point{};
         if (shouldStop() || !initialized_)
             break;
+        const auto tickStart = observe ? Clock::now() : Clock::time_point{};
         tick();
         ++ticks_;
         if (!initialized_)
             break;
+        const auto idleStart = observe && idle.rateHz ? Clock::now() : Clock::time_point{};
         const bool idling = idle.rateHz && idle.canIdle();
         if (!initialized_)
             break;
@@ -87,7 +89,8 @@ void Engine::run(std::uint32_t tickRate, const std::function<void()> &tick,
             const auto scheduledStart = deadline - period;
             observe({finish - start, std::max(Clock::duration::zero(), start - scheduledStart),
                      std::max(Clock::duration::zero(), finish - deadline),
-                     idling ? idle.rateHz : tickRate, start});
+                     idling ? idle.rateHz : tickRate, start, tickStart - start,
+                     idle.rateHz ? finish - idleStart : Clock::duration::zero()});
             if (!initialized_)
                 break;
         }

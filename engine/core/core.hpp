@@ -17,6 +17,8 @@ struct TickTiming {
     Clock::duration finishDelay;
     std::uint32_t rateHz;
     Clock::time_point startedAt;
+    Clock::duration stopCheck{};
+    Clock::duration idleCheck{};
 };
 
 struct IdleTickPacing {

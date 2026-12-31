@@ -163,6 +163,35 @@ TEST(Core, RepeatedSinkFailuresStillFlushAndRecover) {
     EXPECT_EQ(sink->flushes, 1001u);
 }
 
+TEST(Core, AccountsForStopAndIdleChecksInsideTheSameTick) {
+    using namespace std::chrono_literals;
+    vimp::Engine engine(vimp::make_logger("timing", "off"));
+    engine.initialize();
+    unsigned observations = 0;
+    engine.run(240, [] { std::this_thread::sleep_for(2ms); }, [&] {
+        if (observations)
+            return true;
+        std::this_thread::sleep_for(8ms);
+        return false;
+    }, [&](const vimp::TickTiming &sample) {
+        ++observations;
+        EXPECT_GE(sample.stopCheck, 8ms);
+        EXPECT_GE(sample.idleCheck, 4ms);
+        EXPECT_GE(sample.work, sample.stopCheck + sample.idleCheck + 2ms);
+        EXPECT_GT(sample.finishDelay, 0ms);
+    }, {120, [] {
+        std::this_thread::sleep_for(4ms);
+        return true;
+    }});
+    EXPECT_EQ(observations, 1u);
+    engine.run(240, [] {}, [&] { return observations == 2; }, [&](const auto &sample) {
+        ++observations;
+        EXPECT_EQ(sample.idleCheck, vimp::Clock::duration::zero());
+        EXPECT_LE(sample.stopCheck, sample.work);
+    });
+    EXPECT_EQ(observations, 2u);
+}
+
 TEST(Core, InvalidTickRate) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));
     engine.initialize();

@@ -124,6 +124,17 @@ class Evidence(unittest.TestCase):
         peak = report["initial_tick_window"]["lifetime"]["peak"]
         peak.update(admission_ns=1, maintenance_ns=2, reporting_ns=3, status_ns=4)
         check_endurance_stalls(report)
+        peak.update(stop_check_ns=1, idle_check_ns=2, expiry_ns=3)
+        check_endurance_stalls(report)
+        for key in ("stop_check_ns", "idle_check_ns", "expiry_ns"):
+            old = peak.pop(key)
+            with self.assertRaisesRegex(RuntimeError, "phase costs"):
+                check_endurance_stalls(report)
+            for invalid in (False, -1, peak["work_ns"]):
+                peak[key] = invalid
+                with self.assertRaisesRegex(RuntimeError, "phase costs"):
+                    check_endurance_stalls(report)
+            peak[key] = old
         for value in (-1, False, peak["work_ns"]):
             peak["status_ns"] = value
             with self.assertRaisesRegex(RuntimeError, "phase costs"):
