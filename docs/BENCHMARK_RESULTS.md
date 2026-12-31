@@ -1,5 +1,23 @@
 # Banco local de sesiones de VIMP
 
+## Core 01 y supervisor
+
+Windows x64 LLVM-MinGW Release, 31-12-2026. Misma carga local y presupuesto de Harbor en dos sesiones. Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --endurance --out informe.json` con un archivo nuevo. Se cotejaron las 96 filas originales y se aplicó `check_endurance_stalls` a ambos informes. Cada sesión completó 48 rondas de 150 segundos, 128 clientes simultáneos por ronda y 6.144 cierres limpios.
+
+| Medida | [Antes](validation/harbor-endurance-f29ceb1.json) | [Después](validation/harbor-endurance-c8bf1cf.json) |
+|---|---:|---:|
+| Ticks a 30 Hz | 222.151 | 222.174 |
+| Trabajo máximo en ms | 112,4801 | 10,9355 |
+| Control de parada en el peor tick de trabajo en ms | 112,2925 | 0,0019 |
+| Excesos de trabajo | 1 | 0 |
+| Finales tardíos | 7 | 2 |
+| Retraso máximo al terminar en ms | 80,315705 | 3,583621 |
+| CPU acumulada muestreada en segundos | 13,703 | 18,312 |
+| Diferencia RSS entre vaciados en bytes | +1.503.232 | -847.872 |
+| Mayor RTT p95 por ronda en ms | 38,230 | 38,986 |
+
+La duración con transiciones fue de 7.404,969 y 7.405,767 s. En el segundo ensayo el tick 129.971 dedicó 10,6067 ms al tramo Lua, que incluye la preparación de jugadores. El coste de parada corresponde al mismo tick del máximo global, no al máximo independiente de esa fase. La CPU muestreada aumentó 4,609 s. Son dos sesiones en un equipo compartido, con cambios de medición de CPU entre ambas. No se puede atribuir el incremento a un componente concreto. Un descenso del RSS no demuestra ausencia de fugas. No se acreditan carga de comunidad ni disponibilidad de producción.
+
 ## Repetición de dos horas con perfilado
 
 [Informe completo de d69940e](validation/harbor-endurance-d69940e.json). Windows x64 LLVM-MinGW Release, un servidor a 30 Hz con snapshots a 10 Hz, 48 rondas de 150 s con 128 clientes en loopback entre el 30 y el 31 de diciembre de 2026. Las 48 filas coinciden con el registro incremental. Hubo otras pruebas locales en paralelo durante parte del ensayo. Los 7.404,633 segundos incluyen transiciones. Se verificaron 916.420 respuestas y 6.144 desconexiones limpias.

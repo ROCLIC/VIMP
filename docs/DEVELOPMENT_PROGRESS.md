@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Cierre de la comparativa de supervisor
+
+[Antes y después](BENCHMARK_RESULTS.md#core-01-y-supervisor). c8bf1cf superó 61/61 pruebas locales y los cuatro flujos de CI tras repetir una tarea cancelada. Se conserva el 7/10. Para el siguiente control de Core se requieren ensayos de duración creciente con presupuesto previo de CPU, RSS, tiempos y errores, incluida recuperación bajo carga representativa. La prueba independiente de confianza y la aceptación operativa continúan abiertas. No se inicia otro sistema.
+
 ## Sistema 01. Supervisor del dedicado
 
 [Harbor con el desglose de Core](validation/harbor-endurance-f29ceb1.json). Windows Release f29ceb1, 48 rondas verificadas contra el registro, 128 clientes, 6.144 cierres, 222.151 ticks. Siete fuera de plazo, uno con exceso de trabajo. En el tick 63.443 la comprobación de parada consumió 112,2925 de 112,4801 ms. Se identifica la ruta de ejecución, no la causa exacta del tiempo de pared ni el origen de picos de otras sesiones.
