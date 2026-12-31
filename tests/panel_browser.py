@@ -207,7 +207,32 @@ def journey(page, origin, password, screenshot, binary, port, config, *, legacy_
     page.fill('#schedule-form [name="seconds"]', "120")
     page.click("#schedule-save")
     expect(page.locator("#notice")).to_contain_text("programado")
+    if not legacy_form:
+        # Hold a real pre-cancellation snapshot until after the POST completes.
+        page.evaluate("""() => {
+          const fetchNow = window.fetch;
+          const held = new Promise(resolve => { window.releaseSnapshot = resolve; });
+          window.fetch = async (...args) => {
+            const response = await fetchNow(...args);
+            if (args[0] === "/v1/admin/managed") {
+              window.fetch = fetchNow;
+              document.body.dataset.snapshotReady = "true";
+              await held;
+            }
+            return response;
+          };
+          window.pendingSnapshot = refresh(true);
+        }""")
+        expect(page.locator("body")).to_have_attribute("data-snapshot-ready", "true")
     page.click("#schedule-cancel")
+    expect(page.locator("#notice")).to_contain_text("cancelada")
+    if not legacy_form:
+        after_release = page.evaluate("""async () => {
+          window.releaseSnapshot();
+          await window.pendingSnapshot;
+          return document.getElementById("restart-at").textContent;
+        }""")
+        assert "Sin reinicio" in after_release, after_release
     expect(page.locator("#restart-at")).to_contain_text("Sin reinicio")
     page.click("#stop-server")
     page.click("#confirm-action")

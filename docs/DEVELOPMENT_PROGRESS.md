@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Reinicios y consultas del panel
+
+En Windows MSVC, [52895592005](https://github.com/ROCLIC/VIMP/actions/runs/52895592005) mostraba un reinicio programado tras cancelarlo. Reproducido en Chromium reteniendo una respuesta real anterior a la cancelación hasta que el servidor confirma la escritura. El panel descarta la consulta pendiente cuando recibe un estado actualizado tras una escritura de administración. La prueba comprueba la pantalla al liberar la respuesta, antes del siguiente sondeo y sin ampliar tiempos. Antes fallaba con la hora anterior, después pasaron las siete pruebas locales del panel y el supervisor.
+
 ## Control de pausas en Harbor
 
 Para las nuevas ejecuciones con `--endurance`, una sola pausa de 500 ms o más en el trabajo de un tick o en el retraso al terminar invalida el ensayo, aunque la tasa global de incumplimientos sea baja. El umbral coincide con el ensayo de consola lenta y se fijó antes de completar la primera ronda. Se exige el desglose del peor tick durante toda la vida del dedicado. Se conserva el informe antes de evaluar el presupuesto. Los informes antiguos sin desglose solo acreditan el contrato anterior.

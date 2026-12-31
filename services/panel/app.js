@@ -81,6 +81,10 @@ async function request(path, data) {
     if (response.status === 401 && path !== "login") showLogin();
     throw new Error(errors[result.error] || "La operación no se pudo completar.");
   }
+  // A pending poll may still hold a snapshot from before this write.
+  if (data !== undefined && path.startsWith("managed/") && result?.managed) {
+    refreshing = null;
+  }
   return result;
 }
 
