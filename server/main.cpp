@@ -25,13 +25,19 @@ static_assert(vimp::max_demo_vehicles == vimp::VehiclePositionStore::max_slots);
 constinit std::atomic_flag stopRequested{};
 extern "C" void handle_signal(int) { stopRequested.test_and_set(std::memory_order_relaxed); }
 
-bool lease_active(const std::filesystem::path &file) {
+vimp::Clock::time_point lease_deadline(const std::filesystem::path &file) {
+    using namespace std::chrono;
     std::error_code error;
     const auto updated = std::filesystem::last_write_time(file, error);
     if (error)
-        return false;
-    const auto age = std::filesystem::file_time_type::clock::now() - updated;
-    return age >= -std::chrono::seconds(15) && age < std::chrono::seconds(15);
+        return vimp::Clock::time_point::min();
+    const auto now = vimp::Clock::now();
+    const auto wall = std::filesystem::file_time_type::clock::now();
+    if (updated > wall + seconds(15) || updated <= wall - seconds(15))
+        return vimp::Clock::time_point::min();
+    // A future timestamp must not grant extra time if the next read blocks.
+    const auto age = wall - std::min(wall, updated);
+    return now + duration_cast<vimp::Clock::duration>(seconds(15) - age);
 }
 
 std::filesystem::path separate_database_path(const vimp::Arguments &args, const std::string &option) {
@@ -253,7 +259,7 @@ int main(int argc, char **argv) {
         if (worldCapacity < minimumCapacity)
             throw std::invalid_argument("World capacity must fit the selected scenario");
         const std::filesystem::path supervisorLease = args.get("--supervisor-lease", "");
-        if (args.has("--supervisor-lease") && !lease_active(supervisorLease))
+        if (args.has("--supervisor-lease") && lease_deadline(supervisorLease) <= vimp::Clock::now())
             throw std::invalid_argument("The supervisor lease is missing or expired");
         auto logger = vimp::make_logger("server", config.logLevel);
         // Preserve log order and drain on shutdown. Only profiling runs need the queue.
@@ -411,7 +417,9 @@ int main(int argc, char **argv) {
         auto nextVehicleCheckpoint = started + std::chrono::seconds(1);
         const auto profileInterval = std::chrono::milliseconds(config.resourceProfileIntervalMs);
         auto nextResourceReport = started + profileInterval;
-        auto nextSupervisorCheck = started;
+        std::optional<vimp::SupervisorLease> supervisor;
+        if (!supervisorLease.empty())
+            supervisor.emplace([supervisorLease] { return lease_deadline(supervisorLease); });
         bool statusFailed = false;
         std::vector<DedicatedTickSample> tickSamples;
         TickTotals lifetime;
@@ -515,12 +523,9 @@ int main(int argc, char **argv) {
             },
             [&] {
                 const auto now = vimp::Clock::now();
-                if (!supervisorLease.empty() && now >= nextSupervisorCheck) {
-                    nextSupervisorCheck = now + std::chrono::milliseconds(250);
-                    if (!lease_active(supervisorLease)) {
-                        logger->info("[SUPERVISOR] Lease ended, stopping the server");
-                        return true;
-                    }
+                if (supervisor && !supervisor->active(now)) {
+                    logger->info("[SUPERVISOR] Lease ended, stopping the server");
+                    return true;
                 }
                 return stopRequested.test(std::memory_order_relaxed) ||
                        (duration && now - started >= std::chrono::milliseconds(duration));

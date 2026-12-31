@@ -1,5 +1,13 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Supervisor del dedicado
+
+[Harbor con el desglose de Core](validation/harbor-endurance-f29ceb1.json). Windows Release f29ceb1, 48 rondas verificadas contra el registro, 128 clientes, 6.144 cierres, 222.151 ticks. Siete fuera de plazo, uno con exceso de trabajo. En el tick 63.443 la comprobación de parada consumió 112,2925 de 112,4801 ms. Se identifica la ruta de ejecución, no la causa exacta del tiempo de pared ni el origen de picos de otras sesiones.
+
+El dedicado supervisado valida al arrancar y delega la consulta periódica del archivo a un trabajador de Core. El bucle solo lee el vencimiento monotónico atómico. Una lectura lenta no amplía el plazo anterior, y una marca futura aceptada no concede más de 15 segundos por lectura. Los fallos de la consulta provocan parada. Se conserva la comprobación cada 250 ms, sin trabajador adicional para el modo independiente. El cierre solicita la parada del trabajador y espera su salida. Si el sistema operativo no devuelve una lectura de metadatos en curso, la unión del hilo puede demorar el cierre final.
+
+Pruebas de Core 15/15 con lectura retenida y vencimiento, error de lectura y fallo de arranque. Con el ejecutable dedicado real se rechazaron archivo ausente y marcas de -20 y +20 segundos. Al retirar el archivo temporal activo se observó salida limpia en 15 ms en un ensayo, no un límite garantizado. Repetir el presupuesto de Harbor con las mismas 48 rondas y comparar tiempos de parada y trabajo total.
+
 ## Sistema 01 exclusivo. Cobertura del tiempo de Core
 
 Base 822308f. Solo se modifica la instrumentación de Core y su consumidor en el dedicado. Se separan el control de parada (`stop_check_ns`, incluida la consulta del supervisor), la decisión de reposo (`idle_check_ns`) y la expiración (`expiry_ns`). La simulación deja de incluir la expiración cuando hay escenario. Se conserva el total de trabajo y se aceptan informes anteriores. Al cambiar el tamaño de TickTiming se deben recompilar los consumidores C++ juntos. No cambia el protocolo de red.

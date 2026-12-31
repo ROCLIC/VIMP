@@ -1,6 +1,8 @@
 // ROCLIC
 #include "engine/core/core.hpp"
 #include <algorithm>
+#include <condition_variable>
+#include <mutex>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <stdexcept>
 #include <thread>
@@ -27,6 +29,31 @@ std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_v
     logger->flush_on(spdlog::level::info);
     return logger;
 }
+SupervisorLease::SupervisorLease(Probe probe) : expiry_(probe().time_since_epoch().count()) {
+    if (!active(Clock::now()))
+        throw std::invalid_argument("The supervisor lease is missing or expired");
+    worker_ = std::jthread([this, check = std::move(probe)](std::stop_token stop) {
+        try {
+            std::mutex mutex;
+            std::condition_variable_any wake;
+            std::unique_lock lock(mutex);
+            while (!stop.stop_requested()) {
+                wake.wait_for(lock, stop, std::chrono::milliseconds(250), [] { return false; });
+                if (stop.stop_requested())
+                    return;
+                const auto next = check();
+                const auto now = Clock::now();
+                if (!active(now) || next <= now)
+                    break;
+                expiry_.store(next.time_since_epoch().count(), std::memory_order_relaxed);
+            }
+        } catch (...) {
+            // Fail closed on probe errors, including filesystem exceptions.
+        }
+        expiry_.store(Clock::duration::min().count(), std::memory_order_relaxed);
+    });
+}
+
 Engine::Engine(std::shared_ptr<spdlog::logger> logger) : logger_(std::move(logger)) {
     if (!logger_)
         throw std::invalid_argument("Engine requires a logger");

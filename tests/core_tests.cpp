@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 #include <spdlog/sinks/base_sink.h>
 #include <spdlog/sinks/callback_sink.h>
+#include <future>
 #include <limits>
 #include <random>
 #include <thread>
@@ -239,6 +240,47 @@ TEST(Core, AccountsForStopAndIdleChecksInsideTheSameTick) {
         EXPECT_LE(sample.stopCheck, sample.work);
     });
     EXPECT_EQ(observations, 2u);
+}
+
+TEST(Core, SupervisorChecksNeverWaitForAStalledRead) {
+    using namespace std::chrono_literals;
+    std::promise<void> started, release;
+    auto blocked = release.get_future();
+    auto entered = started.get_future();
+    const auto expiry = vimp::Clock::now() + 15s;
+    vimp::SupervisorLease lease([&, first = true]() mutable {
+        if (!first) {
+            started.set_value();
+            blocked.wait_for(3s);
+        }
+        first = false;
+        return expiry;
+    });
+    EXPECT_EQ(entered.wait_for(2s), std::future_status::ready);
+    const auto start = vimp::Clock::now();
+    EXPECT_TRUE(lease.active(start));
+    EXPECT_FALSE(lease.active(expiry));
+    EXPECT_LT(vimp::Clock::now() - start, 500ms);
+    release.set_value();
+}
+
+TEST(Core, SupervisorFailsClosedOnExpiryOrReadFailure) {
+    using namespace std::chrono_literals;
+    EXPECT_THROW(vimp::SupervisorLease([] { return vimp::Clock::time_point::min(); }),
+                 std::invalid_argument);
+    for (bool throws : {false, true}) {
+        vimp::SupervisorLease lease([throws, count = 0]() mutable {
+            if (++count == 1)
+                return vimp::Clock::now() + 15s;
+            if (throws)
+                throw std::runtime_error("probe failed");
+            return vimp::Clock::time_point::min();
+        });
+        const auto deadline = vimp::Clock::now() + 2s;
+        while (lease.active(vimp::Clock::now()) && vimp::Clock::now() < deadline)
+            std::this_thread::sleep_for(5ms);
+        EXPECT_FALSE(lease.active(vimp::Clock::now()));
+    }
 }
 
 TEST(Core, InvalidTickRate) {

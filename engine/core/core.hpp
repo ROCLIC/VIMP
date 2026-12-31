@@ -1,6 +1,8 @@
 // ROCLIC
 #pragma once
+#include <atomic>
 #include <chrono>
+#include <thread>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -11,6 +13,20 @@
 
 namespace vimp {
 using Clock = std::chrono::steady_clock;
+// The supervisor probe returns a monotonic deadline, or an expired time on failure.
+class SupervisorLease {
+  public:
+    using Probe = std::function<Clock::time_point()>;
+    explicit SupervisorLease(Probe probe);
+    bool active(Clock::time_point now) const noexcept {
+        return now.time_since_epoch().count() < expiry_.load(std::memory_order_relaxed);
+    }
+
+  private:
+    std::atomic<Clock::rep> expiry_;
+    std::jthread worker_; // Joins before expiry_ is destroyed.
+};
+
 struct TickTiming {
     Clock::duration work;
     Clock::duration startDelay;
