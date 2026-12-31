@@ -29,6 +29,23 @@ TEST(Core, ProcessCpuUsesIndependentIntervalsAndRejectsMissingCounters) {
     EXPECT_FALSE(restarted.observe(start + 5s, 1200));
 }
 
+TEST(Core, RejectsInvalidCpuCountersAndRecoversWithoutFalseSpikes) {
+    using namespace std::chrono_literals;
+    const auto t = vimp::Clock::time_point{};
+    for (const double invalid : {-1.0, std::numeric_limits<double>::infinity(),
+                                 -std::numeric_limits<double>::infinity(),
+                                 std::numeric_limits<double>::quiet_NaN()}) {
+        vimp::CpuMeter meter;
+        EXPECT_FALSE(meter.observe(t, 0));
+        EXPECT_FALSE(meter.observe(t + 1s, invalid));
+        EXPECT_FALSE(meter.observe(t + 2s, 1000));
+        EXPECT_EQ(meter.observe(t + 3s, 1250), 0.25);
+    }
+    vimp::CpuMeter overflow;
+    EXPECT_FALSE(overflow.observe(t, 0));
+    EXPECT_FALSE(overflow.observe(t + 1us, std::numeric_limits<double>::max()));
+}
+
 TEST(Core, InitializationLoopAndShutdown) {
     vimp::Engine engine(vimp::make_logger("core-test", "off"));
     EXPECT_FALSE(engine.initialized());
@@ -87,6 +104,38 @@ TEST(Core, RejectsNestedRunsAndReleasesOwnershipAfterExceptions) {
     }, [&] { return engine.ticks() > 0; });
     EXPECT_EQ(engine.ticks(), 1u);
     EXPECT_FALSE(engine.initialized());
+}
+
+TEST(Core, CallbackFailuresReleaseTheRunAndKeepCompletedTicks) {
+    for (int failure = 0; failure != 4; ++failure) {
+        for (bool stopFirst : {false, true}) {
+            SCOPED_TRACE(failure);
+            SCOPED_TRACE(stopFirst);
+            vimp::Engine engine(vimp::make_logger("callback-test", "off"));
+            engine.initialize();
+            const auto visit = [&](int phase) {
+                if (phase != failure)
+                    return;
+                if (stopFirst)
+                    engine.shutdown();
+                throw std::runtime_error("callback failed");
+            };
+            EXPECT_THROW(engine.run(240, [&] { visit(1); }, [&] {
+                visit(0);
+                return engine.ticks() > 0;
+            }, [&](const auto &) { visit(3); }, {120, [&] {
+                visit(2);
+                return true;
+            }}), std::runtime_error);
+            EXPECT_EQ(engine.ticks(), failure >= 2 ? 1u : 0u);
+            EXPECT_EQ(engine.initialized(), !stopFirst);
+            if (stopFirst)
+                engine.initialize();
+            const auto before = engine.ticks();
+            engine.run(240, [] {}, [&] { return engine.ticks() > before; });
+            EXPECT_EQ(engine.ticks(), before + 1);
+        }
+    }
 }
 
 TEST(Core, FailedLoggerPreservesLastRunAndAllowsCleanRestart) {

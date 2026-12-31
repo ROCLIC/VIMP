@@ -1,6 +1,7 @@
 // ROCLIC
 #pragma once
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 
@@ -22,8 +23,14 @@ class CpuMeter {
     std::optional<double> observe(Clock::time_point now, std::optional<double> cpuMs) {
         const auto elapsed = std::chrono::duration<double, std::milli>(now - at_).count();
         std::optional<double> result;
+        if (cpuMs && (!std::isfinite(*cpuMs) || *cpuMs < 0))
+            cpuMs.reset();
         if (cpuMs && previous_ && *cpuMs >= *previous_ && elapsed > 0)
             result = (*cpuMs - *previous_) / elapsed;
+        if (result && !std::isfinite(*result)) {
+            result.reset();
+            cpuMs.reset();
+        }
         previous_ = cpuMs;
         at_ = now;
         return result;

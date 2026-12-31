@@ -6,6 +6,12 @@ Base 822308f. Solo se modifica la instrumentación de Core y su consumidor en el
 
 Pruebas iniciales en Windows Release. Core 11/11, consola lenta, perfil fijo, reposo adaptativo y validación de informes correctos. Repetir 48 rondas con el presupuesto publicado de Harbor, calcular el residuo del peor tick y comprobar el cierre. La revisión independiente, la carga de comunidad y la aceptación operativa siguen abiertas. No avanzar al sistema 02.
 
+### Recuperación de Core y contadores de CPU
+
+Reproducción antes del cambio con `Core.RejectsInvalidCpuCountersAndRecoversWithoutFalseSpikes`. El medidor descarta contadores negativos, no finitos y cocientes desbordados. La primera lectura sana recupera la referencia. Una segunda permite medir. Los valores por encima de un núcleo siguen siendo válidos. La suite Core pasó 13/13 en Windows Release.
+
+Con `vimp-tests --gtest_filter=Core.RepeatedSinkFailuresStillFlushAndRecover:Core.CallbackFailuresReleaseTheRunAndKeepCompletedTicks --gtest_repeat=500` pasaron las 500 repeticiones. Se ejercitaron 500.000 ciclos con destino de registro simulado fuera de servicio y 4.000 excepciones controladas en parada, trabajo, reposo y observación, con y sin apagado previo. Se verificaron vaciado, contabilidad y reutilización del bucle. No cubre un disco bloqueado indefinidamente.
+
 ## Fases adicionales del peor tick
 
 Tras la [repetición de Harbor](BENCHMARK_RESULTS.md#repetición-de-dos-horas-con-perfilado) se amplió `lifetime.peak` con `admission_ns` (moderación), `maintenance_ns` (panel y persistencia de flota), `reporting_ns` (métricas de recursos) y `status_ns` (recogida y envío al publicador de estado). Los tiempos de pared pueden incluir desalojo del hilo. Se aceptan informes antiguos sin estas cuatro claves. Si se incluye alguna se requieren todas y su suma junto a las fases previas no puede superar el trabajo total.
