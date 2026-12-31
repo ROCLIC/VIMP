@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Fases adicionales del peor tick
+
+Tras la [repetición de Harbor](BENCHMARK_RESULTS.md#repetición-de-dos-horas-con-perfilado) se amplió `lifetime.peak` con `admission_ns` (moderación), `maintenance_ns` (panel y persistencia de flota), `reporting_ns` (métricas de recursos) y `status_ns` (recogida y envío al publicador de estado). Los tiempos de pared pueden incluir desalojo del hilo. Se aceptan informes antiguos sin estas cuatro claves. Si se incluye alguna se requieren todas y su suma junto a las fases previas no puede superar el trabajo total.
+
+Verificación posterior e independiente con `--bots 128 --waves 2 --seconds 10 --profile-resources`. Los cuatro campos aparecieron en el pico de 3,6596 ms del tick 429. No se reconstruyen retrospectivamente los datos del ensayo largo.
+
 ## Reinicios y consultas del panel
 
 En Windows MSVC, [52895592005](https://github.com/ROCLIC/VIMP/actions/runs/52895592005) mostraba un reinicio programado tras cancelarlo. Reproducido en Chromium reteniendo una respuesta real anterior a la cancelación hasta que el servidor confirma la escritura. El panel descarta la consulta pendiente cuando recibe un estado actualizado tras una escritura de administración. La prueba comprueba la pantalla al liberar la respuesta, antes del siguiente sondeo y sin ampliar tiempos. Antes fallaba con la hora anterior, después pasaron las siete pruebas locales del panel y el supervisor.

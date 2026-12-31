@@ -66,3 +66,5 @@ Launcher, Directorio y Cuentas pasan de 6 a 7 por V. [Cruces locales de Windows]
 Panel pasa de 6 a 7 por V con [ambos cruces en Chromium](DEVELOPMENT_PROGRESS.md#panel-entre-distribuciones) entre servicios y binarios de desarrollo y 514c99c. No acredita operadores remotos concurrentes.
 
 Core, Entidades y Sincronización pasan de 6 a 7 por V en los [cruces con 514c99c](DEVELOPMENT_PROGRESS.md#compatibilidad-de-ciclo-de-vida-y-vehículos). El alcance respectivo es el ciclo de vida supervisado, la recuperación de la flota y las posiciones de ocupantes durante la marcha. El bloqueo reproducible por consola tiene prueba de regresión. El pico original de archivo sigue sin causa confirmada.
+
+La [segunda sesión de dos horas](BENCHMARK_RESULTS.md#repetición-de-dos-horas-con-perfilado) supera los controles de Harbor. Se mantienen las notas por sistema. Quedan por explicar 153,9565 ms en un tick y falta actividad representativa de comunidad para L.

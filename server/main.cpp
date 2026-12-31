@@ -59,7 +59,7 @@ constexpr std::size_t tick_profile_capacity = 8192;
 
 struct DedicatedTickSample {
     vimp::TickTiming tick;
-    vimp::Clock::duration simulation{}, lua{};
+    vimp::Clock::duration simulation{}, lua{}, admission{}, maintenance{}, reporting{}, status{};
     vimp::ServerPollTiming poll;
 };
 
@@ -130,6 +130,10 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
               << ",\"receive_ns\":" << ns(peak.poll.receive)
               << ",\"sessions_ns\":" << ns(peak.poll.sessions)
               << ",\"replication_ns\":" << ns(peak.poll.replication)
+              << ",\"admission_ns\":" << ns(peak.admission)
+              << ",\"maintenance_ns\":" << ns(peak.maintenance)
+              << ",\"reporting_ns\":" << ns(peak.reporting)
+              << ",\"status_ns\":" << ns(peak.status)
               << "}},\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << window.deadlineMisses
               << ",\"work_overruns\":" << window.workOverruns << ",\"status_writes\":" << statusWrites.size()
               << ",\"idle_tick_rate_hz\":" << idleRate << ",\"idle_ticks\":" << idleTicks
@@ -459,11 +463,22 @@ int main(int argc, char **argv) {
                 for (const auto &failure : resources.tick(tickSeconds, roster))
                     logger->error("[RESOURCE] Disabled {}: {}", failure.name, failure.reason);
                 lastTick = now;
+                auto boundary = measure ? vimp::Clock::now() : vimp::Clock::time_point{};
                 if (measure)
-                    phaseSample.lua = vimp::Clock::now() - luaStarted;
+                    phaseSample.lua = boundary - luaStarted;
+                const auto recordPhase = [&](vimp::Clock::duration &elapsed) {
+                    if (measure) {
+                        const auto end = vimp::Clock::now();
+                        elapsed = end - boundary;
+                        boundary = end;
+                    }
+                };
                 if (moderation)
                     server.update_admission(moderation->snapshot());
+                recordPhase(phaseSample.admission);
                 server.poll(measure ? &phaseSample.poll : nullptr);
+                if (measure)
+                    boundary = vimp::Clock::now();
                 if (panel)
                     panel->poll(server, resources);
                 if (vehicleDatabase && now >= nextVehicleCheckpoint) {
@@ -472,6 +487,7 @@ int main(int argc, char **argv) {
                     if (const auto error = vehicleDatabase->take_error())
                         logger->warn("[VEHICLES] Checkpoint failed: {}", *error);
                 }
+                recordPhase(phaseSample.maintenance);
                 if (profileInterval.count() && now >= nextResourceReport) {
                     nextResourceReport = now + profileInterval;
                     for (const auto &sample : resources.resource_metrics())
@@ -481,6 +497,7 @@ int main(int argc, char **argv) {
                                      sample.ticks.wallNanoseconds, sample.ticks.maxWallNanoseconds,
                                      sample.heap.bytes, sample.heap.peakBytes);
                 }
+                recordPhase(phaseSample.reporting);
                 if (status) {
                     collectStatus(measure && tickSamples.size() < tick_profile_capacity);
                     if (now >= nextStatus) {
@@ -488,6 +505,7 @@ int main(int argc, char **argv) {
                         status->submit(server.player_count(), config.maxPlayers);
                     }
                 }
+                recordPhase(phaseSample.status);
             },
             [&] {
                 const auto now = vimp::Clock::now();

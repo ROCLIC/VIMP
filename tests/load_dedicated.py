@@ -62,7 +62,13 @@ def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_life
             raise RuntimeError("Missing or invalid lifetime peak tick")
         if peak["work_ns"] != summary["max_work_ns"]:
             raise RuntimeError("Lifetime peak disagrees with maximum work")
-        costs = [peak[key] for key in phases]
+        extra = ("admission_ns", "maintenance_ns", "reporting_ns", "status_ns")
+        if any(key in peak for key in extra):
+            if any(type(peak.get(key)) is not int for key in extra):
+                raise RuntimeError("Incomplete lifetime peak phase costs")
+        else:
+            extra = ()  # Earlier servers only emitted the initial five phases.
+        costs = [peak[key] for key in (*phases, *extra)]
         if min(costs) < 0 or sum(costs) > peak["work_ns"]:
             raise RuntimeError("Invalid lifetime peak phase costs")
         # TickTotals retains the first maximum, including when later ticks tie.

@@ -1,5 +1,20 @@
 # Banco local de sesiones de VIMP
 
+## Repetición de dos horas con perfilado
+
+[Informe completo de d69940e](validation/harbor-endurance-d69940e.json). Windows x64 LLVM-MinGW Release, un servidor a 30 Hz con snapshots a 10 Hz, 48 rondas de 150 s con 128 clientes en loopback entre el 30 y el 31 de diciembre de 2026. Las 48 filas coinciden con el registro incremental. Hubo otras pruebas locales en paralelo durante parte del ensayo. Los 7.404,633 segundos incluyen transiciones. Se verificaron 916.420 respuestas y 6.144 desconexiones limpias.
+
+| Medida | 14f9445 | d69940e |
+|---|---:|---:|
+| Ticks | 222.093 | 222.138 |
+| Ticks fuera de plazo | 12 | 4 |
+| Trabajo superior al periodo | 6 | 1 |
+| Trabajo máximo en ms | 1.273,985 | 154,3539 |
+| Retraso máximo al terminar en ms | 1.242,273 | 122,771565 |
+| Mayor RTT p95 por ronda en ms | 39,027 | 39,038 |
+
+El RSS tras vaciado creció 1.957.888 bytes entre extremos. Ambos recursos completaron 222.126 ticks. El verificador de 56fbfcf aceptó el informe, incluidos ambos topes de 500 ms. En el tick 2.241 las cinco fases acumulaban 0,3974 ms y quedaron 153,9565 ms sin atribuir. La ausencia de otro pico de un segundo en esta sesión no demuestra la causa del anterior ni garantiza su eliminación. No se infiere capacidad WAN.
+
 ## Harbor con registros en segundo plano
 
 [Mediciones de e140f2e](validation/harbor-logging-e140f2e.json). Windows x64 Release LLVM-MinGW con otras pruebas locales en paralelo. Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --bots 128 --waves 2 --seconds 150 --profile-resources --out nuevo-informe.json`. Dos rondas en loopback, 256 cierres limpios, RTT p95 de 35,025 y 34,006 ms. De 9.264 ticks ninguno excedió el plazo. El máximo fue de 3,7929 ms, con 3,6955 ms en recepción. El registro iba a archivo. La [prueba independiente de consola lenta](DEVELOPMENT_PROGRESS.md#consola-lenta-y-continuidad-de-la-flota) usa una tubería. Dos rondas no sustituyen las 48 del ensayo prolongado.

@@ -117,6 +117,21 @@ class Evidence(unittest.TestCase):
                 read()
             peak[key] = original
 
+    def test_extended_peak_costs(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-endurance-d69940e.json"
+        report = json.loads(source.read_bytes())
+        check_endurance_stalls(report)
+        peak = report["initial_tick_window"]["lifetime"]["peak"]
+        peak.update(admission_ns=1, maintenance_ns=2, reporting_ns=3, status_ns=4)
+        check_endurance_stalls(report)
+        for value in (-1, False, peak["work_ns"]):
+            peak["status_ns"] = value
+            with self.assertRaisesRegex(RuntimeError, "phase costs"):
+                check_endurance_stalls(report)
+        del peak["status_ns"]
+        with self.assertRaisesRegex(RuntimeError, "phase costs"):
+            check_endurance_stalls(report)
+
     def test_measured_peak_matches_first_window(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-peak-2a32e10.json"
         report = json.loads(source.read_bytes())
