@@ -7,7 +7,7 @@ import unittest
 from compatibility import fragment_counts
 from profile_udp import check_convergence
 from load_dedicated import read_tick_profile
-from dedicated_soak import check_harbor_budget, resource_cost
+from dedicated_soak import check_endurance_stalls, check_harbor_budget, resource_cost
 
 
 # ROCLIC
@@ -91,6 +91,24 @@ class Evidence(unittest.TestCase):
         peak = lifetime["peak"] = dict(tick=profile["total_ticks"], work_ns=lifetime["max_work_ns"],
                                        simulation_ns=0, lua_ns=1, receive_ns=2, sessions_ns=3, replication_ns=4)
         read()
+        with self.assertRaisesRegex(ValueError, "max_work_ns"):
+            check_endurance_stalls(report)
+        original = lifetime.copy()
+        try:
+            lifetime["max_work_ns"] = peak["work_ns"] = 499_999_999
+            with self.assertRaisesRegex(ValueError, "max_finish_delay_ns"):
+                check_endurance_stalls(report)
+            lifetime["max_finish_delay_ns"] = 499_999_999
+            check_endurance_stalls(report)
+            for key in ("max_work_ns", "max_finish_delay_ns"):
+                lifetime[key] = 500_000_000
+                peak["work_ns"] = lifetime["max_work_ns"]
+                with self.assertRaisesRegex(ValueError, key):
+                    check_endurance_stalls(report)
+                lifetime[key] -= 1
+        finally:
+            lifetime.update(original)
+            peak["work_ns"] = lifetime["max_work_ns"]
         for key, invalid in (("tick", 1), ("tick", profile["total_ticks"] + 1),
                              ("lua_ns", -1), ("sessions_ns", peak["work_ns"]), ("work_ns", 0)):
             original = peak[key]

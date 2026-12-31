@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Control de pausas en Harbor
+
+Para las nuevas ejecuciones con `--endurance`, una sola pausa de 500 ms o más en el trabajo de un tick o en el retraso al terminar invalida el ensayo, aunque la tasa global de incumplimientos sea baja. El umbral coincide con el ensayo de consola lenta y se fijó antes de completar la primera ronda. Se exige el desglose del peor tick durante toda la vida del dedicado. Se conserva el informe antes de evaluar el presupuesto. Los informes antiguos sin desglose solo acreditan el contrato anterior.
+
+Reproducir con `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --endurance --out informe-nuevo.json`. Para comprobar un informe ya generado desde la carpeta tests, usar `python -B -c "import json,sys,dedicated_soak as s; s.check_endurance_stalls(json.load(open(sys.argv[1])))" ruta-del-informe.json`. Los casos de frontera de `vimp-network-evidence` usan datos sintéticos, separados de los informes medidos.
+
 ## Consola lenta y continuidad de la flota
 
 Windows x64 LLVM-MinGW Release, basado en 15f84c8. El dedicado usa un trabajador de spdlog durante el perfilado de recursos. La cola FIFO de 1.024 entradas conserva los mensajes y espera si se llena. El hilo de simulación mantiene Lua, entidades y red. El informe JSON se ensambla antes de escribirlo. Sin perfilado se mantiene el destino original. Una salida bloqueada indefinidamente puede detener el productor al saturarse la cola o retrasar el cierre.

@@ -207,6 +207,19 @@ def check_harbor_budget(report, *, endurance=False):
                 raise ValueError(f"Missing sustained Lua profile for {name}")
 
 
+def check_endurance_stalls(report):
+    """Reject a single long pause even when the overall miss rate is low."""
+    check_harbor_budget(report, endurance=True)
+    profile = report["initial_tick_window"]
+    read_tick_profile("VIMP_TICK_PROFILE " + json.dumps(profile), 30, True,
+                      require_lifetime=True, require_peak=True)
+    lifetime = profile["lifetime"]
+    for key in ("max_work_ns", "max_finish_delay_ns"):
+        value = lifetime.get(key)
+        if type(value) is not int or not 0 <= value < 500_000_000:
+            raise ValueError(f"Harbor stall budget exceeded or invalid {key}={value}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", type=Path, required=True)
@@ -239,6 +252,8 @@ if __name__ == "__main__":
     with args.out.open("x", encoding="utf8", newline="\n") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write("\n")
-    if args.harbor_budget or args.endurance:
-        check_harbor_budget(report, endurance=args.endurance)
+    if args.endurance:
+        check_endurance_stalls(report)
+    elif args.harbor_budget:
+        check_harbor_budget(report)
 # ROCLIC
