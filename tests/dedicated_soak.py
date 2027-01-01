@@ -173,22 +173,9 @@ def run(binary, folder, waves, count, seconds, profile_resources=False):
     return report
 
 
-def check_harbor_budget(report, *, endurance=False, six_hours=False, twelve_hours=False):
-    """Fixed reference workload, not a WAN or production capacity guarantee."""
-    if six_hours and twelve_hours:
-        raise ValueError("Select one Core duration")
-    extended = six_hours or twelve_hours
-    if extended and not endurance:
-        raise ValueError("Core duration requires endurance checks")
-    seconds = 450 if extended else 150
-    expected = 96 if twelve_hours else (48 if endurance else 6)
-    minimum_ticks = expected * seconds * 30
+def check_wave_rows(rows, seconds, extended):
     previous_cpu = 0.0
-    rows = report["waves"]
-    if (report["scope"] != "dedicated_harbor_loopback" or report["tick_hz"] != 30
-            or report["snapshot_hz"] != 10 or report["wave_seconds"] != seconds
-            or len(rows) != expected or report["graceful_disconnects"] != expected * 128):
-        raise ValueError("Incomplete Harbor reference workload")
+    max_cpu = 0.0
     previous = 0
     for number, row in enumerate(rows, 1):
         rtt = row["rtt_ms"]
@@ -202,12 +189,51 @@ def check_harbor_budget(report, *, endurance=False, six_hours=False, twelve_hour
             if (type(cpu) not in (float, int) or not math.isfinite(cpu)
                     or not 0 <= cpu - previous_cpu < (row["elapsed_s"] - previous) * 0.01):
                 raise ValueError(f"Core CPU budget or counter invalid in wave {number}")
+            max_cpu = max(max_cpu, 100 * (cpu - previous_cpu) / (row["elapsed_s"] - previous))
             previous_cpu = cpu
             peak = row.get("peak_sampled_bytes")
             if (type(peak) is not int or not 0 < peak < 64 * 1024**2
                     or row["drained_rss_bytes"] >= 64 * 1024**2):
                 raise ValueError(f"Core RSS budget or counter invalid in wave {number}")
         previous = row["elapsed_s"]
+    return max_cpu
+
+
+def core_progress(stream):
+    """Validate complete lines only. Never infer process liveness or final acceptance."""
+    rows = []
+    for line in stream:
+        if not line.endswith(b"\n"):
+            break
+        if len(rows) == 96:
+            raise ValueError("More than 96 waves in Core progress")
+        rows.append(json.loads(line))
+    result = dict(completed_waves=len(rows), expected_waves=96, final_verified=False)
+    if rows:
+        result.update(max_cpu_percent=check_wave_rows(rows, 450, True),
+                      peak_rss_bytes=max(max(r["peak_sampled_bytes"], r["drained_rss_bytes"]) for r in rows),
+                      worst_p95_ms=max(r["rtt_ms"]["p95"] for r in rows),
+                      elapsed_s=rows[-1]["elapsed_s"])
+    return result
+
+
+def check_harbor_budget(report, *, endurance=False, six_hours=False, twelve_hours=False):
+    """Fixed reference workload, not a WAN or production capacity guarantee."""
+    if six_hours and twelve_hours:
+        raise ValueError("Select one Core duration")
+    extended = six_hours or twelve_hours
+    if extended and not endurance:
+        raise ValueError("Core duration requires endurance checks")
+    seconds = 450 if extended else 150
+    expected = 96 if twelve_hours else (48 if endurance else 6)
+    minimum_ticks = expected * seconds * 30
+    rows = report["waves"]
+    if (report["scope"] != "dedicated_harbor_loopback" or report["tick_hz"] != 30
+            or report["snapshot_hz"] != 10 or report["wave_seconds"] != seconds
+            or len(rows) != expected or report["graceful_disconnects"] != expected * 128):
+        raise ValueError("Incomplete Harbor reference workload")
+    check_wave_rows(rows, seconds, extended)
+    previous_cpu = rows[-1].get("cpu_s")
     if extended and previous_cpu <= 0:
         raise ValueError("Core CPU counter never advanced")
     delta = rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"]
@@ -246,6 +272,13 @@ def check_endurance_stalls(report, *, six_hours=False, twelve_hours=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["progress"]:
+        reader = argparse.ArgumentParser(description="Read a running twelve-hour Core log without starting a server")
+        reader.add_argument("log", type=Path)
+        with reader.parse_args(sys.argv[2:]).log.open("rb") as stream:
+            print(json.dumps(core_progress(stream), allow_nan=False))
+        sys.exit(0)
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin", type=Path, required=True)
     parser.add_argument("--bots", type=int, default=128)

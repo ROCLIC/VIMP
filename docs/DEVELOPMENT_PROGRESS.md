@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Seguimiento sin reinicio
+
+Con el ensayo de doce horas en curso, ejecutar `python -B tests/dedicated_soak.py progress ruta/al/run.log`. Abre el registro en modo lectura y comprueba solo las filas terminadas. Reutiliza los mismos controles de orden, sesiones, latencia, memoria y CPU que la revisión final. La salida no indica si sigue vivo el proceso. Incluso con 96 rondas, `final_verified` queda en falso hasta que se compruebe por separado el informe de cierre. La herramienta de seguimiento no inicia ni detiene procesos de VIMP.
+
 ## Sistema 01. Planificador y presupuesto de doce horas
 
 El registro de seis horas no identifica el tick del mayor retraso. Con 193,679934 ms de retraso final, un periodo de 33,333333 ms y trabajo global acotado por 21,5117 ms, el inicio se demoró al menos 205,501567 ms. No se conoce la causa exacta. En Windows Core usa un temporizador de alta resolución por ejecución cuando está disponible. Si falla se conserva sleep_until, sin espera activa ni modificar la prioridad o la resolución global. El resto de plataformas conserva sleep_until. Se mantienen el reloj monotónico, el plazo y la contabilidad de retrasos.

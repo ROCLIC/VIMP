@@ -1,5 +1,6 @@
 # ROCLIC
 """Check reporting rules independently of the live transport and timing tests."""
+import io
 import json
 from pathlib import Path
 import unittest
@@ -7,7 +8,7 @@ import unittest
 from compatibility import fragment_counts
 from profile_udp import check_convergence
 from load_dedicated import read_tick_profile
-from dedicated_soak import check_endurance_stalls, check_harbor_budget, resource_cost
+from dedicated_soak import check_endurance_stalls, check_harbor_budget, core_progress, resource_cost
 
 
 # ROCLIC
@@ -162,6 +163,22 @@ class Evidence(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "finish peak"):
                 check_endurance_stalls(report, six_hours=True)
             peak[key] = old
+
+    def test_core_progress_is_read_only_and_never_certifies_a_run(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-core-six-288a5af.json"
+        row = json.loads(source.read_bytes())["waves"][0]
+        def record(number):
+            return json.dumps(dict(row, wave=number, elapsed_s=number * 450, cpu_s=number)).encode() + b"\r\n"
+        self.assertEqual(core_progress(io.BytesIO())["completed_waves"], 0)
+        partial = core_progress(io.BytesIO(record(1) + record(2)[:-5]))
+        self.assertEqual(partial["completed_waves"], 1)
+        self.assertAlmostEqual(partial["max_cpu_percent"], 100 / 450)
+        with self.assertRaisesRegex(ValueError, "wave 2"):
+            core_progress(io.BytesIO(record(1) + record(3)))
+        complete = b"".join(record(i) for i in range(1, 97))
+        self.assertFalse(core_progress(io.BytesIO(complete))["final_verified"])
+        with self.assertRaisesRegex(ValueError, "96 waves"):
+            core_progress(io.BytesIO(complete + record(97)))
 
     def test_core_twelve_hour_budget(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-core-six-288a5af.json"
