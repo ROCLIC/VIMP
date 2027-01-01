@@ -23,7 +23,7 @@ Los nombres de prueba omiten el prefijo `vimp-`. Los nombres de documentos se re
 
 | Sistema | Nota actual | Nota objetivo | Evidencia | Pendiente |
 |---|---:|---:|---|---|
-| 1 Core | 7 | 10 | ITNDMRV · tests, InvalidTickRate, RepeatedSinkFailuresStillFlushAndRecover, ARCHITECTURE, dedicated-tick-profile a 30 Hz | [Supervisor validado en Harbor](BENCHMARK_RESULTS.md#core-01-y-supervisor). Faltan S, L y P con carga representativa, fallo prolongado de E/S y aceptación del entorno objetivo |
+| 1 Core | 7 | 10 | ITNDMRV · tests, InvalidTickRate, RepeatedSinkFailuresStillFlushAndRecover, ARCHITECTURE, dedicated-tick-profile a 30 Hz | [Supervisor validado en Harbor](BENCHMARK_RESULTS.md#core-01-y-supervisor). [Seis horas locales](BENCHMARK_RESULTS.md#core-01-seis-horas-de-harbor) superadas con 21 finales tardíos. Faltan S, L y P con carga representativa, fallo prolongado de E/S y aceptación del entorno objetivo |
 | 2 UDP | 7 | 10 | ITNDMRV · tests, pérdida total y reintento, NETWORKING, transport-conditions | WAN y autenticación del extremo. Cruce limitado a una sesión básica |
 | 3 Protocolo | 7 | 10 | ITNDMRV · protocol-tests, tramas truncadas, PROTOCOL, wire-bench, negociación entre builds | Cruzar dos versiones distintas que soporten compresión y ampliar el corpus |
 | 4 Entidades | 7 | 10 | ITNDMRV · tests, persistent state, restauración y reemplazo, ADAPTER, entity-bench | Referencias huérfanas bajo concurrencia y migración de mundos |

@@ -143,6 +143,26 @@ class Evidence(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "phase costs"):
             check_endurance_stalls(report)
 
+    def test_core_finish_peak(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-core-six-288a5af.json"
+        report = json.loads(source.read_bytes())
+        check_endurance_stalls(report, six_hours=True)
+        # Synthetic correlation to exercise the new schema on a legacy recording.
+        profile = report["initial_tick_window"]
+        summary = profile["lifetime"]
+        delay = summary["max_finish_delay_ns"]
+        index = 1 if delay == profile["finish_delay_ns"]["max"] else profile["total_ticks"]
+        peak = summary["finish_peak"] = dict(tick=index, rate_hz=30, work_ns=1000,
+                                             start_delay_ns=delay + 33333333 - 1000, finish_delay_ns=delay)
+        check_endurance_stalls(report, six_hours=True)
+        for key, value in (("tick", 0), ("rate_hz", 0), ("start_delay_ns", 0),
+                           ("work_ns", False), ("finish_delay_ns", delay + 1)):
+            old = peak[key]
+            peak[key] = value
+            with self.assertRaisesRegex(RuntimeError, "finish peak"):
+                check_endurance_stalls(report, six_hours=True)
+            peak[key] = old
+
     def test_core_six_hour_limits(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-endurance-c8bf1cf.json"
         report = json.loads(source.read_bytes())

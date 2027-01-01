@@ -50,6 +50,22 @@ def read_tick_profile(output, rate, publish_status, idle_rate=0, *, require_life
             window = profile[key]["max"]
             if maximum < window or (not tail and maximum != window):
                 raise RuntimeError(f"Tick profile has inconsistent lifetime maximum for {key}")
+        if "finish_peak" in summary:
+            worst = summary["finish_peak"]
+            fields = ("tick", "rate_hz", "start_delay_ns", "work_ns", "finish_delay_ns")
+            if not isinstance(worst, dict) or any(type(worst.get(k)) is not int or worst[k] < 0
+                                                  for k in fields):
+                raise RuntimeError("Invalid finish peak fields")
+            hz = worst["rate_hz"]
+            if not hz or hz not in (rate, idle_rate):
+                raise RuntimeError("Invalid finish peak frequency")
+            delay = worst["finish_delay_ns"]
+            expected = max(0, worst["start_delay_ns"] + worst["work_ns"] - 1_000_000_000 // hz)
+            if (not 1 <= worst["tick"] <= profile["total_ticks"]
+                    or worst["work_ns"] > summary["max_work_ns"]
+                    or delay != summary["max_finish_delay_ns"] or delay != expected
+                    or (worst["tick"] <= profile["sample_ticks"]) != (delay == profile["finish_delay_ns"]["max"])):
+                raise RuntimeError("Inconsistent finish peak timing")
     if bool(profile["status_writes"]) != publish_status:
         raise RuntimeError("Tick profile disagrees with the status publication mode")
     phases = ("simulation_ns", "lua_ns", "receive_ns", "sessions_ns", "replication_ns")

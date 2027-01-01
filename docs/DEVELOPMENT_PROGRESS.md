@@ -1,5 +1,9 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Resultado de seis horas y retraso de entrega
+
+El [ensayo de seis horas](BENCHMARK_RESULTS.md#core-01-seis-horas-de-harbor) supera su presupuesto. Se incorporó después `lifetime.finish_peak`, que conserva el primer tick de mayor retraso al terminar, con frecuencia, demora al iniciar, trabajo y retraso final. Se calcula sobre toda la sesión en memoria constante. El analizador acepta informes anteriores y, en el nuevo campo, exige coherencia entre periodo, demora inicial, trabajo y vencimiento. Sin retrasos se elige el primer tick. En dos rondas locales cortas, 857 ticks sin retrasos, se distinguió el primer tick del mayor trabajo (441). No se reconstruye el retraso del informe antiguo. Pendiente repetir con el perfil ampliado en la siguiente carga.
+
 ## Sistema 01. Presupuesto de seis horas y cierre
 
 Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --core-six-hours --out informe-nuevo.json`. Se conservan las cargas anteriores. El nuevo perfil exige 48 rondas de 450 s en loopback con 128 sesiones por ronda, 648.000 ticks de servidor y por recurso, 6.144 cierres, RTT p95 por ronda inferior a 100 ms, crecimiento tras vaciado inferior a 32 MiB, menos del 0,1 % de entregas tardías y menos de 500 ms de trabajo y retraso máximos. Antes del ensayo se fijaron dos controles locales extra. En cada ronda se exige menos del 1 % de un núcleo en promedio (incremento de CPU acumulada dividido por tiempo transcurrido, incluidas transiciones) y RSS muestreado y tras vaciado inferiores a 64 MiB. Las muestras no capturan necesariamente todos los picos. Un informe de dos horas no acredita este perfil.

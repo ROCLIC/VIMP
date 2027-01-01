@@ -75,7 +75,8 @@ struct TickTotals {
 
     // ROCLIC: retain one correlated peak even after the percentile window fills.
     DedicatedTickSample peak{};
-    std::uint64_t peakIndex{};
+    std::uint64_t peakIndex{}, latestIndex{};
+    vimp::TickTiming latest{};
 
     void observe(const DedicatedTickSample &sample) {
         const auto &tick = sample.tick;
@@ -87,7 +88,11 @@ struct TickTotals {
             peakIndex = observed;
             peak = sample;
         }
-        maxDelay = std::max(maxDelay, tick.finishDelay);
+        if (observed == 1 || tick.finishDelay > maxDelay) {
+            maxDelay = tick.finishDelay;
+            latestIndex = observed;
+            latest = tick;
+        }
     }
 };
 
@@ -129,6 +134,11 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
               << ",\"work_overruns\":" << lifetime.workOverruns
               << ",\"max_work_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxWork).count()
               << ",\"max_finish_delay_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxDelay).count()
+              << ",\"finish_peak\":{\"tick\":" << lifetime.latestIndex
+              << ",\"rate_hz\":" << lifetime.latest.rateHz
+              << ",\"start_delay_ns\":" << ns(lifetime.latest.startDelay)
+              << ",\"work_ns\":" << ns(lifetime.latest.work)
+              << ",\"finish_delay_ns\":" << ns(lifetime.latest.finishDelay) << "}"
               << ",\"peak\":{\"tick\":" << lifetime.peakIndex
               << ",\"work_ns\":" << ns(peak.tick.work)
               << ",\"simulation_ns\":" << ns(peak.simulation)

@@ -1,5 +1,22 @@
 # Banco local de sesiones de VIMP
 
+## Core 01. Seis horas de Harbor
+
+[Informe de 288a5af](validation/harbor-core-six-288a5af.json). Windows LLVM-MinGW Release, del 31-12-2026 al 01-01-2027. Se mantuvo el mismo dedicado durante 48 rondas de 450 segundos, 128 bots locales por ronda. El registro incremental coincide con las 48 filas. Se usaron `--bots 128 --waves 48 --seconds 450 --profile-resources` y se aplicó después el control de seis horas de 94018da. Reproducción actual con `--core-six-hours`. Parte de la primera ronda coincidió con compilación y pruebas de Core en el equipo. El ejecutable medido no fue sustituido durante la sesión.
+
+| Control | Resultado |
+|---|---:|
+| Segundos con transiciones | 21.812,603 |
+| Cierres limpios y respuestas | 6.144 y 2.758.314 |
+| Ticks de servidor y por recurso | 654.345 y 654.337 |
+| Trabajo máximo / excesos | 21,5117 ms / 0 |
+| Finales fuera de plazo / retraso máximo | 21 / 193,679934 ms |
+| CPU acumulada / máxima media por ronda de un núcleo | 45,188 s / 0,4232 % redondeado al alza |
+| RSS máximo muestreado / cambio tras vaciado | 15.691.776 / +585.728 bytes |
+| Mayor RTT p95 de una ronda | 35,583 ms |
+
+El tick 14 concentró 21,4875 ms en recepción. No se puede asociar el retraso máximo a ese tick. El presupuesto de seis horas se cumplió. No se acredita actividad de comunidad, rendimiento WAN ni ausencia de fugas.
+
 ## Core 01 y supervisor
 
 Windows x64 LLVM-MinGW Release, 31-12-2026. Misma carga local y presupuesto de Harbor en dos sesiones. Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --endurance --out informe.json` con un archivo nuevo. Se cotejaron las 96 filas originales y se aplicó `check_endurance_stalls` a ambos informes. Cada sesión completó 48 rondas de 150 segundos, 128 clientes simultáneos por ronda y 6.144 cierres limpios.
