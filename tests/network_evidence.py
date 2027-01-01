@@ -163,6 +163,32 @@ class Evidence(unittest.TestCase):
                 check_endurance_stalls(report, six_hours=True)
             peak[key] = old
 
+    def test_core_twelve_hour_budget(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-core-six-288a5af.json"
+        report = json.loads(source.read_bytes())
+        with self.assertRaisesRegex(ValueError, "Incomplete Harbor"):
+            check_endurance_stalls(report, twelve_hours=True)
+        # Synthetic boundary cases only. No fixture is written to the evidence directory.
+        report["waves"] = [dict(report["waves"][0], wave=i, elapsed_s=i * 450, cpu_s=i)
+                           for i in range(1, 97)]
+        report.update(after_warmup_delta_bytes=0, graceful_disconnects=96 * 128)
+        profile = report["initial_tick_window"]
+        lifetime = profile["lifetime"]
+        profile["total_ticks"] = lifetime["observed_ticks"] = 1296000
+        for resource in report["resources"].values():
+            resource["ticks"] = 1296000
+        with self.assertRaisesRegex(ValueError, "Missing Core finish peak"):
+            check_endurance_stalls(report, twelve_hours=True)
+        for delay in (99_999_999, 100_000_000):
+            lifetime["max_finish_delay_ns"] = delay
+            lifetime["finish_peak"] = dict(tick=1296000, rate_hz=30, work_ns=1000,
+                                           start_delay_ns=delay + 33333333 - 1000, finish_delay_ns=delay)
+            if delay < 100_000_000:
+                check_endurance_stalls(report, twelve_hours=True)
+            else:
+                with self.assertRaisesRegex(ValueError, "100 ms"):
+                    check_endurance_stalls(report, twelve_hours=True)
+
     def test_core_six_hour_limits(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-endurance-c8bf1cf.json"
         report = json.loads(source.read_bytes())

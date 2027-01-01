@@ -365,6 +365,21 @@ TEST(Core, SwitchesBetweenBoundedActiveAndIdleTickRates) {
                {20, [&] { return ticks == 1 || ticks >= 4; }});
     EXPECT_EQ(rates, (std::vector<std::uint32_t>{20, 40, 40, 20, 20}));
 }
+TEST(Core, WaitsForAbsoluteDeadlinesAcrossRateChanges) {
+    vimp::Engine engine(vimp::make_logger("clock-test", "off"));
+    engine.initialize();
+    std::vector<vimp::TickTiming> samples;
+    engine.run(120, [] {}, [&] { return samples.size() == 12; },
+               [&](const auto &sample) { samples.push_back(sample); },
+               {30, [&] { return samples.size() % 2 == 0; }});
+    ASSERT_EQ(samples.size(), 12u);
+    auto deadline = samples.front().startedAt - samples.front().startDelay;
+    for (const auto &sample : samples) {
+        EXPECT_GE(sample.startedAt, deadline);
+        deadline += std::chrono::nanoseconds(1'000'000'000 / sample.rateHz);
+    }
+}
+
 TEST(Core, ReportsFullTickAndMissAgainstUnclampedDeadline) {
     using namespace std::chrono_literals;
     vimp::Engine engine(vimp::make_logger("timing-test", "off"));

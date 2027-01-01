@@ -173,12 +173,15 @@ def run(binary, folder, waves, count, seconds, profile_resources=False):
     return report
 
 
-def check_harbor_budget(report, *, endurance=False, six_hours=False):
+def check_harbor_budget(report, *, endurance=False, six_hours=False, twelve_hours=False):
     """Fixed reference workload, not a WAN or production capacity guarantee."""
-    if six_hours and not endurance:
-        raise ValueError("Six hours requires endurance checks")
-    seconds = 450 if six_hours else 150
-    expected = 48 if endurance else 6
+    if six_hours and twelve_hours:
+        raise ValueError("Select one Core duration")
+    extended = six_hours or twelve_hours
+    if extended and not endurance:
+        raise ValueError("Core duration requires endurance checks")
+    seconds = 450 if extended else 150
+    expected = 96 if twelve_hours else (48 if endurance else 6)
     minimum_ticks = expected * seconds * 30
     previous_cpu = 0.0
     rows = report["waves"]
@@ -194,7 +197,7 @@ def check_harbor_budget(report, *, endurance=False, six_hours=False):
                 or not math.isfinite(row["elapsed_s"]) or row["elapsed_s"] - previous < seconds
                 or not 0 < row["drained_rss_bytes"]):
             raise ValueError(f"Harbor wave {number} incomplete or over latency budget")
-        if six_hours:
+        if extended:
             cpu = row.get("cpu_s")
             if (type(cpu) not in (float, int) or not math.isfinite(cpu)
                     or not 0 <= cpu - previous_cpu < (row["elapsed_s"] - previous) * 0.01):
@@ -205,7 +208,7 @@ def check_harbor_budget(report, *, endurance=False, six_hours=False):
                     or row["drained_rss_bytes"] >= 64 * 1024**2):
                 raise ValueError(f"Core RSS budget or counter invalid in wave {number}")
         previous = row["elapsed_s"]
-    if six_hours and previous_cpu <= 0:
+    if extended and previous_cpu <= 0:
         raise ValueError("Core CPU counter never advanced")
     delta = rows[-1]["drained_rss_bytes"] - rows[0]["drained_rss_bytes"]
     if delta != report["after_warmup_delta_bytes"] or not delta < 32 * 1024 * 1024:
@@ -224,13 +227,18 @@ def check_harbor_budget(report, *, endurance=False, six_hours=False):
                 raise ValueError(f"Missing sustained Lua profile for {name}")
 
 
-def check_endurance_stalls(report, *, six_hours=False):
+def check_endurance_stalls(report, *, six_hours=False, twelve_hours=False):
     """Reject a single long pause even when the overall miss rate is low."""
-    check_harbor_budget(report, endurance=True, six_hours=six_hours)
+    check_harbor_budget(report, endurance=True, six_hours=six_hours, twelve_hours=twelve_hours)
     profile = report["initial_tick_window"]
     read_tick_profile("VIMP_TICK_PROFILE " + json.dumps(profile), 30, True,
                       require_lifetime=True, require_peak=True)
     lifetime = profile["lifetime"]
+    if twelve_hours:
+        if "finish_peak" not in lifetime:
+            raise ValueError("Missing Core finish peak")
+        if lifetime["max_finish_delay_ns"] >= 100_000_000:
+            raise ValueError("Core finish delay reached 100 ms")
     for key in ("max_work_ns", "max_finish_delay_ns"):
         value = lifetime.get(key)
         if type(value) is not int or not 0 <= value < 500_000_000:
@@ -247,6 +255,8 @@ if __name__ == "__main__":
     budget = parser.add_mutually_exclusive_group()
     budget.add_argument("--endurance", action="store_true",
                         help="Require 48 waves of 128 clients for 150 s each and profile Lua")
+    budget.add_argument("--core-twelve-hours", action="store_true",
+                        help="Run 96 waves of 450 s with 128 clients and require finish delay below 100 ms")
     budget.add_argument("--core-six-hours", action="store_true",
                         help="Run 48 waves of 450 s with 128 clients and enforce Core budgets")
     budget.add_argument("--harbor-budget", action="store_true",
@@ -254,21 +264,24 @@ if __name__ == "__main__":
     parser.add_argument("--profile-resources", action="store_true",
                         help="Collect per-resource Lua heap and tick wall time at one-second intervals")
     args = parser.parse_args()
-    expected_seconds = 450 if args.core_six_hours else 150
+    extended = args.core_six_hours or args.core_twelve_hours
+    expected_seconds = 450 if extended else 150
+    expected_waves = 96 if args.core_twelve_hours else 48
     if args.seconds is None:
         args.seconds = expected_seconds
-    if args.core_six_hours:
+    if extended:
         args.endurance = True
     if args.waves is None:
-        args.waves = 48 if args.endurance else 6
+        args.waves = expected_waves if args.endurance else 6
     if args.endurance:
         args.profile_resources = True
-        if (args.bots, args.waves, args.seconds) != (128, 48, expected_seconds):
-            parser.error(f"Endurance requires 128 bots, 48 waves and {expected_seconds} seconds")
+        if (args.bots, args.waves, args.seconds) != (128, expected_waves, expected_seconds):
+            parser.error(f"Endurance requires 128 bots, {expected_waves} waves and {expected_seconds} seconds")
     if args.harbor_budget and (args.bots, args.waves, args.seconds) != (128, 6, 150):
         parser.error("--harbor-budget requires 128 bots, 6 waves and 150 seconds")
-    if not 4 <= args.bots <= 500 or not 2 <= args.waves <= 60 or not 4 <= args.seconds <= 600:
-        parser.error("Expected 4..500 bots, 2..60 waves and 4..600 seconds")
+    max_waves = 96 if args.core_twelve_hours else 60
+    if not 4 <= args.bots <= 500 or not 2 <= args.waves <= max_waves or not 4 <= args.seconds <= 600:
+        parser.error(f"Expected 4..500 bots, 2..{max_waves} waves and 4..600 seconds")
     if args.out.exists():
         parser.error("Use a new output file")
     with tempfile.TemporaryDirectory() as work:
@@ -277,7 +290,7 @@ if __name__ == "__main__":
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write("\n")
     if args.endurance:
-        check_endurance_stalls(report, six_hours=args.core_six_hours)
+        check_endurance_stalls(report, six_hours=args.core_six_hours, twelve_hours=args.core_twelve_hours)
     elif args.harbor_budget:
         check_harbor_budget(report)
 # ROCLIC

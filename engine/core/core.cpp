@@ -6,10 +6,51 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <stdexcept>
 #include <thread>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 // ROCLIC
 
 namespace vimp {
 namespace {
+// One timer per run. Never change global clock resolution or spin on the tick thread.
+class TickWait {
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+    HANDLE timer_ = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                            TIMER_MODIFY_STATE | SYNCHRONIZE);
+#endif
+  public:
+    TickWait() = default;
+    TickWait(const TickWait &) = delete;
+    TickWait &operator=(const TickWait &) = delete;
+    ~TickWait() {
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+        if (timer_)
+            CloseHandle(timer_);
+#endif
+    }
+
+    void until(Clock::time_point deadline) const {
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+        if (timer_) {
+            const auto left = deadline - Clock::now();
+            if (left <= Clock::duration::zero())
+                return;
+            using TimerUnit = std::chrono::duration<LONGLONG, std::ratio<1, 10000000>>;
+            LARGE_INTEGER due{};
+            due.QuadPart = -std::chrono::ceil<TimerUnit>(left).count();
+            if (SetWaitableTimer(timer_, &due, 0, nullptr, nullptr, FALSE)
+                && WaitForSingleObject(timer_, INFINITE) == WAIT_OBJECT_0 && Clock::now() >= deadline)
+                return;
+        }
+#endif
+        std::this_thread::sleep_until(deadline);
+    }
+};
+
 // Synchronous sinks can call back into the same engine before a transition completes.
 struct LifecycleLogGuard {
     bool &active;
@@ -99,6 +140,7 @@ void Engine::run(std::uint32_t tickRate, const std::function<void()> &tick,
     running_ = true;
     const auto activePeriod = std::chrono::nanoseconds(1'000'000'000 / tickRate);
     const auto idlePeriod = std::chrono::nanoseconds(1'000'000'000 / std::max(1U, idle.rateHz));
+    const TickWait wait;
     auto deadline = Clock::now();
     while (true) {
         const auto start = observe ? Clock::now() : Clock::time_point{};
@@ -125,9 +167,11 @@ void Engine::run(std::uint32_t tickRate, const std::function<void()> &tick,
             if (!initialized_)
                 break;
         }
-        if (deadline < Clock::now())
-            deadline = Clock::now();
-        std::this_thread::sleep_until(deadline);
+        const auto ready = Clock::now();
+        if (ready >= deadline)
+            deadline = ready;
+        else
+            wait.until(deadline);
     }
 }
 void Engine::shutdown() noexcept {

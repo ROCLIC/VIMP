@@ -1,5 +1,13 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Planificador y presupuesto de doce horas
+
+El registro de seis horas no identifica el tick del mayor retraso. Con 193,679934 ms de retraso final, un periodo de 33,333333 ms y trabajo global acotado por 21,5117 ms, el inicio se demoró al menos 205,501567 ms. No se conoce la causa exacta. En Windows Core usa un temporizador de alta resolución por ejecución cuando está disponible. Si falla se conserva sleep_until, sin espera activa ni modificar la prioridad o la resolución global. El resto de plataformas conserva sleep_until. Se mantienen el reloj monotónico, el plazo y la contabilidad de retrasos.
+
+Comparativa local Windows Release de dos rondas de 25 s con 128 clientes y perfilado. Inicio p95 de 1,877462 a 0,497433 ms, máximo de 4,366275 a 28,854634 ms, CPU acumulada de 0,141 a 0,406 s. Una pareja de ensayos no demuestra una mejora de los extremos.
+
+Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --core-twelve-hours --out informe-nuevo.json`. Se fijan antes del ensayo 96 rondas de 450 s, 128 clientes, 12.288 cierres y al menos 1.296.000 ticks de servidor y de cada recurso. Se conservan los controles de seis horas y se exige finish_peak y retraso final menor de 100 ms. El informe se guarda incluso si el presupuesto falla.
+
 ## Sistema 01. Resultado de seis horas y retraso de entrega
 
 El [ensayo de seis horas](BENCHMARK_RESULTS.md#core-01-seis-horas-de-harbor) supera su presupuesto. Se incorporó después `lifetime.finish_peak`, que conserva el primer tick de mayor retraso al terminar, con frecuencia, demora al iniciar, trabajo y retraso final. Se calcula sobre toda la sesión en memoria constante. El analizador acepta informes anteriores y, en el nuevo campo, exige coherencia entre periodo, demora inicial, trabajo y vencimiento. Sin retrasos se elige el primer tick. En dos rondas locales cortas, 857 ticks sin retrasos, se distinguió el primer tick del mayor trabajo (441). No se reconstruye el retraso del informe antiguo. Pendiente repetir con el perfil ampliado en la siguiente carga.
