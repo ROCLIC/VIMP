@@ -1799,3 +1799,7 @@ llamadas al transporte con dedicado y clientes en máquinas distintas. El siguie
 vehículos debe ampliar el estado autoritativo con orientación y velocidad y comprobar su
 replicación e interpolación. La persistencia de entidades completas, las interfaces de juego
 y la voz siguen abiertas.
+
+## Core 01. Ensayo interrumpido del 1 de enero de 2027
+
+[Resumen parcial](validation/core-interrupted-ee91a98.json). Se comprobaron 45 de 96 rondas del mismo proceso, 20.250 segundos de carga efectiva. El proceso original ya no existe y el equipo registra un arranque posterior al final del registro. No se conoce la causa de la interrupción. Sin informe de cierre ni perfil final no se acredita el objetivo de 12 horas ni el retraso de entrega. No sumar rondas de procesos diferentes. Se mantiene la nota de Core.

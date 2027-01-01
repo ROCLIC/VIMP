@@ -1,0 +1,15 @@
+{
+  "completed_waves": 45,
+  "expected_waves": 96,
+  "final_verified": false,
+  "max_cpu_percent": 0.849384476887894,
+  "peak_rss_bytes": 24915968,
+  "worst_p95_ms": 36.574,
+  "elapsed_s": 20447.444,
+  "commit": "ee91a98",
+  "scope": "dedicated_harbor_loopback",
+  "status": "interrupted",
+  "wave_seconds": 450,
+  "sessions_per_wave": 128,
+  "pongs": 2584842
+}
