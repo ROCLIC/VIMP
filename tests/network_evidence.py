@@ -143,6 +143,35 @@ class Evidence(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "phase costs"):
             check_endurance_stalls(report)
 
+    def test_core_six_hour_limits(self):
+        source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-endurance-c8bf1cf.json"
+        report = json.loads(source.read_bytes())
+        with self.assertRaisesRegex(ValueError, "Incomplete Harbor"):
+            check_endurance_stalls(report, six_hours=True)
+        # Boundary fixture only. Never write synthetic data to a measured report.
+        report["wave_seconds"] = 450
+        for number, row in enumerate(report["waves"], 1):
+            row.update(elapsed_s=450 * number, cpu_s=number)
+        profile = report["initial_tick_window"]
+        profile["total_ticks"] = profile["lifetime"]["observed_ticks"] = 648000
+        for resource in report["resources"].values():
+            resource["ticks"] = 648000
+        check_endurance_stalls(report, six_hours=True)
+        row = report["waves"][-1]
+        for key, value, reason in (("cpu_s", 51.5, "CPU"), ("cpu_s", 46, "CPU"),
+                                   ("cpu_s", float("nan"), "CPU"), ("cpu_s", False, "CPU"),
+                                   ("peak_sampled_bytes", 64 * 1024**2, "RSS"),
+                                   ("drained_rss_bytes", 64 * 1024**2, "RSS"),
+                                   ("elapsed_s", 21599, "wave 48")):
+            old = row[key]
+            row[key] = value
+            with self.assertRaisesRegex(ValueError, reason):
+                check_endurance_stalls(report, six_hours=True)
+            row[key] = old
+        profile["total_ticks"] = profile["lifetime"]["observed_ticks"] = 647999
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            check_endurance_stalls(report, six_hours=True)
+
     def test_measured_peak_matches_first_window(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-peak-2a32e10.json"
         report = json.loads(source.read_bytes())

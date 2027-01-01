@@ -17,7 +17,9 @@ using Clock = std::chrono::steady_clock;
 class SupervisorLease {
   public:
     using Probe = std::function<Clock::time_point()>;
+    using CancellableProbe = std::function<Clock::time_point(std::stop_token)>;
     explicit SupervisorLease(Probe probe);
+    explicit SupervisorLease(CancellableProbe probe);
     bool active(Clock::time_point now) const noexcept {
         return now.time_since_epoch().count() < expiry_.load(std::memory_order_relaxed);
     }

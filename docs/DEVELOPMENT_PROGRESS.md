@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Presupuesto de seis horas y cierre
+
+Ejecutar `python -B tests/dedicated_soak.py --bin build/windows-mingw/bin --core-six-hours --out informe-nuevo.json`. Se conservan las cargas anteriores. El nuevo perfil exige 48 rondas de 450 s en loopback con 128 sesiones por ronda, 648.000 ticks de servidor y por recurso, 6.144 cierres, RTT p95 por ronda inferior a 100 ms, crecimiento tras vaciado inferior a 32 MiB, menos del 0,1 % de entregas tardías y menos de 500 ms de trabajo y retraso máximos. Antes del ensayo se fijaron dos controles locales extra. En cada ronda se exige menos del 1 % de un núcleo en promedio (incremento de CPU acumulada dividido por tiempo transcurrido, incluidas transiciones) y RSS muestreado y tras vaciado inferiores a 64 MiB. Las muestras no capturan necesariamente todos los picos. Un informe de dos horas no acredita este perfil.
+
+El nuevo constructor de SupervisorLease acepta una consulta cooperativa con std::stop_token. La comprobación inicial es síncrona. Las posteriores reciben el token del trabajador. La ruta original sigue disponible y no se atribuye cancelación a llamadas de sistema bloqueantes. Se evita iniciar una nueva consulta tras el vencimiento. Las pruebas de Core pasaron 17/17 en Windows. En 100 repeticiones se verificó el cierre cooperativo y el vaciado ordenado de 130 mensajes con una cola limitada a ocho entradas y destino retenido. El productor espera mientras la cola está llena. Estos ensayos no demuestran funcionamiento indefinido con un destino bloqueado.
+
 ## Sistema 01. Cierre de la comparativa de supervisor
 
 [Antes y después](BENCHMARK_RESULTS.md#core-01-y-supervisor). c8bf1cf superó 61/61 pruebas locales y los cuatro flujos de CI tras repetir una tarea cancelada. Se conserva el 7/10. Para el siguiente control de Core se requieren ensayos de duración creciente con presupuesto previo de CPU, RSS, tiempos y errores, incluida recuperación bajo carga representativa. La prueba independiente de confianza y la aceptación operativa continúan abiertas. No se inicia otro sistema.

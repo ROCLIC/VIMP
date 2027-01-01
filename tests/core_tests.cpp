@@ -7,8 +7,10 @@
 #include "engine/networking/clock_offset.hpp"
 #include "engine/networking/runtime.hpp"
 #include <gtest/gtest.h>
+#include <spdlog/async.h>
 #include <spdlog/sinks/base_sink.h>
 #include <spdlog/sinks/callback_sink.h>
+#include <condition_variable>
 #include <future>
 #include <limits>
 #include <random>
@@ -262,6 +264,67 @@ TEST(Core, SupervisorChecksNeverWaitForAStalledRead) {
     EXPECT_FALSE(lease.active(expiry));
     EXPECT_LT(vimp::Clock::now() - start, 500ms);
     release.set_value();
+}
+
+TEST(Core, SaturatedLogQueueDrainsInOrderThroughShutdown) {
+    using namespace std::chrono_literals;
+    std::promise<void> started, resume;
+    auto entered = started.get_future();
+    auto release = resume.get_future();
+    std::vector<std::string> records;
+    auto sink = std::make_shared<spdlog::sinks::callback_sink_mt>([&](const auto &message) {
+        if (records.empty()) {
+            started.set_value();
+            release.wait_for(5s);
+        }
+        records.emplace_back(message.payload.data(), message.payload.size());
+    });
+    auto pool = std::make_shared<spdlog::details::thread_pool>(8, 1);
+    auto logger = std::make_shared<spdlog::async_logger>(
+        "queue-test", sink, pool, spdlog::async_overflow_policy::block);
+    auto producer = std::async(std::launch::async, [logger] {
+        vimp::Engine engine(logger);
+        engine.initialize();
+        for (int i = 0; i < 128; ++i)
+            logger->info("record {}", i);
+        engine.shutdown();
+    });
+    EXPECT_EQ(entered.wait_for(2s), std::future_status::ready);
+    const auto limit = vimp::Clock::now() + 1s;
+    while (pool->queue_size() < 8 && vimp::Clock::now() < limit)
+        std::this_thread::sleep_for(1ms);
+    EXPECT_EQ(pool->queue_size(), 8u);
+    EXPECT_EQ(producer.wait_for(0ms), std::future_status::timeout);
+    resume.set_value();
+    producer.get();
+    pool.reset();
+    ASSERT_EQ(records.size(), 130u);
+    EXPECT_EQ(records.front(), "[CORE] Engine initialized");
+    for (int i = 0; i < 128; ++i)
+        EXPECT_EQ(records[static_cast<std::size_t>(i) + 1], "record " + std::to_string(i));
+    EXPECT_EQ(records.back(), "[CORE] Engine stopped after 0 ticks");
+}
+
+TEST(Core, SupervisorShutdownCancelsPendingCooperativeProbe) {
+    using namespace std::chrono_literals;
+    std::promise<void> started;
+    auto pending = started.get_future();
+    bool cancelled = false;
+    {
+        vimp::SupervisorLease lease([&](std::stop_token stop) {
+            if (!stop.stop_possible())
+                return vimp::Clock::now() + 15s;
+            std::mutex mutex;
+            std::condition_variable_any signal;
+            std::unique_lock lock(mutex);
+            started.set_value();
+            signal.wait_for(lock, stop, 5s, [] { return false; });
+            cancelled = stop.stop_requested();
+            return vimp::Clock::time_point::min();
+        });
+        ASSERT_EQ(pending.wait_for(3s), std::future_status::ready);
+    }
+    EXPECT_TRUE(cancelled);
 }
 
 TEST(Core, SupervisorFailsClosedOnExpiryOrReadFailure) {

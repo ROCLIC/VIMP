@@ -29,7 +29,11 @@ std::shared_ptr<spdlog::logger> make_logger(std::string_view name, std::string_v
     logger->flush_on(spdlog::level::info);
     return logger;
 }
-SupervisorLease::SupervisorLease(Probe probe) : expiry_(probe().time_since_epoch().count()) {
+SupervisorLease::SupervisorLease(Probe probe)
+    : SupervisorLease([check = std::move(probe)](std::stop_token) { return check(); }) {}
+
+SupervisorLease::SupervisorLease(CancellableProbe probe)
+    : expiry_(probe(std::stop_token{}).time_since_epoch().count()) {
     if (!active(Clock::now()))
         throw std::invalid_argument("The supervisor lease is missing or expired");
     worker_ = std::jthread([this, check = std::move(probe)](std::stop_token stop) {
@@ -39,11 +43,11 @@ SupervisorLease::SupervisorLease(Probe probe) : expiry_(probe().time_since_epoch
             std::unique_lock lock(mutex);
             while (!stop.stop_requested()) {
                 wake.wait_for(lock, stop, std::chrono::milliseconds(250), [] { return false; });
-                if (stop.stop_requested())
+                if (stop.stop_requested() || !active(Clock::now()))
                     return;
-                const auto next = check();
+                const auto next = check(stop);
                 const auto now = Clock::now();
-                if (!active(now) || next <= now)
+                if (stop.stop_requested() || !active(now) || next <= now)
                     break;
                 expiry_.store(next.time_since_epoch().count(), std::memory_order_relaxed);
             }
