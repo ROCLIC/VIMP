@@ -1,5 +1,11 @@
 # Progreso de ingeniería de VIMP
 
+## Sistema 01. Recuperación de las mediciones
+
+Con perfilado de ticks y recursos, el dedicado emite cada cinco segundos un resumen acumulado con los mismos campos lifetime que el informe final. El monitor de Harbor lee solo las nuevas líneas completas y escribe `informe.partial.json` junto a `informe.json`. Publica mediante archivo temporal en el mismo directorio, vaciado, fsync y reemplazo atómico. También actualiza las rondas al cerrarlas. Se requiere un nombre nuevo por ensayo. Nunca se reanuda el contador de una sesión anterior.
+
+El informe parcial conserva los dos picos, fases, memoria, CPU, recursos y rondas terminadas. Las muestras tienen distinta cadencia. Los cinco segundos son nominales, no un límite garantizado bajo bloqueo. El parcial siempre indica final_verified=false. No acredita cierre ni continuidad después de reiniciar. Un apagado abrupto del dedicado aislado con ocho bots dejó 301 ticks recuperables con ambos recursos. En cierre normal con dos rondas se conservaron 453 ticks en el parcial y 586 en el informe final. El ensayo original de 45 rondas permanece intacto.
+
 ## Sistema 01. Seguimiento sin reinicio
 
 Con el ensayo de doce horas en curso, ejecutar `python -B tests/dedicated_soak.py progress ruta/al/run.log`. Abre el registro en modo lectura y comprueba solo las filas terminadas. Reutiliza los mismos controles de orden, sesiones, latencia, memoria y CPU que la revisión final. La salida no indica si sigue vivo el proceso. Incluso con 96 rondas, `final_verified` queda en falso hasta que se compruebe por separado el informe de cierre. La herramienta de seguimiento no inicia ni detiene procesos de VIMP.

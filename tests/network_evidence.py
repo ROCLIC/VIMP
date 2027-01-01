@@ -1,5 +1,6 @@
 # ROCLIC
 """Check reporting rules independently of the live transport and timing tests."""
+import tempfile
 import io
 import json
 from pathlib import Path
@@ -8,7 +9,7 @@ import unittest
 from compatibility import fragment_counts
 from profile_udp import check_convergence
 from load_dedicated import read_tick_profile
-from dedicated_soak import check_endurance_stalls, check_harbor_budget, core_progress, resource_cost
+from dedicated_soak import CoreCheckpoint, check_endurance_stalls, check_harbor_budget, core_progress, resource_cost
 
 
 # ROCLIC
@@ -143,6 +144,26 @@ class Evidence(unittest.TestCase):
         del peak["status_ns"]
         with self.assertRaisesRegex(RuntimeError, "phase costs"):
             check_endurance_stalls(report)
+
+    def test_core_checkpoint_keeps_last_complete_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "test.partial.json"
+            log = Path(directory) / "server.log"
+            writer = CoreCheckpoint(path)
+            counters = (123, 1.0, None)
+            first = b'[CORE-CHECKPOINT] {"observed_ticks":150}\n'
+            second = b'[CORE-CHECKPOINT] {"observed_ticks":300}\n'
+            log.write_bytes(first + second[:-4])
+            writer.update(log, [], counters, counters, 5)
+            original = path.read_bytes()
+            self.assertEqual(json.loads(original)["lifetime"]["observed_ticks"], 150)
+            with self.assertRaises(FileExistsError):
+                CoreCheckpoint(path)
+            log.write_bytes(first + second)
+            writer.update(log, [], counters, counters, 10)
+            snapshot = json.loads(path.read_bytes())
+            self.assertEqual(snapshot["lifetime"]["observed_ticks"], 300)
+            self.assertFalse(snapshot["final_verified"])
 
     def test_core_finish_peak(self):
         source = Path(__file__).resolve().parents[1] / "docs/validation/harbor-core-six-288a5af.json"

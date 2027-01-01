@@ -96,14 +96,45 @@ struct TickTotals {
     }
 };
 
+std::string lifetime_json(const TickTotals &lifetime) {
+    using Nanoseconds = std::chrono::nanoseconds;
+    std::ostringstream report;
+    const auto &peak = lifetime.peak;
+    const auto ns = [](auto duration) { return std::chrono::duration_cast<Nanoseconds>(duration).count(); };
+    report << "{\"observed_ticks\":" << lifetime.observed
+              << ",\"deadline_misses\":" << lifetime.deadlineMisses
+              << ",\"work_overruns\":" << lifetime.workOverruns
+              << ",\"max_work_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxWork).count()
+              << ",\"max_finish_delay_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxDelay).count()
+              << ",\"finish_peak\":{\"tick\":" << lifetime.latestIndex
+              << ",\"rate_hz\":" << lifetime.latest.rateHz
+              << ",\"start_delay_ns\":" << ns(lifetime.latest.startDelay)
+              << ",\"work_ns\":" << ns(lifetime.latest.work)
+              << ",\"finish_delay_ns\":" << ns(lifetime.latest.finishDelay) << "}"
+              << ",\"peak\":{\"tick\":" << lifetime.peakIndex
+              << ",\"work_ns\":" << ns(peak.tick.work)
+              << ",\"simulation_ns\":" << ns(peak.simulation)
+              << ",\"lua_ns\":" << ns(peak.lua)
+              << ",\"receive_ns\":" << ns(peak.poll.receive)
+              << ",\"sessions_ns\":" << ns(peak.poll.sessions)
+              << ",\"replication_ns\":" << ns(peak.poll.replication)
+              << ",\"admission_ns\":" << ns(peak.admission)
+              << ",\"maintenance_ns\":" << ns(peak.maintenance)
+              << ",\"reporting_ns\":" << ns(peak.reporting)
+              << ",\"status_ns\":" << ns(peak.status)
+              << ",\"stop_check_ns\":" << ns(peak.tick.stopCheck)
+              << ",\"idle_check_ns\":" << ns(peak.tick.idleCheck)
+              << ",\"expiry_ns\":" << ns(peak.expiry)
+              << "}}";
+    return report.str();
+}
+
 void write_tick_profile(std::span<const DedicatedTickSample> samples,
                         std::span<const vimp::Clock::duration> statusWrites,
                         const TickTotals &lifetime,
                         std::uint64_t total, std::uint32_t rate, std::uint32_t idleRate) {
     using Nanoseconds = std::chrono::nanoseconds;
     const auto period = Nanoseconds{1000000000 / rate};
-    const auto &peak = lifetime.peak;
-    const auto ns = [](auto duration) { return std::chrono::duration_cast<Nanoseconds>(duration).count(); };
     TickTotals window;
     for (const auto &sample : samples)
         window.observe(sample);
@@ -129,31 +160,8 @@ void write_tick_profile(std::span<const DedicatedTickSample> samples,
     std::ostringstream report;
     report << "VIMP_TICK_PROFILE {\"tick_rate_hz\":" << rate
               << ",\"period_ns\":" << period.count() << ",\"total_ticks\":" << total
-              << ",\"lifetime\":{\"observed_ticks\":" << lifetime.observed
-              << ",\"deadline_misses\":" << lifetime.deadlineMisses
-              << ",\"work_overruns\":" << lifetime.workOverruns
-              << ",\"max_work_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxWork).count()
-              << ",\"max_finish_delay_ns\":" << std::chrono::duration_cast<Nanoseconds>(lifetime.maxDelay).count()
-              << ",\"finish_peak\":{\"tick\":" << lifetime.latestIndex
-              << ",\"rate_hz\":" << lifetime.latest.rateHz
-              << ",\"start_delay_ns\":" << ns(lifetime.latest.startDelay)
-              << ",\"work_ns\":" << ns(lifetime.latest.work)
-              << ",\"finish_delay_ns\":" << ns(lifetime.latest.finishDelay) << "}"
-              << ",\"peak\":{\"tick\":" << lifetime.peakIndex
-              << ",\"work_ns\":" << ns(peak.tick.work)
-              << ",\"simulation_ns\":" << ns(peak.simulation)
-              << ",\"lua_ns\":" << ns(peak.lua)
-              << ",\"receive_ns\":" << ns(peak.poll.receive)
-              << ",\"sessions_ns\":" << ns(peak.poll.sessions)
-              << ",\"replication_ns\":" << ns(peak.poll.replication)
-              << ",\"admission_ns\":" << ns(peak.admission)
-              << ",\"maintenance_ns\":" << ns(peak.maintenance)
-              << ",\"reporting_ns\":" << ns(peak.reporting)
-              << ",\"status_ns\":" << ns(peak.status)
-              << ",\"stop_check_ns\":" << ns(peak.tick.stopCheck)
-              << ",\"idle_check_ns\":" << ns(peak.tick.idleCheck)
-              << ",\"expiry_ns\":" << ns(peak.expiry)
-              << "}},\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << window.deadlineMisses
+              << ",\"lifetime\":" << lifetime_json(lifetime)
+              << ",\"sample_ticks\":" << samples.size() << ",\"deadline_misses\":" << window.deadlineMisses
               << ",\"work_overruns\":" << window.workOverruns << ",\"status_writes\":" << statusWrites.size()
               << ",\"idle_tick_rate_hz\":" << idleRate << ",\"idle_ticks\":" << idleTicks
               << ",\"rate_changes\":" << rateChanges
@@ -433,6 +441,7 @@ int main(int argc, char **argv) {
         bool statusFailed = false;
         std::vector<DedicatedTickSample> tickSamples;
         TickTotals lifetime;
+        auto nextCheckpoint = started + std::chrono::seconds(5);
         DedicatedTickSample phaseSample{};
         std::vector<vimp::Clock::duration> statusSamples;
         std::function<void(const vimp::TickTiming &)> observeTick;
@@ -456,6 +465,10 @@ int main(int argc, char **argv) {
             observeTick = [&](const vimp::TickTiming &sample) {
                 phaseSample.tick = sample;
                 lifetime.observe(phaseSample);
+                if (config.resourceProfileIntervalMs && sample.startedAt >= nextCheckpoint) {
+                    nextCheckpoint = sample.startedAt + std::chrono::seconds(5);
+                    logger->info("[CORE-CHECKPOINT] {}", lifetime_json(lifetime));
+                }
                 if (tickSamples.size() < tick_profile_capacity) {
                     tickSamples.push_back(phaseSample);
                 }

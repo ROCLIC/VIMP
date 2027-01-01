@@ -83,7 +83,58 @@ def resource_cost(text):
     return report
 
 
-def run(binary, folder, waves, count, seconds, profile_resources=False):
+class CoreCheckpoint:
+    """Persist one bounded snapshot outside the disposable server workspace."""
+    def __init__(self, path):
+        self.path = path
+        self.offset = 0
+        self.lifetime = None
+        self.saved = 0
+        self.next_read = 0
+        self.resources = {}
+        if path.exists():
+            raise FileExistsError(path)
+
+    def update(self, log, rows, initial, current, elapsed, force=False):
+        if elapsed < self.next_read and not force:
+            return
+        self.next_read = elapsed + 1
+        with log.open("rb") as source:
+            source.seek(self.offset)
+            for line in source:
+                if not line.endswith(b"\n"):
+                    break
+                self.offset += len(line)
+                if b"[CORE-CHECKPOINT] " in line:
+                    self.lifetime = json.loads(line.split(b"[CORE-CHECKPOINT] ", 1)[1])
+                elif b"[LUA-PROFILE]" in line:
+                    for name, *values in active_samples(line.decode("utf8", errors="replace")):
+                        if name in ("harbor-layout", "harbor-beacon"):
+                            self.resources[name] = dict(zip(
+                                ("ticks", "tick_wall_ns", "max_tick_ns", "heap_bytes", "peak_heap_bytes"),
+                                map(int, values), strict=True))
+        if not self.lifetime or (not force and self.saved == self.lifetime["observed_ticks"]):
+            return
+        data = dict(final_verified=False, completed_waves=len(rows), waves=rows,
+                    elapsed_s=round(elapsed, 3), rss_bytes=current[0], lifetime=self.lifetime,
+                    resources=self.resources, **cpu_delta(initial, current, 3))
+        with tempfile.NamedTemporaryFile(mode="w", dir=self.path.parent, delete=False,
+                                         encoding="utf8", prefix=".core-") as stream:
+            json.dump(data, stream, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        for attempt in range(5):
+            try:
+                os.replace(stream.name, self.path)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.05)
+        self.saved = self.lifetime["observed_ticks"]
+
+
+def run(binary, folder, waves, count, seconds, profile_resources=False, checkpoint=None):
     suffix = ".exe" if sys.platform == "win32" else ""
     harbor = Path(__file__).resolve().parents[1] / "examples/scenarios/harbor"
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -106,12 +157,16 @@ def run(binary, folder, waves, count, seconds, profile_resources=False):
                                   stdout=stream, stderr=subprocess.STDOUT)
     started = time.monotonic()
     rows = []
+    initial = None
 
     def sample():
         if server.poll() is not None:
             raise RuntimeError("Dedicated exited early: " + read_output(log)[-500:])
         lease.touch()
-        return usage(server)
+        current = usage(server)
+        if checkpoint and initial is not None:
+            checkpoint.update(log, rows, initial, current, time.monotonic() - started)
+        return current
 
     # ROCLIC
     try:
@@ -154,6 +209,8 @@ def run(binary, folder, waves, count, seconds, profile_resources=False):
                        drained_rss_bytes=drained[0], **cpu_delta(initial, drained, 3),
                        elapsed_s=round(time.monotonic() - started, 3), rtt_ms=session["rtt_ms"])
             rows.append(row)
+            if checkpoint:
+                checkpoint.update(log, rows, initial, drained, row["elapsed_s"], force=True)
             print(json.dumps(row), flush=True)
     finally:
         with suppress(FileNotFoundError):
@@ -317,8 +374,9 @@ if __name__ == "__main__":
         parser.error(f"Expected 4..500 bots, 2..{max_waves} waves and 4..600 seconds")
     if args.out.exists():
         parser.error("Use a new output file")
+    checkpoint = CoreCheckpoint(args.out.with_suffix(".partial.json")) if args.profile_resources else None
     with tempfile.TemporaryDirectory() as work:
-        report = run(args.bin.resolve(), Path(work), args.waves, args.bots, args.seconds, args.profile_resources)
+        report = run(args.bin.resolve(), Path(work), args.waves, args.bots, args.seconds, args.profile_resources, checkpoint)
     with args.out.open("x", encoding="utf8", newline="\n") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write("\n")
