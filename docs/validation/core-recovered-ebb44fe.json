@@ -1,0 +1,58 @@
+{
+  "final_verified": false,
+  "completed_waves": 77,
+  "elapsed_s": 35052.018,
+  "rss_bytes": 15335424,
+  "lifetime": {
+    "observed_ticks": 1051535,
+    "deadline_misses": 17,
+    "work_overruns": 1,
+    "max_work_ns": 35573700,
+    "max_finish_delay_ns": 204355834,
+    "finish_peak": {
+      "tick": 285864,
+      "rate_hz": 30,
+      "start_delay_ns": 237167667,
+      "work_ns": 521500,
+      "finish_delay_ns": 204355834
+    },
+    "peak": {
+      "tick": 121223,
+      "work_ns": 35573700,
+      "simulation_ns": 0,
+      "lua_ns": 22700,
+      "receive_ns": 6300,
+      "sessions_ns": 35527600,
+      "replication_ns": 11400,
+      "admission_ns": 100,
+      "maintenance_ns": 300,
+      "reporting_ns": 100,
+      "status_ns": 600,
+      "stop_check_ns": 1600,
+      "idle_check_ns": 0,
+      "expiry_ns": 1000
+    }
+  },
+  "resources": {
+    "harbor-layout": {
+      "ticks": 1051515,
+      "tick_wall_ns": 3096277800,
+      "max_tick_ns": 755400,
+      "heap_bytes": 34141,
+      "peak_heap_bytes": 34141
+    },
+    "harbor-beacon": {
+      "ticks": 1051515,
+      "tick_wall_ns": 4835539100,
+      "max_tick_ns": 2804800,
+      "heap_bytes": 79715,
+      "peak_heap_bytes": 89748
+    }
+  },
+  "cpu_s": 65.531,
+  "cpu_time_advanced": true,
+  "windows_cycles": 1193121799368,
+  "commit": "ebb44fe",
+  "status": "interrupted",
+  "scope": "dedicated_harbor_loopback"
+}

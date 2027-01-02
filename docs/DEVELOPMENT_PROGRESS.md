@@ -1809,3 +1809,7 @@ y la voz siguen abiertas.
 ## Core 01. Ensayo interrumpido del 1 de enero de 2027
 
 [Resumen parcial](validation/core-interrupted-ee91a98.json). Se comprobaron 45 de 96 rondas del mismo proceso, 20.250 segundos de carga efectiva. El proceso original ya no existe y el equipo registra un arranque posterior al final del registro. No se conoce la causa de la interrupción. Sin informe de cierre ni perfil final no se acredita el objetivo de 12 horas ni el retraso de entrega. No sumar rondas de procesos diferentes. Se mantiene la nota de Core.
+
+## Core 01. Recuperación comprobada en carga prolongada
+
+[Resumen parcial](validation/core-recovered-ebb44fe.json). Se cotejaron 77 rondas con el registro externo antes de resumir la evidencia. Al interrumpirse el proceso sin informe final se recuperaron 1.051.535 ticks. El tick 285.864 empezó 237,167667 ms tarde y consumió 0,5215 ms. Su retraso final de 204,355834 ms supera el presupuesto de 100 ms. No se conoce la causa de la interrupción ni de la espera. El ensayo posterior requiere 96 rondas nuevas.
